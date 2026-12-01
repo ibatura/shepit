@@ -174,6 +174,8 @@ struct ControllerTests {
             controller.hotkeyUp()
             #expect(controller.state == .idle)
             #expect(host.notes == ["Dictation is off while a meeting is recording"])
+            // On the panel too: host.notify alone shows nothing (dictation look plan, open question 3).
+            #expect(host.overlayEvents == ["message Dictation is off while a meeting is recording"])
             #expect(!host.log.contains("rec.start"))
         }
     }
@@ -388,11 +390,22 @@ struct ControllerTests {
         ctl.finishRecording("Microphone disconnected")
         #expect(ctl.state == .transcribing)
         #expect(host.notes == ["Microphone disconnected"])
+        // Over the transcribing state, so it isn't replaced at once.
+        #expect(host.overlayEvents.suffix(2) == ["transcribing", "message Microphone disconnected"])
         try await host.answer(1, with: .success("Текст"))
         await ctl.transcription?.value
         #expect(host.pasted.map(\.0) == ["Текст"])
         ctl.finishRecording("ignored when idle")
         #expect(host.notes == ["Microphone disconnected"])
+    }
+
+    @Test func lostDeviceOnATooShortRecordingStillSaysSo() {
+        let (ctl, host) = make()
+        ctl.hotkeyDown()
+        host.advance(0.1)
+        ctl.finishRecording("Microphone disconnected")
+        #expect(ctl.state == .idle)
+        #expect(host.overlayEvents.last == "message Microphone disconnected")
     }
 
     @Test func historyWrittenBeforePaste() async throws {

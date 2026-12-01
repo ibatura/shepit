@@ -277,7 +277,7 @@ README.md, docs/architecture.md, docs/future-ideas.md, CLAUDE.md, app/Resources/
 
 ### Task 5: GATE: the author dictates with the new panel
 
-1. The spec's manual checks (§9) go into `docs/manual-test-checklist.md` as P1–P10, with no results. Commit `Docs: the dictation look's manual checks`.
+1. The spec's manual checks (§9) go into `docs/manual-test-checklist.md` as P1–P10, with no results, and P11 for the two notices that now show (a blocked dictation, a microphone lost mid-dictation). M18, marked ✅ although its notice never showed, goes back to open. Commit `Docs: the dictation look's manual checks`.
 2. Claude asks first, then runs `scripts/install.sh`.
 3. With the author, each check is marked, or moved to "Need to test later" with its reason.
 4. Their remarks are fixed in this task, each with its own commit.
@@ -288,6 +288,7 @@ README.md, docs/architecture.md, docs/future-ideas.md, CLAUDE.md, app/Resources/
   - the `overlay` and `livePreview` lines say what Minimal does;
   - "Panel look — `overlayStyle`" has the three keys and says the old ones are ignored.
 - **`docs/architecture.md`:** the panel's part: SwiftUI, the two looks, the meter from the icon's bars, `overlay-test`.
+- **The old panel's texts in the docs:** README's line on "🔴 Слухаю" and "⏳ Розпізнаю…", and the checklist's N12, L14 and D2, which quote the old emoji notices.
 - **`docs/future-ideas.md`:**
   - Next item 3: the panel is done;
   - the Dictations section is next;
@@ -312,3 +313,4 @@ README.md, docs/architecture.md, docs/future-ideas.md, CLAUDE.md, app/Resources/
 - 2026-12-01: the spec is approved; this plan is written and reviewed by the critic and the improver. The author approved it: "we take everything, with the most fixes", and the two silent notices are fixed here.
 - 2026-12-01, Task 1: done. The reviewer found no bug; its four test gaps are fixed: the wave's period and the pairs' delay are pinned, a short list of bands counts as silence, the outer band has a value of its own, and the mirror check stops cleanly on a wrong count. `make test`: 684 tests pass.
 - 2026-12-01, Task 2: done. The author ran `overlay-test`: "It looks good"; the card stays 420 pt wide (open question 2). Claude checked every step by the frames `overlay-test` prints: the card grows upwards from 48 to 70 and 86 pt with the draft, the longest notice takes three lines, the capsule is 78×32, and the missing microphone's notice doesn't come back after its recording. From the reviewer, beyond the plan: a notice's detail may take three lines, the frame is recomputed when Position changes and not only the size, the shadow is redrawn after SwiftUI draws, and a test checks that a draft or a recording notice alone never shows the panel. `overlay-test` flushes each line and prints each step's frame. `make test`: 681 tests pass.
+- 2026-12-01, Task 3: done, in two commits. Every notice names its symbol and the emoji left the texts; the controller's own notices take the warning one (spec §6). The two silent notices now reach the panel; "Microphone disconnected" comes after the stop. From the reviewer: its 2.5 s would have hidden the panel while the transcription went on, so a notice that comes while transcribing is shown over it, as Minimal's missing microphone is over a recording, and the panel goes back to transcribing (`overlay-test` shows it: the capsule, the notice's card, the capsule). A test covers the lost microphone on a too-short recording. For Tasks 5 and 6: M18 back to open, a check for the two notices, the old texts in README and the checklist. `make test`: 682 tests pass.

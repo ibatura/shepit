@@ -116,7 +116,7 @@ public final class Controller {
     public func hotkeyDown() {
         if state == .idle {
             if let reason = host.dictationBlocked {
-                host.notify(reason)
+                notify(reason)
                 return
             }
             start()
@@ -144,11 +144,12 @@ public final class Controller {
         discard("Recording failed: \(message)", outcome: .failed)
     }
 
-    /// The recorder lost its device but kept audio: transcribe what there is.
+    /// The recorder lost its device but kept audio: transcribe what there is. The notice comes after the stop, so the
+    /// transcribing panel doesn't replace it at once.
     public func finishRecording(_ notice: String) {
         guard state == .recording else { return }
-        host.notify(notice)
         stop()
+        notify(notice)
     }
 
     private func start() {
