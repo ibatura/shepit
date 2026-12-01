@@ -66,7 +66,7 @@ This part redraws the panel in the style of the window and the call panel. It be
   - **Recording:** the red rhombus moves with the voice; the title is "Listening"; the time runs.
   - **Transcribing:** the rhombus is a grey wave; the title is "Transcribing…"; the time stops at the recording's length; the draft stays.
   - **Done:** a checkmark in the accent colour replaces the rhombus; the title is "Done"; the body is the tail of the pasted text. The card hides after 1 s, as today.
-  - **Notice:** the notice's symbol and its title, with its detail on up to two lines below. The card hides after 2.5 s, or 5 s with a detail, as today.
+  - **Notice:** the notice's symbol and its title on up to three lines, with its detail on up to two lines below and no time. The card hides after 2.5 s, or 5 s with a detail, as today.
 - **The meter** is the menu bar's rhombus at 20 pt: 7 columns of bars, with the heart in the middle. The columns move in mirrored pairs, so the rhombus keeps its shape. Each pair follows one of four spectrum bands, from the middle out. Each pair's height scales around the middle from 45% to 100% with its band's level. It is the system red while recording and secondary grey while transcribing.
 
 ## 5. Minimal
@@ -124,7 +124,6 @@ With Show panel off, only the notices show, as today. A notice's text stays as i
 - **`ShepitCore`:**
   - `OverlayStyle` with three keys, and their validation;
   - `OverlayLayout`: the frame for each style and position, the meter's column heights from the bands, and the time's text;
-  - the notice symbols.
 
   All of these are tested.
 - **The app:** `OverlayPanel` keeps its `NSPanel`, which ignores the mouse and never becomes key. Its hand-drawn `OverlayView` is replaced by SwiftUI views: the card, the capsule and the rhombus meter.
@@ -144,7 +143,7 @@ With Show panel off, only the notices show, as today. A notice's text stays as i
 - **The layout:**
   - the frame for the card and the capsule at each position, on a screen whose origin isn't zero;
   - the time's text (0:05, 1:00, 12:34).
-- **The notice symbols:** each kind gives its symbol.
+- **The notice symbols** (in the app's tests): each names an SF Symbol that exists.
 
 **Manual checks** (numbered in `docs/manual-test-checklist.md` when the plan is written):
 1. Card: recording with a draft, transcribing, done, in light and in dark.
@@ -164,7 +163,9 @@ With Show panel off, only the notices show, as today. A notice's text stays as i
 
 - **The card's width is 420 pt** (today 560; the call panel 320), so that two lines of draft hold a sentence's tail. It is checked at the gate.
 - **The fonts:** the title in `.headline` and the draft in `.body`, in secondary colour. The time uses monospaced digits, so it doesn't jitter.
-- **Showing and hiding:** a 0.15 s fade, with no slide; the call panel slides because it comes from the screen's edge. With Reduce motion, there is no fade and the wave is a still grey rhombus.
+- **Showing and hiding:** a 0.15 s fade-in, with no slide; the call panel slides because it comes from the screen's edge. The panel hides at once, as today (the plan review, 2026-12-01: a fade-out raced a new recording). With Reduce motion, there is no fade and the wave is a still grey rhombus.
+- **The notice symbols live in the app, not in `ShepitCore`** (the plan review, 2026-12-01). The controller's notices all take the warning symbol (§6), so it needn't name one.
+- **A notice's title may take three lines, and a notice shows no time** (the plan review, 2026-12-01): "Text copied — allow Accessibility for Shepit to paste it" was cut to one line at 420 pt.
 - **A missing microphone** ("…not found, using the system default") is shown today as the draft's first text. It stays that way in the card. In Minimal, the line is shown as a notice before the capsule appears.
 - **Timer off in Minimal** leaves only the rhombus in the capsule.
 - **The key's name** is `overlayStyle.look`, since `overlayStyle.style` would repeat itself.
