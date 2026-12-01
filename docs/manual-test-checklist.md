@@ -55,7 +55,7 @@ Date: ____  Engine: whisper.cpp large-v3-turbo  Headphones: ____
 | M15 | Turn System Audio Recording off, run a meeting with 2+ min of your speech | Notice that call audio may not be recorded; your phrases are in the note || — skipped
 | M16 | Settings → Meetings: type an invalid file name (`a:b`), then a valid one with `/` | Inline error, nothing saved; valid one shows the example and saves on Enter || ✅
 | M17 | Statistics after a meeting | Meetings · hours tile counts it; Words chart stacks meeting words on dictation words || ✅
-| M18 | Settings → Meetings → Block dictation during a meeting: on, press ⌥Space while recording; then off | On: no recording, a notice says dictation is off; off: dictation works as in M5 || ✅
+| M18 | Settings → Meetings → Block dictation during a meeting: on, press ⌥Space while recording; then off | On: no recording, a notice says dictation is off; off: dictation works as in M5 || Open again (2026-12-01): its notice never showed until the dictation look's branch; P11 checks it |
 | M19 | Settings → Meetings → File name: ⌘A, ⌘C, ⌘V, ⌘X, ⌘Z; the same in the meeting-name and Rename dialogs | Each works as in any Mac app || ✅
 | M20 | Teams call: Start with the call window open; mute in Teams, speak, unmute, speak | Name dialog shows the meeting name; only the unmuted speech is under your name || ✅ 2026-11-04 Sprint Planning: name found in 1.2 s; muted speech left out; 4 speakers, 3 short lines mislabelled
 | M21 | Zoom call, then a Google Meet call (meet.new, then one from Google Calendar): Start each; mute, speak, unmute, speak | Note says Zoom / Meet; the calendar Meet's name is in the dialog; muted speech left out || ✅ 2026-11-06: Zoom recorded as Zoom, no topic (Zoom shows none), mute from "Mute my audio"; Meet name from the tab and the page, mute from «Вимкнути мікрофон»
@@ -272,6 +272,26 @@ Design: `docs/features/specs/2026-11-25-icon-and-name-design.md` §5, §6 and §
 | G5 | The tooltip of the menu bar icon; VoiceOver on it | Both say "Shepit:" and the status line; with a taken hotkey or a meeting transcript, also that | ✅ 2026-11-26: both "Shepit: Ready — whisper.cpp large-v3-turbo", read with the accessibility API. The hotkey and meeting parts, added after the end-of-branch review, are checked by `MenuModelTests` |
 
 G6, macOS 14 and 15, needs another Mac: see "Need to test later" at the bottom.
+
+## Dictation panel's look
+
+Date: 2026-12-01
+
+Design: `docs/features/specs/2026-12-01-dictation-look-design.md` §4–§7 and §9. Before the install, every state was seen with `Shepit overlay-test`.
+
+| # | Scenario | Expected | Result |
+|---|---|---|---|
+| P1 | Style Card: a dictation with the live draft, in light and in dark | A card on the system material: the red rhombus moving, "Listening" and the time; the draft's newest words on up to two lines; "Transcribing…" with a grey wave and the time stopped; "Done" with a checkmark and the text's end, for 1 s | |
+| P2 | Style Minimal: the same dictation; then Timer off | A capsule: the red rhombus and the time, the grey wave, a checkmark; no draft. With Timer off, only the rhombus | |
+| P3 | The meter: silence, speech, a loud word | Still and small when silent, swelling with the voice, the whole rhombus when loud | |
+| P4 | Minimal: a dictation, then `stats.sqlite`'s newest dictation (read-only); then Card and a dictation | 0 preview requests under Minimal; the draft back under Card | |
+| P5 | Position Bottom, Top and Center; a full-screen app; the active window on the second screen | The panel in its place on the screen with the active window, over the full-screen app | |
+| P6 | Accessibility: Reduce transparency, Increase contrast, Reduce motion | The card stays readable; with Reduce motion no fade-in and a still grey rhombus while transcribing | |
+| P7 | Notices: Copy last dictation, Reload settings, Add word, a meeting transcript started, an error; in both styles; then Show panel off | Each in the card with its symbol and no emoji; with Show panel off, the notices still show | |
+| P8 | A dictation into a text field with the panel over it; a click where the panel is | The text pastes where you dictated; the click lands on what is under the panel | |
+| P9 | Settings → Dictation → Panel: Preview in each style | The card, or the capsule, then Done | |
+| P10 | The author's own `settings.json` (old look keys, defaults) after the install | Shepit starts with no settings error, and Settings shows the one Panel part | |
+| P11 | Block dictation on during a meeting transcript, then ⌥Space; a USB microphone unplugged mid-dictation | "Dictation is off while a meeting is recording"; "Microphone disconnected" over "Transcribing…", then the text | |
 
 ## Need to test later
 
