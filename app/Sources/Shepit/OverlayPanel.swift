@@ -1,20 +1,35 @@
 import AppKit
 import ApplicationServices
 import ShepitCore
+import SwiftUI
 
-/// Floating status panel that never takes focus (port of overlay.lua's canvas part).
+/// The SF Symbol beside a notice in the dictation panel (dictation look design §6).
+enum NoticeSymbol: String, CaseIterable {
+    case copied = "doc.on.clipboard", reloaded = "arrow.clockwise", cleared = "trash", dictionary = "book"
+    case started = "record.circle", ready = "checkmark.circle", info = "info.circle", warning = "exclamationmark.triangle"
+}
+
+/// The dictation panel (dictation look design §4, §5): a card like the call panel, or Minimal's capsule, on the
+/// screen with the focused window. It never takes the focus or the mouse.
 @MainActor
 final class OverlayPanel {
+    private static let doneSeconds = 1.0
+    private static let noticeSeconds = 2.5
+    /// The draft's tail: two lines of the card at 13 pt, with room to spare (the plan review, 2026-12-01).
+    private static let draftCharacters = 85
+
     private let style: () -> OverlayStyle
     private let tail: (Int) -> [Float]
+    private let model = OverlayModel()
+    private lazy var host = NSHostingView(rootView: OverlayView(model: model))
     private var panel: NSPanel?
-    private let view = OverlayView()
+    /// The screen it appeared on: it stays there until it hides.
+    private var screen: NSScreen?
     private var ticker: Timer?
     private var clock: Timer?
+    /// Counts the states, so a hide or a notice's end timed for one state leaves the next alone.
     private var generation = 0
     private var startedAt = Date()
-    private var previewText = ""
-    private var state = "hidden"
     private var levels: [Float]?
 
     /// `tail(count)` gives the newest recorded samples for the meter.
@@ -24,77 +39,112 @@ final class OverlayPanel {
     }
 
     func recording(_ at: Date) {
-        generation += 1
-        stopTimers()
-        state = "recording"
+        begin(.recording)
         startedAt = at
-        previewText = ""
         levels = nil
-        let s = style()
-        if layout(title: OverlayLayout.recordingTitle(s, elapsed: 0), withBars: true) {
-            ticker = repeating(OverlayLayout.frameSeconds) { [weak self] in self?.updateBars() }
-        }
-        if s.showTimer {
+        model.draft = ""
+        model.scales = OverlayLayout.meterScales([])
+        model.time = OverlayLayout.formatElapsed(0)
+        ticker = repeating(OverlayLayout.frameSeconds) { [weak self] in self?.updateMeter() }
+        if model.showTimer {
             clock = repeating(1) { [weak self] in
                 guard let self else { return }
-                self.view.title = OverlayLayout.recordingTitle(self.style(), elapsed: Date().timeIntervalSince(self.startedAt))
+                self.model.time = OverlayLayout.formatElapsed(Date().timeIntervalSince(self.startedAt))
+                self.refit()
             }
         }
+        refit(show: true)
     }
 
+    /// The panel's frame while it shows; `overlay-test` prints it.
+    var shownFrame: NSRect? { panel?.isVisible == true ? panel?.frame : nil }
+
+    /// The live draft; only the card shows it.
     func preview(_ text: String) {
-        previewText = text
-        if state == "recording" || state == "transcribing" { view.body = bodyText(text) }
+        model.draft = OverlayLayout.tailText(text, Self.draftCharacters)
+        refit()
+    }
+
+    /// A line for the start of a recording ("…not found — using the system default"): the card shows it as its
+    /// draft, Minimal as a notice over the capsule for a while (dictation look design §10). With the panel off,
+    /// there is no recording to show it over.
+    func recordingNotice(_ text: String) {
+        guard model.content == .recording, panel?.isVisible == true else { return }
+        guard model.look == "minimal" else { return preview(text) }
+        model.aside = .notice(text, detail: "", .warning)
+        refit()
+        let generation = generation
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.noticeSeconds) { [weak self] in
+            guard let self, self.generation == generation else { return }
+            self.model.aside = nil
+            self.refit()
+        }
     }
 
     func transcribing() {
-        stopTimers()
-        state = "transcribing"
-        layout(title: "⏳  \(style().transcribingText)", withBars: false)
-        view.body = bodyText(previewText)
+        begin(.transcribing)
+        model.time = OverlayLayout.formatElapsed(Date().timeIntervalSince(startedAt))
+        refit(show: true)
     }
 
     func done(_ text: String) {
-        generation += 1
-        stopTimers()
-        state = "done"
-        let s = style()
-        layout(title: "✓  \(s.doneText)", withBars: false)
-        view.body = bodyText(text)
-        if s.doneSeconds > 0 { hide(after: s.doneSeconds) } else { hide() }
+        begin(.done(OverlayLayout.tailText(text, Self.draftCharacters)))
+        refit(show: true)
+        hide(after: Self.doneSeconds)
     }
 
-    /// `detail` goes on the two lines below the title (a title line is cut at the panel's width).
-    func message(_ text: String, detail: String = "") {
-        generation += 1
-        stopTimers()
-        state = "message"
-        layout(title: text, withBars: false)
-        view.body = detail
-        hide(after: style().messageSeconds * (detail.isEmpty ? 1 : 2))
+    /// `detail` goes on up to two lines below the title, and keeps the notice up twice as long.
+    func message(_ text: String, detail: String = "", symbol: NoticeSymbol = .warning) {
+        begin(.notice(text, detail: detail, symbol))
+        refit(show: true)
+        hide(after: Self.noticeSeconds * (detail.isEmpty ? 1 : 2))
     }
 
     func hide() {
+        generation += 1
         stopTimers()
-        state = "hidden"
+        model.aside = nil
         panel?.orderOut(nil)
     }
 
-    /// Full layout only when the state changes; ticks update single fields.
-    @discardableResult
-    private func layout(title: String, withBars: Bool) -> Bool {
+    /// A new state: the timers and anything timed for the last one stop.
+    private func begin(_ content: OverlayModel.Content) {
+        generation += 1
+        stopTimers()
         let s = style()
-        let bars = withBars && s.showMeter
-        let geometry = OverlayLayout.geometry(s, withBars: bars)
-        let panel = ensurePanel()
-        view.style = s
-        view.geometry = geometry
-        view.title = title
-        view.body = ""
-        view.levels = bars ? [Float](repeating: 0, count: s.bars) : []
-        panel.setFrame(frame(for: geometry, position: s.position), display: true)
-        panel.orderFrontRegardless()
-        return bars
+        model.look = s.look
+        model.showTimer = s.showTimer
+        model.aside = nil
+        model.content = content
+    }
+
+    /// Lays the view out, then fits the panel around it at the setting's position. `fittingSize` is stale until the
+    /// layout runs (the plan review, 2026-12-01). Only a new state (`show`) brings a hidden panel up, so a late tick
+    /// or a notice's end never does.
+    private func refit(show: Bool = false) {
+        guard let panel = show ? ensurePanel() : panel, show || panel.isVisible else { return }
+        host.layoutSubtreeIfNeeded()
+        let size = host.fittingSize
+        let appearing = !panel.isVisible
+        if appearing { screen = focusedScreen() }
+        let target = frame(size) // also a new Position, from Settings' Preview
+        guard appearing || target != panel.frame else { return }
+        host.frame = NSRect(origin: .zero, size: size)
+        panel.setFrame(target, display: true)
+        // After SwiftUI has drawn the new content: the shadow follows what is drawn.
+        DispatchQueue.main.async { panel.invalidateShadow() }
+        guard appearing else { return }
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            panel.alphaValue = 1
+            panel.orderFrontRegardless()
+        } else {
+            panel.alphaValue = 0
+            panel.orderFrontRegardless()
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.15
+                panel.animator().alphaValue = 1
+            }
+        }
     }
 
     private func ensurePanel() -> NSPanel {
@@ -108,16 +158,18 @@ final class OverlayPanel {
         panel.backgroundColor = .clear
         panel.hasShadow = true
         panel.hidesOnDeactivate = false
-        panel.contentView = view
+        // A plain content view: as the content view itself, the SwiftUI view resized and moved the window on its own.
+        panel.contentView = NSView()
+        panel.contentView?.addSubview(host)
         self.panel = panel
         return panel
     }
 
-    /// On the screen with the focused window, converted from the layout's top-down coordinates.
-    private func frame(for geometry: OverlayLayout.Geometry, position: String) -> NSRect {
-        let visible = focusedScreen().visibleFrame
-        let screen = OverlayLayout.Rect(x: visible.minX, y: 0, w: visible.width, h: visible.height)
-        let f = OverlayLayout.panelFrame(screen: screen, geometry, position: position)
+    /// On its screen, converted from the layout's top-down coordinates.
+    private func frame(_ size: NSSize) -> NSRect {
+        let visible = (screen ?? NSScreen.main ?? NSScreen.screens[0]).visibleFrame
+        let area = OverlayLayout.Rect(x: visible.minX, y: 0, w: visible.width, h: visible.height)
+        let f = OverlayLayout.panelFrame(screen: area, width: size.width, height: size.height, position: style().position)
         return NSRect(x: f.x, y: visible.maxY - f.y - f.h, width: f.w, height: f.h)
     }
 
@@ -145,15 +197,9 @@ final class OverlayPanel {
         return NSScreen.screens.first { $0.frame.contains(centre) } ?? fallback
     }
 
-    private func updateBars() {
-        let s = style()
-        let target = Spectrum.bands(tail(OverlayLayout.fftSamples), count: s.bars)
-        levels = Spectrum.smooth(levels, target)
-        view.levels = levels ?? []
-    }
-
-    private func bodyText(_ text: String) -> String {
-        OverlayLayout.tailText(text, view.geometry?.tailChars ?? 80)
+    private func updateMeter() {
+        levels = Spectrum.smooth(levels, Spectrum.bands(tail(OverlayLayout.fftSamples), count: 4))
+        model.scales = OverlayLayout.meterScales(levels ?? [])
     }
 
     private func hide(after seconds: Double) {
@@ -176,48 +222,209 @@ final class OverlayPanel {
     }
 }
 
-/// Draws background, title, body and meter bars from the pure layout.
-private final class OverlayView: NSView {
-    var style = OverlayStyle.defaults
-    var geometry: OverlayLayout.Geometry? { didSet { needsDisplay = true } }
-    var title = "" { didSet { if title != oldValue { needsDisplay = true } } }
-    var body = "" { didSet { if body != oldValue { needsDisplay = true } } }
-    var levels: [Float] = [] { didSet { needsDisplay = true } }
+@MainActor
+private final class OverlayModel: ObservableObject {
+    enum Content: Equatable {
+        case recording, transcribing, done(String), notice(String, detail: String, NoticeSymbol)
 
-    override var isFlipped: Bool { true } // top-down, like the layout
+        var isNotice: Bool { if case .notice = self { true } else { false } }
+    }
 
-    override func draw(_ dirtyRect: NSRect) {
-        guard let geometry else { return }
-        color(style.backgroundColor, alpha: style.opacity).setFill()
-        NSBezierPath(roundedRect: bounds, xRadius: 14, yRadius: 14).fill()
+    @Published var content = Content.recording
+    /// A notice over a running recording: Minimal's missing microphone.
+    @Published var aside: Content?
+    @Published var look = "card"
+    @Published var showTimer = true
+    @Published var time = ""
+    @Published var draft = ""
+    @Published var scales = OverlayLayout.meterScales([])
+}
 
-        let font = Double(style.fontSize)
-        let titleStyle = NSMutableParagraphStyle()
-        titleStyle.lineBreakMode = .byTruncatingTail
-        (title as NSString).draw(in: rect(geometry.title), withAttributes: [
-            .font: NSFont.systemFont(ofSize: font + 1), .foregroundColor: color(style.textColor), .paragraphStyle: titleStyle,
-        ])
-        let bodyStyle = NSMutableParagraphStyle()
-        bodyStyle.lineBreakMode = .byWordWrapping
-        (body as NSString).draw(in: rect(geometry.body), withAttributes: [
-            .font: NSFont.systemFont(ofSize: font), .foregroundColor: color(style.textColor, alpha: 0.7), .paragraphStyle: bodyStyle,
-        ])
+private struct OverlayView: View {
+    @ObservedObject var model: OverlayModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-        guard let bars = geometry.bars else { return }
-        color(style.meterColor).setFill()
-        for (i, level) in levels.enumerated() {
-            let h = OverlayLayout.barHeight(Double(level), bars.maxHeight)
-            let x = bars.x + Double(i) * (OverlayLayout.barWidth + OverlayLayout.barGap)
-            NSBezierPath(roundedRect: NSRect(x: x, y: bars.bottom - h, width: OverlayLayout.barWidth, height: h), xRadius: 2, yRadius: 2).fill()
+    var body: some View {
+        let shown = model.aside ?? model.content
+        if model.look == "minimal", !shown.isNotice { capsule(shown) } else { card(shown) }
+    }
+
+    /// Like the call panel's card (dictation look design §4).
+    private func card(_ shown: OverlayModel.Content) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                mark(shown, size: 20)
+                // A notice's end is often what matters ("…to paste it"), so it may take three lines.
+                Text(title(shown)).font(.headline).lineLimit(shown.isNotice ? 3 : 1).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                if model.showTimer, !shown.isNotice { time }
+            }
+            if !body(shown).isEmpty {
+                // A notice's detail often ends with what to do ("…in Meetings adds it"); a draft keeps to two lines.
+                Text(body(shown)).foregroundStyle(.secondary).lineLimit(shown.isNotice ? 3 : 2).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(14)
+        .frame(width: 420, alignment: .leading)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    /// Minimal (dictation look design §5): the mark and the time.
+    private func capsule(_ shown: OverlayModel.Content) -> some View {
+        HStack(spacing: 7) {
+            mark(shown, size: 18)
+            if model.showTimer { time }
+        }
+        .padding(.vertical, 7)
+        .padding(.horizontal, 12)
+        .background(.regularMaterial, in: Capsule())
+    }
+
+    private var time: some View {
+        Text(model.time).monospacedDigit().foregroundStyle(.secondary)
+    }
+
+    @ViewBuilder private func mark(_ shown: OverlayModel.Content, size: CGFloat) -> some View {
+        switch shown {
+        case .recording:
+            RhombusMeter(scales: model.scales).foregroundStyle(Color(nsColor: .systemRed)).frame(width: size, height: size)
+        case .transcribing:
+            TimelineView(.animation(paused: reduceMotion)) { context in
+                RhombusMeter(scales: reduceMotion ? Array(repeating: 1, count: 7)
+                                                  : OverlayLayout.waveScales(at: context.date.timeIntervalSinceReferenceDate))
+            }
+            .foregroundStyle(.secondary)
+            .frame(width: size, height: size)
+        case .done:
+            Image(systemName: "checkmark").font(.system(size: size * 0.7, weight: .semibold)).foregroundStyle(.tint)
+                .frame(width: size, height: size)
+        case .notice(_, _, let symbol):
+            Image(systemName: symbol.rawValue).font(.system(size: size * 0.75)).foregroundStyle(.secondary)
+                .frame(width: size, height: size)
         }
     }
 
-    private func rect(_ r: OverlayLayout.Rect) -> NSRect {
-        NSRect(x: r.x, y: r.y, width: r.w, height: r.h)
+    private func title(_ shown: OverlayModel.Content) -> String {
+        switch shown {
+        case .recording: "Listening"
+        case .transcribing: "Transcribing…"
+        case .done: "Done"
+        case .notice(let text, _, _): text
+        }
     }
 
-    private func color(_ hex: String, alpha: Double? = nil) -> NSColor {
-        let c = OverlayLayout.color(hex, alpha: alpha)
-        return NSColor(srgbRed: c.red, green: c.green, blue: c.blue, alpha: c.alpha)
+    private func body(_ shown: OverlayModel.Content) -> String {
+        switch shown {
+        case .recording, .transcribing: model.draft
+        case .done(let text): text
+        case .notice(_, let detail, _): detail
+        }
+    }
+}
+
+/// The menu bar's rhombus (`MenuIcon.bars`, in an 18-unit square) as a meter: each column scaled about the middle.
+private struct RhombusMeter: View {
+    let scales: [Double]
+
+    var body: some View {
+        Canvas { context, size in
+            let unit = size.width / 18
+            let columns = Set(MenuIcon.bars.map(\.minX)).sorted()
+            for bar in MenuIcon.bars {
+                let column = columns.firstIndex(of: bar.minX) ?? 0
+                let scale = column < scales.count ? scales[column] : 1
+                let rect = CGRect(x: bar.minX * unit, y: (9 + (bar.minY - 9) * scale) * unit,
+                                  width: bar.width * unit, height: bar.height * scale * unit)
+                context.fill(Path(roundedRect: rect, cornerRadius: 0.4 * unit), with: .foreground)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// `Shepit overlay-test [light|dark] [card|minimal]`: shows each state of the dictation panel for a few seconds, for
+/// looking at it without dictating. With a look named, its tour repeats until Ctrl-C.
+enum OverlayTest {
+    @MainActor static func run(arguments: [String]) {
+        setvbuf(stdout, nil, _IOLBF, 0) // each step's line at once, also into a pipe
+        let application = NSApplication.shared
+        application.setActivationPolicy(.accessory)
+        if let theme = arguments.first(where: { $0 == "light" || $0 == "dark" }) {
+            NSApp.appearance = NSAppearance(named: theme == "dark" ? .darkAqua : .aqua)
+        }
+        let named = arguments.first { $0 == "card" || $0 == "minimal" }
+        let box = StyleBox()
+        let started = Date()
+        let panel = OverlayPanel(style: { box.style }, tail: { count in
+            // Four tones, one in each of the meter's bands, swelling in turn.
+            let t = Date().timeIntervalSince(started)
+            let tones: [(hz: Float, phase: Double)] = [(220, 0), (550, 0.8), (1200, 1.6), (2600, 2.4)]
+            let gains = tones.map { Float(0.15 * (0.5 + 0.5 * sin(t * 3 + $0.phase))) }
+            return (0..<count).map { i in
+                zip(tones, gains).reduce(0) { sum, tone in sum + tone.1 * sin(Float(i) * 2 * .pi * tone.0.hz / 16_000) }
+            }
+        })
+        let long = "Сьогодні я відкрив pull request у GitHub і попросив колегу зробити code review, а потім ми разом "
+            + "розібрали зауваження до тестів, переписали дві функції, які читали налаштування двічі, і домовилися, що "
+            + "реліз буде в п'ятницю після обіду, якщо нічні тести пройдуть, а документацію оновимо до четверга, щоб "
+            + "колеги встигли її прочитати перед зустріччю"
+        func tour(_ look: String) -> [(name: String, seconds: Double, action: () -> Void)] {
+            var steps: [(name: String, seconds: Double, action: () -> Void)] = [
+                ("\(look): recording", 1.5, { box.style.look = look; panel.recording(Date()) }),
+                ("\(look): a draft of a few words", 1.5, { panel.preview("Сьогодні я відкрив") }),
+                ("\(look): a draft of one line", 1.5, { panel.preview(String(long.prefix(50))) }),
+                ("\(look): the widest draft", 2.5, { panel.preview(long) }),
+                ("\(look): transcribing", 2.5, { panel.transcribing() }),
+                ("\(look): done", 1.5, { panel.done(long) }),
+                ("\(look): the Accessibility notice", 3, { panel.message(Controller.copiedNotice, symbol: .warning) }),
+                ("\(look): the longest notice", 3, {
+                    panel.message("Transcription failed: The operation couldn’t be completed. (ShepitEngines.EngineError error 1.) — "
+                                  + "audio kept in /Users/someone/.local/share/dictation/failed/2026-12-01 10-00-00.wav")
+                }),
+                ("\(look): a notice with a long detail", 5.5, {
+                    panel.message("Transcript not added to the meetings list", detail: "2026-12-01 10-00 Weekly sync.md: "
+                                  + "the database is locked. Add notes… in Meetings adds it.")
+                }),
+                ("\(look): a notice with a detail", 5.5, { panel.message("Meeting transcript started", detail: "Teams · Weekly sync · speakers will be detected", symbol: .started) }),
+                ("\(look): done, then a new recording within 100 ms", 0.1, { panel.done("Коротко.") }),
+                ("", 2, { panel.recording(Date()) }),
+                ("\(look): a hold-tap, hidden within 0.2 s", 0.2, { panel.recording(Date()) }),
+                ("", 1.5, { panel.hide() }),
+            ]
+            if look == "minimal" {
+                steps += [
+                    ("minimal: the missing microphone, stopped after 1 s", 1, {
+                        panel.recording(Date())
+                        panel.recordingNotice("Microphone “USB Mic” not found — using the system default")
+                    }),
+                    ("", 3, { panel.transcribing() }),
+                    ("", 2, { panel.done("Коротко.") }),
+                ]
+            }
+            return steps
+        }
+        let looks = named.map { [$0] } ?? ["card", "minimal"]
+        Task { @MainActor in
+            repeat {
+                for look in looks {
+                    for step in tour(look) {
+                        if !step.name.isEmpty { print(step.name) }
+                        step.action()
+                        // The frame just after the step, before a notice or Done hides itself.
+                        try? await Task.sleep(for: .seconds(min(0.05, step.seconds)))
+                        let f = panel.shownFrame
+                        print(f.map { "  \(Int($0.width))×\(Int($0.height)) at \(Int($0.minX)),\(Int($0.minY))" } ?? "  hidden")
+                        try? await Task.sleep(for: .seconds(max(0, step.seconds - 0.05)))
+                    }
+                }
+            } while named != nil
+            panel.hide()
+            exit(0)
+        }
+        application.run()
+    }
+
+    @MainActor private final class StyleBox {
+        var style = OverlayStyle.defaults
     }
 }

@@ -31,6 +31,8 @@ case "panel-test":
     CallPanelTest.run()
 case "menubar-test":
     MenuBarTest.run()
+case "overlay-test":
+    OverlayTest.run(arguments: Array(arguments.dropFirst()))
 case "voices-check":
     exit(VoicesCheck.run())
 case "login-item":

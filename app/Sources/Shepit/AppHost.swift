@@ -477,8 +477,8 @@ final class AppHost: ControllerHost {
 
     func bindCancel(_ on: Bool) { hotkeys.setCancelEnabled(on) }
     func recordingStarted() {
-        // Shown as the panel's text until the first draft replaces it ("…not found — using the system default").
-        if let microphoneNotice { panel.preview(microphoneNotice) }
+        // "…not found — using the system default": the card's text until the first draft replaces it, a notice in Minimal.
+        if let microphoneNotice { panel.recordingNotice(microphoneNotice) }
         preview.start()
     }
     func recordingEnded() {
