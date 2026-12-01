@@ -1,7 +1,7 @@
 # Dictation's new look: design
 
 - **Date:** 2026-12-01
-- **Status:** first draft. Round 1 is answered; round 2 (the Minimal style, §5) is open.
+- **Status:** complete, for the author's approval. Rounds 1 and 2 are answered.
 - **Place in the build order:** "Next" item 3 in `docs/future-ideas.md`, "A new look for dictation" (the author, 2026-11-30: as soon as possible). This part is the dictation panel. The Dictations section is the next part (§2).
 - **Builds on:**
   - the visual style, `docs/features/specs/2026-11-11-visual-style/`: native first, system materials and fonts, SF Symbols, light and dark from the system, one accent colour, red kept for recording;
@@ -31,7 +31,12 @@ This part redraws the panel in the style of the window and the call panel. It be
   - **The titles are in English, like the rest of the app** (recommended): Listening, Transcribing…, Done. The custom Ukrainian texts go.
   - **The notices go in the new card, with SF Symbols instead of emoji** (recommended).
   - **The Dictations section is a part of its own, right after the panel** (recommended), so the panel comes sooner.
-- **A second style, Minimal, proposed by the author** (2026-12-01). It is chosen in the settings, and the card (A) stays the default. Minimal is round 1's B without text: a capsule with the rhombus meter and the running time. It shows no live draft. The author: "Option A will be our main one, and in the settings you can choose a minimalist display. That's option B, but without text: just the little icon with the equaliser, and the time running. No live draft." Its details are round 2 (§5).
+- **A second style, Minimal, proposed by the author** (2026-12-01). It is chosen in the settings, and the card (A) stays the default. Minimal is round 1's B without text: a capsule with the rhombus meter and the running time. It shows no live draft. The author: "Option A will be our main one, and in the settings you can choose a minimalist display. That's option B, but without text: just the little icon with the equaliser, and the time running. No live draft." Its details were settled in round 2 (§5).
+- **Minimal as drawn in round 2** (2026-12-01, all four recommended):
+  - its states are the red rhombus with the time, then the grey wave with the time stopped, then a checkmark;
+  - its notices show in the card;
+  - Live draft is greyed out under Minimal, and its engine doesn't run;
+  - Style (Card · Minimal) is chosen in Settings → Dictation → Panel, with Card as the default.
 
 ## 3. Goals, non-goals, anti-goals
 
@@ -64,17 +69,21 @@ This part redraws the panel in the style of the window and the call panel. It be
   - **Notice:** the notice's symbol and its title, with its detail on up to two lines below. The card hides after 2.5 s, or 5 s with a detail, as today.
 - **The meter** is the menu bar's rhombus at 20 pt: 7 columns of bars, with the heart in the middle. The columns move in mirrored pairs, so the rhombus keeps its shape. Each pair follows one of four spectrum bands, from the middle out. Each pair's height scales around the middle from 45% to 100% with its band's level. It is the system red while recording and secondary grey while transcribing.
 
-## 5. Minimal (round 2, open)
+## 5. Minimal
 
-What is proposed (drawings, round 2):
+As drawn in round 2:
 
-- **A capsule** in the same material. It holds the rhombus meter, and the time when Timer is on.
-- **Recording:** the red rhombus and the running time.
-- **Transcribing:** the grey wave, and the time stops.
-- **Done:** a checkmark in place of the rhombus, with the time kept so the capsule doesn't change size. It hides after 1 s.
-- **Notices:** shown in the card, as with Card (recommended), because they carry words. The alternative is a wider capsule with the symbol and a short text.
-- **Live draft:** greyed out under Minimal, with "Minimal shows no draft." Its engine doesn't run during a dictation, which saves the processor (recommended).
-- **The choice:** Style, Card · Minimal, in Settings → Dictation → Panel, with Card as the default (recommended). Preview shows the chosen style.
+- **A capsule** in the same material as the card. It holds the rhombus meter, and the time when Timer is on.
+- **States:**
+  - **Recording:** the red rhombus and the running time.
+  - **Transcribing:** the grey wave; the time stops.
+  - **Done:** a checkmark in place of the rhombus. The time stays, so the capsule doesn't change size. It hides after 1 s.
+- **Notices** show in the card, as with Card, because they carry words.
+- **The live draft counts as off everywhere under Minimal.**
+  - Its engine doesn't run during a dictation, and its model isn't loaded when Shepit starts.
+  - Home doesn't ask to download its model.
+  - The Live draft switch is greyed out, with "Minimal shows no draft." Its value stays in the file, so going back to Card brings the draft back as it was.
+- **The choice:** Style (Card · Minimal) in Settings → Dictation → Panel, with Card as the default. Preview shows the chosen style.
 
 ## 6. Notices
 
@@ -89,9 +98,16 @@ Every `panel.message` names its symbol, and the emoji leave the texts:
 | Meeting transcript started | `record.circle` |
 | Transcript ready | `checkmark.circle` |
 | Transcript is finishing, Empty meeting transcript removed | `info.circle` |
-| Meeting transcript not started, the last transcript interrupted, not added to the list, any error | `exclamationmark.triangle` |
+| Meeting transcript not started, the last transcript interrupted, not added to the list, any error, and the dictation's and the meeting transcript's own notices (below) | `exclamationmark.triangle` |
 
-With Show panel off, only the notices show, as today.
+The dictation's and the meeting transcript's own notices come from `ShepitCore` as text, and nearly all of them are problems:
+- "Nothing recognized";
+- "Recording failed: …";
+- "Text copied — allow Accessibility for Shepit to paste it";
+- "Meeting transcript stopped: …";
+- "Speakers won't be detected: …".
+
+With Show panel off, only the notices show, as today. A notice's text stays as it is, without its emoji. The plan lists each call site with its symbol.
 
 ## 7. Settings
 
@@ -115,19 +131,34 @@ With Show panel off, only the notices show, as today.
 
 ## 9. Tests and manual checks
 
-To be completed with the full spec. So far:
+**Tests** (`ShepitCore`, written first):
+- **Settings:**
+  - a file with all 15 of today's `overlayStyle` keys loads with no error, and keeps `position` and `showTimer`;
+  - `look` defaults to `card`; `"minimal"` is read; any other value is an error that names `overlayStyle.look`;
+  - `examples/settings.json` still passes its test.
+- **The live draft under Minimal:** Home's missing models leave out the live draft's model under Minimal, as they do when Live draft is off.
+- **The meter:**
+  - 7 column heights from the bands;
+  - each mirrored pair is equal;
+  - each height stays between 45% and 100% of its column, at silence and at the loudest level.
+- **The layout:**
+  - the frame for the card and the capsule at each position, on a screen whose origin isn't zero;
+  - the time's text (0:05, 1:00, 12:34).
+- **The notice symbols:** each kind gives its symbol.
 
-- **Core tests:**
-  - an old file with the removed keys loads;
-  - `look` defaults to `card`, and any other value is an error;
-  - the meter's heights stay mirrored and in range;
-  - the frame is right for each style and position.
-- **Manual checks:**
-  - each state in each style, light and dark;
-  - the three positions, and a full-screen app;
-  - Reduce transparency and Increase contrast;
-  - the notices with the panel off;
-  - Preview.
+**Manual checks** (numbered in `docs/manual-test-checklist.md` when the plan is written):
+1. Card: recording with a draft, transcribing, done, in light and in dark.
+2. Minimal: the same three states; with Timer off, only the rhombus.
+3. The meter: it follows the voice, still when silent, full when loud; the wave while transcribing.
+4. Minimal: no draft is made (the dictation's row in `stats.sqlite` has 0 preview requests), and switching back to Card brings it back.
+5. The three positions, over a full-screen app and on a second screen.
+6. Reduce transparency, Increase contrast and Reduce motion.
+7. The notices: Copied, Config reloaded, a word added, a meeting started and an error, in both styles and with Show panel off.
+8. The focus: a dictation into a text field still pastes there, and a click lands through the panel.
+9. Preview in each style.
+10. An old `settings.json` with every look key: Shepit starts, and Settings shows the new Panel part.
+
+**A test command:** `Shepit overlay-test` shows each state in each style, the way `panel-test` shows the call panel's. It lets the author and Claude look without dictating.
 
 ## 10. My calls (not confirmed one by one)
 
@@ -137,6 +168,9 @@ To be completed with the full spec. So far:
 - **A missing microphone** ("…not found, using the system default") is shown today as the draft's first text. It stays that way in the card. In Minimal, the line is shown as a notice before the capsule appears.
 - **Timer off in Minimal** leaves only the rhombus in the capsule.
 - **The key's name** is `overlayStyle.look`, since `overlayStyle.style` would repeat itself.
+- **Under Minimal, the live draft counts as off everywhere** (§5): its model isn't preloaded, and Home doesn't ask for it. The author asked only that no draft be shown. It follows that nothing should make one.
+- **`Shepit overlay-test`** (§9), like `panel-test` and `menubar-test`.
+- **Version 0.5.0.** Thirteen settings keys go, and dictation looks different, as with the settings review's 0.4.0. It is confirmed in the plan.
 
 ## 11. The state today
 
