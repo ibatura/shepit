@@ -20,7 +20,7 @@
   - **`NoticeSymbol`** (the SF Symbols) lives beside the panel.
   - **A debug command, `Shepit overlay-test [light|dark] [card|minimal]`,** shows every state from the debug build, without installing.
 
-**Spec:** `docs/features/specs/2026-12-01-dictation-look-design.md` ("the spec"; section numbers refer to it). Approved by the author on 2026-12-01. The plan review changed four of its "My calls", noted in its §10.
+**Spec:** `docs/features/specs/2026-12-01-dictation-look-design.md` ("the spec"; section numbers refer to it). Approved by the author on 2026-12-01, and this plan with it. The plan review changed four of its "My calls", noted in its §10.
 
 **Branch:** `dictation-look`. It holds the spec, its drawings and two earlier docs commits: the colleagues' ideas, and the check for new versions set aside.
 
@@ -235,7 +235,7 @@ README.md, docs/architecture.md, docs/future-ideas.md, CLAUDE.md, app/Resources/
   | `:239`, empty removed | `.info` |
   | `AppHost+Calls.swift:88`, not started | `.warning` |
 
-- **If the author says yes to open question 3,** a commit of its own follows: `Controller.hotkeyDown` and `finishRecording` use the private `notify`, so their notices reach the panel. The test is one more `#expect` on `overlayEvents` in `blockedDictationDoesNotStartAndSaysWhy`, and one in the recorder-loss test.
+- **The two silent notices** (open question 3, the author: fix them in this branch), in a commit of their own: `Controller.hotkeyDown` and `finishRecording` use the private `notify`, so their notices reach the panel. The test is one more `#expect` on `overlayEvents` in `blockedDictationDoesNotStartAndSaysWhy`, and one in the recorder-loss test.
 - `make test` green. Commit `Shepit: every notice with its symbol, without emoji`.
 
 ### Task 4: The settings: one Panel part, and the draft under Minimal (spec §5, §7) (risky)
@@ -305,8 +305,8 @@ README.md, docs/architecture.md, docs/future-ideas.md, CLAUDE.md, app/Resources/
    - With "Block dictation" on during a meeting, the hotkey does nothing and says nothing.
    - When the microphone is lost mid-dictation, the "audio kept" notice is lost too.
 
-   Both go only to `host.notify`, which `AppHost` leaves empty. The proposal is to fix them in this branch, as a commit of their own: two lines and two tests.
+   Both go only to `host.notify`, which `AppHost` leaves empty. **Answered (2026-12-01): fixed in this branch** (Task 3).
 
 ## Progress
 
-- 2026-12-01: the spec is approved; this plan is written and reviewed by the critic and the improver.
+- 2026-12-01: the spec is approved; this plan is written and reviewed by the critic and the improver. The author approved it: "we take everything, with the most fixes", and the two silent notices are fixed here.
