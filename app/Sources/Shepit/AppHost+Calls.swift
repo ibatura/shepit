@@ -85,7 +85,7 @@ extension AppHost {
             if startingByHand {
                 break // the name dialog is open: that Start decides
             } else if let missing = meetingMissing {
-                panel.message("⚠ Meeting transcript not started", detail: missing)
+                panel.message("Meeting transcript not started", detail: missing, symbol: .warning)
             } else {
                 startMeeting(title: title, app: app, fromCall: true)
             }

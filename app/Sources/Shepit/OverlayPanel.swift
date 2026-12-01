@@ -71,14 +71,7 @@ final class OverlayPanel {
     func recordingNotice(_ text: String) {
         guard model.content == .recording, panel?.isVisible == true else { return }
         guard model.look == "minimal" else { return preview(text) }
-        model.aside = .notice(text, detail: "", .warning)
-        refit()
-        let generation = generation
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.noticeSeconds) { [weak self] in
-            guard let self, self.generation == generation else { return }
-            self.model.aside = nil
-            self.refit()
-        }
+        showAside(.notice(text, detail: "", .warning), for: Self.noticeSeconds)
     }
 
     func transcribing() {
@@ -94,10 +87,27 @@ final class OverlayPanel {
     }
 
     /// `detail` goes on up to two lines below the title, and keeps the notice up twice as long.
-    func message(_ text: String, detail: String = "", symbol: NoticeSymbol = .warning) {
-        begin(.notice(text, detail: detail, symbol))
+    func message(_ text: String, detail: String = "", symbol: NoticeSymbol) {
+        let notice = OverlayModel.Content.notice(text, detail: detail, symbol)
+        let seconds = Self.noticeSeconds * (detail.isEmpty ? 1 : 2)
+        // Over a transcription, which goes on: the panel comes back to it rather than hiding ("Microphone disconnected").
+        if model.content == .transcribing, panel?.isVisible == true { return showAside(notice, for: seconds) }
+        begin(notice)
         refit(show: true)
-        hide(after: Self.noticeSeconds * (detail.isEmpty ? 1 : 2))
+        hide(after: seconds)
+    }
+
+    /// A notice over a state that goes on (a recording, a transcription) for `seconds`; the next state ends it sooner.
+    private func showAside(_ notice: OverlayModel.Content, for seconds: Double) {
+        generation += 1 // a sooner aside's end leaves this one alone
+        model.aside = notice
+        refit()
+        let generation = generation
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
+            guard let self, self.generation == generation else { return }
+            self.model.aside = nil
+            self.refit()
+        }
     }
 
     func hide() {
@@ -231,7 +241,7 @@ private final class OverlayModel: ObservableObject {
     }
 
     @Published var content = Content.recording
-    /// A notice over a running recording: Minimal's missing microphone.
+    /// A notice over a state that goes on: Minimal's missing microphone, or one that comes while transcribing.
     @Published var aside: Content?
     @Published var look = "card"
     @Published var showTimer = true
@@ -375,15 +385,17 @@ enum OverlayTest {
                 ("\(look): a draft of one line", 1.5, { panel.preview(String(long.prefix(50))) }),
                 ("\(look): the widest draft", 2.5, { panel.preview(long) }),
                 ("\(look): transcribing", 2.5, { panel.transcribing() }),
+                ("\(look): a notice while transcribing, then back to it", 2.7, { panel.message("Microphone disconnected", symbol: .warning) }),
+                ("", 0.5, {}),
                 ("\(look): done", 1.5, { panel.done(long) }),
                 ("\(look): the Accessibility notice", 3, { panel.message(Controller.copiedNotice, symbol: .warning) }),
                 ("\(look): the longest notice", 3, {
                     panel.message("Transcription failed: The operation couldn’t be completed. (ShepitEngines.EngineError error 1.) — "
-                                  + "audio kept in /Users/someone/.local/share/dictation/failed/2026-12-01 10-00-00.wav")
+                                  + "audio kept in /Users/someone/.local/share/dictation/failed/2026-12-01 10-00-00.wav", symbol: .warning)
                 }),
                 ("\(look): a notice with a long detail", 5.5, {
                     panel.message("Transcript not added to the meetings list", detail: "2026-12-01 10-00 Weekly sync.md: "
-                                  + "the database is locked. Add notes… in Meetings adds it.")
+                                  + "the database is locked. Add notes… in Meetings adds it.", symbol: .warning)
                 }),
                 ("\(look): a notice with a detail", 5.5, { panel.message("Meeting transcript started", detail: "Teams · Weekly sync · speakers will be detected", symbol: .started) }),
                 ("\(look): done, then a new recording within 100 ms", 0.1, { panel.done("Коротко.") }),

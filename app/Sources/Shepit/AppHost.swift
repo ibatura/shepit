@@ -142,7 +142,7 @@ final class AppHost: ControllerHost {
         }
         if initial || before?.theme != after.theme { applyTheme(after.theme) }
         if initial || before?.accentColor != after.accentColor { applyAccentColor(after.accentColor) }
-        if announce, settingsOK, dictionaryOK { panel.message("Config reloaded") }
+        if announce, settingsOK, dictionaryOK { panel.message("Config reloaded", symbol: .reloaded) }
         refreshStatus()
     }
 
@@ -281,7 +281,7 @@ final class AppHost: ControllerHost {
         askToClear("Clear statistics?", "Deletes all recorded usage statistics on this Mac. This cannot be undone.") { [unowned self] in
             do {
                 try stats.clear()
-                panel.message("🗑 Statistics cleared")
+                panel.message("Statistics cleared", symbol: .cleared)
             } catch {
                 showAlert(error.localizedDescription)
             }
@@ -322,7 +322,7 @@ final class AppHost: ControllerHost {
         case .copyText(let text):
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(text, forType: .string)
-            panel.message("📋 Copied")
+            panel.message("Copied", symbol: .copied)
         case .grantAccessibility: Permissions.requestAccessibility()
         case .grantMicrophone: Permissions.requestMicrophone()
         case .startMeeting: Task { await startMeeting() }
@@ -353,10 +353,10 @@ final class AppHost: ControllerHost {
             do {
                 try dictations.clear()
             } catch {
-                return panel.message("Could not clear history: \(error.localizedDescription)")
+                return panel.message("Could not clear history: \(error.localizedDescription)", symbol: .warning)
             }
             FailedAudio.cleanup(Paths.failedDir, olderThanHours: 0, now: Date().addingTimeInterval(1))
-            panel.message("🗑 History cleared")
+            panel.message("History cleared", symbol: .cleared)
         }
     }
 
@@ -378,12 +378,12 @@ final class AppHost: ControllerHost {
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         switch AddWord.parse(selected: selected, input: field.stringValue) {
         case .error(let message):
-            panel.message(message)
+            panel.message(message, symbol: .warning)
         case .rule(let wrong, let right):
             do {
                 try dictionaryStore.addRule(wrong: wrong, right: right)
                 settingsModel.refresh() // the open Dictionary section shows it at once
-                panel.message(wrong.isEmpty ? "📖 + \(right)" : "📖 \(wrong) → \(right)")
+                panel.message(wrong.isEmpty ? "+ \(right)" : "\(wrong) → \(right)", symbol: .dictionary)
             } catch {
                 showAlert(error.localizedDescription)
             }
@@ -436,7 +436,7 @@ final class AppHost: ControllerHost {
         do {
             try dictations.add(text: text, app: app, at: Date())
         } catch {
-            panel.message("Could not write history: \(error.localizedDescription)")
+            panel.message("Could not write history: \(error.localizedDescription)", symbol: .warning)
         }
     }
 
@@ -456,7 +456,7 @@ final class AppHost: ControllerHost {
 
     func overlay(_ event: OverlayEvent) {
         switch event {
-        case .message(let text): panel.message(text)
+        case .message(let text): panel.message(text, symbol: .warning) // the dictation's own notices (dictation look design §6)
         case _ where !settings.overlay: break
         case .recording(let at): panel.recording(at)
         case .transcribing: panel.transcribing()
