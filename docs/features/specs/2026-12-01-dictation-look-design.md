@@ -1,7 +1,7 @@
 # Dictation's new look: design
 
 - **Date:** 2026-12-01
-- **Status:** complete, for the author's approval. Rounds 1 and 2 are answered.
+- **Status:** approved by the author on 2026-12-01.
 - **Place in the build order:** "Next" item 3 in `docs/future-ideas.md`, "A new look for dictation" (the author, 2026-11-30: as soon as possible). This part is the dictation panel. The Dictations section is the next part (§2).
 - **Builds on:**
   - the visual style, `docs/features/specs/2026-11-11-visual-style/`: native first, system materials and fonts, SF Symbols, light and dark from the system, one accent colour, red kept for recording;
