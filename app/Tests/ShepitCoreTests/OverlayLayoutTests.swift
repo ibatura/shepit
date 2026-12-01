@@ -84,6 +84,39 @@ struct OverlayLayoutTests {
         #expect(OverlayLayout.panelFrame(screen: screen, g, position: "center").y == 25 + 350)
     }
 
+    /// Seven columns in mirrored pairs (dictation look design §4), each within `low...1`.
+    private func expectRhombus(_ scales: [Double], low: Double) {
+        #expect(scales.count == 7)
+        guard scales.count == 7 else { return }
+        for i in 0..<3 { #expect(scales[i] == scales[6 - i]) }
+        for scale in scales { #expect(scale >= low - 1e-9 && scale <= 1) }
+    }
+
+    private func close(_ a: [Double], _ b: [Double]) -> Bool {
+        a.count == b.count && zip(a, b).allSatisfy { abs($0 - $1) < 1e-9 }
+    }
+
+    @Test func meterScalesAreMirroredAndInRange() {
+        #expect(close(OverlayLayout.meterScales([0, 0, 0, 0]), Array(repeating: 0.45, count: 7)))
+        #expect(close(OverlayLayout.meterScales([1, 1, 1, 1]), Array(repeating: 1, count: 7)))
+        let clamped = OverlayLayout.meterScales([2, -1, 0.5, 0.25])
+        expectRhombus(clamped, low: 0.45)
+        // The middle column follows the lowest band, the outer ones the highest.
+        #expect(close(clamped, [0.5875, 0.725, 0.45, 1, 0.45, 0.725, 0.5875]))
+        // A missing band is silence.
+        #expect(close(OverlayLayout.meterScales([]), Array(repeating: 0.45, count: 7)))
+        #expect(close(OverlayLayout.meterScales([1]), [0.45, 0.45, 0.45, 1, 0.45, 0.45, 0.45]))
+    }
+
+    @Test func waveScalesAreMirroredInRangeAndMove() {
+        for t in [0, 0.1, 0.37, 0.9, 5.5] { expectRhombus(OverlayLayout.waveScales(at: t), low: 0.55) }
+        #expect(OverlayLayout.waveScales(at: 0)[3] != OverlayLayout.waveScales(at: 0.3)[3])
+        #expect(close(OverlayLayout.waveScales(at: 0.4), OverlayLayout.waveScales(at: 1.6))) // a 1.2 s period
+        // Each pair 0.15 s after the one inside it: column 2 (pair 1) at t + 0.15 is column 3 (pair 0) at t.
+        #expect(abs(OverlayLayout.waveScales(at: 0.55)[2] - OverlayLayout.waveScales(at: 0.4)[3]) < 1e-9)
+        #expect(abs(OverlayLayout.waveScales(at: 0.7)[0] - OverlayLayout.waveScales(at: 0.4)[2]) < 1e-9)
+    }
+
     @Test func recordingTitleUsesTheConfiguredTextAndTimerSetting() {
         #expect(OverlayLayout.recordingTitle(style(), elapsed: 65) == "🔴  Слухаю · 1:05")
         #expect(OverlayLayout.recordingTitle(style { $0.listeningText = "Listening"; $0.showTimer = false }, elapsed: 65) == "🔴  Listening")

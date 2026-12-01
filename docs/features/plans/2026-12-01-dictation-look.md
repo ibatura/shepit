@@ -310,3 +310,4 @@ README.md, docs/architecture.md, docs/future-ideas.md, CLAUDE.md, app/Resources/
 ## Progress
 
 - 2026-12-01: the spec is approved; this plan is written and reviewed by the critic and the improver. The author approved it: "we take everything, with the most fixes", and the two silent notices are fixed here.
+- 2026-12-01, Task 1: done. The reviewer found no bug; its four test gaps are fixed: the wave's period and the pairs' delay are pinned, a short list of bands counts as silence, the outer band has a value of its own, and the mirror check stops cleanly on a wrong count. `make test`: 684 tests pass.

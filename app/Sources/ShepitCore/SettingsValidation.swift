@@ -165,6 +165,7 @@ private let overlayFields: [(String, Field<OverlayStyle>)] = [
     ("bars", integer(\.bars, 3...24)),
     ("doneSeconds", number(\.doneSeconds, 0...10)),
     ("messageSeconds", number(\.messageSeconds, 0.5...10)),
+    ("look", oneOf(\.look, ["card", "minimal"])),
 ]
 
 /// A value `read` accepts goes to `path`; anything else is `problem`.

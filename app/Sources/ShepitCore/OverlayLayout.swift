@@ -96,6 +96,27 @@ public enum OverlayLayout {
             tailChars: max(20, Int((textW / charW * 2).rounded(.down)) - 4))
     }
 
+    /// The rhombus meter (dictation look design §4): four bands, the lowest in the middle column, mirrored into
+    /// seven columns, each scaled about its middle from 0.45 (silence) to 1 (loud).
+    public static func meterScales(_ bands: [Float]) -> [Double] {
+        rhombus((0..<4).map { band in scale(band < bands.count ? Double(bands[band]) : 0, low: 0.45) })
+    }
+
+    /// The meter while transcribing: each pair swells in turn from the middle out, a 1.2 s wave between 0.55 and 1.
+    public static func waveScales(at seconds: Double) -> [Double] {
+        rhombus((0..<4).map { pair in scale(0.5 + 0.5 * sin(2 * .pi * (seconds / 1.2 - Double(pair) * 0.125)), low: 0.55) })
+    }
+
+    /// `level` 0…1 (clamped) to `low`…1; exactly 1 at full level.
+    private static func scale(_ level: Double, low: Double) -> Double {
+        1 - (1 - low) * (1 - min(1, max(0, level)))
+    }
+
+    /// Pairs from the middle out to the seven columns, left to right.
+    private static func rhombus(_ pairs: [Double]) -> [Double] {
+        pairs.reversed() + pairs.dropFirst()
+    }
+
     /// The panel's frame on `screen` (top-down coordinates).
     public static func panelFrame(screen: Rect, _ g: Geometry, position: String) -> Rect {
         let x = screen.x + (screen.w - g.width) / 2

@@ -82,9 +82,12 @@ struct SettingsTests {
         #expect(defaults?.livePreview == true)
         #expect(defaults?.engines[.preview] == EngineChoice(engine: .whispercpp, model: "large-v3-turbo"))
         #expect(defaults?.overlayStyle == .defaults)
+        #expect(defaults?.overlayStyle.look == "card")
 
-        let (custom, customErrors) = validateSettings(["overlayStyle": ["opacity": 0.6, "meterColor": "#AABBCC", "bars": 16, "listeningText": "Ready"]])
+        let (custom, customErrors) = validateSettings(["overlayStyle": ["opacity": 0.6, "meterColor": "#AABBCC", "bars": 16, "listeningText": "Ready",
+                                                                        "look": "minimal"]])
         #expect(customErrors.isEmpty)
+        #expect(custom?.overlayStyle.look == "minimal")
         #expect(custom?.overlayStyle.opacity == 0.6)
         #expect(custom?.overlayStyle.meterColor == "#AABBCC")
         #expect(custom?.overlayStyle.bars == 16)
@@ -105,10 +108,12 @@ struct SettingsTests {
             "width": 100,
             "listeningText": 5,
             "showTimer": "no",
-            "doneSeconds": -1
+            "doneSeconds": -1,
+            "look": "big"
         ]])
 
-        #expect(errors.count == 9)
+        #expect(errors.count == 10)
+        #expect(errors.contains(#"settings.json: "overlayStyle.look" must be one of: card, minimal"#))
         #expect(errors.contains(#"settings.json: "overlayStyle.opacity" must be a number from 0.2 to 1"#))
         #expect(errors.contains(##"settings.json: "overlayStyle.meterColor" must be a color like "#FF4D4D" (or "#RRGGBBAA")"##))
         #expect(errors.contains(#"settings.json: "overlayStyle.position" must be one of: bottom, top, center"#))

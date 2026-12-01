@@ -84,6 +84,8 @@ public struct OverlayStyle: Equatable, Sendable {
     public var bars: Int
     public var doneSeconds: Double
     public var messageSeconds: Double
+    /// "card" or "minimal" (dictation look design §5).
+    public var look: String
 
     public init(
         position: String,
@@ -100,7 +102,8 @@ public struct OverlayStyle: Equatable, Sendable {
         meterColor: String,
         bars: Int,
         doneSeconds: Double,
-        messageSeconds: Double
+        messageSeconds: Double,
+        look: String
     ) {
         self.position = position
         self.width = width
@@ -117,6 +120,7 @@ public struct OverlayStyle: Equatable, Sendable {
         self.bars = bars
         self.doneSeconds = doneSeconds
         self.messageSeconds = messageSeconds
+        self.look = look
     }
 
     public static let defaults = OverlayStyle(
@@ -134,7 +138,8 @@ public struct OverlayStyle: Equatable, Sendable {
         meterColor: "#FF4D4D",
         bars: 10,
         doneSeconds: 1.0,
-        messageSeconds: 2.5
+        messageSeconds: 2.5,
+        look: "card"
     )
 }
 
