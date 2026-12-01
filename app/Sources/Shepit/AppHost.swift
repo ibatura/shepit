@@ -110,7 +110,8 @@ final class AppHost: ControllerHost {
         recoverMeeting()
         startCallWatch()
         syncLoginItem()
-        Task { await self.models.preload([.dictation, .preview]) }
+        let preload: [EngineTask] = settings.liveDraft ? [.dictation, .preview] : [.dictation] // Minimal makes no draft
+        Task { await self.models.preload(preload) }
         // Settings files, model status and the Lua tool's hotkey change without an event we can rely on
         // (a directory watch misses in-place saves), so check every 2 s; the files are tiny.
         poller = TimerBox(repeating: 2) { [unowned self] in self.poll() }
@@ -140,6 +141,8 @@ final class AppHost: ControllerHost {
                 await self.models.setIdleUnload(minutes: minutes)
             }
         }
+        // Minimal to Card, or Live draft turned on: the draft's model loads now rather than on the first dictation.
+        if before?.liveDraft == false, after.liveDraft { Task { await self.models.preload([.preview]) } }
         if initial || before?.theme != after.theme { applyTheme(after.theme) }
         if initial || before?.accentColor != after.accentColor { applyAccentColor(after.accentColor) }
         if announce, settingsOK, dictionaryOK { panel.message("Config reloaded", symbol: .reloaded) }
@@ -155,9 +158,9 @@ final class AppHost: ControllerHost {
         reloadConfig(announce: false)
     }
 
-    /// Draft text needs the panel, the setting, and the preview engine on disk.
+    /// Draft text needs the panel, the setting with the card (not Minimal), and the preview engine on disk.
     private var draftWanted: Bool {
-        settings.overlay && settings.livePreview && settings.engines[.preview].map { ModelCatalog.isDownloaded($0) } == true
+        settings.overlay && settings.liveDraft && settings.engines[.preview].map { ModelCatalog.isDownloaded($0) } == true
     }
 
     func request(_ samples: [Float], language: String? = nil, segments: Bool = false) -> TranscriptionRequest {

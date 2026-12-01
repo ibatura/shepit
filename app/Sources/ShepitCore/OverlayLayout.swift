@@ -18,10 +18,6 @@ public enum OverlayLayout {
         }
     }
 
-    public struct RGBA: Equatable, Sendable {
-        public var red, green, blue, alpha: Double
-    }
-
     public static func formatElapsed(_ seconds: Double) -> String {
         let s = max(0, Int(seconds.rounded(.down)))
         return String(format: "%d:%02d", s / 60, s % 60)
@@ -36,16 +32,6 @@ public enum OverlayLayout {
             if !word.isEmpty { return "…" + word }
         }
         return "…" + cut
-    }
-
-    /// `#RRGGBB` or `#RRGGBBAA`; `alpha` overrides the hex alpha.
-    public static func color(_ hex: String, alpha: Double? = nil) -> RGBA {
-        let digits = Array(hex.dropFirst())
-        func byte(_ i: Int) -> Double {
-            guard i + 2 <= digits.count, let value = UInt8(String(digits[i..<i + 2]), radix: 16) else { return 0 }
-            return Double(value) / 255
-        }
-        return RGBA(red: byte(0), green: byte(2), blue: byte(4), alpha: alpha ?? (digits.count == 8 ? byte(6) : 1))
     }
 
     /// The rhombus meter (dictation look design §4): four bands, the lowest in the middle column, mirrored into

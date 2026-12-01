@@ -25,12 +25,6 @@ struct OverlayLayoutTests {
         #expect(OverlayLayout.tailText("абвгдежзик", 5) == "…жзик")
     }
 
-    @Test func colorParses6And8DigitHexOpacityOverridesAlpha() {
-        #expect(OverlayLayout.color("#FF8000") == .init(red: 1, green: 128.0 / 255, blue: 0, alpha: 1))
-        #expect(OverlayLayout.color("#00000080").alpha == 128.0 / 255)
-        #expect(OverlayLayout.color("#141414", alpha: 0.5).alpha == 0.5)
-    }
-
     @Test func panelFramePositionsThePanelOnTheScreen() {
         let screen = OverlayLayout.Rect(x: 0, y: 25, w: 1000, h: 800)
         func frame(_ position: String) -> OverlayLayout.Rect {

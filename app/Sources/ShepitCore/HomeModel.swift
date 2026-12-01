@@ -89,11 +89,11 @@ public enum HomeModel {
 
     /// Each missing model once with its jobs ("whisper.cpp large-v3 (Dictation, Live draft)", "Silero VAD (Voice detection)"),
     /// and the jobs given to Apple Speech on a macOS without it, which has nothing to download. The live draft's model
-    /// counts only while the live draft is on.
+    /// counts only while a draft is made: Live draft on, with the card (dictation look design §5).
     private static func missingModels(_ view: AppSnapshot) -> (models: [String], apple: [String]) {
         var engines: [(EngineChoice, [String])] = []
         var apple: [String] = []
-        for task in EngineTask.allCases where task != .preview || view.settings.livePreview {
+        for task in EngineTask.allCases where task != .preview || view.settings.liveDraft {
             let choice = view.settings.engine(for: task)
             guard !view.downloaded.contains(choice) else { continue }
             if choice.engine == .apple {

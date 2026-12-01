@@ -104,9 +104,11 @@ struct SettingsModelTests {
         let store = SettingsStore(file: file)
         store.load()
         let model = SettingsModel(store: store, dictionaryStore: DictionaryStore(file: file.deletingLastPathComponent().appending(path: "dictionary.json")))
-        model.setStyle("bars", 12)
-        #expect(try json(file)["overlayStyle"] as? [String: Int] == ["width": 700, "custom": 1, "bars": 12])
-        #expect(model.settings.overlayStyle.bars == 12 && model.settings.overlayStyle.width == 700)
+        model.setStyle("look", "minimal")
+        let style = try #require(try json(file)["overlayStyle"] as? [String: Any])
+        #expect(Set(style.keys) == ["width", "custom", "look"]) // an old key and an unknown one stay
+        #expect(style["width"] as? Int == 700 && style["custom"] as? Int == 1 && style["look"] as? String == "minimal")
+        #expect(model.settings.overlayStyle.look == "minimal")
     }
 
     private func dictionaryModel(_ contents: String) throws -> (SettingsModel, URL) {
@@ -147,12 +149,6 @@ struct SettingsModelTests {
         #expect(model.dictionaryIsReadOnly)
         model.changeDictionary { $0.terms = ["A"] }
         #expect(String(data: try Data(contentsOf: file), encoding: .utf8) == #"{"terms":"oops"}"#)
-    }
-
-    @Test func colorsRoundTripThroughHex() {
-        #expect(Color(hex: "#FF4D4D").hex(alpha: false) == "#FF4D4D")
-        #expect(Color(hex: "#141414").hex(alpha: false) == "#141414")
-        #expect(Color(hex: "#FF4D4D80").hex(alpha: true) == "#FF4D4D80")
     }
 
     @Test func choosingAnEngineWritesAllTasksAndDropsLegacyKeys() throws {

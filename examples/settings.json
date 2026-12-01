@@ -44,19 +44,7 @@
   "rememberVoices": false,
   "overlayStyle": {
     "position": "bottom",
-    "width": 560,
-    "opacity": 0.88,
-    "backgroundColor": "#141414",
-    "textColor": "#FFFFFF",
-    "fontSize": 14,
-    "listeningText": "Слухаю",
-    "transcribingText": "Розпізнаю…",
-    "doneText": "Готово",
     "showTimer": true,
-    "showMeter": true,
-    "meterColor": "#FF4D4D",
-    "bars": 10,
-    "doneSeconds": 1.0,
-    "messageSeconds": 2.5
+    "look": "card"
   }
 }
