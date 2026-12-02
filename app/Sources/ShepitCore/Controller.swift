@@ -79,7 +79,7 @@ public protocol ControllerHost: AnyObject {
     func paste(_ text: String, into app: AppRef?) async -> PasteOutcome
     func keepFailed(_ samples: [Float]) -> URL?
     func setState(_ state: ControllerState)
-    func notify(_ message: String)
+    /// The panel, and every notice: the panel shows them with Show panel off too.
     func overlay(_ event: OverlayEvent)
     func sound(_ sound: Sound)
     func bindCancel(_ on: Bool)
@@ -152,7 +152,6 @@ public final class Controller {
     public func finishRecording(_ notice: String) {
         guard state == .recording else { return }
         stop()
-        host.notify(notice)
         host.overlay(.aside(notice))
     }
 
@@ -288,7 +287,6 @@ public final class Controller {
     }
 
     private func notify(_ message: String) {
-        host.notify(message)
         host.overlay(.message(message))
     }
 

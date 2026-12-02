@@ -65,15 +65,6 @@ final class OverlayPanel {
         refit()
     }
 
-    /// A line for the start of a recording ("…not found — using the system default"): the card shows it as its
-    /// draft, Minimal as a notice over the capsule for a while (dictation look design §10). With the panel off,
-    /// there is no recording to show it over.
-    func recordingNotice(_ text: String) {
-        guard model.content == .recording, panel?.isVisible == true else { return }
-        guard model.look == "minimal" else { return preview(text) }
-        showAside(.notice(text, detail: "", .warning), for: Self.noticeSeconds)
-    }
-
     func transcribing() {
         begin(.transcribing)
         model.time = OverlayLayout.formatElapsed(Date().timeIntervalSince(startedAt))
@@ -100,9 +91,10 @@ final class OverlayPanel {
         hide(after: seconds)
     }
 
-    /// A notice over a state that goes on (a recording, a transcription) for `seconds`; the next state ends it sooner.
+    /// A notice over a recording or a transcription for `seconds`; the next state ends it sooner. Neither has a hide
+    /// pending, so the new generation only keeps a sooner notice's end from clearing this one.
     private func showAside(_ notice: OverlayModel.Content, for seconds: Double) {
-        generation += 1 // a sooner aside's end leaves this one alone
+        generation += 1
         model.aside = notice
         refit()
         let generation = generation
@@ -244,8 +236,8 @@ private final class OverlayModel: ObservableObject {
     }
 
     @Published var content = Content.recording
-    /// A notice over a recording or a transcription, which goes on: Minimal's missing microphone, a lost microphone's,
-    /// or one of the app's ("Config reloaded").
+    /// A notice over a recording or a transcription, which goes on: a missing or lost microphone, or one of the app's
+    /// ("Config reloaded").
     @Published var aside: Content?
     @Published var look = "card"
     @Published var showTimer = true
@@ -383,7 +375,7 @@ enum OverlayTest {
             + "реліз буде в п'ятницю після обіду, якщо нічні тести пройдуть, а документацію оновимо до четверга, щоб "
             + "колеги встигли її прочитати перед зустріччю"
         func tour(_ look: String) -> [(name: String, seconds: Double, action: () -> Void)] {
-            var steps: [(name: String, seconds: Double, action: () -> Void)] = [
+            [
                 ("\(look): recording", 1.5, { box.style.look = look; panel.recording(Date()) }),
                 ("\(look): a draft of a few words", 1.5, { panel.preview("Сьогодні я відкрив") }),
                 ("\(look): a draft of one line", 1.5, { panel.preview(String(long.prefix(50))) }),
@@ -416,18 +408,13 @@ enum OverlayTest {
                 ("", 2, { panel.recording(Date()) }),
                 ("\(look): a hold-tap, hidden within 0.2 s", 0.2, { panel.recording(Date()) }),
                 ("", 1.5, { panel.hide() }),
+                ("\(look): the missing microphone, stopped after 1 s", 1, {
+                    panel.recording(Date())
+                    panel.message("Microphone “USB Mic” not found — using the system default", symbol: .warning)
+                }),
+                ("", 3, { panel.transcribing() }),
+                ("", 2, { panel.done("Коротко.") }),
             ]
-            if look == "minimal" {
-                steps += [
-                    ("minimal: the missing microphone, stopped after 1 s", 1, {
-                        panel.recording(Date())
-                        panel.recordingNotice("Microphone “USB Mic” not found — using the system default")
-                    }),
-                    ("", 3, { panel.transcribing() }),
-                    ("", 2, { panel.done("Коротко.") }),
-                ]
-            }
-            return steps
         }
         let looks = named.map { [$0] } ?? ["card", "minimal"]
         Task { @MainActor in

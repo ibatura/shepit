@@ -453,10 +453,6 @@ final class AppHost: ControllerHost {
 
     func setState(_ state: ControllerState) { refreshStatus() }
 
-    /// Notices reach the user through the panel (`overlay` events); with the panel off,
-    /// messages still show as a short transient panel.
-    func notify(_ message: String) {}
-
     func overlay(_ event: OverlayEvent) {
         switch event {
         // The dictation's own notices (dictation look design §6); they show with the panel off too.
@@ -482,8 +478,8 @@ final class AppHost: ControllerHost {
 
     func bindCancel(_ on: Bool) { hotkeys.setCancelEnabled(on) }
     func recordingStarted() {
-        // "…not found — using the system default": the card's text until the first draft replaces it, a notice in Minimal.
-        if let microphoneNotice { panel.recordingNotice(microphoneNotice) }
+        // "…not found — using the system default": over the recording for a while, or alone with the panel off.
+        if let microphoneNotice { panel.message(microphoneNotice, symbol: .warning) }
         preview.start()
     }
     func recordingEnded() {

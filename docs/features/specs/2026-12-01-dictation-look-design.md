@@ -168,7 +168,7 @@ With Show panel off, only the notices show, as today. A notice's text stays as i
 - **Showing and hiding:** a 0.15 s fade-in, with no slide; the call panel slides because it comes from the screen's edge. The panel hides at once, as today (the plan review, 2026-12-01: a fade-out raced a new recording). With Reduce motion, there is no fade and the wave is a still grey rhombus.
 - **The notice symbols live in the app, not in `ShepitCore`** (the plan review, 2026-12-01). The controller's notices all take the warning symbol (§6), so it needn't name one.
 - **A notice's title may take three lines, and a notice shows no time** (the plan review, 2026-12-01): "Text copied — allow Accessibility for Shepit to paste it" was cut to one line at 420 pt.
-- **A missing microphone** ("…not found, using the system default") is shown today as the draft's first text. It stays that way in the card. In Minimal, the line is shown as a notice before the capsule appears.
+- **A missing microphone** ("…not found — using the system default") was shown as the draft's first text. It is a notice like any other (the thermo-nuclear review, 2026-12-02, the author's pick): over the recording for a while in both styles, and alone with Show panel off.
 - **Timer off in Minimal** leaves only the rhombus in the capsule.
 - **The key's name** is `overlayStyle.look`, since `overlayStyle.style` would repeat itself.
 - **Under Minimal, the live draft counts as off everywhere** (§5): its model isn't preloaded, and Home doesn't ask for it. The author asked only that no draft be shown. It follows that nothing should make one.

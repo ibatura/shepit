@@ -111,7 +111,6 @@ private final class FakeHost: ControllerHost {
     }
 
     func setState(_ state: ControllerState) { states.append(state) }
-    func notify(_ message: String) { notes.append(message) }
     func sound(_ sound: Sound) { log.append("sound \(sound)") }
     func bindCancel(_ on: Bool) { log.append("cancel \(on)") }
 
@@ -120,8 +119,8 @@ private final class FakeHost: ControllerHost {
         case .recording(let date): overlayEvents.append("recording \(Int(date.timeIntervalSince1970))")
         case .transcribing: overlayEvents.append("transcribing")
         case .done(let text): overlayEvents.append("done \(text)")
-        case .message(let text): overlayEvents.append("message \(text)")
-        case .aside(let text): overlayEvents.append("aside \(text)")
+        case .message(let text): overlayEvents.append("message \(text)"); notes.append(text)
+        case .aside(let text): overlayEvents.append("aside \(text)"); notes.append(text)
         case .hide: overlayEvents.append("hide")
         }
     }

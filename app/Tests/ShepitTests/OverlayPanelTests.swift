@@ -10,11 +10,10 @@ struct OverlayPanelTests {
         }
     }
 
-    /// Only a new state shows the panel: a late draft or a missing microphone's line never brings it up.
-    @MainActor @Test func aDraftOrARecordingNoticeAloneShowsNothing() {
+    /// Only a new state shows the panel: a late draft never brings it up.
+    @MainActor @Test func aDraftAloneShowsNothing() {
         let panel = OverlayPanel(style: { .defaults }, tail: { _ in [] })
         panel.preview("Привіт")
-        panel.recordingNotice("Microphone not found")
         #expect(panel.shownFrame == nil)
     }
 }
