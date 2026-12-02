@@ -282,11 +282,11 @@ Design: `docs/features/specs/2026-12-01-dictation-look-design.md` §4–§7 and 
 
 | # | Scenario | Expected | Result |
 |---|---|---|---|
-| P1 | Style Card: a dictation with the live draft, in light and in dark | A card on the system material: the red rhombus moving, "Listening" and the time; the draft's newest words on up to two lines; "Transcribing…" with a grey wave and the time stopped; "Done" with a checkmark and the text's end, for 1 s | |
-| P2 | Style Minimal: the same dictation; then Timer off | A capsule: the red rhombus and the time, the grey wave, a checkmark; no draft. With Timer off, only the rhombus | |
+| P1 | Style Card: a dictation with the live draft, in light and in dark | A card on the system material: the red rhombus moving, "Listening" and the time; the draft's newest words on up to two lines; "Transcribing…" with a grey wave and the time stopped; "Done" with a checkmark and the text's end, for 1 s | ✅ 2026-12-02 |
+| P2 | Style Minimal: the same dictation; then Timer off | A capsule: the red rhombus and the time, the grey wave, a checkmark; no draft. With Timer off, only the rhombus | ✅ 2026-12-02 |
 | P3 | The meter: silence, speech, a loud word | Still and small when silent, swelling with the voice, the whole rhombus when loud | |
-| P4 | Minimal: a dictation, then `stats.sqlite`'s newest dictation (read-only); then Card and a dictation | 0 preview requests under Minimal; the draft back under Card | |
-| P5 | Position Bottom, Top and Center; a full-screen app; the active window on the second screen | The panel in its place on the screen with the active window, over the full-screen app | |
+| P4 | Minimal: a dictation, then `stats.sqlite`'s newest dictation (read-only); then Card and a dictation | 0 preview requests under Minimal; the draft back under Card | ✅ 2026-12-02, read-only: three dictations of 5–7 s under Minimal with 0 preview requests; those under Card with 1–4, and 18 in a 37 s one |
+| P5 | Position Bottom, Top and Center; a full-screen app; the active window on the second screen | The panel in its place on the screen with the active window, over the full-screen app | Partly, 2026-12-02: Bottom, Top and Center ✅; a full-screen app and the second screen not yet |
 | P6 | Accessibility: Reduce transparency, Increase contrast, Reduce motion | The card stays readable; with Reduce motion no fade-in and a still grey rhombus while transcribing | |
 | P7 | Notices: Copy last dictation, Reload settings, Add word, a meeting transcript started, an error; in both styles; then Show panel off | Each in the card with its symbol and no emoji; with Show panel off, the notices still show |Partly, 2026-12-02, a Zoom call: Meeting transcript started with its symbol; the others not yet |
 | P8 | A dictation into a text field with the panel over it; a click where the panel is | The text pastes where you dictated; the click lands on what is under the panel | |
