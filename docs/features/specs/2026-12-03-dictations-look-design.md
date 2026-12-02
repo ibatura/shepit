@@ -1,0 +1,47 @@
+# The Dictations section's new look: design
+
+- **Date:** 2026-12-03
+- **Status:** first draft; round 1 asked on 2026-12-03.
+- **Place in the build order:** "Next" item 3 in `docs/future-ideas.md`, "A new look for dictation", its second half. The panel is merged (2026-12-02, release `v0.5.0`). The author decided on 2026-12-01 that the Dictations section is a part of its own, right after the panel (`2026-12-01-dictation-look-design.md` §2). The author, 2026-12-03: start the spec.
+- **Builds on:**
+  - the visual style, `docs/features/specs/2026-11-11-visual-style/`: §5.3 Dictations and mockup 4; native first, system materials and fonts, SF Symbols, one accent colour;
+  - the Dictations and Dictionary design, `2026-11-16-dictations-dictionary-design.md` §5: what the section does today;
+  - the dictation look design, `2026-12-01-dictation-look-design.md`: the panel this section should match.
+- **Drawings:** `2026-12-03-dictations-look-drawings.html` in this folder, round 1.
+
+## 1. Intent
+
+The Dictations section has kept every dictation, with the app it went to, since 2026-11-17. It works, but it looks like the first draft it was. It is a plain list with grey day titles. Each row has the text, one grey line with the time, the app and the word count, and a Copy button. The author tried it on 2026-11-16 and had remarks on its design. They were set aside under "Minor ideas" but not written down.
+
+Now that the dictation panel has its new look, this section is the last part of dictation that still looks as it did. This part redraws it in the style of the window and the panel. What the section does stays the same, unless the author asks for more.
+
+## 2. Decided by the author
+
+- **Start with the spec** (2026-12-03).
+
+Round 1's answers come here.
+
+## Round 1: questions (2026-12-03)
+
+Drawn in round 1: today's section and the directions A, B and C.
+
+1. **What didn't you like when you tried the section on 2026-11-16?** Those remarks were not written down. Anything you remember, or anything you see now.
+2. **Direction:**
+   - **A, today's list, tidied** (recommended). Most dictations are a line or two, so a list that shows them whole is the quickest way to find one and copy it again.
+   - **B, the list, and the chosen dictation beside it**, as in Meetings and People. Every text takes a click to read.
+   - **C, a timeline**, like a chat. It reads well, but fewer dictations fit on the screen.
+3. **A search field at the top**, to find a word in any dictation of the period (recommended). With thousands of dictations, scrolling is slow, and search is how a lost text is found. How it searches (and on which index) is settled later in this spec.
+4. **The app's icon in front of each dictation** (recommended), taken from the app's bundle id. The store has kept the bundle id since 2026-11-17, but nothing reads it yet. A dictation with no app shows no icon.
+5. **Each day's counts in its title**, "Today · 3 dictations · 50 words" (recommended).
+6. **Copy as a quiet icon on every row** (recommended), or the Copy button as it is now. Either way, Copy also stays in the right-click menu.
+7. **Take in a known slowness** (recommended), since the list is being redone anyway. A new dictation, with the section open and a long period scrolled far down, reloads and rebuilds every loaded row before the text is pasted ("Dictations and Dictionary: left open" in `docs/future-ideas.md`).
+
+## The state today
+
+From `DictationsView`, `DictationsModel` and `DictationPage` (2026-12-03):
+
+- **Top bar:** the period menu on the right (Today … All history; Last month by default, remembered).
+- **List:** one flat `List`, newest first. Each day has a grey title: Today, Yesterday, "13 November", or with the year when it isn't this year. A row has the text cut to two lines (a click opens the whole text in place), "14:02 · Slack · 7 words" in grey, and a Copy button. The right-click menu has Copy and Delete…, and Delete asks first. Pages of 200 load as the list scrolls.
+- **Empty:** "History is off" with a button to History and privacy; "No dictations in this period"; "No dictations yet".
+- **Bottom bar:** "Kept for 30 days" (or "Kept forever"), which opens History and privacy, and Clear history….
+- **What a dictation holds** (`dictations.sqlite`): the time, the app's name and bundle id, the text and its word count. Nothing else: the language, the audio's length and the wait are only in `stats.sqlite`, which has no text.

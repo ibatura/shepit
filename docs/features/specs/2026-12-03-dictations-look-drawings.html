@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dictations look drawings</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+:root { --surface-2:#fff; --bg-neutral:#f2f2f4; --border:rgba(0,0,0,.08); --border-strong:rgba(0,0,0,.18); --border-accent:#0a84ff;
+  --bg-accent:#e6f1fb; --text-accent:#0c447c; --text-primary:#1d1d1f; --text-secondary:#6e6e73; --radius:8px; }
+@media (prefers-color-scheme: dark) {
+  :root { --surface-2:#2a2a2d; --bg-neutral:#1a1a1c; --border:rgba(255,255,255,.08); --border-strong:rgba(255,255,255,.2);
+    --bg-accent:#0c2f52; --text-accent:#b5d4f4; --text-primary:#f5f5f7; --text-secondary:#a1a1a6; }
+}
+body { margin:0; padding:24px 16px; background:var(--surface-2); color:var(--text-primary);
+  font:13px/1.45 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; }
+main { max-width:700px; margin:0 auto; }
+.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<main>
+<h1 style="font-size:17px;font-weight:600;margin:0 0 4px">Dictations section: round 1 (2026-12-03)</h1>
+<p style="color:var(--text-secondary);margin:0 0 8px">Today's section and three directions. All texts are made up. Spec: <code>2026-12-03-dictations-look-design.md</code>.</p>
+<!-- The fragment below is what was shown to the author. -->
+<h2 class="sr-only">The Dictations section today and three directions for its new look: a tidied list, a list with the chosen dictation beside it, and a timeline.</h2>
+<style>
+.st{background:var(--bg-neutral);border-radius:12px;padding:14px;margin-bottom:14px}
+.lab{font-size:13px;font-weight:500;margin:0 0 10px}
+.sub{font-size:12px;color:var(--text-secondary);margin:8px 0 0;line-height:1.5}
+.win{background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:10px;overflow:hidden;font-size:13px;line-height:1.4}
+.bar{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:0.5px solid var(--border)}
+.foot{display:flex;align-items:center;gap:8px;padding:7px 10px;border-top:0.5px solid var(--border);font-size:12px}
+.ai{width:20px;height:20px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;flex:none}
+.s{background:#CECBF6;color:#3C3489}.t{background:#D3D1C7;color:#444441}.m{background:#B5D4F4;color:#0C447C}.n{background:#FAC775;color:#633806}
+.cl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mu{color:var(--text-secondary);font-size:12px}
+.pm{border:0.5px solid var(--border-strong);border-radius:6px;padding:2px 8px;font-size:12px;white-space:nowrap}
+.rw{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-top:0.5px solid var(--border)}
+.gr{background:var(--bg-neutral);border-radius:8px;margin:4px 0 12px}
+.ga{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-top:0.5px solid var(--border)}
+.ga:first-child{border-top:0}
+.rb{font-size:12px;background:var(--bg-accent);color:var(--text-accent);padding:2px 8px;border-radius:var(--radius);margin-left:6px;font-weight:400}
+</style>
+
+<div class="st">
+<p class="lab">Today</p>
+<div class="win">
+<div class="bar" style="justify-content:flex-end"><span class="pm">Last month <i class="ti ti-chevron-down" aria-hidden="true"></i></span></div>
+<div style="padding:4px 12px 6px">
+<div class="mu" style="font-weight:500;padding:6px 0 4px">Today</div>
+<div class="rw"><span class="cl" style="flex:1;min-width:0">Please move the release notes to Thursday.</span><span class="mu">14:02 · Slack · 7 words</span><span class="pm">Copy</span></div>
+<div class="rw"><span class="cl" style="flex:1;min-width:0">Додай, будь ласка, тест на порожній список.</span><span class="mu">13:47 · Terminal · 7 words</span><span class="pm">Copy</span></div>
+<div class="rw"><span class="cl" style="flex:1;min-width:0">I looked at the report from last night and I think we should split it into two parts, one for the numbers and one for the comments, because right now nobody reads it to the end.</span><span class="mu">10:05 · Notes · 36 words</span><span class="pm">Copy</span></div>
+<div class="mu" style="font-weight:500;padding:10px 0 4px">Yesterday</div>
+<div class="rw"><span class="cl" style="flex:1;min-width:0">Подивись, чому падає другий крок у пайплайні.</span><span class="mu">17:31 · Slack · 7 words</span><span class="pm">Copy</span></div>
+</div>
+<div class="foot"><span style="color:var(--text-accent);flex:1">Kept for 30 days</span><span class="pm">Clear history…</span></div>
+</div>
+<p class="sub">A plain list: day titles, the text, then time, app and words in one grey line, and a Copy button on every row.</p>
+</div>
+
+<div class="st" style="outline:2px solid var(--border-accent)">
+<p class="lab">A — today's list, tidied <span class="rb">recommended</span></p>
+<div class="win">
+<div class="bar"><span class="pm" style="flex:1;max-width:240px;color:var(--text-secondary)"><i class="ti ti-search" aria-hidden="true"></i> Search dictations</span><span style="flex:1"></span><span class="pm">Last month <i class="ti ti-chevron-down" aria-hidden="true"></i></span></div>
+<div style="padding:8px 12px 2px">
+<div style="font-size:12px;font-weight:500;padding:2px 2px 4px">Today <span class="mu" style="font-weight:400">· 3 dictations · 50 words</span></div>
+<div class="gr">
+<div class="ga"><span class="ai s">S</span><div style="flex:1;min-width:0"><div class="cl">Please move the release notes to Thursday.</div><div class="mu">Slack · 7 words</div></div><span class="mu">14:02</span><i class="ti ti-copy" style="font-size:16px;color:var(--text-secondary)" aria-label="Copy"></i></div>
+<div class="ga"><span class="ai t">T</span><div style="flex:1;min-width:0"><div class="cl">Додай, будь ласка, тест на порожній список.</div><div class="mu">Terminal · 7 words</div></div><span class="mu">13:47</span><i class="ti ti-copy" style="font-size:16px;color:var(--text-secondary)" aria-label="Copy"></i></div>
+<div class="ga"><span class="ai n">N</span><div style="flex:1;min-width:0"><div class="cl">I looked at the report from last night and I think we should split it into two parts, one for the numbers and one for the comments, because right now nobody reads it to the end.</div><div class="mu">Notes · 36 words</div></div><span class="mu">10:05</span><i class="ti ti-copy" style="font-size:16px;color:var(--text-secondary)" aria-label="Copy"></i></div>
+</div>
+<div style="font-size:12px;font-weight:500;padding:2px 2px 4px">Yesterday <span class="mu" style="font-weight:400">· 1 dictation · 7 words</span></div>
+<div class="gr">
+<div class="ga"><span class="ai s">S</span><div style="flex:1;min-width:0"><div class="cl">Подивись, чому падає другий крок у пайплайні.</div><div class="mu">Slack · 7 words</div></div><span class="mu">17:31</span><i class="ti ti-copy" style="font-size:16px;color:var(--text-secondary)" aria-label="Copy"></i></div>
+</div>
+</div>
+<div class="foot"><span style="color:var(--text-accent);flex:1">Kept for 30 days</span><span class="pm">Clear history…</span></div>
+</div>
+<p class="sub">The same list, tidied. The app's icon is on the left, its name and the word count under the text, the time on the right, and Copy is an icon. Each day is a rounded group with its counts, as in System Settings. A search field finds a word in any dictation.</p>
+</div>
+
+<div class="st">
+<p class="lab">B — the list, and the chosen dictation beside it</p>
+<div class="win" style="display:grid;grid-template-columns:230px minmax(0,1fr)">
+<div style="border-right:0.5px solid var(--border);padding:8px">
+<div class="mu" style="font-weight:500;padding:2px 6px 4px">Today</div>
+<div style="display:flex;gap:8px;align-items:center;padding:5px 6px"><span class="ai s">S</span><span class="one" style="flex:1;min-width:0">Please move the release…</span><span class="mu">14:02</span></div>
+<div style="display:flex;gap:8px;align-items:center;padding:5px 6px"><span class="ai t">T</span><span class="one" style="flex:1;min-width:0">Додай, будь ласка, тест…</span><span class="mu">13:47</span></div>
+<div style="display:flex;gap:8px;align-items:center;padding:5px 6px;background:var(--bg-accent);border-radius:6px"><span class="ai n">N</span><span class="one" style="flex:1;min-width:0;color:var(--text-accent)">I looked at the report…</span><span style="font-size:12px;color:var(--text-accent)">10:05</span></div>
+<div class="mu" style="font-weight:500;padding:8px 6px 4px">Yesterday</div>
+<div style="display:flex;gap:8px;align-items:center;padding:5px 6px"><span class="ai s">S</span><span class="one" style="flex:1;min-width:0">Подивись, чому падає…</span><span class="mu">17:31</span></div>
+</div>
+<div style="padding:12px 14px">
+<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><span class="ai n">N</span><span class="mu" style="flex:1">Notes · today 10:05 · 36 words</span><span class="pm"><i class="ti ti-copy" aria-hidden="true"></i> Copy</span><span class="pm"><i class="ti ti-trash" aria-label="Delete"></i></span></div>
+<div style="font-size:14px;line-height:1.55">I looked at the report from last night and I think we should split it into two parts, one for the numbers and one for the comments, because right now nobody reads it to the end.</div>
+</div>
+</div>
+<p class="sub">Like Meetings and People: the list on the left, the chosen dictation in full on the right with Copy and Delete. Each text takes a click to read.</p>
+</div>
+
+<div class="st">
+<p class="lab">C — a timeline</p>
+<div class="win" style="padding:10px 14px">
+<div style="font-size:12px;font-weight:500;margin-bottom:6px">Today <span class="mu" style="font-weight:400">· 3 dictations</span></div>
+<div style="display:grid;grid-template-columns:42px 28px minmax(0,1fr);row-gap:8px;align-items:start">
+<span class="mu" style="padding-top:6px">14:02</span><span class="ai s" style="margin-top:4px">S</span><div style="background:var(--bg-neutral);border-radius:10px;padding:6px 10px">Please move the release notes to Thursday.</div>
+<span class="mu" style="padding-top:6px">13:47</span><span class="ai t" style="margin-top:4px">T</span><div style="background:var(--bg-neutral);border-radius:10px;padding:6px 10px">Додай, будь ласка, тест на порожній список.</div>
+<span class="mu" style="padding-top:6px">10:05</span><span class="ai n" style="margin-top:4px">N</span><div style="background:var(--bg-neutral);border-radius:10px;padding:6px 10px"><span class="cl">I looked at the report from last night and I think we should split it into two parts, one for the numbers and one for the comments, because right now nobody reads it to the end.</span></div>
+</div>
+</div>
+<p class="sub">The time on the left, the app's icon, the text in a bubble, like a chat. Easy to read a day through; fewer dictations fit on the screen.</p>
+</div>
+</main>
+</body>
+</html>
