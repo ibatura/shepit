@@ -1,13 +1,13 @@
 # The Dictations section's new look: design
 
 - **Date:** 2026-12-03
-- **Status:** first draft; round 1 asked on 2026-12-03.
+- **Status:** first draft; round 1 answered and round 2 asked on 2026-12-03.
 - **Place in the build order:** "Next" item 3 in `docs/future-ideas.md`, "A new look for dictation", its second half. The panel is merged (2026-12-02, release `v0.5.0`). The author decided on 2026-12-01 that the Dictations section is a part of its own, right after the panel (`2026-12-01-dictation-look-design.md` §2). The author, 2026-12-03: start the spec.
 - **Builds on:**
   - the visual style, `docs/features/specs/2026-11-11-visual-style/`: §5.3 Dictations and mockup 4; native first, system materials and fonts, SF Symbols, one accent colour;
   - the Dictations and Dictionary design, `2026-11-16-dictations-dictionary-design.md` §5: what the section does today;
   - the dictation look design, `2026-12-01-dictation-look-design.md`: the panel this section should match.
-- **Drawings:** `2026-12-03-dictations-look-drawings.html` in this folder, round 1.
+- **Drawings:** `2026-12-03-dictations-look-drawings.html` in this folder, rounds 1 and 2.
 
 ## 1. Intent
 
@@ -18,8 +18,14 @@ Now that the dictation panel has its new look, this section is the last part of 
 ## 2. Decided by the author
 
 - **Start with the spec** (2026-12-03).
-
-Round 1's answers come here.
+- **Direction A, today's list, tidied** (2026-12-03, recommended). The author: "I like drawing A that you propose. Everything is very nice, I like it all." No remarks from 2026-11-16 were remembered.
+- **A search field at the top** (recommended). The author: "Search dictations is great, I like it a lot."
+- **Today, Yesterday and then each day as a rounded group** (recommended). The author: "How Today and Yesterday are split, I like that a lot too."
+- **The app's icon in front of each dictation** (recommended). The author: the icons make sense.
+- **Each day's counts in its title**, "Today · 3 dictations · 50 words" (recommended). The author: "we keep it."
+- **Copy as a quiet icon on every row** (recommended). The author: "looks really cool."
+- **The known slowness is fixed in this part** (recommended): a new dictation doesn't rebuild every loaded row before the paste.
+- **Meetings gets Today and Yesterday too** (the author's own, 2026-12-03). Meetings' list has This week and Last week, then months, but no Today or Yesterday. It gets them, so that it matches Dictations. This is a commit of its own in this part. Its details are in round 2.
 
 ## Round 1: questions (2026-12-03)
 
@@ -35,6 +41,28 @@ Drawn in round 1: today's section and the directions A, B and C.
 5. **Each day's counts in its title**, "Today · 3 dictations · 50 words" (recommended).
 6. **Copy as a quiet icon on every row** (recommended), or the Copy button as it is now. Either way, Copy also stays in the right-click menu.
 7. **Take in a known slowness** (recommended), since the list is being redone anyway. A new dictation, with the section open and a long period scrolled far down, reloads and rebuilds every loaded row before the text is pasted ("Dictations and Dictionary: left open" in `docs/future-ideas.md`).
+
+## Round 2: questions (2026-12-03)
+
+Drawn in round 2: a search with results, a search with none, a dictation with no app, and Meetings' list now and with Today and Yesterday.
+
+1. **What search covers:**
+   - **The chosen period** (recommended). When nothing is found there, a button searches all history.
+   - **Always all history**, whatever the period menu says.
+2. **While searching:**
+   - **The found word is highlighted, and each found dictation shows its whole text** (recommended), so the word is always in sight.
+   - Rows stay cut to two lines, as without a search.
+3. **What search looks in:**
+   - **Only the dictation's text** (recommended).
+   - The text and the app's name.
+4. **A dictation with no app** (made before 2026-11-17, or when the app was unknown):
+   - **A grey placeholder icon** (recommended), so every text starts at the same place.
+   - Nothing, so the text starts further left.
+5. **Meetings' groups:**
+   - **Today, Yesterday, This week, Last week, then months** (recommended). Under Today and Yesterday, a row shows the time without the weekday ("10:00 · 48 min · Teams"). On a Monday, Yesterday is Sunday, and This week holds only what is left after Today and Yesterday.
+6. **Counts in Meetings' group titles**, as in Dictations ("Today · 2 meetings"):
+   - **No** (recommended). Meetings' list is a narrow column, and its rows already show each meeting's length.
+   - Yes, for the same look as Dictations.
 
 ## The state today
 
