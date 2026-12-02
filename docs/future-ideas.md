@@ -329,6 +329,7 @@ Everything stays local: no network, no calendar sign-in.
 - **Per-app profiles**, e.g. in Terminal no trailing period and a lowercase first letter. *Why not now:* unclear if needed.
 - **Local LLM clean-up** of filler words and grammar. *Why not now:* adds 1–3 s per dictation and several GB of memory; the output is good enough.
 - **Cheaper live preview.** Every 2 s the last 20 s are transcribed again. Could follow speech activity, shrink the window, or send only the new audio.
+- **The panel's opacity** (asked by the author, 2026-12-02; left out). *Why not now:* the card's system material is already see-through and turns solid with Reduce transparency; an opacity for the whole panel would fade its text and rhombus too. If the card ever feels too solid or too see-through, a choice of material (Thin, Regular, Thick) changes the background and keeps the text sharp.
 
 ### Meetings
 
