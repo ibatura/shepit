@@ -31,7 +31,10 @@ public enum OverlayEvent: Equatable, Sendable {
     case recording(Date)
     case transcribing
     case done(String)
+    /// A notice that ends the dictation ("Nothing recognized", "Cancelled"): it takes the panel's place.
     case message(String)
+    /// A notice over the transcription, which goes on (the microphone lost mid-dictation).
+    case aside(String)
     case hide
 }
 
@@ -76,7 +79,7 @@ public protocol ControllerHost: AnyObject {
     func paste(_ text: String, into app: AppRef?) async -> PasteOutcome
     func keepFailed(_ samples: [Float]) -> URL?
     func setState(_ state: ControllerState)
-    func notify(_ message: String)
+    /// The panel, and every notice: the panel shows them with Show panel off too.
     func overlay(_ event: OverlayEvent)
     func sound(_ sound: Sound)
     func bindCancel(_ on: Bool)
@@ -116,7 +119,7 @@ public final class Controller {
     public func hotkeyDown() {
         if state == .idle {
             if let reason = host.dictationBlocked {
-                host.notify(reason)
+                notify(reason)
                 return
             }
             start()
@@ -144,11 +147,12 @@ public final class Controller {
         discard("Recording failed: \(message)", outcome: .failed)
     }
 
-    /// The recorder lost its device but kept audio: transcribe what there is.
+    /// The recorder lost its device but kept audio: transcribe what there is. The notice comes after the stop, over
+    /// the transcription, so the transcribing panel doesn't replace it at once.
     public func finishRecording(_ notice: String) {
         guard state == .recording else { return }
-        host.notify(notice)
         stop()
+        host.overlay(.aside(notice))
     }
 
     private func start() {
@@ -264,7 +268,8 @@ public final class Controller {
         watchdog = nil
         self.recording = nil
         let kept = host.keepFailed(samples)
-        notify(kept.map { "\(message) — audio kept in \($0.path)" } ?? message)
+        // From home: the notice may be on a shared screen, and the account's name needn't be.
+        notify(kept.map { "\(message) — audio kept in \(($0.path as NSString).abbreviatingWithTildeInPath)" } ?? message)
         host.sound(.error)
         record(.failed, recording, audioSeconds: stoppedAt.timeIntervalSince(recording.startedAt),
                waitSeconds: host.now().timeIntervalSince(stoppedAt))
@@ -282,7 +287,6 @@ public final class Controller {
     }
 
     private func notify(_ message: String) {
-        host.notify(message)
         host.overlay(.message(message))
     }
 

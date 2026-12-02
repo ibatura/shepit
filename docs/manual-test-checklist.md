@@ -13,7 +13,7 @@ Date: 2026-10-24  Engine: whisper.cpp large-v3, then large-v3-turbo
 
 | # | Scenario | Expected | Result |
 |---|---|---|---|
-| N1 | Toggle: ⌥Space, speak 10 s Ukrainian with 2 English terms, ⌥Space (TextEdit) | Panel: 🔴 Слухаю + timer + meter + draft text; then ⏳; text pasted; terms in Latin || ✅ |
+| N1 | Toggle: ⌥Space, speak 10 s Ukrainian with 2 English terms, ⌥Space (TextEdit) | Panel: the rhombus meter, Listening, the timer and the draft text; then Transcribing…; text pasted; terms in Latin || ✅ |
 | N2 | Same with a 30 s dictation; time stop → paste; repeat in the Lua tool with the same model | Shepit ≤ ~6 s and not slower than Lua || ✅ 31 s → 2.77 s (large-v3); same clip Lua server 2.73–2.85 s vs Shepit 2.78–2.88 s |
 | N3 | Mode ▸ Hold to talk; hold ⌥Space, speak, release | Text pasted; settings.json now has "mode": "hold" || ✅ |
 | N4 | Hold mode: quick tap (< 0.3 s) | Nothing happens || ✅ after recorder fix (was "Nothing recognized": lost start audio) |
@@ -24,7 +24,7 @@ Date: 2026-10-24  Engine: whisper.cpp large-v3, then large-v3-turbo
 | N9 | Record 2 s of silence | "Nothing recognized"; no «Дякую за перегляд!» pasted || ✅ |
 | N10 | First word of a dictation started right after ⌥Space | Not cut off || ✅ after recorder fix (first audio: built-in 0.17 s, MOMENTUM 4 0.52 s; was 1–3 s) |
 | N11 | ⌃⌥D with a word selected → type the right spelling → Add | Rule in dictionary.json; next dictation uses it || ✅ |
-| N12 | Recent ▸ click an entry | Full text copied, "📋 Copied" || ✅ |
+| N12 | Recent ▸ click an entry | Full text copied, the Copied notice || ✅ |
 | N13 | Engine ▸ whisper.cpp large-v3-turbo (while idle) | settings.json gets "engines"; status "Ready — whisper.cpp large-v3-turbo" || ✅ |
 | N14 | Break settings.json (delete a comma), save, open the menu | ⚠ line names the error; dictation still works with the last good settings || ✅ |
 | N15 | Remove Shepit from Accessibility, dictate | Notice "Text copied — allow Accessibility…"; text on the clipboard; menu shows the Accessibility line || skipped (would need re-granting Accessibility) |
@@ -55,7 +55,7 @@ Date: ____  Engine: whisper.cpp large-v3-turbo  Headphones: ____
 | M15 | Turn System Audio Recording off, run a meeting with 2+ min of your speech | Notice that call audio may not be recorded; your phrases are in the note || — skipped
 | M16 | Settings → Meetings: type an invalid file name (`a:b`), then a valid one with `/` | Inline error, nothing saved; valid one shows the example and saves on Enter || ✅
 | M17 | Statistics after a meeting | Meetings · hours tile counts it; Words chart stacks meeting words on dictation words || ✅
-| M18 | Settings → Meetings → Block dictation during a meeting: on, press ⌥Space while recording; then off | On: no recording, a notice says dictation is off; off: dictation works as in M5 || ✅
+| M18 | Settings → Meetings → Block dictation during a meeting: on, press ⌥Space while recording; then off | On: no recording, a notice says dictation is off; off: dictation works as in M5 || ✅ 2026-12-02, with P11: its notice never showed until the dictation look's branch |
 | M19 | Settings → Meetings → File name: ⌘A, ⌘C, ⌘V, ⌘X, ⌘Z; the same in the meeting-name and Rename dialogs | Each works as in any Mac app || ✅
 | M20 | Teams call: Start with the call window open; mute in Teams, speak, unmute, speak | Name dialog shows the meeting name; only the unmuted speech is under your name || ✅ 2026-11-04 Sprint Planning: name found in 1.2 s; muted speech left out; 4 speakers, 3 short lines mislabelled
 | M21 | Zoom call, then a Google Meet call (meet.new, then one from Google Calendar): Start each; mute, speak, unmute, speak | Note says Zoom / Meet; the calendar Meet's name is in the dialog; muted speech left out || ✅ 2026-11-06: Zoom recorded as Zoom, no topic (Zoom shows none), mute from "Mute my audio"; Meet name from the tab and the page, mute from «Вимкнути мікрофон»
@@ -114,7 +114,7 @@ Design: `docs/features/specs/2026-11-14-meetings-design.md`. M10–M12 above tes
 | L11 | Name people on the "Transcript ready" panel; the recording card during a transcript | The window opens on that meeting; the card opens the running one || ✅ 2026-11-16
 | L12 | Quit Shepit during a transcript, start it again | The meeting is in the list; the note ends with "Запис перервано" || ✅ 2026-11-16
 | L13 | Open the 🎙 menu | No Copy last meeting transcript, Rename speakers or Open meetings folder; Start / Stop meeting transcript is there ||
-| L14 | Reveal in Finder and Copy path from a meeting's right-click menu and its ⋯ menu; the same on a meeting whose note is not found | Finder shows the note's folder with the file selected; the path is on the clipboard with 📋 Copied; Reveal in Finder is off for a note not found ||
+| L14 | Reveal in Finder and Copy path from a meeting's right-click menu and its ⋯ menu; the same on a meeting whose note is not found | Finder shows the note's folder with the file selected; the path is on the clipboard with the Copied notice; Reveal in Finder is off for a note not found ||
 | L15 | In a finished meeting, click two people (initials, share or an empty spot), then Only highlighted people; click one of them again | Both people's lines are highlighted, each in their colour; the checkbox leaves only their lines; a second click turns one off; the name field still edits on a click ||
 | L16 | Click a line → Delete line; in a person's ⋯ → Delete all their lines…, Cancel, then Delete | The line leaves the note at once (Open note); the question says how many lines; after Delete the person leaves People and their lines leave the note; the other lines of the same second can still be given ||
 
@@ -129,7 +129,7 @@ Design: `docs/features/specs/2026-11-16-dictations-dictionary-design.md`.
 | # | Scenario | Expected | Result |
 |---|---|---|---|
 | D1 | Dictate into three apps; open Dictations and Home | The entries are at the top of Dictations with their app and word count; Home shows the app; a dictation made while the section is open appears at the top ||
-| D2 | A long dictation: click it, click again; Copy | Two lines with "…"; the click opens the whole text and closes it; Copy takes the whole text with 📋 Скопійовано ||
+| D2 | A long dictation: click it, click again; Copy | Two lines with "…"; the click opens the whole text and closes it; Copy takes the whole text with the Copied notice ||
 | D3 | A test home with a few thousand entries (`DICTATION_HOME`, the installed Shepit quit): every period under Show; scroll to the end and back | Each period lists only its entries, Last month by default; the list loads as it scrolls, with no jump; the period is remembered after a relaunch || ✅ 2026-11-16 (scrolling through All history is slower; the author's design remarks are under "Minor ideas" in `docs/future-ideas.md`)
 | D4 | Right-click → Delete… on one entry; Cancel, then Delete | It asks first; Cancel keeps it; after Delete the entry is gone from Dictations, Home and Recent ||
 | D5 | Clear history…; `historyDays` 1 and a relaunch; `saveHistory` off and a dictation | Clear asks first and empties the list; the relaunch drops entries older than a day; with history off nothing is written and the section says "History is off" ||
@@ -229,11 +229,12 @@ Design: `docs/features/specs/2026-11-23-settings-review-design.md`. R6–R8 chan
 | R4 | Home with a model a job needs deleted, and with recent meetings; click one | Needs attention names the model, Download… opens Engines and models; Recent meetings lists 10 with app and length, a click opens the meeting | ✅ 2026-11-23 |
 | R5 | The 🎙 menu, with and without a meeting; both language submenus | Groups for problems, Meeting, Dictation and Shepit; each language submenu changes only its own language, greyed while its recording runs | ✅ 2026-11-23 |
 | R6 | A Teams call with Teams on Offer; then a rule "contains <its name>, then Off"; then the rule's Off changed to Auto | The offer panel with the name; then no panel, Home still shows the call with Start; then the countdown and a transcript | |
-| R7 | Zoom set to Off, a Zoom call; Start by hand, then end the call | No panel; the transcript doesn't stop when the call ends and ends with Transcript ready | |
 | R8 | A copy of a 0.3.0 `settings.json` with `callOffer`, `callAutoStart` and `callApps` in a test folder, read by a test build | Calls shows the same behaviour as before; nothing is written until a change in Calls, which writes `callModes` and removes the three keys | |
 | R9 | The period menu in Dictations, Statistics and People: a preset, then Custom…; reopen the window | Same menu on the right in each; Custom… shows only those days; each section keeps its own period | ✅ 2026-11-23 |
 | R10 | Google Meet in Chrome, Meet on Offer, a real call | The offer panel with the call's name (Task 9) | ✅ 2026-11-23: the offer came, Start worked, no stop while muted; the panel now comes in finished (7577aac) |
 | R11 | Settings controls: change a text field (Your name, a folder, a rule) with Save, Enter and Esc; the number menus; rules' ↑ ↓; the → icons on Recognition and Voice and speaker detection; Clear history… and Clear statistics…; Add word | Bordered fields saved only with Save or Enter, Esc puts the text back; menus instead of − +; Max recording length in seconds; the arrows reorder rules; each → opens Engines and models; both Clear… ask in a sheet; the Add word dialog in English | ✅ 2026-11-23 |
+
+R7, with Zoom set to Off, is put off: see "Need to test later" at the bottom.
 
 ## Query plans
 
@@ -273,6 +274,28 @@ Design: `docs/features/specs/2026-11-25-icon-and-name-design.md` §5, §6 and §
 
 G6, macOS 14 and 15, needs another Mac: see "Need to test later" at the bottom.
 
+## Dictation panel's look
+
+Date: 2026-12-01
+
+Design: `docs/features/specs/2026-12-01-dictation-look-design.md` §4–§7 and §9. Before the install, every state was seen with `Shepit overlay-test`.
+
+| # | Scenario | Expected | Result |
+|---|---|---|---|
+| P1 | Style Card: a dictation with the live draft, in light and in dark | A card on the system material: the red rhombus moving, "Listening" and the time; the draft's newest words on up to two lines; "Transcribing…" with a grey wave and the time stopped; "Done" with a checkmark and the text's end, for 1 s | ✅ 2026-12-02 |
+| P2 | Style Minimal: the same dictation; then Timer off | A capsule: the red rhombus and the time, the grey wave, a checkmark; no draft. With Timer off, only the rhombus | ✅ 2026-12-02 |
+| P3 | The meter: silence, speech, a loud word | Still and small when silent, swelling with the voice, the whole rhombus when loud | ✅ 2026-12-02 |
+| P4 | Minimal: a dictation, then `stats.sqlite`'s newest dictation (read-only); then Card and a dictation | 0 preview requests under Minimal; the draft back under Card | ✅ 2026-12-02, read-only: three dictations of 5–7 s under Minimal with 0 preview requests; those under Card with 1–4, and 18 in a 37 s one |
+| P5 | Position Bottom, Top and Center; a full-screen app; the active window on the second screen | The panel in its place on the screen with the active window, over the full-screen app | ✅ 2026-12-02 |
+| P6 | Accessibility: Reduce transparency, Increase contrast, Reduce motion | The card stays readable; with Reduce motion no fade-in and a still grey rhombus while transcribing | ✅ 2026-12-02 |
+| P7 | Notices: Copy last dictation, Reload settings, Add word, a meeting transcript started, an error; in both styles; then Show panel off | Each in the card with its symbol and no emoji; with Show panel off, the notices still show | ✅ 2026-12-02 |
+| P8 | A dictation into a text field with the panel over it; a click where the panel is | The text pastes where you dictated; the click lands on what is under the panel | ✅ 2026-12-02 |
+| P9 | Settings → Dictation → Panel: Preview in each style | The card, or the capsule, then Done | ✅ 2026-12-02 |
+| P10 | The author's own `settings.json` (old look keys, defaults) after the install | Shepit starts with no settings error, and Settings shows the one Panel part | ✅ 2026-12-02 |
+| P11 | Block dictation on during a meeting transcript, then ⌥Space; a USB microphone unplugged mid-dictation | "Dictation is off while a meeting is recording"; "Microphone disconnected" over "Transcribing…", then the text | ✅ 2026-12-02 |
+| P12 | ⌥Space and 2 s of silence; then a dictation, and Copy last dictation from the 🎙 menu while speaking; in both styles | "Nothing recognized", then the panel hides; the Copied notice over the recording, then back to Listening (or the capsule) and the dictation goes on | ✅ 2026-12-02 |
+| P13 | Settings → Dictation → Microphone set to a USB microphone or AirPods, which are then disconnected; a dictation in each style; then with Show panel off | "Microphone … not found — using the system default" over the recording for a moment, then Listening (or the capsule) and the dictation goes on; with Show panel off, the notice alone | ✅ 2026-12-03 |
+
 ## Need to test later
 
 Checks the author put off, each with its reason. Each keeps its number from its section above.
@@ -301,14 +324,15 @@ M22 needs the same meeting to repeat: a weekly one over two weeks, or a daily on
 |---|---|---|---|
 | M22 | Start a meeting, name it, Stop; a week later (or on 2 days for a daily one) Start at the same time | The dialog is prefilled with that name; ▾ lists recent names ||
 
-### Import names with Zoom (put off on 2026-11-22)
+### Zoom (put off on 2026-11-22 and 2026-12-02)
 
-The author, 2026-11-22: Zoom will be used to check importing names some day, but not now.
+The author, 2026-11-22: Zoom will be used to check importing names some day, but not now. The author, 2026-12-02: the author's Zoom has no cloud recording, so it gives no `.vtt`; I3 and I7 wait for one from a call someone else recorded to the cloud.
 
 | # | Scenario | Expected | Result |
 |---|---|---|---|
 | I3 | Import names… with a `.vtt` that has no names (Zoom's `.cc.vtt`) | "This transcript has no speaker names." | 2026-11-21: "doesn't line up" came, most likely from Zoom's `.transcript.vtt` of the same recording (it has names); both `.cc.vtt` files give "no speaker names" in the parser. Try again with the `.cc` one |
 | I7 | A Zoom `.vtt` of a Zoom call | As I1 | Waits for a Zoom call: the store has no Zoom meeting with its file |
+| R7 | Zoom set to Off, a Zoom call; Start by hand, then end the call | No panel; the transcript doesn't stop when the call ends and ends with Transcript ready | 2026-12-02: a Zoom call with Zoom on Offer (the Calls part not changed yet): the offer came, and the transcript stopped by itself a minute after the last line, as Offer does. Off still to try; a Zoom meeting alone is enough |
 
 ### On macOS 14 or 15 (put off on 2026-11-26)
 

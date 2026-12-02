@@ -52,7 +52,7 @@ Other engines are optional and can also be downloaded later in **Settings → En
 2. Press **⌥Space** (Option+Space) and speak.
 3. Press **⌥Space** again. The text is pasted at the cursor.
 
-While you speak, a small panel shows **🔴 Слухаю**, a timer, a frequency meter and a draft of what you're saying. After you stop it shows **⏳ Розпізнаю…**, then the final text, then disappears. The panel never takes focus — your cursor stays where it was.
+While you speak, a small card shows the menu bar's rhombus in red as a live meter, **Listening**, a timer and a draft of what you're saying. After you stop it shows **Transcribing…** with a grey wave, then **Done** with the end of the text, then disappears. The style **Minimal** (Settings → Dictation → Panel) is a small capsule with only the rhombus and the time, and no draft. The panel follows macOS's light or dark mode. The panel never takes focus — your cursor stays where it was.
 
 - **Esc** while recording cancels it.
 - **Hold-to-talk** mode: hold ⌥Space while speaking, release to paste (Settings → Hotkeys → Mode).
@@ -283,7 +283,7 @@ Benchmark details: `docs/features/specs/2026-10-18-native-app/02-engines.md` §7
 | `maxRecordingSeconds` | `300` | 5–3600 | Recording stops and is transcribed automatically after this many seconds |
 | `idleUnloadMinutes` | `0` | 0–1440 | Free the models' memory after this many idle minutes; they load again on the next dictation. `0` = keep loaded |
 | `overlay` | `true` | `true`, `false` | Show the floating panel. With `false`, only short notices are shown |
-| `livePreview` | `true` | `true`, `false` | Show draft text while you speak; needs the draft engine downloaded |
+| `livePreview` | `true` | `true`, `false` | Show draft text while you speak; needs the draft engine downloaded. Only the Card style shows it: under Minimal no draft is made |
 | `historyMenuItems` | `10` | 0–50 | How many recent dictations the Recent submenu shows. `0` hides it |
 | `saveHistory` | `true` | `true`, `false` | Keep every result in the history (Dictations) |
 | `historyDays` | `0` | 0–3650 | Delete dictations older than this many days, at launch. `0` = keep forever |
@@ -326,18 +326,10 @@ Settings → Meetings shows a live example as you type.
 | Field | Default | Allowed values | Meaning |
 |---|---|---|---|
 | `position` | `"bottom"` | `"bottom"`, `"top"`, `"center"` | Where on the screen with the active window |
-| `width` | `560` | 360–1600 | Panel width in points |
-| `opacity` | `0.88` | 0.2–1 | Background opacity (1 = solid) |
-| `backgroundColor` | `"#141414"` | `"#RRGGBB"` | Background color |
-| `textColor` | `"#FFFFFF"` | `"#RRGGBB"` | Text color (the draft text is a bit dimmer) |
-| `fontSize` | `14` | 10–28 | Text size; the panel height follows |
-| `listeningText` / `transcribingText` / `doneText` | `"Слухаю"` / `"Розпізнаю…"` / `"Готово"` | any text | Panel titles |
 | `showTimer` | `true` | `true`, `false` | Show the recording time |
-| `showMeter` | `true` | `true`, `false` | Show the frequency meter |
-| `meterColor` | `"#FF4D4D"` | `"#RRGGBB"` or `"#RRGGBBAA"` | Meter bar color |
-| `bars` | `10` | 3–24 | Number of meter bars |
-| `doneSeconds` | `1.0` | 0–10 | How long the final text stays visible |
-| `messageSeconds` | `2.5` | 0.5–10 | How long notices like "Cancelled" stay visible |
+| `look` | `"card"` | `"card"`, `"minimal"` | Card: the rhombus meter, the title, the time and the draft. Minimal: a capsule with the rhombus and the time, no draft |
+
+The panel takes its material, font and colours from macOS, and follows Reduce transparency, Increase contrast and Reduce motion. A file from before 0.5.0 may still have `width`, `opacity`, `backgroundColor`, `textColor`, `fontSize`, `listeningText`, `transcribingText`, `doneText`, `showMeter`, `meterColor`, `bars`, `doneSeconds` and `messageSeconds`: they are ignored.
 
 ## Dictionary
 

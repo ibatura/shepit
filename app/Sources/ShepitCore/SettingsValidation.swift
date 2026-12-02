@@ -151,20 +151,8 @@ private let oldModelProblem = "must be one of: \(oldModels.joined(separator: ", 
 
 private let overlayFields: [(String, Field<OverlayStyle>)] = [
     ("position", oneOf(\.position, ["bottom", "top", "center"])),
-    ("width", integer(\.width, 360...1600)),
-    ("opacity", number(\.opacity, 0.2...1)),
-    ("backgroundColor", color(\.backgroundColor)),
-    ("textColor", color(\.textColor)),
-    ("fontSize", integer(\.fontSize, 10...28)),
-    ("listeningText", string(\.listeningText)),
-    ("transcribingText", string(\.transcribingText)),
-    ("doneText", string(\.doneText)),
     ("showTimer", boolean(\.showTimer)),
-    ("showMeter", boolean(\.showMeter)),
-    ("meterColor", color(\.meterColor)),
-    ("bars", integer(\.bars, 3...24)),
-    ("doneSeconds", number(\.doneSeconds, 0...10)),
-    ("messageSeconds", number(\.messageSeconds, 0.5...10)),
+    ("look", oneOf(\.look, ["card", "minimal"])),
 ]
 
 /// A value `read` accepts goes to `path`; anything else is `problem`.
@@ -194,21 +182,8 @@ private func integer<Root>(_ path: WritableKeyPath<Root, Int> & Sendable, _ rang
     field(path, "must be a whole number from \(range.lowerBound) to \(range.upperBound)") { integerValue($0).flatMap { range.contains($0) ? $0 : nil } }
 }
 
-private func number<Root>(_ path: WritableKeyPath<Root, Double> & Sendable, _ range: ClosedRange<Double>) -> Field<Root> {
-    field(path, "must be a number from \(decimalString(range.lowerBound)) to \(decimalString(range.upperBound))") {
-        guard !isBoolean($0), let number = ($0 as? NSNumber)?.doubleValue, range.contains(number) else { return nil }
-        return number
-    }
-}
-
 private func oneOf<Root>(_ path: WritableKeyPath<Root, String> & Sendable, _ values: [String]) -> Field<Root> {
     field(path, "must be one of: \(values.joined(separator: ", "))") { ($0 as? String).flatMap { values.contains($0) ? $0 : nil } }
-}
-
-private func color<Root>(_ path: WritableKeyPath<Root, String> & Sendable) -> Field<Root> {
-    field(path, ##"must be a color like "#FF4D4D" (or "#RRGGBBAA")"##) {
-        ($0 as? String).flatMap { $0.range(of: #"^#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"#, options: .regularExpression) != nil ? $0 : nil }
-    }
 }
 
 private func folder<Root>(_ path: WritableKeyPath<Root, String> & Sendable) -> Field<Root> {
@@ -279,15 +254,6 @@ private func validateEngineChoice(
         return nil
     }
     return EngineChoice(engine: engine, model: model)
-}
-
-private func decimalString(_ value: Double) -> String {
-    let formatter = NumberFormatter()
-    formatter.locale = Locale(identifier: "en_US_POSIX")
-    formatter.numberStyle = .decimal
-    formatter.minimumFractionDigits = 0
-    formatter.maximumFractionDigits = 2
-    return formatter.string(from: NSNumber(value: value)) ?? String(value)
 }
 
 private func isJSONObject(_ value: Any) -> Bool {

@@ -104,13 +104,13 @@ private final class FakeHost: ControllerHost {
         return pasteOutcome
     }
 
+    var failedFile = URL(fileURLWithPath: "/failed/a.wav")
     func keepFailed(_ samples: [Float]) -> URL? {
         log.append("keep")
-        return URL(fileURLWithPath: "/failed/a.wav")
+        return failedFile
     }
 
     func setState(_ state: ControllerState) { states.append(state) }
-    func notify(_ message: String) { notes.append(message) }
     func sound(_ sound: Sound) { log.append("sound \(sound)") }
     func bindCancel(_ on: Bool) { log.append("cancel \(on)") }
 
@@ -119,7 +119,8 @@ private final class FakeHost: ControllerHost {
         case .recording(let date): overlayEvents.append("recording \(Int(date.timeIntervalSince1970))")
         case .transcribing: overlayEvents.append("transcribing")
         case .done(let text): overlayEvents.append("done \(text)")
-        case .message(let text): overlayEvents.append("message \(text)")
+        case .message(let text): overlayEvents.append("message \(text)"); notes.append(text)
+        case .aside(let text): overlayEvents.append("aside \(text)"); notes.append(text)
         case .hide: overlayEvents.append("hide")
         }
     }
@@ -174,6 +175,8 @@ struct ControllerTests {
             controller.hotkeyUp()
             #expect(controller.state == .idle)
             #expect(host.notes == ["Dictation is off while a meeting is recording"])
+            // On the panel too: host.notify alone shows nothing (dictation look plan, open question 3).
+            #expect(host.overlayEvents == ["message Dictation is off while a meeting is recording"])
             #expect(!host.log.contains("rec.start"))
         }
     }
@@ -331,6 +334,15 @@ struct ControllerTests {
         #expect(ctl.state == .idle)
     }
 
+    /// The notice may be on a shared screen: the account's name stays out of it (end-of-branch review, 2026-12-02).
+    @Test func failedAudioIsNamedFromHome() {
+        let (ctl, host) = make()
+        host.failedFile = URL(fileURLWithPath: NSHomeDirectory()).appending(path: ".local/share/dictation/failed/a.wav")
+        dictate(ctl, host)
+        host.advance(Controller.transcribeTimeout)
+        #expect(host.notes == ["Transcription timed out — audio kept in ~/.local/share/dictation/failed/a.wav"])
+    }
+
     @Test func lateResultFromAnOldSessionDoesNotAffectANewRecording() async throws {
         let (ctl, host) = make()
         dictate(ctl, host)
@@ -388,11 +400,22 @@ struct ControllerTests {
         ctl.finishRecording("Microphone disconnected")
         #expect(ctl.state == .transcribing)
         #expect(host.notes == ["Microphone disconnected"])
+        // Over the transcription, which goes on: the panel comes back to it.
+        #expect(host.overlayEvents.suffix(2) == ["transcribing", "aside Microphone disconnected"])
         try await host.answer(1, with: .success("Текст"))
         await ctl.transcription?.value
         #expect(host.pasted.map(\.0) == ["Текст"])
         ctl.finishRecording("ignored when idle")
         #expect(host.notes == ["Microphone disconnected"])
+    }
+
+    @Test func lostDeviceOnATooShortRecordingStillSaysSo() {
+        let (ctl, host) = make()
+        ctl.hotkeyDown()
+        host.advance(0.1)
+        ctl.finishRecording("Microphone disconnected")
+        #expect(ctl.state == .idle)
+        #expect(host.overlayEvents.last == "aside Microphone disconnected")
     }
 
     @Test func historyWrittenBeforePaste() async throws {

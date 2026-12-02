@@ -68,74 +68,22 @@ public enum AccentColor: String, CaseIterable, Sendable {
     }
 }
 
+/// The dictation panel's look (dictation look design §7). An older file's other keys (width, colours, texts…) are
+/// no longer read.
 public struct OverlayStyle: Equatable, Sendable {
+    /// "bottom", "top" or "center".
     public var position: String
-    public var width: Int
-    public var opacity: Double
-    public var backgroundColor: String
-    public var textColor: String
-    public var fontSize: Int
-    public var listeningText: String
-    public var transcribingText: String
-    public var doneText: String
     public var showTimer: Bool
-    public var showMeter: Bool
-    public var meterColor: String
-    public var bars: Int
-    public var doneSeconds: Double
-    public var messageSeconds: Double
+    /// "card" or "minimal" (dictation look design §5).
+    public var look: String
 
-    public init(
-        position: String,
-        width: Int,
-        opacity: Double,
-        backgroundColor: String,
-        textColor: String,
-        fontSize: Int,
-        listeningText: String,
-        transcribingText: String,
-        doneText: String,
-        showTimer: Bool,
-        showMeter: Bool,
-        meterColor: String,
-        bars: Int,
-        doneSeconds: Double,
-        messageSeconds: Double
-    ) {
+    public init(position: String, showTimer: Bool, look: String) {
         self.position = position
-        self.width = width
-        self.opacity = opacity
-        self.backgroundColor = backgroundColor
-        self.textColor = textColor
-        self.fontSize = fontSize
-        self.listeningText = listeningText
-        self.transcribingText = transcribingText
-        self.doneText = doneText
         self.showTimer = showTimer
-        self.showMeter = showMeter
-        self.meterColor = meterColor
-        self.bars = bars
-        self.doneSeconds = doneSeconds
-        self.messageSeconds = messageSeconds
+        self.look = look
     }
 
-    public static let defaults = OverlayStyle(
-        position: "bottom",
-        width: 560,
-        opacity: 0.88,
-        backgroundColor: "#141414",
-        textColor: "#FFFFFF",
-        fontSize: 14,
-        listeningText: "Слухаю",
-        transcribingText: "Розпізнаю…",
-        doneText: "Готово",
-        showTimer: true,
-        showMeter: true,
-        meterColor: "#FF4D4D",
-        bars: 10,
-        doneSeconds: 1.0,
-        messageSeconds: 2.5
-    )
+    public static let defaults = OverlayStyle(position: "bottom", showTimer: true, look: "card")
 }
 
 public struct Settings: Equatable, Sendable {
@@ -309,6 +257,9 @@ public struct Settings: Equatable, Sendable {
             ? home.appending(path: String(path.dropFirst(2)), directoryHint: .isDirectory)
             : URL(fileURLWithPath: path, isDirectory: true)
     }
+
+    /// A draft is made and shown: Live draft is on and the panel is the card (dictation look design §5).
+    public var liveDraft: Bool { livePreview && overlayStyle.look == "card" }
 
     /// Label for the microphone stream: `meetingMyName`, else the macOS account full name.
     public func myName(fullName: String = NSFullUserName()) -> String {

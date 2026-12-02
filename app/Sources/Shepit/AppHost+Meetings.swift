@@ -21,7 +21,7 @@ extension AppHost {
     func recoverMeeting() {
         forgetOldVoices()
         if let note = MeetingSession.recover(stateDir: Paths.dataDir, sessionsRoot: Self.meetingSessionsRoot, now: Date()) {
-            panel.message("⚠ The last meeting transcript was interrupted: \(note.lastPathComponent)")
+            panel.message("The last meeting transcript was interrupted: \(note.lastPathComponent)", symbol: .warning)
             addToMeetings(note, you: settings.myName()) // after: a failure to list it is the message that stays
         }
     }
@@ -44,8 +44,8 @@ extension AppHost {
         } catch {
             NSLog("Shepit meetings list: %@", String(describing: error))
             mainWindow.sections.meetings.added(nil) // Name people must not open the meeting before this one
-            panel.message("⚠ Transcript not added to the meetings list",
-                          detail: "\(note.lastPathComponent): \(error.localizedDescription). Add notes… in Meetings adds it.")
+            panel.message("Transcript not added to the meetings list",
+                          detail: "\(note.lastPathComponent): \(error.localizedDescription). Add notes… in Meetings adds it.", symbol: .warning)
             return nil
         }
     }
@@ -94,8 +94,8 @@ extension AppHost {
     func toggleMeeting() {
         switch MeetingControl(meeting?.state ?? .idle, missing: meetingMissing) {
         case .stop: Task { await meeting?.stop() }
-        case .busy: panel.message("Transcript is finishing")
-        case .blocked(let missing): panel.message("⚠ Meeting transcript not started", detail: missing)
+        case .busy: panel.message("Transcript is finishing", symbol: .info)
+        case .blocked(let missing): panel.message("Meeting transcript not started", detail: missing, symbol: .warning)
         case .start: Task { await startMeeting() }
         }
     }
@@ -207,7 +207,7 @@ extension AppHost {
             self.recordMeeting(record)
             guard id != nil else { return } // its warning stays on screen
             // The call panel says "Transcript ready", unless an offer or a stop countdown is in its place.
-            if case .ready = self.callOffer.panel {} else { self.panel.message("Transcript ready", detail: detail) }
+            if case .ready = self.callOffer.panel {} else { self.panel.message("Transcript ready", detail: detail, symbol: .ready) }
         }
         recorder.onDictationStart = { [weak session] in session?.dictationStarted(at: $0) }
         recorder.onDictationEnd = { [weak session] in session?.dictationEnded(at: $0) }
@@ -218,7 +218,7 @@ extension AppHost {
             showAlert(error.localizedDescription)
             return
         }
-        session.onNotice = { [weak self] in self?.panel.message($0) }
+        session.onNotice = { [weak self] in self?.panel.message($0, symbol: .warning) }
         meeting = session
         meetingTimer = TimerBox(repeating: 1) { [weak session] in session?.tick() }
         let recorder = recorder
@@ -227,7 +227,7 @@ extension AppHost {
             session?.micMuted(muted, at: recorder.streamPosition)
             self?.meetingMuted = muted
         }
-        panel.message("⏺ Meeting transcript started", detail: startNotices.items.joined(separator: " "))
+        panel.message("Meeting transcript started", detail: startNotices.items.joined(separator: " "), symbol: .started)
         refreshStatus()
         callEvent(.sessionStarted(byPanel: fromCall))
     }
@@ -236,7 +236,7 @@ extension AppHost {
     /// no note, no name in `meeting-names.json`, the earlier `last-meeting`. Called in place of `recordMeeting`.
     func removeEmptyMeeting() {
         guard let meeting, meeting.removeEmptyNote() else { return }
-        panel.message("Empty meeting transcript removed")
+        panel.message("Empty meeting transcript removed", symbol: .info)
         restoreMeetingNames()
     }
 

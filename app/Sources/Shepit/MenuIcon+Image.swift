@@ -3,8 +3,9 @@ import ShepitCore
 
 /// The menu bar's rhombus, drawn (icon and name design §6). The app icon, H1, is drawn from the same glyph by scripts/make-icon.py.
 extension MenuIcon {
-    /// The glyph in 18×18 pt (round 3): 7 columns, with a gap in the middle one for the heart.
-    private static let bars: [NSRect] = [
+    /// The glyph in 18×18 pt (round 3): 7 columns, with a gap in the middle one for the heart. The dictation panel's
+    /// meter draws it too (dictation look design §4).
+    static let bars: [NSRect] = [
         (0.9, 7.8, 2.4), (3.3, 5.3, 7.4), (5.8, 3, 5.6), (5.8, 9.4, 5.6), (8.2, 0.5, 5.6),
         (8.2, 11.9, 5.6), (10.6, 3, 5.6), (10.6, 9.4, 5.6), (13.1, 5.3, 7.4), (15.5, 7.8, 2.4),
     ].map { NSRect(x: $0.0, y: $0.1, width: 1.6, height: $0.2) }

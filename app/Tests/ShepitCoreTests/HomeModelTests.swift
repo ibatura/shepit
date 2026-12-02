@@ -53,6 +53,8 @@ struct HomeModelTests {
         #expect(home { $0.meetingModels = [.vad] }.warnings.map(\.text) == ["Not downloaded: pyannote + WeSpeaker (Speaker detection)"])
         // The live draft's model only while the live draft is on.
         #expect(home { $0.settings.engines[.preview] = kit; $0.settings.livePreview = false }.warnings.isEmpty)
+        // Nor under Minimal, which shows no draft (dictation look design §5).
+        #expect(home { $0.settings.engines[.preview] = kit; $0.settings.overlayStyle.look = "minimal" }.warnings.isEmpty)
         // Apple Speech has nothing to download: on a macOS without it, choose another engine.
         let apple = home { $0.settings.engines[.dictation] = EngineChoice(engine: .apple, model: "") }.warnings
         #expect(apple == [Home.Warning(text: "Apple Speech needs macOS 26 (Dictation)", button: .init(title: "Choose another…", action: .openModels))])

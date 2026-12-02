@@ -38,7 +38,7 @@ struct SettingsTests {
 
         #expect(settings?.hotkey.mods == ["cmd"])
         #expect(Settings.defaults.hotkey.mods == ["alt"])
-        #expect(Settings.defaults.overlayStyle.opacity == 0.88)
+        #expect(Settings.defaults.overlayStyle.look == "card")
     }
 
     @Test func rejectsIntegerOutsideIntRangeWithoutTrapping() {
@@ -82,19 +82,15 @@ struct SettingsTests {
         #expect(defaults?.livePreview == true)
         #expect(defaults?.engines[.preview] == EngineChoice(engine: .whispercpp, model: "large-v3-turbo"))
         #expect(defaults?.overlayStyle == .defaults)
+        #expect(defaults?.overlayStyle.look == "card")
 
-        let (custom, customErrors) = validateSettings(["overlayStyle": ["opacity": 0.6, "meterColor": "#AABBCC", "bars": 16, "listeningText": "Ready"]])
+        let (custom, customErrors) = validateSettings(["overlayStyle": ["position": "top", "showTimer": false, "look": "minimal"]])
         #expect(customErrors.isEmpty)
-        #expect(custom?.overlayStyle.opacity == 0.6)
-        #expect(custom?.overlayStyle.meterColor == "#AABBCC")
-        #expect(custom?.overlayStyle.bars == 16)
-        #expect(custom?.overlayStyle.listeningText == "Ready")
-
-        let (badColor, colorErrors) = validateSettings(["overlayStyle": ["backgroundColor": "#00000080"]])
-        #expect(colorErrors.isEmpty)
-        #expect(badColor?.overlayStyle.backgroundColor == "#00000080")
+        #expect(custom?.overlayStyle == OverlayStyle(position: "top", showTimer: false, look: "minimal"))
     }
 
+    /// The look keys before the dictation look (dictation look design §7) are no longer read: values the old rules
+    /// refused give no error now.
     @Test func overlayStyleRejectsBadValuesAndWrongShape() {
         let (_, errors) = validateSettings(["overlayStyle": [
             "opacity": 2,
@@ -105,13 +101,15 @@ struct SettingsTests {
             "width": 100,
             "listeningText": 5,
             "showTimer": "no",
-            "doneSeconds": -1
+            "doneSeconds": -1,
+            "look": "big"
         ]])
 
-        #expect(errors.count == 9)
-        #expect(errors.contains(#"settings.json: "overlayStyle.opacity" must be a number from 0.2 to 1"#))
-        #expect(errors.contains(##"settings.json: "overlayStyle.meterColor" must be a color like "#FF4D4D" (or "#RRGGBBAA")"##))
-        #expect(errors.contains(#"settings.json: "overlayStyle.position" must be one of: bottom, top, center"#))
+        #expect(errors.sorted() == [
+            #"settings.json: "overlayStyle.look" must be one of: card, minimal"#,
+            #"settings.json: "overlayStyle.position" must be one of: bottom, top, center"#,
+            #"settings.json: "overlayStyle.showTimer" must be a boolean"#,
+        ])
 
         let (_, wrongShape) = validateSettings(["overlayStyle": "dark"])
         #expect(wrongShape == [#"settings.json: "overlayStyle" must be an object"#])
@@ -401,6 +399,27 @@ struct SettingsTests {
         #expect(settings.myName(fullName: "") == "Я")
     }
 
+    @Test func liveDraftNeedsTheSettingAndTheCard() {
+        var settings = Settings.defaults
+        #expect(settings.liveDraft)
+        settings.overlayStyle.look = "minimal"
+        #expect(!settings.liveDraft)
+        settings.overlayStyle.look = "card"
+        settings.livePreview = false
+        #expect(!settings.liveDraft)
+    }
+
+    /// A file from before the dictation look, with every one of its 15 look keys: it loads as it is, with the card.
+    @Test func anOldOverlayStyleStillLoads() {
+        let (settings, errors) = validateSettings(["overlayStyle": [
+            "position": "top", "width": 560, "opacity": 0.88, "backgroundColor": "#141414", "textColor": "#FFFFFF",
+            "fontSize": 14, "listeningText": "Слухаю", "transcribingText": "Розпізнаю…", "doneText": "Готово",
+            "showTimer": false, "showMeter": true, "meterColor": "#FF4D4D", "bars": 10, "doneSeconds": 1.0, "messageSeconds": 2.5,
+        ]])
+        #expect(errors.isEmpty)
+        #expect(settings?.overlayStyle == OverlayStyle(position: "top", showTimer: false, look: "card"))
+    }
+
     /// `serverPort` was the old whisper-server's port; nothing reads it now, and a file that still has it loads.
     @Test func aFileWithTheDroppedServerPortLoads() {
         let (settings, errors) = validateSettings(["serverPort": 99999])
@@ -428,7 +447,7 @@ struct SettingsTests {
 
         let (settings, errors) = validateSettings(raw)
         #expect(errors.isEmpty)
-        #expect(settings?.overlayStyle.bars == 10)
+        #expect(settings?.overlayStyle.look == "card")
         #expect(settings?.engines[.dictation] == EngineChoice(engine: .whispercpp, model: "large-v3-turbo"))
         #expect(settings?.engines[.preview] == EngineChoice(engine: .whispercpp, model: "large-v3-turbo"))
         #expect(settings?.engines[.meetings] == EngineChoice(engine: .whispercpp, model: "large-v3-turbo"))
