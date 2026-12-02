@@ -66,8 +66,8 @@ struct DictationsView: View {
     private var list: some View {
         List(model.lines) { line in
             switch line {
-            case .day(let title):
-                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            case .day(let day):
+                Text(day.title).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
                     .padding(.top, 8).listRowSeparator(.hidden)
             case .entry(let row):
                 DictationRow(row: row, open: model.open.contains(row.entry.id), toggle: { model.toggle(row.entry.id) },
@@ -94,7 +94,7 @@ private struct DictationRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: toggle)
-            Text(row.detail).foregroundStyle(.secondary).monospacedDigit()
+            Text("\(DictationPage.time(row.entry.time)) · \(row.detail)").foregroundStyle(.secondary).monospacedDigit()
             Button("Copy", action: copy)
         }
         .contextMenu {

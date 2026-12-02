@@ -47,7 +47,7 @@ final class DictationsModel {
     func reload() {
         let limit = max(Self.pageSize, entries.count)
         read {
-            let page = try store.page(in: period.range(now: Date()), limit: limit)
+            let page = try store.page(in: period.range(now: Date()), limit: limit, wholeDays: .current)
             end = page.count < limit
             entries = page
         }
@@ -58,7 +58,7 @@ final class DictationsModel {
     func appeared(_ id: Int) {
         guard !end, let last = entries.last, entries.suffix(20).contains(where: { $0.id == id }) else { return }
         read {
-            let page = try store.page(before: last, in: period.range(now: Date()), limit: Self.pageSize)
+            let page = try store.page(before: last, in: period.range(now: Date()), limit: Self.pageSize, wholeDays: .current)
             end = page.count < Self.pageSize
             entries += page
         }

@@ -9,13 +9,13 @@ import ShepitCore
 struct DictationsModelTests {
     private let start = Date(timeIntervalSince1970: 1_785_484_800)
 
-    /// A store with `count` entries a minute apart, "entry 0" the oldest; the section shows all history. As in the app,
-    /// a change of the store reloads the section.
-    private func rig(_ count: Int) throws -> (DictationsModel, DictationStore, URL) {
+    /// A store with `count` entries `apart` seconds apart, "entry 0" the oldest; the section shows all history. As in the
+    /// app, a change of the store reloads the section. Pages end at a day's end, so paging is tested a day apart.
+    private func rig(_ count: Int, apart: TimeInterval = 60) throws -> (DictationsModel, DictationStore, URL) {
         let dir = FileManager.default.temporaryDirectory.appending(path: "dictations-model-\(UUID().uuidString)")
         var model: DictationsModel?
         let store = DictationStore(file: dir.appending(path: "dictations.sqlite")) { model?.reload() }
-        for i in 0..<count { try store.add(text: "entry \(i)", app: nil, at: start.addingTimeInterval(Double(i) * 60)) }
+        for i in 0..<count { try store.add(text: "entry \(i)", app: nil, at: start.addingTimeInterval(Double(i) * apart)) }
         let defaults = try defaults()
         defaults.set("all", forKey: "dictationsPeriod")
         model = DictationsModel(store: store, defaults: defaults)
@@ -51,7 +51,7 @@ struct DictationsModelTests {
     }
 
     @Test func theFirstPageThenTheNextWhenTheLastRowsAppear() throws {
-        let (model, _, dir) = try rig(450)
+        let (model, _, dir) = try rig(450, apart: 86_400)
         defer { try? FileManager.default.removeItem(at: dir) }
         model.reload()
         #expect(model.entries.count == 200)
@@ -68,17 +68,27 @@ struct DictationsModelTests {
         #expect(Set(model.entries.map(\.id)).count == 450)
         let lines = model.lines.map(\.id)
         #expect(lines.filter { if case .entry = $0 { true } else { false } }.count == 450)
-        #expect(Set(lines).count == lines.count) // a day that goes on into the next page has one title
+        #expect(Set(lines).count == lines.count)
+    }
+
+    @Test func aPageTakesTheWholeOfItsLastDay() throws {
+        let (model, store, dir) = try rig(450) // a minute apart: one or two days
+        defer { try? FileManager.default.removeItem(at: dir) }
+        model.reload()
+        let last = try #require(model.entries.last)
+        #expect(model.entries.count >= 200)
+        let older = try store.page(before: last, limit: 1).first // the next page's first: on another day, or none
+        #expect(older.map { !Calendar.current.isDate($0.time, inSameDayAs: last.time) } ?? true)
     }
 
     @Test func aNewDictationComesAtTheTopAndTheLoadedRowsStay() throws {
-        let (model, store, dir) = try rig(300)
+        let (model, store, dir) = try rig(300, apart: 86_400)
         defer { try? FileManager.default.removeItem(at: dir) }
         model.reload()
         model.appeared(model.entries[199].id)
         let open = model.entries[250].id
         model.toggle(open)
-        try store.add(text: "new", app: AppRef(bundleID: "com.tinyspeck.slackmacgap", name: "Slack"), at: start.addingTimeInterval(1e6))
+        try store.add(text: "new", app: AppRef(bundleID: "com.tinyspeck.slackmacgap", name: "Slack"), at: start.addingTimeInterval(400 * 86_400))
         #expect(model.entries.count == 300)
         #expect(model.entries.first?.text == "new")
         #expect(model.open == [open])

@@ -1,17 +1,29 @@
 import Foundation
 
-/// What the Dictations section shows (Dictations and Dictionary design §5), built from store entries.
+/// What the Dictations section shows (Dictations and Dictionary design §5, Dictations look design §4), built from store
+/// entries.
 public enum DictationPage {
+    /// A day's title line: "Today · 3 dictations · 50 words".
+    public struct Day: Equatable, Sendable {
+        public var title: String
+        public var isToday: Bool
+        public var dictations: Int
+        public var words: Int
+    }
+
     public struct Row: Equatable, Sendable {
         public var entry: DictationStore.Entry
-        /// "14:02 · Slack · 7 words".
+        /// "Slack · 7 words"; the time is shown apart (`time`).
         public var detail: String
+        /// The day's rounded group has its corners on its first and last rows.
+        public var first = false
+        public var last = false
     }
 
     /// A line of the list: a day's title, then that day's dictations. One flat list, so SwiftUI builds only the lines
     /// on screen (sections of different lengths make it build every row to count them).
     public enum Line: Identifiable, Equatable, Sendable {
-        case day(String)
+        case day(Day)
         case entry(Row)
 
         public enum ID: Hashable, Sendable {
@@ -20,32 +32,55 @@ public enum DictationPage {
 
         public var id: ID {
             switch self {
-            case .day(let title): .day(title)
+            case .day(let day): .day(day.title)
             case .entry(let row): .entry(row.entry.id)
             }
         }
     }
 
     /// `entries` newest first, as the store's pages give them: each day's title ("Today", "Yesterday", "13 November",
-    /// "31 December 2025") before its first entry.
+    /// "31 December 2025") before its entries. Cheap enough to build again for thousands of entries: a day's start is
+    /// worked out and its title formatted once per day, not per entry.
     public static func lines(_ entries: [DictationStore.Entry], now: Date, calendar: Calendar = .current) -> [Line] {
-        let yesterday = calendar.date(byAdding: .day, value: -1, to: now) ?? now
-        let time = DateFormatter.english("HH:mm", calendar), day = DateFormatter.english("d MMMM", calendar)
-        let dayAndYear = DateFormatter.english("d MMMM yyyy", calendar)
+        let today = calendar.startOfDay(for: now)
+        // startOfDay again: where summer time starts at midnight, a day back from today's start isn't yesterday's start.
+        let yesterday = calendar.startOfDay(for: calendar.date(byAdding: .day, value: -1, to: today) ?? today)
+        let date = DateFormatter.english("d MMMM", calendar), dateAndYear = DateFormatter.english("d MMMM yyyy", calendar)
         var lines: [Line] = []
-        var lastTitle: String?
-        for entry in entries {
-            let title = calendar.isDate(entry.time, inSameDayAs: now) ? "Today"
-                : calendar.isDate(entry.time, inSameDayAs: yesterday) ? "Yesterday"
-                : calendar.isDate(entry.time, equalTo: now, toGranularity: .year) ? day.string(from: entry.time)
-                : dayAndYear.string(from: entry.time)
-            if title != lastTitle { lines.append(.day(title)) }
-            lastTitle = title
-            let words = entry.words == 1 ? "1 word" : "\(entry.words) words"
-            lines.append(.entry(Row(entry: entry, detail: [time.string(from: entry.time), entry.appName, words].compactMap { $0 }
-                .joined(separator: " · "))))
+        var day: Day?
+        var rows: [Row] = []
+        func close() {
+            guard let day else { return }
+            lines.append(.day(day))
+            for (i, row) in rows.enumerated() {
+                var row = row
+                row.first = i == 0
+                row.last = i == rows.count - 1
+                lines.append(.entry(row))
+            }
+            rows = []
         }
+        var start = Date.distantFuture // the current day's start; entries come newest first
+        for entry in entries {
+            if entry.time < start {
+                close()
+                start = calendar.startOfDay(for: entry.time)
+                let title = start == today ? "Today" : start == yesterday ? "Yesterday"
+                    : (calendar.isDate(start, equalTo: now, toGranularity: .year) ? date : dateAndYear).string(from: start)
+                day = Day(title: title, isToday: start == today, dictations: 0, words: 0)
+            }
+            day?.dictations += 1
+            day?.words += entry.words
+            let words = entry.words == 1 ? "1 word" : "\(entry.words) words"
+            rows.append(Row(entry: entry, detail: [entry.appName, words].compactMap { $0 }.joined(separator: " · ")))
+        }
+        close()
         return lines
+    }
+
+    /// A row's time, "14:02"; formatted only for the rows on screen.
+    public static func time(_ time: Date, calendar: Calendar = .current) -> String {
+        DateFormatter.english("HH:mm", calendar).string(from: time)
     }
 
     /// "14:02" today, "05.11 14:02" before: Home's list and the menu's Recent.

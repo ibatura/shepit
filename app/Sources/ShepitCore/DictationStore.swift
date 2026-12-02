@@ -22,7 +22,7 @@ public final class DictationStore {
     }
 
     public var file: URL { sqlite.file }
-    private let sqlite: SQLiteFile
+    let sqlite: SQLiteFile
     /// After every add, delete, prune and clear: the one place the app learns that the history changed.
     private let changed: () -> Void
 
@@ -48,7 +48,25 @@ public final class DictationStore {
 
     /// Up to `limit` entries older than `before` (the newest when nil) and in `range` (any time when nil), newest first.
     /// Ordered by time, then id, so entries of one second neither repeat nor go missing from one page to the next.
-    public func page(before: Entry? = nil, in range: DateInterval? = nil, limit: Int) throws -> [Entry] {
+    /// With `wholeDays`, a full page also takes the rest of its last entry's day (Dictations look design §4), so the
+    /// section's day counts are whole.
+    public func page(before: Entry? = nil, in range: DateInterval? = nil, limit: Int, wholeDays calendar: Calendar? = nil) throws -> [Entry] {
+        let query = Self.pageQuery(before: before, in: range, limit: limit)
+        var page = try sqlite.rows(query.sql, query.values) { row in
+            Entry(id: row.int(0), time: Date(timeIntervalSince1970: row.double(1)), appName: row.text(2), appBundleID: row.text(3),
+                  text: row.text(4) ?? "", words: row.int(5))
+        }
+        if let calendar, page.count == limit, let last = page.last {
+            let day = calendar.startOfDay(for: last.time)
+            let rest = DateInterval(start: max(day, range?.start ?? day), end: range?.end ?? .distantFuture)
+            // shortcut: the whole rest of the day in one read on the main thread; page within a day if days of thousands appear.
+            page += try self.page(before: last, in: rest, limit: -1) // SQLite: no limit
+        }
+        return page
+    }
+
+    /// The SQL `page` runs, apart so the query-plan test runs the same text.
+    static func pageQuery(before: Entry?, in range: DateInterval?, limit: Int) -> (sql: String, values: [Any?]) {
         var conditions: [String] = []
         var values: [Any?] = []
         if let before {
@@ -59,13 +77,10 @@ public final class DictationStore {
             conditions.append("time >= ? AND time < ?")
             values += [range.start.timeIntervalSince1970, range.end.timeIntervalSince1970]
         }
-        return try sqlite.rows("""
+        return ("""
             SELECT id, time, app_name, app_bundle_id, text, words FROM dictations
             \(conditions.isEmpty ? "" : "WHERE " + conditions.joined(separator: " AND ")) ORDER BY time DESC, id DESC LIMIT ?
-            """, values + [limit]) { row in
-            Entry(id: row.int(0), time: Date(timeIntervalSince1970: row.double(1)), appName: row.text(2), appBundleID: row.text(3),
-                  text: row.text(4) ?? "", words: row.int(5))
-        }
+            """, values + [limit])
     }
 
     public func delete(_ id: Int) throws {

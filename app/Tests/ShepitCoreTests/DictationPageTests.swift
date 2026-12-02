@@ -22,10 +22,18 @@ struct DictationPageTests {
     private func shown(_ lines: [DictationPage.Line]) -> [String] {
         lines.map {
             switch $0 {
-            case .day(let title): title
+            case .day(let day): day.title
             case .entry(let row): "\(row.entry.id)"
             }
         }
+    }
+
+    private func days(_ lines: [DictationPage.Line]) -> [DictationPage.Day] {
+        lines.compactMap { if case .day(let day) = $0 { day } else { nil } }
+    }
+
+    private func rows(_ lines: [DictationPage.Line]) -> [DictationPage.Row] {
+        lines.compactMap { if case .entry(let row) = $0 { row } else { nil } }
     }
 
     @Test func entriesAreListedByDayNewestFirst() {
@@ -40,11 +48,28 @@ struct DictationPageTests {
         #expect(Set(lines.map(\.id)).count == lines.count)
     }
 
-    @Test func aRowSaysTimeAppAndWords() {
+    // Dictations look design §4: the title's counts, and the day's rounded group.
+    @Test func eachDaySaysWhetherItIsTodayAndCountsItsDictationsAndWords() {
+        let entries = [entry(4, at(11, 16, 14), words: 7), entry(3, at(11, 16, 9), words: 1), entry(2, at(11, 16, 8), words: 42),
+                       entry(1, at(11, 15, 9), words: 1)]
+        #expect(days(DictationPage.lines(entries, now: at(11, 16, 18), calendar: calendar)) == [
+            .init(title: "Today", isToday: true, dictations: 3, words: 50),
+            .init(title: "Yesterday", isToday: false, dictations: 1, words: 1),
+        ])
+    }
+
+    @Test func eachRowKnowsWhetherItIsTheFirstOrTheLastOfItsDay() {
+        let entries = [entry(4, at(11, 16, 14)), entry(3, at(11, 16, 9)), entry(2, at(11, 16, 0, 0)), entry(1, at(11, 15, 9))]
+        let lines = DictationPage.lines(entries, now: at(11, 16, 18), calendar: calendar)
+        #expect(rows(lines).map { [$0.first, $0.last] } == [[true, false], [false, false], [false, true], [true, true]])
+        #expect(shown(lines) == ["Today", "4", "3", "2", "Yesterday", "1"]) // midnight is the day's first moment
+    }
+
+    @Test func aRowSaysItsAppAndWordsAndTheTimeIsApart() {
         let lines = DictationPage.lines([entry(2, at(11, 16, 14, 2)), entry(1, at(11, 16, 9, 5), app: nil, words: 1)],
                                         now: at(11, 16, 18), calendar: calendar)
-        let details = lines.compactMap { if case .entry(let row) = $0 { row.detail } else { nil } }
-        #expect(details == ["14:02 · Slack · 7 words", "09:05 · 1 word"])
+        #expect(rows(lines).map(\.detail) == ["Slack · 7 words", "1 word"])
+        #expect(DictationPage.time(at(11, 16, 9, 5), calendar: calendar) == "09:05")
     }
 
     @Test func noEntriesNoLines() {

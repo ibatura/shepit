@@ -197,3 +197,4 @@ README.md, docs/architecture.md, docs/future-ideas.md, app/Resources/Info.plist,
 ## Progress
 
 - 2026-12-03: the spec approved by the author; this plan written and reviewed by the critic and the improver (see "What the plan review found").
+- 2026-12-03, Task 1 done. `lines` on 5000 entries: 39 ms before, 4.3 ms after (release; 45 and 10.5 ms in debug), from a throwaway timing. The tests of the model's pages put their entries a day apart, as a page now ends at a day's end. The task reviewer found no bug; taken: Yesterday on a day whose summer time starts at midnight, a midnight entry and a page with all three of `before`, a period and whole days tested, a `shortcut:` note on reading a whole day at once. Left: `DictationPage.time` builds a formatter per call until the view keeps one (Task 2).

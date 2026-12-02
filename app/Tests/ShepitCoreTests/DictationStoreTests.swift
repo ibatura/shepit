@@ -56,6 +56,58 @@ struct DictationStoreTests {
         #expect(try store.page(before: first.last, in: range, limit: 2).map(\.text) == ["entry 2"])
     }
 
+    // Dictations look design §4: a page ends at a day's end, so each day's counts are whole.
+    private let kyiv: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Kyiv")!
+        return calendar
+    }()
+
+    /// `start` is 31 July 2026, 11:00 in Kyiv; `hours` after it.
+    private func add(_ store: DictationStore, _ hours: [Double]) throws {
+        for (i, hour) in hours.enumerated() { try store.add(text: "entry \(i)", app: nil, at: start.addingTimeInterval(hour * 3600)) }
+    }
+
+    @Test func aFullPageEndsAtTheEndOfItsLastDayAndTheNextStartsTheDayBefore() throws {
+        let (store, dir) = store()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try add(store, [-24, -2, -1, 0, 1, 2]) // entry 0 on 30 July, the rest on 31 July
+        let first = try store.page(limit: 2, wholeDays: kyiv)
+        #expect(first.map(\.text) == ["entry 5", "entry 4", "entry 3", "entry 2", "entry 1"])
+        #expect(try store.page(before: first.last, limit: 2, wholeDays: kyiv).map(\.text) == ["entry 0"])
+        #expect(try store.page(limit: 2).map(\.text) == ["entry 5", "entry 4"]) // without wholeDays, as before
+    }
+
+    @Test func aPageThatIsNotFullIsLeftAsItIs() throws {
+        let (store, dir) = store()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try add(store, [-24, 0, 1])
+        #expect(try store.page(limit: 5, wholeDays: kyiv).map(\.text) == ["entry 2", "entry 1", "entry 0"])
+    }
+
+    @Test func theRestOfTheDayStaysInThePeriod() throws {
+        let (store, dir) = store()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try add(store, [-2, -1, 0, 1, 2]) // all on 31 July
+        let range = DateInterval(start: start.addingTimeInterval(-1.5 * 3600), end: start.addingTimeInterval(1.5 * 3600))
+        let page = try store.page(in: range, limit: 1, wholeDays: kyiv)
+        #expect(page.map(\.text) == ["entry 3", "entry 2", "entry 1"])
+        #expect(try store.page(before: page[0], in: range, limit: 1, wholeDays: kyiv).map(\.text) == ["entry 2", "entry 1"])
+    }
+
+    @Test func pageQueriesSearchTheTimeIndex() throws {
+        let (store, dir) = store()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try add(store, [0])
+        let last = try #require(try store.page(limit: 1).first)
+        let range = DateInterval(start: start, end: start.addingTimeInterval(60))
+        for (before, range) in [(last, range), (nil, range), (last, nil)] as [(DictationStore.Entry?, DateInterval?)] {
+            let query = DictationStore.pageQuery(before: before, in: range, limit: 10)
+            let plan = try store.sqlite.rows("EXPLAIN QUERY PLAN \(query.sql)", query.values) { $0.text(3) }.joined(separator: "\n")
+            #expect(plan.contains("USING INDEX dictations_time (time") && !plan.contains("TEMP B-TREE"), "\(plan)")
+        }
+    }
+
     @Test func deleteRemovesOneEntry() throws {
         let (store, dir) = store()
         defer { try? FileManager.default.removeItem(at: dir) }
