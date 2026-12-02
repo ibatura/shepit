@@ -279,9 +279,34 @@ From the author, 2026-12-03, while the Dictations section's spec was being writt
 
 - **The dictionary: a new look, and meetings too?**
   - **A new look for the Dictionary section.** It looks old next to Meetings and, soon, Dictations. Redo its whole design the same way, after the Dictations section.
-  - **What the dictionary reaches today.** The author thought it was used only for dictation. In the code it reaches meetings too: the meetings request's prompt carries the terms with the style prompt, and the replace and drop rules run on every meeting segment (`meetingServices` in `AppHost+Meetings.swift`). Neither the Dictionary section nor the README says so. Two agents are tracing every path and engine (2026-12-03); their findings go here.
-  - **To investigate:** which engines and models can use the terms (whisper.cpp's prompt, WhisperKit, Apple's speech APIs); how well they work on long meeting chunks and mixed languages; whether the dictation style prompt should reach meetings at all.
-  - **A setting** for whether the dictionary is used for meetings, perhaps per part (terms, replace, drop). Settled in that part's spec.
+  - **What the dictionary reaches today** (two agents traced it on 2026-12-03). The author thought it was used only for dictation. It reaches meetings in full, with no switch. This was on purpose: the meeting design (`2026-10-17-meeting-transcription-design.md`) gives meetings "the same prompt as dictation".
+    - Every meeting chunk (a phrase of up to 25 s) is recognised with dictation's prompt: the style prompt and the terms. With whisper.cpp, parts heard as English get the terms only.
+    - Replace and drop then run on every segment (`meetingServices` in `AppHost+Meetings.swift`).
+    - The dictionary is read at Start, so a change applies from the next meeting.
+    - Nothing tells the user: not the Dictionary section, the README or Settings → Meetings. The section's hint names whisper.cpp and WhisperKit and leaves out Apple Speech.
+    - No test covers the dictionary in meetings.
+  - **Per engine** (any engine can do any job):
+    - **whisper.cpp:** the prompt goes in as `initial_prompt`, about 224 tokens at most. On dictation clips, style and terms took the error rate from 28.0% to 18.2% (`docs/features/specs/2026-10-18-native-app/02-engines.md` §7). Not measured on meetings.
+    - **WhisperKit:** as `promptTokens`, but always with the style prompt, so English parts get the Ukrainian style sentence too.
+    - **Apple Speech:** as `contextualStrings`, split on ", ", so the style sentence is glued to the first term. Measured to change nothing in Ukrainian. It has no Auto language, so a meeting on Auto fails with it.
+    - **Parakeet:** takes no prompt; only replace and drop help.
+  - **Risks on meetings:**
+    - **Drop.** A drop phrase removes the last sentence of a segment when that sentence starts with it (`stripHallucinations` matches the start). A drop phrase "Дякую" would also remove another speaker's real "Дякую за допомогу", and a segment left empty disappears from the note.
+    - **Replace.** A replace rule also changes what other people say.
+    - **Invented words.** The prompt may feed Whisper's inventions on near-silence. A term echoed alone would survive the filler filter. No data yet.
+    - **The style prompt** is a Ukrainian dictation sentence. In meetings it is the likelier cause of English written in Ukrainian.
+    - **The terms** are the author's dictation words and may pull a call toward words nobody says.
+  - **Proposals for the spec (not decided):**
+    - **A setting** for the dictionary in meetings, on by default so nothing changes. Separate switches for terms, replace and drop only if a check shows that one part helps and another hurts.
+    - **Meetings get the terms without the style prompt**, as English parts already do with whisper.cpp. WhisperKit and Apple Speech are fixed to match.
+    - **Drop in meetings** uses only the built-in phrases, or matches the whole segment instead of its start.
+    - **The Dictionary section and Settings → Meetings say** that the dictionary applies to meetings, and which engines use the terms.
+    - **A check on recordings** with `tools/accuracy/evaluate.py`:
+      - a "terms only" variant and a variant per part of the dictionary;
+      - meeting-shaped clips of 10–25 s cut from a real call, each with a hand-corrected reference (report counts only: call content is confidential);
+      - a silence and near-silence set, to count invented words;
+      - a mixed Ukrainian and English set on Auto;
+      - whisper.cpp turbo, WhisperKit turbo and Parakeet.
 
 ### The main window (decided 2026-11-11)
 
