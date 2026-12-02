@@ -459,7 +459,9 @@ final class AppHost: ControllerHost {
 
     func overlay(_ event: OverlayEvent) {
         switch event {
-        case .message(let text): panel.message(text, symbol: .warning) // the dictation's own notices (dictation look design §6)
+        // The dictation's own notices (dictation look design §6); they show with the panel off too.
+        case .message(let text): panel.message(text, symbol: .warning, endsDictation: true)
+        case .aside(let text): panel.message(text, symbol: .warning)
         case _ where !settings.overlay: break
         case .recording(let at): panel.recording(at)
         case .transcribing: panel.transcribing()

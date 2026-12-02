@@ -31,7 +31,10 @@ public enum OverlayEvent: Equatable, Sendable {
     case recording(Date)
     case transcribing
     case done(String)
+    /// A notice that ends the dictation ("Nothing recognized", "Cancelled"): it takes the panel's place.
     case message(String)
+    /// A notice over the transcription, which goes on (the microphone lost mid-dictation).
+    case aside(String)
     case hide
 }
 
@@ -144,12 +147,13 @@ public final class Controller {
         discard("Recording failed: \(message)", outcome: .failed)
     }
 
-    /// The recorder lost its device but kept audio: transcribe what there is. The notice comes after the stop, so the
-    /// transcribing panel doesn't replace it at once.
+    /// The recorder lost its device but kept audio: transcribe what there is. The notice comes after the stop, over
+    /// the transcription, so the transcribing panel doesn't replace it at once.
     public func finishRecording(_ notice: String) {
         guard state == .recording else { return }
         stop()
-        notify(notice)
+        host.notify(notice)
+        host.overlay(.aside(notice))
     }
 
     private func start() {
@@ -265,7 +269,8 @@ public final class Controller {
         watchdog = nil
         self.recording = nil
         let kept = host.keepFailed(samples)
-        notify(kept.map { "\(message) — audio kept in \($0.path)" } ?? message)
+        // From home: the notice may be on a shared screen, and the account's name needn't be.
+        notify(kept.map { "\(message) — audio kept in \(($0.path as NSString).abbreviatingWithTildeInPath)" } ?? message)
         host.sound(.error)
         record(.failed, recording, audioSeconds: stoppedAt.timeIntervalSince(recording.startedAt),
                waitSeconds: host.now().timeIntervalSince(stoppedAt))

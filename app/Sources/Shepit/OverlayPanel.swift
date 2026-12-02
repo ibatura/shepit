@@ -86,12 +86,15 @@ final class OverlayPanel {
         hide(after: Self.doneSeconds)
     }
 
-    /// `detail` goes on up to two lines below the title, and keeps the notice up twice as long.
-    func message(_ text: String, detail: String = "", symbol: NoticeSymbol) {
+    /// `detail` goes on up to three lines below the title, and keeps the notice up twice as long. Over a recording or a
+    /// transcription, which goes on, the notice shows for a while and the panel comes back to it; one that `endsDictation`
+    /// ("Nothing recognized") takes its place and hides it, as a notice does over anything else (end-of-branch review,
+    /// 2026-12-02).
+    func message(_ text: String, detail: String = "", symbol: NoticeSymbol, endsDictation: Bool = false) {
         let notice = OverlayModel.Content.notice(text, detail: detail, symbol)
         let seconds = Self.noticeSeconds * (detail.isEmpty ? 1 : 2)
-        // Over a transcription, which goes on: the panel comes back to it rather than hiding ("Microphone disconnected").
-        if model.content == .transcribing, panel?.isVisible == true { return showAside(notice, for: seconds) }
+        let goesOn = model.content == .recording || model.content == .transcribing
+        if !endsDictation, goesOn, panel?.isVisible == true { return showAside(notice, for: seconds) }
         begin(notice)
         refit(show: true)
         hide(after: seconds)
@@ -241,7 +244,8 @@ private final class OverlayModel: ObservableObject {
     }
 
     @Published var content = Content.recording
-    /// A notice over a state that goes on: Minimal's missing microphone, or one that comes while transcribing.
+    /// A notice over a recording or a transcription, which goes on: Minimal's missing microphone, a lost microphone's,
+    /// or one of the app's ("Config reloaded").
     @Published var aside: Content?
     @Published var look = "card"
     @Published var showTimer = true
@@ -391,13 +395,23 @@ enum OverlayTest {
                 ("\(look): the Accessibility notice", 3, { panel.message(Controller.copiedNotice, symbol: .warning) }),
                 ("\(look): the longest notice", 3, {
                     panel.message("Transcription failed: The operation couldn’t be completed. (ShepitEngines.EngineError error 1.) — "
-                                  + "audio kept in /Users/someone/.local/share/dictation/failed/2026-12-01 10-00-00.wav", symbol: .warning)
+                                  + "audio kept in ~/.local/share/dictation/failed/2026-12-01 10-00-00.wav", symbol: .warning, endsDictation: true)
                 }),
                 ("\(look): a notice with a long detail", 5.5, {
                     panel.message("Transcript not added to the meetings list", detail: "2026-12-01 10-00 Weekly sync.md: "
                                   + "the database is locked. Add notes… in Meetings adds it.", symbol: .warning)
                 }),
                 ("\(look): a notice with a detail", 5.5, { panel.message("Meeting transcript started", detail: "Teams · Weekly sync · speakers will be detected", symbol: .started) }),
+                ("\(look): a notice during a recording, then back to it", 2.7, {
+                    panel.recording(Date())
+                    panel.message("Config reloaded", symbol: .reloaded)
+                }),
+                ("", 0.5, {}),
+                ("\(look): Nothing recognized ends the transcription, hidden after it", 2.7, {
+                    panel.transcribing()
+                    panel.message("Nothing recognized", symbol: .warning, endsDictation: true)
+                }),
+                ("", 0.5, {}),
                 ("\(look): done, then a new recording within 100 ms", 0.1, { panel.done("Коротко.") }),
                 ("", 2, { panel.recording(Date()) }),
                 ("\(look): a hold-tap, hidden within 0.2 s", 0.2, { panel.recording(Date()) }),

@@ -293,6 +293,7 @@ Design: `docs/features/specs/2026-12-01-dictation-look-design.md` §4–§7 and 
 | P9 | Settings → Dictation → Panel: Preview in each style | The card, or the capsule, then Done | ✅ 2026-12-02 |
 | P10 | The author's own `settings.json` (old look keys, defaults) after the install | Shepit starts with no settings error, and Settings shows the one Panel part | ✅ 2026-12-02 |
 | P11 | Block dictation on during a meeting transcript, then ⌥Space; a USB microphone unplugged mid-dictation | "Dictation is off while a meeting is recording"; "Microphone disconnected" over "Transcribing…", then the text | ✅ 2026-12-02 |
+| P12 | ⌥Space and 2 s of silence; then a dictation, and Copy last dictation from the 🎙 menu while speaking; in both styles | "Nothing recognized", then the panel hides; the Copied notice over the recording, then back to Listening (or the capsule) and the dictation goes on | |
 
 ## Need to test later
 

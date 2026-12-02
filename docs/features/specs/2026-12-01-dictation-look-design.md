@@ -109,6 +109,8 @@ The dictation's and the meeting transcript's own notices come from `ShepitCore` 
 
 With Show panel off, only the notices show, as today. A notice's text stays as it is, without its emoji. The plan lists each call site with its symbol.
 
+**Over a dictation** (the end-of-branch review, 2026-12-02, the author's pick): a notice that comes during a recording or a transcription shows for a while, and the panel goes back to the dictation, which goes on ("Config reloaded", a meeting's notice, the microphone lost mid-dictation). The dictation's own notices that end it ("Nothing recognized", "Cancelled", "Transcription failed") take the panel's place and hide it. The failed audio's path is shown from home (`~/…`), not with the account's name.
+
 ## 7. Settings
 
 - **Settings → Dictation → Panel:** Show panel, Style (Card · Minimal), Live draft, Position, Timer, and Preview. The Panel look part and the Panel texts and timing part go.

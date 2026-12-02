@@ -137,7 +137,7 @@ A SwiftPM package in `app/`:
 ### Dictation panel
 
 - `OverlayPanel` (`OverlayPanel.swift`) is an `NSPanel` that ignores the mouse, is never key, sits at `.statusBar` and joins every Space. Its SwiftUI view is in an `NSHostingView` inside a plain content view, as in the call panel, so the window never resizes itself: after each change `refit` lays the host out and moves the window only when the frame changed.
-- `OverlayView` draws the card (Card: 420 pt, `.regularMaterial`, corner 12) or the capsule (Minimal) from `OverlayModel`: recording, transcribing, done or a notice, plus an `aside`, a notice shown over a recording or a transcription that goes on.
+- `OverlayView` draws the card (Card: 420 pt, `.regularMaterial`, corner 12) or the capsule (Minimal) from `OverlayModel`: recording, transcribing, done or a notice, plus an `aside`, a notice shown over a recording or a transcription that goes on. The controller's `OverlayEvent.message` ends the dictation (`endsDictation`) and takes the panel's place; `.aside` (the microphone lost) and the app's own notices go over it.
 - `RhombusMeter` draws the menu bar's own bars (`MenuIcon.bars`) with `Canvas`, each column scaled by `OverlayLayout.meterScales` (four bands mirrored into seven columns) or, while transcribing, `waveScales`.
 - Every `panel.message` names its `NoticeSymbol` (SF Symbols); the controller's notices take the warning one.
 - The panel only fades in and hides at once; a generation counter keeps a late timer from hiding a newer state.
