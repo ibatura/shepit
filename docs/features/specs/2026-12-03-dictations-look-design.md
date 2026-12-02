@@ -1,7 +1,7 @@
 # The Dictations section's new look: design
 
 - **Date:** 2026-12-03
-- **Status:** approved by the author on 2026-12-03.
+- **Status:** approved by the author on 2026-12-03. The plan review corrected two lines (§5, §7), noted in §10.
 - **Place in the build order:** "Next" item 3 in `docs/future-ideas.md`, "A new look for dictation", its second half. The panel is merged (2026-12-02, release `v0.5.0`). The author decided on 2026-12-01 that the Dictations section is a part of its own, right after the panel (`2026-12-01-dictation-look-design.md` §2). The author, 2026-12-03: start the spec.
 - **Builds on:**
   - the visual style, `docs/features/specs/2026-11-11-visual-style/`: §5.3 Dictations and mockup 4; native first, system materials and fonts, SF Symbols, one accent colour;
@@ -91,7 +91,7 @@ Drawn as A in round 1.
 Drawn in rounds 2 and 3.
 
 - **The field** is on the left of the top bar, with a magnifier and a clear button. ⌘F puts the cursor in it; Esc clears it.
-- **What it finds:** dictations of the chosen period whose text has the typed words, regardless of case. The search starts while typing, after a short pause.
+- **What it finds:** dictations of the chosen period whose text has the typed text, as one phrase, as a find bar does, regardless of case. The search starts while typing, after a short pause.
 - **Results:** every found dictation of the period, newest first, in its day's group, with no pages. A found dictation shows its whole text, every find in it highlighted.
 - **Stepping:** "3 of 24" and ↑ ↓ next to the field, shown only while there is a search.
   - The count is of every found word, across all found dictations.
@@ -116,7 +116,7 @@ Today a new dictation, with the window open on Dictations, reads every loaded en
 Drawn in rounds 2 and 3.
 
 - **Groups:** the running transcript first, as now; then Today, Yesterday, This week, Last week, then each month.
-  - On a Monday, Yesterday is Sunday, and This week holds only Today.
+  - On a Monday, Yesterday is Sunday, and there is no This week group: Today is its own group.
   - An empty group isn't shown.
 - **Rows:** under Today and Yesterday, "10:00 · 48 min · Teams"; under This week and Last week, "Tue 10:00 · …" as now; under a month, "3 Oct, 09:05 · …" as now.
 - **Titles** (option b): Today in the accent colour; Yesterday, This week and Last week in black, at the size of a headline; months small and grey, as now. No counts.
@@ -166,6 +166,7 @@ Drawn in rounds 2 and 3.
 - **Search results come whole**, with no pages: found dictations are few.
 - **Stepping wraps** from the last find to the first.
 - **Day counts are exact:** a page ends at a day's end, rather than a separate query per day.
+- **Corrected by the plan review** (2026-12-03): §5 said "the typed words"; it is the typed text as one phrase, as a find bar does. §7 said that on a Monday "This week holds only Today"; Today is its own group, so there is no This week group then.
 
 ## 11. The state today
 
