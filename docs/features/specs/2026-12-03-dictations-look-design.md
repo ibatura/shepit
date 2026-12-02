@@ -1,7 +1,7 @@
 # The Dictations section's new look: design
 
 - **Date:** 2026-12-03
-- **Status:** complete, for the author's approval (2026-12-03).
+- **Status:** approved by the author on 2026-12-03.
 - **Place in the build order:** "Next" item 3 in `docs/future-ideas.md`, "A new look for dictation", its second half. The panel is merged (2026-12-02, release `v0.5.0`). The author decided on 2026-12-01 that the Dictations section is a part of its own, right after the panel (`2026-12-01-dictation-look-design.md` §2). The author, 2026-12-03: start the spec.
 - **Builds on:**
   - the visual style, `docs/features/specs/2026-11-11-visual-style/`: §5.3 Dictations and mockup 4; native first, system materials and fonts, SF Symbols, one accent colour;
