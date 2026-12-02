@@ -1,13 +1,13 @@
 # The Dictations section's new look: design
 
 - **Date:** 2026-12-03
-- **Status:** first draft; round 1 answered and round 2 asked on 2026-12-03.
+- **Status:** first draft; rounds 1 and 2 answered and round 3 asked on 2026-12-03.
 - **Place in the build order:** "Next" item 3 in `docs/future-ideas.md`, "A new look for dictation", its second half. The panel is merged (2026-12-02, release `v0.5.0`). The author decided on 2026-12-01 that the Dictations section is a part of its own, right after the panel (`2026-12-01-dictation-look-design.md` §2). The author, 2026-12-03: start the spec.
 - **Builds on:**
   - the visual style, `docs/features/specs/2026-11-11-visual-style/`: §5.3 Dictations and mockup 4; native first, system materials and fonts, SF Symbols, one accent colour;
   - the Dictations and Dictionary design, `2026-11-16-dictations-dictionary-design.md` §5: what the section does today;
   - the dictation look design, `2026-12-01-dictation-look-design.md`: the panel this section should match.
-- **Drawings:** `2026-12-03-dictations-look-drawings.html` in this folder, rounds 1 and 2.
+- **Drawings:** `2026-12-03-dictations-look-drawings.html` in this folder, rounds 1–3.
 
 ## 1. Intent
 
@@ -25,7 +25,18 @@ Now that the dictation panel has its new look, this section is the last part of 
 - **Each day's counts in its title**, "Today · 3 dictations · 50 words" (recommended). The author: "we keep it."
 - **Copy as a quiet icon on every row** (recommended). The author: "looks really cool."
 - **The known slowness is fixed in this part** (recommended): a new dictation doesn't rebuild every loaded row before the paste.
-- **Meetings gets Today and Yesterday too** (the author's own, 2026-12-03). Meetings' list has This week and Last week, then months, but no Today or Yesterday. It gets them, so that it matches Dictations. This is a commit of its own in this part. Its details are in round 2.
+- **Meetings gets Today and Yesterday too** (the author's own, 2026-12-03). Meetings' list has This week and Last week, then months, but no Today or Yesterday. It gets them, so that it matches Dictations. This is a commit of its own in this part.
+
+Round 2 (2026-12-03), every recommendation taken as drawn. The author: "the search, great; where it says found, great."
+
+- **Search covers the chosen period** (recommended). When nothing is found there, a button searches all history, and the period menu then says All history.
+- **The found word is highlighted, and a found dictation shows its whole text** (recommended).
+- **Search looks only in the dictation's text** (recommended).
+- **A dictation with no app shows a grey placeholder icon** (recommended). The author: "a nice placeholder."
+- **Meetings' groups are Today, Yesterday, This week, Last week, then months** (recommended). Under Today and Yesterday, a row shows the time without the weekday.
+- **Meetings' group titles have no counts** (recommended).
+- **Arrows to step through what was found** (the author's own). With "20 found", arrows next to it, or somewhere else, go from one find to the next. Drawn in round 3.
+- **The recent groups' titles could stand out more** (the author's own, in question): Today, Yesterday and This week in Meetings. Drawn in round 3.
 
 ## Round 1: questions (2026-12-03)
 
@@ -63,6 +74,21 @@ Drawn in round 2: a search with results, a search with none, a dictation with no
 6. **Counts in Meetings' group titles**, as in Dictations ("Today · 2 meetings"):
    - **No** (recommended). Meetings' list is a narrow column, and its rows already show each meeting's length.
    - Yes, for the same look as Dictations.
+
+## Round 3: questions (2026-12-03)
+
+Drawn in round 3: the arrows through what was found, and Meetings' group titles now and three ways to make them stand out.
+
+1. **Stepping through what was found:**
+   - **"3 of 24" and ↑ ↓ arrows next to the search field** (recommended), as the find bar in Safari and Notes. The count is of every found word. The current one is orange, its dictation is marked, and the list scrolls to it. Return and ⌘G go to the next; ⇧Return and ⇧⌘G to the previous. The arrows show only while there is a search.
+   - The count is of dictations, and the arrows go from dictation to dictation.
+2. **The recent groups' titles** (Today, Yesterday, This week; months stay small and grey):
+   - **a.** Bigger, in black.
+   - **b. As a, with Today in the accent colour** (recommended), as Calendar marks today.
+   - **c.** Tinted labels.
+   - As now.
+
+   Dictations' day titles take the same style, so the two sections match.
 
 ## The state today
 
