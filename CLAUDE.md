@@ -1,12 +1,14 @@
 # Shepit: notes for Claude
 
-Shepit is a macOS menu-bar app: local dictation (Ukrainian and English) and meeting transcripts for Teams, Zoom and Google Meet. User docs are in `README.md`.
+Shepit is a macOS menu-bar app: local dictation (Ukrainian and English) and meeting transcripts for Teams, Zoom and Google Meet. User docs are in `README.md`. The repository is GitHub `ibatura/shepit`; the older copy on GitLab (`local-dictation-tool`) is no longer updated.
+
+This file holds only what stays true from one branch to the next. Where the work stands (what is merged, what is built now, what comes next) is in `docs/future-ideas.md` and the plans' Progress, never here.
 
 ## Read first
 
 - **`docs/process.md`**: how every change is made: spec, plan, tasks, the agents that review plans and code, pull request, release. Read it before planning or building. The agents it asks for are the author's request.
 - **`docs/architecture.md`**: how the code fits together, part by part. Read the part you are changing.
-- **`docs/future-ideas.md`**: what comes next ("Next"), the build order, what was left open and set aside. Read it before planning.
+- **`docs/future-ideas.md`**: where the work stands and what comes next ("Next"), the build order, what was left open and set aside. Read it before planning.
 
 ## Working with the author
 
@@ -27,14 +29,4 @@ Shepit is a macOS menu-bar app: local dictation (Ukrainian and English) and meet
 ## Code
 
 - SwiftPM package in `app/`: `ShepitCore` (pure logic with tests), `ShepitEngines` (the speech engines), `Shepit` (the app). Details in `docs/architecture.md`.
-- `make test` runs everything: Swift tests, installer, icon and signing tests, accuracy tools. It must stay green (683 Swift tests on 2026-12-02).
-
-## Now (2026-12-02)
-
-- The settings review is merged into `main` (2026-11-24, release `v0.4.0`); its manual checks R6–R8 are open.
-- The query plans are merged into `main` (2026-11-25, release `v0.4.1`): every query of `meetings.sqlite` on an index (version 3), May also be in and the forgetting of old voices off the main thread.
-- The app icon is merged into `main` (2026-11-30, release `v0.4.2`): H1 (the menu bar's rhombus in convex bars, black to red, on linen), compiled from `app/Resources/AppIcon.icon` by `scripts/build-icon.sh`, and the rhombus in the menu bar in every state. Spec `docs/features/specs/2026-11-25-icon-and-name-design.md`, plan `docs/features/plans/2026-11-26-icon.md`; G6 (macOS 14 or 15) is open. The name is set aside (Amergin for now), and SPT's letter logo with it.
-- Colleagues use Shepit too. Their ideas from two calls (2026-11-27) are in `docs/future-ideas.md`, picked by the author on 2026-11-30.
-- The dictation panel's new look is on branch `dictation-look` (2026-12-02, version 0.5.0, not merged yet): a card on the system material with the menu bar's rhombus as its meter, or Minimal, a capsule with the rhombus and the time. `overlayStyle` keeps `position`, `showTimer` and `look`; every notice has its SF Symbol and no emoji. Spec `docs/features/specs/2026-12-01-dictation-look-design.md`, plan `docs/features/plans/2026-12-01-dictation-look.md`; the manual checks P1–P13 passed.
-- What comes next: "Next" in `docs/future-ideas.md`, the Dictations section's new look.
-- This repository (GitHub `ibatura/shepit`) is where work continues. The older copy on GitLab (`local-dictation-tool`) is no longer updated.
+- `make test` runs everything: Swift tests, installer, icon and signing tests, accuracy tools. It must stay green.
