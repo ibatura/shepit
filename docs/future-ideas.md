@@ -11,7 +11,8 @@ In this order unless the author says otherwise (written 2026-11-20; back and for
 
 3. **A new look for dictation** (the author, 2026-11-30: as soon as possible). Dictation is Shepit's oldest part and looks it.
    - The panel is merged into `main` on 2026-12-02 as release `v0.5.0` (branch `dictation-look`): a card on the system material with the menu bar's rhombus as its meter, and a Minimal style, a capsule with the rhombus and the time. Spec `docs/features/specs/2026-12-01-dictation-look-design.md`, plan `docs/features/plans/2026-12-01-dictation-look.md`; left: "Dictation look: left open" below.
-   - Next: the Dictations section ("A better look for the Dictations section" under "Minor ideas"), as a part of its own (the author, 2026-12-01).
+   - Next: the Dictations section ("A better look for the Dictations section" under "Minor ideas"), as a part of its own (the author, 2026-12-01). Its spec was started on branch `dictations-look` (2026-12-03): `docs/features/specs/2026-12-03-dictations-look-design.md`.
+   - Then: the Dictionary section's look, and whether the dictionary serves meetings ("The dictionary: a new look, and meetings too?" under "New ideas"; the author, 2026-12-03).
 
 The query plans of every database (item 13 below) are merged into `main` on 2026-11-25 as release `v0.4.1`. The app icon (built on branch `icon-and-name`, 2026-11-26: H1, the menu bar's rhombus in convex bars, black to red, on linen, and the rhombus in the menu bar in every state instead of emoji) is merged on 2026-11-30 as release `v0.4.2`; spec `docs/features/specs/2026-11-25-icon-and-name-design.md`, plan `docs/features/plans/2026-11-26-icon.md`. The name is set aside: see "The name" under "Set aside". Left: the list under "Icon and name: left open" below.
 
@@ -274,6 +275,14 @@ From two calls with colleagues who use Shepit (2026-11-27), picked by the author
   - Statistics' Words per day chart (per month over a long period) was read as unique words; its label says it counts every word spoken.
   - `[Співрозмовники]` and stray `Person N`: see "Lines speaker detection could not place" above. A colleague asked what they are, with two extra people from one call.
 
+From the author, 2026-12-03, while the Dictations section's spec was being written:
+
+- **The dictionary: a new look, and meetings too?**
+  - **A new look for the Dictionary section.** It looks old next to Meetings and, soon, Dictations. Redo its whole design the same way, after the Dictations section.
+  - **What the dictionary reaches today.** The author thought it was used only for dictation. In the code it reaches meetings too: the meetings request's prompt carries the terms with the style prompt, and the replace and drop rules run on every meeting segment (`meetingServices` in `AppHost+Meetings.swift`). Neither the Dictionary section nor the README says so. Two agents are tracing every path and engine (2026-12-03); their findings go here.
+  - **To investigate:** which engines and models can use the terms (whisper.cpp's prompt, WhisperKit, Apple's speech APIs); how well they work on long meeting chunks and mixed languages; whether the dictation style prompt should reach meetings at all.
+  - **A setting** for whether the dictionary is used for meetings, perhaps per part (terms, replace, drop). Settled in that part's spec.
+
 ### The main window (decided 2026-11-11)
 
 2026-10-27: the author reviewed the phase 3 screens (Settings → Meetings, Rename speakers prompts, Statistics). They work, but everything is a menu item followed by a small dialog. Shepit should be a program you can work in; the menu stays for quick actions only.
@@ -378,4 +387,4 @@ Small things to come back to; none blocks the next part.
 - **Clearer colours for the call panels' buttons** (the author, 2026-11-18). The panels shown when a transcript starts or ends (Start transcript, Not this call, Start now, Don't record, Keep recording, Stop now) could colour their buttons so the right one is quicker to find and press. To think over with the author.
 - ~~**Highlight a person's lines in a meeting**~~ (the author, 2026-11-18): done on branch `voices` (2026-11-19), manual check L15.
 - ~~**Delete a line, or all of a person's lines, from a meeting**~~: done on branch `voices` (2026-11-19), manual check L16. The author decided the window may delete lines (not edit them): Delete line at once, Delete all their lines… after a question. As asked (the author, 2026-11-19): Speaker detection sometimes makes a person of a single stray word (one "end", 0.01% of the words): the author wants to delete that line from the note, or at least delete every line of a person from the person's row in Meetings. This changes the transcript itself, which so far is read only in the window (decided 2026-11-11: editing happens in Obsidian), so it needs that decision first; the store's lines, words and samples would go with the note's entries.
-- **A better look for the Dictations section** (with the new look for dictation in "Next", 2026-11-30). The author has design remarks after trying it on 2026-11-16 (Task 4 of the Dictations and Dictionary plan) and wants the section to look better. To go through with the author; the section works as it is.
+- **A better look for the Dictations section** (with the new look for dictation in "Next", 2026-11-30). The author has design remarks after trying it on 2026-11-16 (Task 4 of the Dictations and Dictionary plan) and wants the section to look better. To go through with the author; the section works as it is. Its spec was started on 2026-12-03; the remarks of 2026-11-16 were not remembered.
