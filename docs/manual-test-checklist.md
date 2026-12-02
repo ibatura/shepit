@@ -13,7 +13,7 @@ Date: 2026-10-24  Engine: whisper.cpp large-v3, then large-v3-turbo
 
 | # | Scenario | Expected | Result |
 |---|---|---|---|
-| N1 | Toggle: ⌥Space, speak 10 s Ukrainian with 2 English terms, ⌥Space (TextEdit) | Panel: 🔴 Слухаю + timer + meter + draft text; then ⏳; text pasted; terms in Latin || ✅ |
+| N1 | Toggle: ⌥Space, speak 10 s Ukrainian with 2 English terms, ⌥Space (TextEdit) | Panel: the rhombus meter, Listening, the timer and the draft text; then Transcribing…; text pasted; terms in Latin || ✅ |
 | N2 | Same with a 30 s dictation; time stop → paste; repeat in the Lua tool with the same model | Shepit ≤ ~6 s and not slower than Lua || ✅ 31 s → 2.77 s (large-v3); same clip Lua server 2.73–2.85 s vs Shepit 2.78–2.88 s |
 | N3 | Mode ▸ Hold to talk; hold ⌥Space, speak, release | Text pasted; settings.json now has "mode": "hold" || ✅ |
 | N4 | Hold mode: quick tap (< 0.3 s) | Nothing happens || ✅ after recorder fix (was "Nothing recognized": lost start audio) |
@@ -24,7 +24,7 @@ Date: 2026-10-24  Engine: whisper.cpp large-v3, then large-v3-turbo
 | N9 | Record 2 s of silence | "Nothing recognized"; no «Дякую за перегляд!» pasted || ✅ |
 | N10 | First word of a dictation started right after ⌥Space | Not cut off || ✅ after recorder fix (first audio: built-in 0.17 s, MOMENTUM 4 0.52 s; was 1–3 s) |
 | N11 | ⌃⌥D with a word selected → type the right spelling → Add | Rule in dictionary.json; next dictation uses it || ✅ |
-| N12 | Recent ▸ click an entry | Full text copied, "📋 Copied" || ✅ |
+| N12 | Recent ▸ click an entry | Full text copied, the Copied notice || ✅ |
 | N13 | Engine ▸ whisper.cpp large-v3-turbo (while idle) | settings.json gets "engines"; status "Ready — whisper.cpp large-v3-turbo" || ✅ |
 | N14 | Break settings.json (delete a comma), save, open the menu | ⚠ line names the error; dictation still works with the last good settings || ✅ |
 | N15 | Remove Shepit from Accessibility, dictate | Notice "Text copied — allow Accessibility…"; text on the clipboard; menu shows the Accessibility line || skipped (would need re-granting Accessibility) |
@@ -55,7 +55,7 @@ Date: ____  Engine: whisper.cpp large-v3-turbo  Headphones: ____
 | M15 | Turn System Audio Recording off, run a meeting with 2+ min of your speech | Notice that call audio may not be recorded; your phrases are in the note || — skipped
 | M16 | Settings → Meetings: type an invalid file name (`a:b`), then a valid one with `/` | Inline error, nothing saved; valid one shows the example and saves on Enter || ✅
 | M17 | Statistics after a meeting | Meetings · hours tile counts it; Words chart stacks meeting words on dictation words || ✅
-| M18 | Settings → Meetings → Block dictation during a meeting: on, press ⌥Space while recording; then off | On: no recording, a notice says dictation is off; off: dictation works as in M5 || Open again (2026-12-01): its notice never showed until the dictation look's branch; P11 checks it |
+| M18 | Settings → Meetings → Block dictation during a meeting: on, press ⌥Space while recording; then off | On: no recording, a notice says dictation is off; off: dictation works as in M5 || ✅ 2026-12-02, with P11: its notice never showed until the dictation look's branch |
 | M19 | Settings → Meetings → File name: ⌘A, ⌘C, ⌘V, ⌘X, ⌘Z; the same in the meeting-name and Rename dialogs | Each works as in any Mac app || ✅
 | M20 | Teams call: Start with the call window open; mute in Teams, speak, unmute, speak | Name dialog shows the meeting name; only the unmuted speech is under your name || ✅ 2026-11-04 Sprint Planning: name found in 1.2 s; muted speech left out; 4 speakers, 3 short lines mislabelled
 | M21 | Zoom call, then a Google Meet call (meet.new, then one from Google Calendar): Start each; mute, speak, unmute, speak | Note says Zoom / Meet; the calendar Meet's name is in the dialog; muted speech left out || ✅ 2026-11-06: Zoom recorded as Zoom, no topic (Zoom shows none), mute from "Mute my audio"; Meet name from the tab and the page, mute from «Вимкнути мікрофон»
@@ -114,7 +114,7 @@ Design: `docs/features/specs/2026-11-14-meetings-design.md`. M10–M12 above tes
 | L11 | Name people on the "Transcript ready" panel; the recording card during a transcript | The window opens on that meeting; the card opens the running one || ✅ 2026-11-16
 | L12 | Quit Shepit during a transcript, start it again | The meeting is in the list; the note ends with "Запис перервано" || ✅ 2026-11-16
 | L13 | Open the 🎙 menu | No Copy last meeting transcript, Rename speakers or Open meetings folder; Start / Stop meeting transcript is there ||
-| L14 | Reveal in Finder and Copy path from a meeting's right-click menu and its ⋯ menu; the same on a meeting whose note is not found | Finder shows the note's folder with the file selected; the path is on the clipboard with 📋 Copied; Reveal in Finder is off for a note not found ||
+| L14 | Reveal in Finder and Copy path from a meeting's right-click menu and its ⋯ menu; the same on a meeting whose note is not found | Finder shows the note's folder with the file selected; the path is on the clipboard with the Copied notice; Reveal in Finder is off for a note not found ||
 | L15 | In a finished meeting, click two people (initials, share or an empty spot), then Only highlighted people; click one of them again | Both people's lines are highlighted, each in their colour; the checkbox leaves only their lines; a second click turns one off; the name field still edits on a click ||
 | L16 | Click a line → Delete line; in a person's ⋯ → Delete all their lines…, Cancel, then Delete | The line leaves the note at once (Open note); the question says how many lines; after Delete the person leaves People and their lines leave the note; the other lines of the same second can still be given ||
 
@@ -129,7 +129,7 @@ Design: `docs/features/specs/2026-11-16-dictations-dictionary-design.md`.
 | # | Scenario | Expected | Result |
 |---|---|---|---|
 | D1 | Dictate into three apps; open Dictations and Home | The entries are at the top of Dictations with their app and word count; Home shows the app; a dictation made while the section is open appears at the top ||
-| D2 | A long dictation: click it, click again; Copy | Two lines with "…"; the click opens the whole text and closes it; Copy takes the whole text with 📋 Скопійовано ||
+| D2 | A long dictation: click it, click again; Copy | Two lines with "…"; the click opens the whole text and closes it; Copy takes the whole text with the Copied notice ||
 | D3 | A test home with a few thousand entries (`DICTATION_HOME`, the installed Shepit quit): every period under Show; scroll to the end and back | Each period lists only its entries, Last month by default; the list loads as it scrolls, with no jump; the period is remembered after a relaunch || ✅ 2026-11-16 (scrolling through All history is slower; the author's design remarks are under "Minor ideas" in `docs/future-ideas.md`)
 | D4 | Right-click → Delete… on one entry; Cancel, then Delete | It asks first; Cancel keeps it; after Delete the entry is gone from Dictations, Home and Recent ||
 | D5 | Clear history…; `historyDays` 1 and a relaunch; `saveHistory` off and a dictation | Clear asks first and empties the list; the relaunch drops entries older than a day; with history off nothing is written and the section says "History is off" ||

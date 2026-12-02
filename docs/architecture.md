@@ -24,6 +24,7 @@ A SwiftPM package in `app/`:
 
 - `Shepit call-watch`: which app holds the microphone, and the call's name.
 - `Shepit panel-test`: the call panel.
+- `Shepit overlay-test [light|dark] [card|minimal]`: the dictation panel in every state, printing each step's frame; runs beside the installed Shepit.
 - `Shepit menubar-test`: each menu bar icon for 2 s, in a status item of its own.
 - `Shepit voices-check`: how voice recognition does on the stored samples, in counts only.
 
@@ -42,6 +43,9 @@ A SwiftPM package in `app/`:
 | Import names, version and About | 2026-11-21 | v0.2.0 | `2026-11-20-import-names` |
 | Back and forward | 2026-11-22 | v0.3.0 | `2026-11-22-back-forward` |
 | Settings review | 2026-11-24 | v0.4.0 | `2026-11-23-settings-review` |
+| Query plans | 2026-11-25 | v0.4.1 | `2026-11-24-query-plans` |
+| App icon | 2026-11-30 | v0.4.2 | `specs/2026-11-25-icon-and-name-design.md`, `plans/2026-11-26-icon.md` |
+| Dictation panel's look | | v0.5.0 | `2026-12-01-dictation-look` |
 
 ### Meeting transcripts and names
 
@@ -129,3 +133,12 @@ A SwiftPM package in `app/`:
 - **Engines and models:** `EnginesSection`, the models by kind; `EngineTask.title` and `MeetingModel.job` name the jobs.
 - **Controls** (`Window/Controls.swift`): `SettingField` (a text setting with Save, Enter and Esc; `axis: .vertical` for the style prompt; its unsaved draft kept in `SettingsModel.drafts` while the page is not shown), `NumberMenu` (a number as a menu of set values), `Hinted`, `ChoicePicker`.
 - `Window/PeriodMenu.swift`: `PeriodMenu` and how each section keeps its `StatsPeriod` in the app's preferences. `DictationStore.page(in:)` and `MeetingStore.presences(of:in:)` take a range with an end.
+
+### Dictation panel
+
+- `OverlayPanel` (`OverlayPanel.swift`) is an `NSPanel` that ignores the mouse, is never key, sits at `.statusBar` and joins every Space. Its SwiftUI view is in an `NSHostingView` inside a plain content view, as in the call panel, so the window never resizes itself: after each change `refit` lays the host out and moves the window only when the frame changed.
+- `OverlayView` draws the card (Card: 420 pt, `.regularMaterial`, corner 12) or the capsule (Minimal) from `OverlayModel`: recording, transcribing, done or a notice, plus an `aside`, a notice shown over a recording or a transcription that goes on.
+- `RhombusMeter` draws the menu bar's own bars (`MenuIcon.bars`) with `Canvas`, each column scaled by `OverlayLayout.meterScales` (four bands mirrored into seven columns) or, while transcribing, `waveScales`.
+- Every `panel.message` names its `NoticeSymbol` (SF Symbols); the controller's notices take the warning one.
+- The panel only fades in and hides at once; a generation counter keeps a late timer from hiding a newer state.
+- `Settings.liveDraft` (Live draft on and the look Card) decides the draft, the launch preload and Home's missing models. `overlayStyle` is `position`, `showTimer` and `look`; an old file's other look keys are ignored.
