@@ -99,7 +99,8 @@ A line's start is its key's time. Its end is the start plus its seconds, or, for
 - a ⚠ line;
 - a line that isn't paired with the store;
 - a line that wasn't recognised;
-- an entry with more than one line of text, because it was edited in Obsidian.
+- an entry with more than one line of text, because it was edited in Obsidian;
+- a call line still under `[Співрозмовники]`, when speaker detection found nobody: it may be anyone.
 
 **The look.** A paragraph has one caption with the name and its first line's time, and its lines' texts follow one another as one block of text, separated by spaces. Highlighting a person and Only highlighted people work on paragraphs as they do on lines.
 
@@ -232,7 +233,7 @@ Clashes, Apply names and its one `MeetingStore.change` stay as they are. Nothing
 5. **The window shows each line's time as its header writes it**, without the date, in the finished and the live transcript.
 6. **The paragraph's look:** the texts flow as one block of text. The other way is the lines stacked under one caption, still one per row.
 7. **The Paragraphs checkbox is in the window, not in Settings**, and is remembered by the window, not in `settings.json`. It changes how the window shows a meeting, not what Shepit writes, like the chosen meeting. On by default.
-8. **What never joins:** ⚠ lines, unpaired lines, unrecognised lines and entries with more than one line of text.
+8. **What never joins:** ⚠ lines, unpaired lines, unrecognised lines, entries with more than one line of text, and call lines still under `[Співрозмовники]` (added while writing the plan, 2026-12-03).
 9. **Lines listed before Voices** count half a second per word, as Import names times them.
 10. **The paragraph numbers (3 s, 60 s) stay in code**, as the voice numbers did in the settings review.
 11. **Copy follows the checkbox.**
