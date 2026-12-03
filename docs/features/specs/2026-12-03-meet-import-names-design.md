@@ -1,7 +1,7 @@
 # Import names from a Google Meet transcript: design
 
 - **Date:** 2026-12-03
-- **Status:** approved by the author on 2026-12-03. Round 1 answered the same day (§2).
+- **Status:** approved by the author on 2026-12-03. Round 1 answered the same day (§2). The plan review added one guard to §7.
 - **Place in the build order:** "Next" item 4 in `docs/future-ideas.md` (the author, 2026-12-03: top priority after the Dictations section). Branch `meet-import-names`.
 - **Builds on:** the import names design, `2026-11-20-import-names-design.md` ("the `.vtt` spec"): lining up by time (§5), the sheet (§6), applying (§7), privacy (§8) and the numbers settled on the author's meetings (§11). This part adds a reader for one more file layout and changes none of them.
 - **The sample:** the author's Meet transcript of a call that Shepit also recorded, described in §4 in counts and the shape of a line only. Its name, text and time of day stay out of this file: the repository is public and call content is confidential.
@@ -104,7 +104,7 @@ So the time is a line's start, and its length from its words; the result hardly 
 ## 7. Structure
 
 - **ShepitCore `SpeakerTranscript.cues(_:)`** tells the layouts apart by the text: a file that starts with `WEBVTT` is read as today, any other by the new Meet reader, and the same `Cue`s come out (start, end, speaker). `Problem` gets the message of §6 for a file of neither layout.
-- **`NameImport`, `ImportNamesSheet` and `MeetingsModel.applyNames`** are unchanged.
+- **`NameImport`, `ImportNamesSheet` and `MeetingsModel.applyNames`** are unchanged, but for one guard: `NameImport.align` refuses a file whose last second is more than 6 hours out before it makes its per-second arrays, not after. With `.txt` allowed, a log picked by mistake could otherwise run out of memory (the plan review, 2026-12-03).
 - **`MeetingsModel.importNames`:** the picker takes both extensions (`choose` takes a list of types) and its message names Meet; the hint in `MeetingsView` names it too.
 
 ## 8. Tests and manual checks
