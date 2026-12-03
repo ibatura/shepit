@@ -188,6 +188,17 @@ struct DictationsModelTests {
         #expect(model.entries.map(\.text) == ["while away", "entry 1", "entry 0"])
     }
 
+    @Test func aChangeToAStaleListReadsWhatItMissed() throws {
+        let (model, store, dir) = try rig(2)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        model.reload()
+        model.markStale() // the window was hidden
+        try DictationStore(file: store.file).add(text: "while away", app: nil, at: Date())
+        // Shown again without coming to the front, so `returned` wasn't called; then a dictation.
+        try store.add(text: "shown again", app: nil, at: Date().addingTimeInterval(1))
+        #expect(model.entries.map(\.text) == ["shown again", "while away", "entry 1", "entry 0"])
+    }
+
     @Test func aStaleListReadAfterMidnightHasTheNewDaysToday() throws {
         let (model, store, dir) = try rig(0)
         defer { try? FileManager.default.removeItem(at: dir) }

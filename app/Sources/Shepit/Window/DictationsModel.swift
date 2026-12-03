@@ -116,6 +116,8 @@ final class DictationsModel {
     /// The store changed while the section is shown (Dictations look design §6): no read, so a dictation is pasted
     /// without waiting for thousands of loaded entries to be read again.
     func changed(_ change: DictationStore.Change) {
+        // Stale and shown without coming to the front, so `returned` wasn't called: read what it missed too.
+        guard !stale else { return reload() }
         switch change {
         case .added(let entry):
             // shortcut: on top, unsorted, as dictations don't overlap and a new one is the newest; sort if imports come.
