@@ -21,6 +21,17 @@ public enum SpeakerTranscript {
         }
     }
 
+    /// More than any transcript (a 6-hour `.vtt` is a few MB, a Meet file a few hundred KB).
+    static let maxFileBytes = 10_000_000
+
+    /// The cues of the file the author picked; one larger than any transcript is refused before it is read.
+    public static func cues(contentsOf file: URL) throws -> [Cue] {
+        // Not `resourceValues`: a URL keeps the size it read first.
+        let size = try FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int ?? 0
+        guard size <= maxFileBytes else { throw Problem.notATranscript }
+        return try cues(String(contentsOf: file, encoding: .utf8))
+    }
+
     /// The cues that name a speaker: Teams' `<v Olena K.>text`, Zoom's `Olena K.: text`, Meet's `[10:02:15] Olena K.: text`.
     public static func cues(_ text: String) throws -> [Cue] {
         // "\r\n" is one Character, and a newline.

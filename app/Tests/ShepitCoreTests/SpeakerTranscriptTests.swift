@@ -84,6 +84,18 @@ struct SpeakerTranscriptTests {
         ])
     }
 
+    /// A file larger than any transcript, picked by mistake, is refused before it is read.
+    @Test func aFileOver10MBIsRefusedUnread() throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: "big-\(UUID().uuidString).txt")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try Data("[10:00:00] Olena K.: hi\n".utf8).write(to: file)
+        #expect(try SpeakerTranscript.cues(contentsOf: file) == [Cue(start: 0, end: 0.5, speaker: "Olena K.")])
+        let handle = try FileHandle(forWritingTo: file)
+        try handle.truncate(atOffset: UInt64(SpeakerTranscript.maxFileBytes) + 1) // sparse: no disk used
+        try handle.close()
+        #expect(throws: SpeakerTranscript.Problem.notATranscript) { try SpeakerTranscript.cues(contentsOf: file) }
+    }
+
     @Test func meetTimesPastMidnightGoOnFromTheFirstCue() throws {
         // A day added at each midnight, kept for the lines after it; a time a little earlier is just earlier.
         let file = "Meet Caption Saver\n[23:59:50] Olena K.: a\n[00:00:10] Marko D.: b\n[00:00:40] Olena K.: c\n"
