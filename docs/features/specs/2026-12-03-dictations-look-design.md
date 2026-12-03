@@ -72,7 +72,7 @@ Drawn as A in round 1.
 
 - **Top bar:** the search field on the left (§5), the period menu on the right as now.
 - **Days:** each day is a rounded group on the grouped background, as in System Settings, under its title.
-  - The title is Today, Yesterday, then the date ("13 November", with the year when it isn't this year), as now.
+  - The title is Today, Yesterday, then the date with its weekday ("13 November (Friday)", with the year when it isn't this year: "31 December 2025 (Wednesday)"). The author at the Task 2 gate (2026-12-03): add the weekday, so a date says which day it was.
   - After it, in grey: "· 3 dictations · 50 words" ("1 dictation", "1 word"). The counts are of the whole day; while searching, of what was found.
   - Title style (option b, round 3): Today in the accent colour, every other day's title in black, at the size of a headline.
 - **A row:**

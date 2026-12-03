@@ -44,7 +44,7 @@ struct DictationPageTests {
             entry(1, at(12, 31, 18, year: 2025)),
         ]
         let lines = DictationPage.lines(entries, now: at(11, 16, 18), calendar: calendar)
-        #expect(shown(lines) == ["Today", "6", "5", "Yesterday", "4", "13 November", "3", "2", "31 December 2025", "1"])
+        #expect(shown(lines) == ["Today", "6", "5", "Yesterday", "4", "13 November (Friday)", "3", "2", "31 December 2025 (Wednesday)", "1"])
         #expect(Set(lines.map(\.id)).count == lines.count)
     }
 
@@ -56,6 +56,8 @@ struct DictationPageTests {
             .init(title: "Today", isToday: true, dictations: 3, words: 50),
             .init(title: "Yesterday", isToday: false, dictations: 1, words: 1),
         ])
+        #expect(DictationPage.Day(title: "Today", isToday: true, dictations: 3, words: 50).counts == "3 dictations · 50 words")
+        #expect(DictationPage.Day(title: "Today", isToday: true, dictations: 1, words: 1).counts == "1 dictation · 1 word")
     }
 
     @Test func eachRowKnowsWhetherItIsTheFirstOrTheLastOfItsDay() {
@@ -69,7 +71,7 @@ struct DictationPageTests {
         let lines = DictationPage.lines([entry(2, at(11, 16, 14, 2)), entry(1, at(11, 16, 9, 5), app: nil, words: 1)],
                                         now: at(11, 16, 18), calendar: calendar)
         #expect(rows(lines).map(\.detail) == ["Slack · 7 words", "1 word"])
-        #expect(DictationPage.time(at(11, 16, 9, 5), calendar: calendar) == "09:05")
+        #expect(DictationPage.clock(calendar: calendar).string(from: at(11, 16, 9, 5)) == "09:05")
     }
 
     @Test func noEntriesNoLines() {
@@ -85,7 +87,7 @@ struct DictationPageTests {
         var buddhist = Calendar(identifier: .buddhist)
         buddhist.timeZone = calendar.timeZone
         let lines = DictationPage.lines([entry(1, at(12, 31, 18, year: 2025))], now: at(11, 16, 18), calendar: buddhist)
-        #expect(shown(lines) == ["31 December 2025", "1"])
+        #expect(shown(lines) == ["31 December 2025 (Wednesday)", "1"])
     }
 
     @Test func keptSaysHowLongHistoryStays() {

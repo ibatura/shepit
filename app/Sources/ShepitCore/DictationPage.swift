@@ -9,11 +9,16 @@ public enum DictationPage {
         public var isToday: Bool
         public var dictations: Int
         public var words: Int
+
+        /// "3 dictations · 50 words", after the title.
+        public var counts: String {
+            "\(dictations) \(dictations == 1 ? "dictation" : "dictations") · \(DictationPage.words(words))"
+        }
     }
 
     public struct Row: Equatable, Sendable {
         public var entry: DictationStore.Entry
-        /// "Slack · 7 words"; the time is shown apart (`time`).
+        /// "Slack · 7 words"; the time is shown apart (`clock`).
         public var detail: String
         /// The day's rounded group has its corners on its first and last rows.
         public var first = false
@@ -38,14 +43,14 @@ public enum DictationPage {
         }
     }
 
-    /// `entries` newest first, as the store's pages give them: each day's title ("Today", "Yesterday", "13 November",
-    /// "31 December 2025") before its entries. Cheap enough to build again for thousands of entries: a day's start is
+    /// `entries` newest first, as the store's pages give them: each day's title ("Today", "Yesterday", "13 November (Friday)",
+    /// "31 December 2025 (Wednesday)") before its entries. Cheap enough to build again for thousands of entries: a day's start is
     /// worked out and its title formatted once per day, not per entry.
     public static func lines(_ entries: [DictationStore.Entry], now: Date, calendar: Calendar = .current) -> [Line] {
         let today = calendar.startOfDay(for: now)
         // startOfDay again: where summer time starts at midnight, a day back from today's start isn't yesterday's start.
         let yesterday = calendar.startOfDay(for: calendar.date(byAdding: .day, value: -1, to: today) ?? today)
-        let date = DateFormatter.english("d MMMM", calendar), dateAndYear = DateFormatter.english("d MMMM yyyy", calendar)
+        let date = DateFormatter.english("d MMMM (EEEE)", calendar), dateAndYear = DateFormatter.english("d MMMM yyyy (EEEE)", calendar)
         var lines: [Line] = []
         var day: Day?
         var rows: [Row] = []
@@ -71,16 +76,19 @@ public enum DictationPage {
             }
             day?.dictations += 1
             day?.words += entry.words
-            let words = entry.words == 1 ? "1 word" : "\(entry.words) words"
-            rows.append(Row(entry: entry, detail: [entry.appName, words].compactMap { $0 }.joined(separator: " · ")))
+            rows.append(Row(entry: entry, detail: [entry.appName, words(entry.words)].compactMap { $0 }.joined(separator: " · ")))
         }
         close()
         return lines
     }
 
-    /// A row's time, "14:02"; formatted only for the rows on screen.
-    public static func time(_ time: Date, calendar: Calendar = .current) -> String {
-        DateFormatter.english("HH:mm", calendar).string(from: time)
+    static func words(_ count: Int) -> String {
+        count == 1 ? "1 word" : "\(count) words"
+    }
+
+    /// The rows' time, "14:02"; the view keeps one and formats only the rows on screen.
+    public static func clock(calendar: Calendar = .current) -> DateFormatter {
+        DateFormatter.english("HH:mm", calendar)
     }
 
     /// "14:02" today, "05.11 14:02" before: Home's list and the menu's Recent.
