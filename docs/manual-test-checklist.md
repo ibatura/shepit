@@ -187,13 +187,14 @@ Design: `docs/features/specs/2026-11-20-import-names-design.md`, and for Meet (I
 | I4 | A meeting where speaker detection split one voice into two `Person N` | The merge is offered, ticked, and done | |
 | I5 | A person named differently from the file | Unticked; tick it, Apply names: the name changes | |
 | I6 | A name someone already has from another meeting | People shows one person with both meetings | 2026-11-21, read-only: no name is held by two people in People (16 names); the 29 Oct meeting has no names applied yet, so the check waits for that |
-| I8 | After an import | The file's path and text are in no database, setting or log | ✅ 2026-11-21, read-only: no `.vtt` name and no `Downloads/` path in the three databases, `meeting-names.json`, `dictionary.json`, `settings.json`, Shepit's preferences, the 60 meeting notes or Shepit's log of the last 2 days |
+| I8 | After an import | The file's path and text are in no database, setting or log | ✅ 2026-11-21, read-only: no `.vtt` name and no `Downloads/` path in the three databases, `meeting-names.json`, `dictionary.json`, `settings.json`, Shepit's preferences, the 60 meeting notes or Shepit's log of the last 2 days. ✅ 2026-12-03 for a Meet `.txt` (I11–I13), the same places, the 102 notes and Shepit's log of the last hour |
 | I9 | Type a name in the sheet and click Apply names at once | The name is saved | ✅ 2026-11-20 |
 | I10 | Hover over Import names… (Shepit's window active) | A hint says what it is for, after a quarter of a second | ✅ 2026-11-21, after hints were made to show at 0.25 s (macOS's delay was too slow) |
-| I11 | Meetings → the Meet meeting of the author's sample → Import names… → its Meet Caption Saver `.txt` → Apply names | Five names suggested, "the file starts" about 15 minutes into the meeting; the names are who spoke (check a few lines); the note's headers get them | |
-| I12 | Import names… with the same `.txt` on another meeting of that day | "This transcript doesn't line up with this meeting." | |
-| I13 | Import names… with a `.txt` that isn't a transcript | "Shepit reads the .vtt that Teams and Zoom save and the .txt that Meet Caption Saver saves; this file is neither." | |
-| I14 | A Meet call where the author speaks, then Import names… with its `.txt` | How the file names the author (counts only); You is left as you are | |
+| I11 | Meetings → the Meet meeting of the author's sample → Import names… → its Meet Caption Saver `.txt` → Apply names | Five names suggested, "the file starts" about 15 minutes into the meeting; the names are who spoke (check a few lines); the note's headers get them | ✅ 2026-12-03: "everything works", the author on the installed app (`b9c08b3`); afterwards all 5 people of the meeting belong to a named person (1 before, by voice) |
+| I12 | Import names… with the same `.txt` on another meeting of that day | "This transcript doesn't line up with this meeting." | ✅ 2026-12-03 |
+| I13 | Import names… with a `.txt` that isn't a transcript | "Shepit reads the .vtt that Teams and Zoom save and the .txt that Meet Caption Saver saves; this file is neither." | ✅ 2026-12-03 |
+
+I14, at a Meet call where the author speaks, is in "Need to test later".
 
 I3 and I7, with Zoom's files, are put off: see "Need to test later" at the bottom.
 
@@ -339,6 +340,7 @@ The author checks these while using Shepit, not in one sitting. L4–L10: the au
 | V8 | Delete voice… on a person; then Delete all voices… | Both ask first; the person shows "No voice saved" and keeps the name in their meetings; after Delete all the `samples` table is empty and You has no voice | |
 | K10 | Meetings on a Monday | Yesterday is Sunday and there is no This week; Last week holds the week before | |
 | K11 | Dictations left open past midnight, then a dictation | The new day is Today, the one before Yesterday, and the dictation is on top under Today | |
+| I14 | A Meet call where the author speaks, then Import names… with its Meet Caption Saver `.txt` | How the file names the author (counts only); You is left as you are | Waits for such a call (2026-12-03): in the sample the author didn't speak |
 
 ### Over weeks
 
