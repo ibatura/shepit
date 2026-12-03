@@ -1,7 +1,7 @@
 # Import names from a Google Meet transcript: design
 
 - **Date:** 2026-12-03
-- **Status:** first draft, 2026-12-03. Round 1 of the questions to the author is open (§2).
+- **Status:** complete, for the author's approval (2026-12-03). Round 1 answered the same day (§2).
 - **Place in the build order:** "Next" item 4 in `docs/future-ideas.md` (the author, 2026-12-03: top priority after the Dictations section). Branch `meet-import-names`.
 - **Builds on:** the import names design, `2026-11-20-import-names-design.md` ("the `.vtt` spec"): lining up by time (§5), the sheet (§6), applying (§7), privacy (§8) and the numbers settled on the author's meetings (§11). This part adds a reader for one more file layout and changes none of them.
 - **The sample:** the author's Meet transcript of a call that Shepit also recorded, described in §4 in counts and the shape of a line only. Its name, text and time of day stay out of this file: the repository is public and call content is confidential.
@@ -25,9 +25,9 @@ Earlier (the `.vtt` spec §2, 2026-11-11 and 2026-11-20):
 - **The sample** is the author's Meet transcript of a Meet call Shepit also recorded; the author confirmed the file and the meeting.
 - **The file comes from the Chrome extension Meet Caption Saver** (Chrome Web Store), the author's answer.
 
-Round 1, open (2026-12-03):
-- **Q1. One Import names… for every file** (recommended): the file picker takes `.vtt` and `.txt`, and Shepit tells the layouts apart by what is in the file. The other way is a second item, Import names from Meet…, beside it.
-- **Q2. Where the file sits: found by the search, as for `.vtt`** (recommended). The Meet file has the time of day on every line, so it could instead be placed by its clock, with the search only checking a minute either way. The search alone is the code and the numbers that exist, and it found the clock's place on the sample (§5). Placing by the clock would also accept a file of a few minutes, which the search may refuse (a part of 5–7 minutes scored 79–89% against the limit of 90%), but it relies on the extension writing the Mac's own time, and adds a second way to line up.
+Round 1 (2026-12-03), both recommendations taken:
+- **One Import names… for every file** (recommended): the file picker takes `.vtt` and `.txt`, and Shepit tells the layouts apart by what is in the file. The other way was a second item, Import names from Meet…, beside it.
+- **Where the file sits is found by the search, as for `.vtt`** (recommended). The Meet file has the time of day on every line, so it could instead have been placed by its clock, with the search only checking a minute either way. The search alone is the code and the numbers that exist, and it found the clock's place on the sample (§5). Placing by the clock would also have accepted a file of a few minutes, which the search may refuse (a part of 5–7 minutes scored 79–89% against the limit of 90%), but it relies on the extension writing the Mac's own time, and adds a second way to line up.
 
 ## 3. Goals, non-goals, anti-goals
 
@@ -90,7 +90,7 @@ How a line's length was chosen (the same search each time):
 
 So the time is a line's start, and its length from its words; the result hardly moves with the rate.
 
-**Parts of the file** of 5–7 minutes found the clock's place (±1 s) and matched everyone in them, at 79–89% a minute away: near the 90% limit, as the `.vtt` spec §11 found for files of 5 minutes or less (Q2).
+**Parts of the file** of 5–7 minutes found the clock's place (±1 s) and matched everyone in them, at 79–89% a minute away: near the 90% limit, as the `.vtt` spec §11 found for files of 5 minutes or less. The file's clock is not used to place it (§2); a short file that gets refused goes under "left open".
 
 **Speed:** the same search as for `.vtt`; the sample, 14 minutes against 30, took a fraction of a second in Python.
 
