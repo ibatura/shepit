@@ -296,6 +296,24 @@ Design: `docs/features/specs/2026-12-01-dictation-look-design.md` §4–§7 and 
 | P12 | ⌥Space and 2 s of silence; then a dictation, and Copy last dictation from the 🎙 menu while speaking; in both styles | "Nothing recognized", then the panel hides; the Copied notice over the recording, then back to Listening (or the capsule) and the dictation goes on | ✅ 2026-12-02 |
 | P13 | Settings → Dictation → Microphone set to a USB microphone or AirPods, which are then disconnected; a dictation in each style; then with Show panel off | "Microphone … not found — using the system default" over the recording for a moment, then Listening (or the capsule) and the dictation goes on; with Show panel off, the notice alone | ✅ 2026-12-03 |
 
+## Main window: Dictations section's look
+
+Date: 2026-12-03
+
+Design: `docs/features/specs/2026-12-03-dictations-look-design.md` §4–§7 and §9. The look (Task 2) and search (Task 5) were first seen with the author on a debug build with a test home of 5000 dictations.
+
+| # | Scenario | Expected | Result |
+|---|---|---|---|
+| K1 | Dictations on the author's own history, in light and in dark | Drawing A: each day a rounded group under its title, each row the app's icon, two lines of text, "Slack · 7 words", the time and Copy; a click opens the whole text | ✅ 2026-12-03 |
+| K2 | The day titles | Today in the accent colour, Yesterday, then dates with the weekday, "13 November (Friday)", and the year when it isn't this one; each with its count and words | ✅ 2026-12-03 |
+| K3 | Search: a Cyrillic word typed in another case, a word after an apostrophe (’ ʼ '), a phrase | Found as typed regardless of case, every find pale yellow, the current one orange, readable in dark too; "No dictations with …" when nothing is found | ✅ 2026-12-03, test home: "everything works" |
+| K4 | "3 of 24": ↑ ↓, Return and Shift-Return, ⌘G and ⇧⌘G; ⌘F, Esc and the clear button; Search all history; another section and back | Steps through the finds and wraps, the list scrolls to the current one; ⌘F goes to the field, Esc and ✕ bring the list back; Search all history searches the whole history; leaving the section clears the search | ✅ 2026-12-03, test home: "everything works" |
+| K5 | A dictation with the window closed; one with Meetings shown; one with Dictations shown; one while searching for a word it has | Each is in the list at once, or when Dictations is shown again: on top under Today; while searching, on top with its finds and "of N" one higher | ✅ 2026-12-03 |
+| K6 | Copy and Delete… on a row (right click) | Copy puts the text on the clipboard; after Delete… the row leaves the list and the day's count drops | ✅ 2026-12-03; the author: Delete only on a right click wasn't clear, so a trash icon now follows Copy |
+| K7 | Meetings on a weekday | Today and Yesterday with the time only, This week and Last week with the weekday, then months; Today's title in the accent colour | ✅ 2026-12-03 |
+| K8 | Test home: a dictation with no app, and one whose app isn't on this Mac; the trash icon after Copy | A grey square with a microphone instead of the icon; the trash icon asks, then the row leaves the list | |
+| K9 | Test home, 5000 dictations: All history scrolled to the end, then a dictation | It pastes without a wait and is on top of the list | |
+
 ## Need to test later
 
 Checks the author put off, each with its reason. Each keeps its number from its section above.
@@ -315,6 +333,8 @@ The author checks these while using Shepit, not in one sitting. L4–L10: the au
 | L10 | Remove note from list… on one meeting; Move file to Trash… on another | Both ask first; the first note stays in its folder; the second is in the Trash; both leave the list ||
 | V1 | Remember voices off; a meeting with two remote people; name them | The meeting keeps no samples; People lists both with "No voice saved" | |
 | V8 | Delete voice… on a person; then Delete all voices… | Both ask first; the person shows "No voice saved" and keeps the name in their meetings; after Delete all the `samples` table is empty and You has no voice | |
+| K10 | Meetings on a Monday | Yesterday is Sunday and there is no This week; Last week holds the week before | |
+| K11 | Dictations left open past midnight, then a dictation | The new day is Today, the one before Yesterday, and the dictation is on top under Today | |
 
 ### Over weeks
 

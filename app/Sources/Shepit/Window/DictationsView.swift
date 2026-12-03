@@ -223,6 +223,12 @@ private struct DictationRow: View {
                 .foregroundStyle(.secondary)
                 .help("Copy")
                 .accessibilityLabel("Copy")
+            // The author at the Task 7 gate: Delete only in the right-click menu wasn't found.
+            Button(action: delete) { Image(systemName: "trash") }
+                .buttonStyle(.borderless)
+                .foregroundStyle(.secondary)
+                .help("Delete…")
+                .accessibilityLabel("Delete…")
         }
         .padding(.vertical, 6)
         .contextMenu {

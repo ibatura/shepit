@@ -81,7 +81,8 @@ Drawn as A in round 1.
   - under the text, in grey, "Slack · 7 words", or "7 words" without an app;
   - the time ("14:02") on the right;
   - Copy, a quiet icon, on the far right. It copies the whole text and shows "Copied" in the panel, as Copy does elsewhere.
-- **Right-click:** Copy and Delete…, as now. Delete asks first.
+  - Delete…, a quiet trash icon, after Copy; it asks first. The author at the Task 7 gate (2026-12-03): Delete only in the right-click menu wasn't found.
+- **Right-click:** Copy and Delete…, as now, as well as the icons. Delete asks first.
 - **Bottom bar:** "Kept for 30 days" (or "Kept forever"), which opens History and privacy, and Clear history…, as now.
 - **Empty:** "History is off", "No dictations in this period" and "No dictations yet", as now; and the search's own (§5).
 - **Loading:** pages of 200 as the list scrolls, as now. A page always ends at a day's end, so each day's counts are whole.
