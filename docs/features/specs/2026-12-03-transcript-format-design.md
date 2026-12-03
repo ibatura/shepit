@@ -1,7 +1,7 @@
 # The transcript: time on each line, paragraphs in the window, names that get corrected: design
 
 - **Date:** 2026-12-03
-- **Status:** first draft, for the author's approval. Three rounds of questions answered the same day (§2).
+- **Status:** approved by the author on 2026-12-03 ("if the files don't change, then yes, everything is approved": paragraphs touch no file, old notes never change, and new notes change their headers only when the time setting is changed). Three rounds of questions answered the same day (§2).
 - **Place in the build order:** "Next" item 1 in `docs/future-ideas.md` (the author, 2026-12-03: "one of the highest priorities"). Its write-up is "The transcript: time, corrections and paragraphs" under "New ideas". Branch `transcript-format`.
 - **Builds on:** the meetings design (the note, its headers and their pairing with `meetings.sqlite`), the voices design (seconds and voice samples per line), the import names design `2026-11-20-import-names-design.md` (lining up, the sheet, Apply names) and the Meet import names design `2026-12-03-meet-import-names-design.md`.
 - **The data:** counts from the author's `meetings.sqlite`, read from a copy. No note was opened and no text read (§5).
