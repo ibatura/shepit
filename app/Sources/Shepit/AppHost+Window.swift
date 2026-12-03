@@ -25,11 +25,11 @@ extension AppHost {
     }
 
     /// After a dictation was kept or deleted, or the history cleared: the open window lists it at once.
-    func refreshHistory() {
+    func refreshHistory(_ change: DictationStore.Change) {
+        mainWindow.dictationsChanged(change)
         guard mainWindow.isOpen else { return }
         lookups.history = recentHistory
         mainWindow.refresh()
-        mainWindow.reload(.dictations)
     }
 
     /// "system" follows macOS. The dictation overlay has its own colours.

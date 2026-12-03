@@ -49,9 +49,9 @@ struct WindowSections {
 
     /// The window came back to the front on `section`: Meetings reads notes edited meanwhile in Obsidian or Finder,
     /// Statistics what was recorded meanwhile (its view is kept while the window is closed, so it doesn't appear again).
-    /// Dictations follows its store's events and isn't read again: with thousands of entries loaded that takes a while.
+    /// Dictations reads again only if its store changed meanwhile: with thousands of entries loaded that takes a while.
     func returned(to section: WindowSection) {
-        if section != .dictations { reload(section) }
+        if section == .dictations { dictations.returned() } else { reload(section) }
     }
 }
 
@@ -85,6 +85,7 @@ final class MainWindow: NSObject, NSWindowDelegate {
         NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
+                self.sections.dictations.markStale() // its Today is yesterday now, wherever the window is
                 self.reload(self.navigation.section)
             }
         }
@@ -113,8 +114,17 @@ final class MainWindow: NSObject, NSWindowDelegate {
         reload(.people)
     }
 
-    /// The data of `section` changed (a meeting added, a dictation kept or deleted): the open window reads it again if
-    /// it shows that section.
+    /// A dictation kept or deleted, or the history cleared (Dictations look design §6): the Dictations section takes
+    /// the change while the window shows it, and otherwise reads again when it is next shown.
+    func dictationsChanged(_ change: DictationStore.Change) {
+        if isOpen && navigation.section == .dictations {
+            sections.dictations.changed(change)
+        } else {
+            sections.dictations.markStale()
+        }
+    }
+
+    /// The data of `section` changed (a meeting added): the open window reads it again if it shows that section.
     func reload(_ section: WindowSection) {
         guard isOpen, navigation.section == section else { return }
         sections.reload(section)

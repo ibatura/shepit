@@ -114,17 +114,56 @@ struct MeetingPageTests {
         .init(id: id, path: "/\(id).md", title: title, app: app, start: start, duration: duration, you: "Me")
     }
 
-    @Test func theListIsGroupedByWeekThenMonth() {
+    // Dictations look design §7: Today and Yesterday, then the weeks, then months.
+    @Test func theListIsGroupedByDayThenWeekThenMonth() {
         // Thursday 12 Nov 2026; the week starts on Monday 9 Nov.
-        let meetings = [meeting(1, day(11, 10), title: "Sprint planning"), meeting(2, day(11, 9, 15, 30), app: "Zoom"),
+        let meetings = [meeting(6, day(11, 12, 9, 5)), meeting(7, day(11, 11, 16)),
+                        meeting(1, day(11, 10), title: "Sprint planning"), meeting(2, day(11, 9, 15, 30), app: "Zoom"),
                         meeting(3, day(11, 6, 12), title: "Weekly sync", app: nil, duration: nil), meeting(4, day(10, 3, 9, 5), app: nil),
                         meeting(5, day(9, 30))]
         let groups = MeetingPage.list(meetings, missing: [3], running: nil, now: day(11, 12, 18), calendar: calendar)
-        #expect(groups.map(\.title) == ["This week", "Last week", "October 2026", "September 2026"])
-        #expect(groups[0].rows == [.init(id: 1, title: "Sprint planning", detail: "Tue 10:00 · 48 min · Teams"),
+        #expect(groups.map(\.title) == ["Today", "Yesterday", "This week", "Last week", "October 2026", "September 2026"])
+        #expect(groups.map(\.kind) == [.today, .recent, .recent, .recent, .month, .month])
+        #expect(groups[0].rows == [.init(id: 6, title: "Teams call", detail: "09:05 · 48 min · Teams")])
+        #expect(groups[1].rows == [.init(id: 7, title: "Teams call", detail: "16:00 · 48 min · Teams")])
+        #expect(groups[2].rows == [.init(id: 1, title: "Sprint planning", detail: "Tue 10:00 · 48 min · Teams"),
                                    .init(id: 2, title: "Zoom call", detail: "Mon 15:30 · 48 min · Zoom")])
-        #expect(groups[1].rows == [.init(id: 3, title: "Weekly sync", detail: "Fri 12:00 · note not found")])
-        #expect(groups[2].rows == [.init(id: 4, title: "Meeting", detail: "3 Oct, 09:05 · 48 min")])
+        #expect(groups[3].rows == [.init(id: 3, title: "Weekly sync", detail: "Fri 12:00 · note not found")])
+        #expect(groups[4].rows == [.init(id: 4, title: "Meeting", detail: "3 Oct, 09:05 · 48 min")])
+    }
+
+    @Test func onAMondayYesterdayIsSundayAndThereIsNoThisWeek() {
+        // Monday 16 Nov 2026: Sunday is last week's.
+        let meetings = [meeting(4, day(11, 16, 9)), meeting(3, day(11, 15, 11)), meeting(2, day(11, 13)), meeting(1, day(11, 8))]
+        let groups = MeetingPage.list(meetings, missing: [], running: nil, now: day(11, 16, 18), calendar: calendar)
+        #expect(groups.map(\.title) == ["Today", "Yesterday", "Last week", "November 2026"])
+        #expect(groups.map { $0.rows.map(\.id) } == [[4], [3], [2], [1]])
+    }
+
+    @Test func theWeeksStartOnTheCalendarsFirstDay() {
+        // Monday 16 Nov 2026 where weeks start on Sunday: this week is Sunday and today, and Sunday is Yesterday.
+        var sundayFirst = calendar
+        sundayFirst.firstWeekday = 1
+        let meetings = [meeting(5, day(11, 16, 9)), meeting(4, day(11, 15)), meeting(3, day(11, 14)), meeting(2, day(11, 8)),
+                        meeting(1, day(11, 7))]
+        let groups = MeetingPage.list(meetings, missing: [], running: nil, now: day(11, 16, 18), calendar: sundayFirst)
+        #expect(groups.map(\.title) == ["Today", "Yesterday", "Last week", "November 2026"])
+        #expect(groups.map { $0.rows.map(\.id) } == [[5], [4], [3, 2], [1]])
+    }
+
+    @Test func midnightStartsToday() {
+        let meetings = [meeting(2, day(11, 12, 0, 0)), meeting(1, day(11, 11, 23, 59))]
+        let groups = MeetingPage.list(meetings, missing: [1], running: nil, now: day(11, 12, 18), calendar: calendar)
+        #expect(groups.map(\.title) == ["Today", "Yesterday"])
+        #expect(groups.map { $0.rows.map(\.detail) } == [["00:00 · 48 min · Teams"], ["23:59 · note not found"]])
+    }
+
+    @Test func onASundayYesterdayIsSaturdayAndThisWeekHoldsTheRest() {
+        // Sunday 15 Nov 2026, with no meeting today: no empty group.
+        let meetings = [meeting(3, day(11, 14)), meeting(2, day(11, 13)), meeting(1, day(11, 9))]
+        let groups = MeetingPage.list(meetings, missing: [], running: nil, now: day(11, 15, 18), calendar: calendar)
+        #expect(groups.map(\.title) == ["Yesterday", "This week"])
+        #expect(groups.map { $0.rows.map(\.id) } == [[3], [2, 1]])
     }
 
     @Test func theRunningTranscriptComesFirst() {
@@ -136,6 +175,8 @@ struct MeetingPageTests {
         #expect(running(.finishing(left: 3))?.detail == "Finishing (3 left)")
         #expect(running(.detectingSpeakers)?.detail == "Detecting speakers…")
         #expect(running(.done(speakers: 2))?.id == 1) // no running row once it is done
+        #expect(MeetingPage.list([], missing: [], running: .init(state: .detectingSpeakers, title: nil, app: nil), now: day(11, 12),
+                                 calendar: calendar).map(\.kind) == [.running])
     }
 
     @Test func theFactsOfAMeeting() {

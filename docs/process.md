@@ -63,7 +63,7 @@ On a branch of its own (never on `main`), one task at a time:
 
 ## 5. End of branch
 
-1. **Docs:** the README; `examples/settings.json` when keys changed; the part's manual checks in `docs/manual-test-checklist.md`; `docs/future-ideas.md` (the item built, "<Part>: left open"); the part in `docs/architecture.md`; "Now" in `CLAUDE.md`.
+1. **Docs:** the README; `examples/settings.json` when keys changed; the part's manual checks in `docs/manual-test-checklist.md`; `docs/future-ideas.md` (the item built, "<Part>: left open"); the part in `docs/architecture.md`. `CLAUDE.md` changes only when a rule or a pointer changes, never for the state of the work.
 2. **Version:** agreed with the author; `CFBundleShortVersionString` in `app/Resources/Info.plist` and the notes in `docs/releases/<version>.md`.
 3. **Reviews of the whole branch** (`git diff main...HEAD`), in this order:
    1. Once the docs and the version are done, Claude spawns the **code reviewer** and the **security reviewer** (§7) at the same time, without waiting to be asked.
@@ -116,7 +116,8 @@ On a branch of its own (never on `main`), one task at a time:
 
 | What | Where |
 |---|---|
-| What every session needs | `CLAUDE.md` |
+| What every session needs, and only what stays true from one branch to the next | `CLAUDE.md` |
+| Where the work stands: what is merged, what is built now, what comes next | `docs/future-ideas.md` ("Next"), and the plan's Progress for the part being built |
 | This process | `docs/process.md` |
 | How the code fits together | `docs/architecture.md` |
 | Ideas, the build order, left open, set aside | `docs/future-ideas.md` |

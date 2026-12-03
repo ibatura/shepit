@@ -93,7 +93,7 @@ Icon: the rhombus when ready · red while recording · faded while transcribing 
 |---|---|
 | Home | **Needs attention**, only when something is wrong (the hotkey, Accessibility, microphone access, a model a job needs that isn't downloaded, Apple Speech chosen on a macOS before 26), each with its button; the dictation status; the meeting transcript with Start and Stop; your last 10 dictations with Copy; your last 10 meetings, a click opens one in Meetings |
 | Meetings | Every meeting transcript: name the meeting and its people, merge people, give a line to another person (see [Meetings in the window](#meetings-in-the-window)) |
-| Dictations | Your kept dictations by day, newest first, with the app each went to and Copy (see [Dictations in the window](#dictations-in-the-window)) |
+| Dictations | Your kept dictations by day, newest first, with the app each went to, search, Copy and Delete (see [Dictations in the window](#dictations-in-the-window)) |
 | Dictionary | Terms, replace rules and drop phrases, and **Add word** (see [Dictionary](#dictionary)) |
 | Statistics | Numbers about your dictations and meetings, kept on this Mac (see [Statistics in the window](#statistics-in-the-window)) |
 | Settings | All settings (see [Settings](#settings)) |
@@ -105,9 +105,11 @@ While a meeting transcript runs, a card at the top of the sidebar shows its time
 
 ### Dictations in the window
 
+- Each day is a group under its title: Today, Yesterday, then the date with its weekday ("13 November (Friday)"), with how many dictations and words it has. A dictation shows its app's icon (a grey square with a microphone when there is no app, or it isn't on this Mac), the text, the app and the word count, and the time.
 - **The period menu** at the top right picks the days the list shows: Today, Last 7 days, Last month (the default), Last 3, 6 or 9 months, Last year, All history, or **Custom…**, as in Statistics. The list loads more as you scroll.
-- A long dictation shows two lines; a click opens the whole text, another closes it. **Copy** always takes the whole text.
-- Right-click → **Delete…** removes one dictation (after a question) from Dictations, Home and Recent.
+- A long dictation shows two lines; a click opens the whole text, another closes it. The **Copy** icon always takes the whole text.
+- **Search** (the field at the top left, or ⌘F) finds what you type, as one phrase, in the period's dictations, whatever the case, with ’ ʼ and ' taken as one; letters with marks stay their own (й isn't и, ї isn't і). The dictations found are shown open with every find marked and the current one in orange. **3 of 24** and its arrows, Return and Shift-Return, or ⌘G and ⇧⌘G step through the finds. Esc or ✕ clears the search, and so does leaving the section. When nothing is found in a shorter period, **Search all history** searches it all.
+- The trash icon, or right-click → **Delete…**, removes one dictation (after a question) from Dictations, Home and Recent.
 - The bar at the bottom says how long history is kept (a click opens Settings → History and privacy) and has **Clear history…**.
 - Dictations from before this version (`history.log`) are not shown; see [Where things are](#where-things-are).
 
@@ -135,7 +137,7 @@ Shepit can write a transcript of a Teams, Meet or any other call into a Markdown
 
 ### Meetings in the window
 
-Shepit window → **Meetings** lists every transcript, newest first, grouped by week and then by month. A transcript being recorded is at the top with a red dot: open it to see its time, words, phrases waiting, whether your microphone is muted in the call app, the lines written so far, and **Stop**.
+Shepit window → **Meetings** lists every transcript, newest first: Today and Yesterday with the time, This week and Last week with the weekday, then by month. A transcript being recorded is at the top with a red dot: open it to see its time, words, phrases waiting, whether your microphone is muted in the call app, the lines written so far, and **Stop**.
 
 Open a finished meeting to:
 

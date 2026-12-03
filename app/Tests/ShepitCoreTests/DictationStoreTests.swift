@@ -56,6 +56,58 @@ struct DictationStoreTests {
         #expect(try store.page(before: first.last, in: range, limit: 2).map(\.text) == ["entry 2"])
     }
 
+    // Dictations look design §4: a page ends at a day's end, so each day's counts are whole.
+    private let kyiv: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Kyiv")!
+        return calendar
+    }()
+
+    /// `start` is 31 July 2026, 11:00 in Kyiv; `hours` after it.
+    private func add(_ store: DictationStore, _ hours: [Double]) throws {
+        for (i, hour) in hours.enumerated() { try store.add(text: "entry \(i)", app: nil, at: start.addingTimeInterval(hour * 3600)) }
+    }
+
+    @Test func aFullPageEndsAtTheEndOfItsLastDayAndTheNextStartsTheDayBefore() throws {
+        let (store, dir) = store()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try add(store, [-24, -2, -1, 0, 1, 2]) // entry 0 on 30 July, the rest on 31 July
+        let first = try store.page(limit: 2, wholeDays: kyiv)
+        #expect(first.map(\.text) == ["entry 5", "entry 4", "entry 3", "entry 2", "entry 1"])
+        #expect(try store.page(before: first.last, limit: 2, wholeDays: kyiv).map(\.text) == ["entry 0"])
+        #expect(try store.page(limit: 2).map(\.text) == ["entry 5", "entry 4"]) // without wholeDays, as before
+    }
+
+    @Test func aPageThatIsNotFullIsLeftAsItIs() throws {
+        let (store, dir) = store()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try add(store, [-24, 0, 1])
+        #expect(try store.page(limit: 5, wholeDays: kyiv).map(\.text) == ["entry 2", "entry 1", "entry 0"])
+    }
+
+    @Test func theRestOfTheDayStaysInThePeriod() throws {
+        let (store, dir) = store()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try add(store, [-2, -1, 0, 1, 2]) // all on 31 July
+        let range = DateInterval(start: start.addingTimeInterval(-1.5 * 3600), end: start.addingTimeInterval(1.5 * 3600))
+        let page = try store.page(in: range, limit: 1, wholeDays: kyiv)
+        #expect(page.map(\.text) == ["entry 3", "entry 2", "entry 1"])
+        #expect(try store.page(before: page[0], in: range, limit: 1, wholeDays: kyiv).map(\.text) == ["entry 2", "entry 1"])
+    }
+
+    @Test func pageQueriesSearchTheTimeIndex() throws {
+        let (store, dir) = store()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try add(store, [0])
+        let last = try #require(try store.page(limit: 1).first)
+        let range = DateInterval(start: start, end: start.addingTimeInterval(60))
+        for (before, range) in [(last, range), (nil, range), (last, nil)] as [(DictationStore.Entry?, DateInterval?)] {
+            let query = DictationStore.pageQuery(before: before, in: range, limit: 10)
+            let plan = try store.sqlite.rows("EXPLAIN QUERY PLAN \(query.sql)", query.values) { $0.text(3) }.joined(separator: "\n")
+            #expect(plan.contains("USING INDEX dictations_time (time") && !plan.contains("TEMP B-TREE"), "\(plan)")
+        }
+    }
+
     @Test func deleteRemovesOneEntry() throws {
         let (store, dir) = store()
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -134,18 +186,52 @@ struct DictationStoreTests {
         return sqlite3_step(statement) == SQLITE_ROW ? sqlite3_column_int(statement, 0) : 0
     }
 
-    @Test func everyChangeIsReported() throws {
+    // Dictations look design §5: the period's dictations with the text, newest first, read off the main thread.
+    @MainActor
+    @Test func searchFindsThePeriodsDictationsNewestFirstWithTheirFinds() async throws {
+        let (store, dir) = store()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try store.add(text: "Звіт готовий", app: nil, at: start)
+        try store.add(text: "звіт, ще звіт", app: slack, at: start.addingTimeInterval(60))
+        try store.add(text: "нічого", app: nil, at: start.addingTimeInterval(120))
+        try store.add(text: "звіт пізніше", app: nil, at: start.addingTimeInterval(86_400))
+        let day = DateInterval(start: start, duration: 3_600)
+        let found = try await DictationStore.search("звіт", in: store.file, range: day)
+        #expect(found.map(\.entry.text) == ["звіт, ще звіт", "Звіт готовий"])
+        #expect(found.map(\.entry.appName) == ["Slack", nil])
+        #expect(found.map(\.finds) == [2, 1])
+        #expect(try await DictationStore.search("звіт", in: store.file, range: nil).count == 3)
+        #expect(try await DictationStore.search("рахунок", in: store.file, range: nil).isEmpty)
+        #expect(try await DictationStore.search(" ", in: store.file, range: nil).isEmpty)
+    }
+
+    @MainActor
+    @Test func searchReadsNothingForAnEmptyQueryAndCreatesNoFile() async throws {
+        let (store, dir) = store()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        #expect(try await DictationStore.search("звіт", in: store.file, range: nil).isEmpty) // after Clear history…
+        #expect(!FileManager.default.fileExists(atPath: store.file.path))
+        try FileManager.default.createDirectory(at: store.file, withIntermediateDirectories: true) // can't be read
+        await #expect(throws: (any Error).self) { try await DictationStore.search("звіт", in: store.file, range: nil) }
+        #expect(try await DictationStore.search("  ", in: store.file, range: nil).isEmpty)
+    }
+
+    // Dictations look design §6: a new entry is reported as it is, so the open list puts it on top without a read.
+    @Test func everyChangeIsReportedWithWhatChanged() throws {
         let dir = FileManager.default.temporaryDirectory.appending(path: "dictations-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }
-        var reported = 0
-        let store = DictationStore(file: dir.appending(path: "dictations.sqlite")) { reported += 1 }
-        let id = try store.add(text: "one", app: nil, at: Date(timeIntervalSince1970: 100))
-        try store.add(text: "two", app: nil, at: Date(timeIntervalSince1970: 200))
+        var reported: [DictationStore.Change] = []
+        let store = DictationStore(file: dir.appending(path: "dictations.sqlite")) { reported.append($0) }
+        let id = try store.add(text: "one two", app: AppRef(bundleID: "com.tinyspeck.slackmacgap", name: "Slack"),
+                               at: Date(timeIntervalSince1970: 100.25))
+        try store.add(text: "three", app: nil, at: Date(timeIntervalSince1970: 200))
+        let added = try store.page(limit: 10).reversed().map { DictationStore.Change.added($0) } // as a read gives them
+        #expect(reported == added)
         try store.delete(id)
         try store.prune(before: Date(timeIntervalSince1970: 150)) // nothing that old: no report
         try store.prune(before: Date(timeIntervalSince1970: 250))
         _ = try store.page(limit: 10)
         try store.clear()
-        #expect(reported == 5)
+        #expect(reported == added + [.deleted(id), .reset, .reset])
     }
 }
