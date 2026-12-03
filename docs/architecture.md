@@ -47,6 +47,7 @@ A SwiftPM package in `app/`:
 | App icon | 2026-11-30 | v0.4.2 | `specs/2026-11-25-icon-and-name-design.md`, `plans/2026-11-26-icon.md` |
 | Dictation panel's look | 2026-12-02 | v0.5.0 | `2026-12-01-dictation-look` |
 | Dictations section's look | 2026-12-03 | v0.6.0 | `2026-12-03-dictations-look` |
+| Import names from Google Meet | | v0.7.0 | `2026-12-03-meet-import-names` |
 
 ### Meeting transcripts and names
 
@@ -104,11 +105,11 @@ A SwiftPM package in `app/`:
 
 ### Import names
 
-- Import names… in a finished meeting reads a Teams or Zoom `.vtt` the author picks, finds where it sits in the meeting by trying every whole-second shift (it must clearly beat every shift a minute away), and shows a sheet. Apply names makes one `MeetingStore.change`. Nothing of the file is kept.
-- `SpeakerTranscript` (ShepitCore) reads cues (start, end, speaker) and drops the text.
-- `NameImport.align` lines them up with `MeetingStore.lines` (timed by `timed`: seconds, or half a second per word) and matches people; `NameImport.sheet` builds the `Sheet`, which is also what the author edits (`clashes`, `canApply`, `changes`).
+- Import names… in a finished meeting reads a Teams or Zoom `.vtt`, or a Meet Caption Saver `.txt`, the author picks, finds where it sits in the meeting by trying every whole-second shift (it must clearly beat every shift a minute away), and shows a sheet. Apply names makes one `MeetingStore.change`. Nothing of the file is kept.
+- `SpeakerTranscript` (ShepitCore) reads cues (start, end, speaker) and drops the text. A file that starts with `WEBVTT` is read as a `.vtt`, any other as Meet's `[HH:MM:SS] Name: text` lines: a cue starts at its time less the first cue's (a day added past midnight) and lasts half a second a word.
+- `NameImport.align` refuses a file longer than 6 hours before it makes its per-second arrays, lines the cues up with `MeetingStore.lines` (timed by `timed`: seconds, or half a second per word) and matches people; `NameImport.sheet` builds the `Sheet`, which is also what the author edits (`clashes`, `canApply`, `changes`).
 - In the app, `MeetingsModel.importNames` / `applyNames`, `ImportNamesSheet` in `Window/`; `NameField` reports each edit with `changed`.
-- **Settled:** the numbers in the spec's §11, on the author's meetings.
+- **Settled:** the numbers in the spec's §11, on the author's meetings; for Meet, the Meet spec's §5 on the author's sample (2026-12-03).
 
 ### Version and About
 
