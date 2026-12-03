@@ -10,16 +10,25 @@ struct DictationsModelTests {
     private let start = Date(timeIntervalSince1970: 1_785_484_800)
 
     /// A store with `count` entries `apart` seconds apart, "entry 0" the oldest; the section shows all history. As in the
-    /// app, a change of the store reloads the section. Pages end at a day's end, so paging is tested a day apart.
+    /// app while the section is shown, the store's changes go to it. Pages end at a day's end, so paging is tested a day
+    /// apart.
     private func rig(_ count: Int, apart: TimeInterval = 60) throws -> (DictationsModel, DictationStore, URL) {
         let dir = FileManager.default.temporaryDirectory.appending(path: "dictations-model-\(UUID().uuidString)")
         var model: DictationsModel?
-        let store = DictationStore(file: dir.appending(path: "dictations.sqlite")) { model?.reload() }
+        let store = DictationStore(file: dir.appending(path: "dictations.sqlite")) { model?.changed($0) }
         for i in 0..<count { try store.add(text: "entry \(i)", app: nil, at: start.addingTimeInterval(Double(i) * apart)) }
         let defaults = try defaults()
         defaults.set("all", forKey: "dictationsPeriod")
         model = DictationsModel(store: store, defaults: defaults)
         return (try #require(model), store, dir)
+    }
+
+    private func new(at time: Date) -> DictationStore.Entry {
+        .init(id: 9_999, time: time, appName: "Slack", appBundleID: "com.tinyspeck.slackmacgap", text: "new", words: 1)
+    }
+
+    private func titles(_ model: DictationsModel) -> [String] {
+        model.lines.compactMap { if case .day(let day) = $0 { day.title } else { nil } }
     }
 
     private func defaults() throws -> UserDefaults {
@@ -81,20 +90,77 @@ struct DictationsModelTests {
         #expect(older.map { !Calendar.current.isDate($0.time, inSameDayAs: last.time) } ?? true)
     }
 
+    // Dictations look design §6: a new dictation goes on top as the store reports it, without reading the list again.
     @Test func aNewDictationComesAtTheTopAndTheLoadedRowsStay() throws {
         let (model, store, dir) = try rig(300, apart: 86_400)
         defer { try? FileManager.default.removeItem(at: dir) }
+        let now = Date()
+        model.now = { now }
         model.reload()
         model.appeared(model.entries[199].id)
+        #expect(model.entries.count == 300)
         let open = model.entries[250].id
         model.toggle(open)
-        try store.add(text: "new", app: AppRef(bundleID: "com.tinyspeck.slackmacgap", name: "Slack"), at: start.addingTimeInterval(400 * 86_400))
-        #expect(model.entries.count == 300)
-        #expect(model.entries.first?.text == "new")
-        #expect(model.open == [open])
-        model.appeared(model.entries[299].id)
+        let new = new(at: start.addingTimeInterval(400 * 86_400))
+        model.changed(.added(new)) // never written to the store: a read would not find it
         #expect(model.entries.count == 301)
-        #expect(model.entries.last?.text == "entry 0")
+        #expect(model.entries.first == new)
+        #expect(model.open == [open])
+        #expect(model.lines == DictationPage.lines([new] + (try store.page(limit: 1_000)), now: now))
+        model.appeared(model.entries[300].id) // everything older was loaded already
+        #expect(model.entries.count == 301)
+    }
+
+    @Test func aNewDictationOutsideThePeriodIsLeftOut() throws {
+        let (model, _, dir) = try rig(3)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let now = Date()
+        model.period = .custom(from: now.addingTimeInterval(-3 * 86_400), through: now.addingTimeInterval(-86_400))
+        model.changed(.added(new(at: now)))
+        #expect(model.entries.isEmpty)
+        model.period = .preset(.today)
+        model.changed(.added(new(at: now)))
+        #expect(model.entries.map(\.text) == ["new"])
+    }
+
+    @Test func aDeletedDictationIsTakenOutWithoutARead() throws {
+        let (model, _, dir) = try rig(3)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        model.reload()
+        let gone = model.entries[1]
+        model.toggle(gone.id)
+        model.changed(.deleted(gone.id)) // still in the store: a read would bring it back
+        #expect(model.entries.map(\.text) == ["entry 2", "entry 0"])
+        #expect(model.open.isEmpty)
+    }
+
+    /// The window passes a change on only while it shows the section; otherwise the section reads again when it comes back.
+    @Test func aChangeWhileTheSectionIsNotShownIsReadWhenItComesBack() throws {
+        let (model, store, dir) = try rig(2)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        model.reload()
+        try DictationStore(file: store.file).add(text: "while away", app: nil, at: Date()) // a store that tells no one
+        model.returned()
+        #expect(model.entries.count == 2) // nothing came meanwhile, so nothing is read
+        model.markStale()
+        model.returned()
+        #expect(model.entries.map(\.text) == ["while away", "entry 1", "entry 0"])
+    }
+
+    @Test func aStaleListReadAfterMidnightHasTheNewDaysToday() throws {
+        let (model, store, dir) = try rig(0)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let today = Calendar.current.startOfDay(for: Date()).addingTimeInterval(12 * 3_600)
+        model.now = { today }
+        try store.add(text: "today", app: nil, at: today)
+        #expect(titles(model) == ["Today"])
+        let tomorrow = today.addingTimeInterval(86_400)
+        model.now = { tomorrow }
+        model.markStale() // past midnight, the window closed
+        try DictationStore(file: store.file).add(text: "tomorrow", app: nil, at: tomorrow)
+        model.returned()
+        #expect(titles(model) == ["Today", "Yesterday"])
+        #expect(model.entries.map(\.text) == ["tomorrow", "today"])
     }
 
     @Test func aClickOpensARowAndAnotherClosesIt() throws {

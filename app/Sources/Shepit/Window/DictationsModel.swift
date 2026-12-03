@@ -11,7 +11,7 @@ final class DictationsModel {
 
     /// Newest first.
     private(set) var entries: [DictationStore.Entry] = [] {
-        didSet { lines = DictationPage.lines(entries, now: Date()) }
+        didSet { lines = DictationPage.lines(entries, now: now()) }
     }
     private(set) var lines: [DictationPage.Line] = []
     /// The days the list shows; remembered in the app's preferences, like the window's section.
@@ -32,22 +32,28 @@ final class DictationsModel {
 
     /// Every older entry is loaded.
     @ObservationIgnored private var end = false
+    /// The store changed while the section wasn't shown, or a day began: read again when it is.
+    @ObservationIgnored private var stale = false
+    /// The clock, set by the tests.
+    @ObservationIgnored var now: () -> Date = Date.init
     @ObservationIgnored private let store: DictationStore
     @ObservationIgnored private let defaults: UserDefaults
 
-    /// The store tells the app of every change, and the app reloads the section (`MainWindow.reload`).
+    /// The store tells the app of every change, and the window passes it on (`MainWindow.dictationsChanged`).
     init(store: DictationStore, defaults: UserDefaults = .standard) {
         self.store = store
         self.defaults = defaults
         period = defaults.period(section: "dictations")
     }
 
-    /// The newest entries again, as many as are loaded (at least a page): when the section appears, after a dictation
-    /// and after Clear history…. An entry a new dictation pushed past the end comes with the next page.
+    /// The newest entries again, as many as are loaded (at least a page): when the section appears, after Clear
+    /// history… and the daily removal of old ones, and when it comes back stale. An entry new ones pushed past the end
+    /// comes with the next page.
     func reload() {
+        stale = false
         let limit = max(Self.pageSize, entries.count)
         read {
-            let page = try store.page(in: period.range(now: Date()), limit: limit, wholeDays: .current)
+            let page = try store.page(in: period.range(now: now()), limit: limit, wholeDays: .current)
             end = page.count < limit
             entries = page
         }
@@ -58,17 +64,43 @@ final class DictationsModel {
     func appeared(_ id: Int) {
         guard !end, let last = entries.last, entries.suffix(20).contains(where: { $0.id == id }) else { return }
         read {
-            let page = try store.page(before: last, in: period.range(now: Date()), limit: Self.pageSize, wholeDays: .current)
+            let page = try store.page(before: last, in: period.range(now: now()), limit: Self.pageSize, wholeDays: .current)
             end = page.count < Self.pageSize
             entries += page
         }
+    }
+
+    /// The store changed while the section is shown (Dictations look design §6): no read, so a dictation is pasted
+    /// without waiting for thousands of loaded entries to be read again.
+    func changed(_ change: DictationStore.Change) {
+        switch change {
+        case .added(let entry):
+            // shortcut: on top, unsorted, as dictations don't overlap and a new one is the newest; sort if imports come.
+            guard period.range(now: now())?.contains(entry.time) ?? true else { return }
+            entries.insert(entry, at: 0)
+        case .deleted(let id):
+            entries.removeAll { $0.id == id }
+            open.remove(id)
+        case .reset:
+            reload()
+        }
+    }
+
+    /// The store changed while the section wasn't shown, or a day began.
+    func markStale() {
+        stale = true
+    }
+
+    /// The window came back to the front on this section.
+    func returned() {
+        if stale { reload() }
     }
 
     func toggle(_ id: Int) {
         if open.remove(id) == nil { open.insert(id) }
     }
 
-    /// The list follows through the store's change (`reload`).
+    /// The list follows through the store's change (`changed`).
     func delete(_ entry: DictationStore.Entry) {
         do {
             try store.delete(entry.id)

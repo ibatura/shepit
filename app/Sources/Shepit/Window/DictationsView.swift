@@ -79,7 +79,8 @@ struct DictationsView: View {
                     .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
                     .listRowBackground(DayGroup(first: row.first, last: row.last))
-                    .onAppear { model.appeared(row.entry.id) }
+                    // After the table's own update: a page read inside it made AppKit warn of a reentrant operation.
+                    .onAppear { Task { model.appeared(row.entry.id) } }
             }
         }
         .listStyle(.inset(alternatesRowBackgrounds: false))

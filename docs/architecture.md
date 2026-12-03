@@ -75,7 +75,7 @@ A SwiftPM package in `app/`:
 ### Dictations and Dictionary
 
 - Every dictation goes to `dictations.sqlite` with its app; `history.log` is no longer written or read.
-- `DictationStore` (ShepitCore) keeps the entries and reports every change to `AppHost.refreshHistory`, which refreshes Home, Recent and the open section. `DictationPage` builds the section's lines, periods and texts.
+- `DictationStore` (ShepitCore) keeps the entries and reports every change (an entry added or deleted, or a reset after a prune or Clear history…) to `AppHost.refreshHistory`, which refreshes Home and Recent and passes it to `MainWindow.dictationsChanged`: the Dictations section on screen takes it without a read; otherwise it is marked stale and reads again when it is shown. `DictationPage` builds the section's lines, periods and texts.
 - `DictionaryStore.change` edits `dictionary.json` as the file is now, with the edits on `DictionaryFile`.
 - In the app, `DictationsModel` / `DictationsView` and `DictionarySection` in `Window/`.
 

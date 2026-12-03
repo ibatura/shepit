@@ -186,18 +186,22 @@ struct DictationStoreTests {
         return sqlite3_step(statement) == SQLITE_ROW ? sqlite3_column_int(statement, 0) : 0
     }
 
-    @Test func everyChangeIsReported() throws {
+    // Dictations look design §6: a new entry is reported as it is, so the open list puts it on top without a read.
+    @Test func everyChangeIsReportedWithWhatChanged() throws {
         let dir = FileManager.default.temporaryDirectory.appending(path: "dictations-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }
-        var reported = 0
-        let store = DictationStore(file: dir.appending(path: "dictations.sqlite")) { reported += 1 }
-        let id = try store.add(text: "one", app: nil, at: Date(timeIntervalSince1970: 100))
-        try store.add(text: "two", app: nil, at: Date(timeIntervalSince1970: 200))
+        var reported: [DictationStore.Change] = []
+        let store = DictationStore(file: dir.appending(path: "dictations.sqlite")) { reported.append($0) }
+        let id = try store.add(text: "one two", app: AppRef(bundleID: "com.tinyspeck.slackmacgap", name: "Slack"),
+                               at: Date(timeIntervalSince1970: 100.25))
+        try store.add(text: "three", app: nil, at: Date(timeIntervalSince1970: 200))
+        let added = try store.page(limit: 10).reversed().map { DictationStore.Change.added($0) } // as a read gives them
+        #expect(reported == added)
         try store.delete(id)
         try store.prune(before: Date(timeIntervalSince1970: 150)) // nothing that old: no report
         try store.prune(before: Date(timeIntervalSince1970: 250))
         _ = try store.page(limit: 10)
         try store.clear()
-        #expect(reported == 5)
+        #expect(reported == added + [.deleted(id), .reset, .reset])
     }
 }

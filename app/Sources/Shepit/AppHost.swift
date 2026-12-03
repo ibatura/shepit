@@ -15,7 +15,7 @@ final class AppHost: ControllerHost {
     private(set) lazy var databasesFolder = settings.databasesFolderURL(home: Paths.home)
     lazy var stats = StatsDatabase(file: databasesFolder.appending(path: "stats.sqlite"))
     lazy var meetingStore = MeetingStore(file: databasesFolder.appending(path: "meetings.sqlite"))
-    lazy var dictations = DictationStore(file: databasesFolder.appending(path: "dictations.sqlite")) { [unowned self] in self.refreshHistory() }
+    lazy var dictations = DictationStore(file: databasesFolder.appending(path: "dictations.sqlite")) { [unowned self] in self.refreshHistory($0) }
     lazy var models = ModelHost(factory: EngineFactory.make, onLoad: { [weak self] choice, seconds in
         Task { @MainActor in self?.recordLoad(choice, seconds) }
     })
