@@ -1,18 +1,35 @@
 import SwiftUI
 import ShepitCore
 
-/// The window's Dictations section (Dictations and Dictionary design §5, mockup 4): the history by day, read a page at a
-/// time, with Copy, a click to open a long text, Delete…, and a bar with how long history is kept and Clear history….
+/// The window's Dictations section (Dictations and Dictionary design §5, mockup 4; Dictations look design §4, §5): the
+/// history by day, read a page at a time, with search, Copy, a click to open a long text, Delete…, and a bar with how
+/// long history is kept and Clear history….
 struct DictationsView: View {
     @Bindable var model: DictationsModel
     let settings: SettingsModel
     let actions: WindowActions
     /// Settings → History and privacy.
     let openSettings: () -> Void
+    @FocusState private var searchFocused: Bool
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
+            HStack(spacing: 8) {
+                searchField
+                if model.total > 0, let current = model.current {
+                    Text("\(current.index + 1) of \(model.total)").foregroundStyle(.secondary).monospacedDigit()
+                    ControlGroup {
+                        Button(action: model.previous) { Image(systemName: "chevron.up") }
+                            .keyboardShortcut("g", modifiers: [.command, .shift])
+                            .help("Previous (⇧⌘G)")
+                            .accessibilityLabel("Previous")
+                        Button(action: model.next) { Image(systemName: "chevron.down") }
+                            .keyboardShortcut("g")
+                            .help("Next (⌘G)")
+                            .accessibilityLabel("Next")
+                    }
+                    .fixedSize()
+                }
                 Spacer()
                 PeriodMenu(period: $model.period)
             }
@@ -28,6 +45,7 @@ struct DictationsView: View {
             .padding(8)
         }
         .onAppear { model.reload() }
+        .onDisappear { model.clearSearch() } // leaving the section clears the search
         .alert("Delete this dictation?", isPresented: Binding(get: { model.question != nil }, set: { if !$0 { model.question = nil } }),
                presenting: model.question) { entry in
             Button("Delete", role: .destructive) { model.delete(entry) }
@@ -42,8 +60,47 @@ struct DictationsView: View {
         }
     }
 
+    /// The magnifier (⌘F puts the cursor in the field), the field and its clear button. Return goes to the next find,
+    /// Shift-Return to the previous, Esc clears.
+    private var searchField: some View {
+        HStack(spacing: 4) {
+            Button { searchFocused = true } label: { Image(systemName: "magnifyingglass") }
+                .buttonStyle(.borderless)
+                .foregroundStyle(.secondary)
+                .keyboardShortcut("f")
+                .help("Search (⌘F)")
+                .accessibilityLabel("Search")
+            TextField("Search dictations", text: $model.query)
+                .textFieldStyle(.plain)
+                .focused($searchFocused)
+                // onKeyPress doesn't reliably see Shift-Return in a field on macOS 14: the Shift key is read from the event.
+                .onSubmit { NSApp.currentEvent?.modifierFlags.contains(.shift) == true ? model.previous() : model.next() }
+                .onExitCommand(perform: model.clearSearch)
+            if !model.query.isEmpty {
+                Button(action: model.clearSearch) { Image(systemName: "xmark.circle.fill") }
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(.secondary)
+                    .help("Clear")
+                    .accessibilityLabel("Clear search")
+            }
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 4)
+        .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
+        .frame(maxWidth: 240)
+    }
+
     @ViewBuilder private var empty: some View {
-        if !settings.settings.saveHistory {
+        if let found = model.found, found.isEmpty {
+            let all = model.period == .preset(.all)
+            ContentUnavailableView {
+                Label("No dictations with “\(model.searched.trimmingCharacters(in: .whitespaces))”", systemImage: "magnifyingglass")
+            } description: {
+                Text(all ? "Nothing in all history." : "Nothing in \(model.period.title()).")
+            } actions: {
+                if !all { Button("Search all history", action: model.searchAllHistory) }
+            }
+        } else if !settings.settings.saveHistory {
             ContentUnavailableView {
                 Label("History is off", systemImage: WindowSection.dictations.symbol)
             } description: {
@@ -65,25 +122,35 @@ struct DictationsView: View {
     /// every row to count them (a page took 1 s at 5000 entries). So a day's rounded group is drawn row by row.
     private var list: some View {
         let clock = DictationPage.clock() // per drawing, so a changed time zone shows at once
-        return List(model.lines) { line in
-            switch line {
-            case .day(let day):
-                DayTitle(day: day)
-                    .padding(EdgeInsets(top: 12, leading: DayGroup.margin + 2, bottom: 2, trailing: DayGroup.margin))
-                    .listRowInsets(EdgeInsets())
-                    .listRowSeparator(.hidden)
-            case .entry(let row):
-                DictationRow(row: row, clock: clock, open: model.open.contains(row.entry.id), toggle: { model.toggle(row.entry.id) },
-                             copy: { actions.perform(.copyText(row.entry.text)) }, delete: { model.question = row.entry })
-                    .padding(.horizontal, DayGroup.margin + DayGroup.inside)
-                    .listRowInsets(EdgeInsets())
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(DayGroup(first: row.first, last: row.last))
-                    // After the table's own update: a page read inside it made AppKit warn of a reentrant operation.
-                    .onAppear { Task { model.appeared(row.entry.id) } }
+        let searching = model.found != nil, currentID = model.currentID
+        return ScrollViewReader { proxy in
+            List(model.lines) { line in
+                switch line {
+                case .day(let day):
+                    DayTitle(day: day)
+                        .padding(EdgeInsets(top: 12, leading: DayGroup.margin + 2, bottom: 2, trailing: DayGroup.margin))
+                        .listRowInsets(EdgeInsets())
+                        .listRowSeparator(.hidden)
+                case .entry(let row):
+                    let marked = row.entry.id == currentID
+                    DictationRow(row: row, clock: clock, open: searching || model.open.contains(row.entry.id),
+                                 finds: searching ? Finds(query: model.searched, current: marked ? model.current?.find : nil) : nil,
+                                 toggle: { model.toggle(row.entry.id) }, copy: { actions.perform(.copyText(row.entry.text)) },
+                                 delete: { model.question = row.entry })
+                        .padding(.horizontal, DayGroup.margin + DayGroup.inside)
+                        .listRowInsets(EdgeInsets())
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(DayGroup(first: row.first, last: row.last, marked: marked))
+                        // After the table's own update: a page read inside it made AppKit warn of a reentrant operation.
+                        .onAppear { Task { model.appeared(row.entry.id) } }
+                }
+            }
+            .listStyle(.inset(alternatesRowBackgrounds: false))
+            .onChange(of: model.jumps) {
+                guard let id = model.currentID else { return }
+                withAnimation { proxy.scrollTo(DictationPage.Line.ID.entry(id), anchor: .center) }
             }
         }
-        .listStyle(.inset(alternatesRowBackgrounds: false))
     }
 }
 
@@ -99,11 +166,13 @@ private struct DayTitle: View {
     }
 }
 
-/// One row's part of its day's rounded group: corners on the day's first and last rows, a hairline between rows. The rows
-/// have no list insets, so these widths alone place the group, the row and the hairline.
+/// One row's part of its day's rounded group: corners on the day's first and last rows, a hairline between rows, and the
+/// accent's tint on the current find's dictation. The rows have no list insets, so these widths alone place the group,
+/// the row and the hairline.
 private struct DayGroup: View {
     let first: Bool
     let last: Bool
+    let marked: Bool
 
     /// From the list's edge to the group.
     static let margin: CGFloat = 10
@@ -111,12 +180,20 @@ private struct DayGroup: View {
     static let inside: CGFloat = 10
 
     var body: some View {
-        UnevenRoundedRectangle(topLeadingRadius: first ? 8 : 0, bottomLeadingRadius: last ? 8 : 0,
-                               bottomTrailingRadius: last ? 8 : 0, topTrailingRadius: first ? 8 : 0)
+        let shape = UnevenRoundedRectangle(topLeadingRadius: first ? 8 : 0, bottomLeadingRadius: last ? 8 : 0,
+                                           bottomTrailingRadius: last ? 8 : 0, topTrailingRadius: first ? 8 : 0)
+        shape
             .fill(Color(nsColor: .quaternarySystemFill))
+            .overlay { if marked { shape.fill(Color.accentColor.opacity(0.15)) } }
             .overlay(alignment: .top) { if !first { Divider().padding(.leading, Self.inside + 20 + 10) } } // under the text
             .padding(.horizontal, Self.margin)
     }
+}
+
+/// A found row's search: its finds are highlighted, `current` (which of them) in orange.
+private struct Finds {
+    let query: String
+    let current: Int?
 }
 
 /// The app's icon, the text (two lines and "…" until a click opens it) with "Slack · 7 words" under it, the time and Copy.
@@ -124,6 +201,7 @@ private struct DictationRow: View {
     let row: DictationPage.Row
     let clock: DateFormatter
     let open: Bool
+    let finds: Finds?
     let toggle: () -> Void
     let copy: () -> Void
     let delete: () -> Void
@@ -132,7 +210,7 @@ private struct DictationRow: View {
         HStack(alignment: .top, spacing: 10) {
             AppIcon(bundleID: row.entry.appBundleID)
             VStack(alignment: .leading, spacing: 2) {
-                Text(row.entry.text)
+                Text(Self.text(row.entry.text, finds))
                     .lineLimit(open ? nil : 2)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
@@ -152,6 +230,19 @@ private struct DictationRow: View {
             Divider()
             Button("Delete…", action: delete)
         }
+    }
+
+    /// Every find pale yellow, the current one orange, both opaque with black text, so they read in dark mode too.
+    private static func text(_ text: String, _ finds: Finds?) -> AttributedString {
+        var attributed = AttributedString(text)
+        guard let finds else { return attributed }
+        for (i, range) in DictationSearch.ranges(of: finds.query, in: text).enumerated() {
+            guard let lower = AttributedString.Index(range.lowerBound, within: attributed),
+                  let upper = AttributedString.Index(range.upperBound, within: attributed) else { continue }
+            attributed[lower..<upper].backgroundColor = i == finds.current ? Color.orange : Color(red: 1, green: 0.93, blue: 0.55)
+            attributed[lower..<upper].foregroundColor = Color.black
+        }
+        return attributed
     }
 }
 
