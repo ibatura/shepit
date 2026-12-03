@@ -67,7 +67,7 @@ Round 3 (2026-12-03, by message):
 ```
 
 - The time from the start is the line's time minus the session's start (the moment Start began the capture), in whole seconds rounded down, always `HH:MM:SS`. A session lasts at most 4 hours.
-- It is exact. A line's time is not read from the system clock: it is the start plus the phrase's place in the audio, and a gap in the audio is filled with silence.
+- It is exact to the second. A line's time is not read from the system clock: it is the start plus the phrase's place in the audio, and a gap in the audio is filled with silence. Both times are rounded down, so with both, the clock's second and the time from the start can differ by one from line to line (added at the plan review).
 - The ⚠ lines ("Запис перервано о …", "… перестав записувати о …") keep the clock whatever the setting.
 - The front matter does not change.
 
@@ -99,6 +99,7 @@ A line's start is its key's time. Its end is the start plus its seconds, or, for
 - a ⚠ line;
 - a line that isn't paired with the store;
 - a line that wasn't recognised;
+- an entry with no text (added at the plan review);
 - an entry with more than one line of text, because it was edited in Obsidian;
 - a call line still under `[Співрозмовники]`, when speaker detection found nobody: it may be anyone.
 

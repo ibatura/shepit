@@ -23,7 +23,10 @@
   - Statistics;
   - `NameImport.align`, and Apply names' one `MeetingStore.change`.
 
-**Spec:** `docs/features/specs/2026-12-03-transcript-format-design.md` ("the spec"; section numbers refer to it). Approved by the author on 2026-12-03. While the plan was written, one rule was added to §5 and to My call 8: call lines still under `[Співрозмовники]` never join.
+**Spec:** `docs/features/specs/2026-12-03-transcript-format-design.md` ("the spec"; section numbers refer to it). Approved by the author on 2026-12-03. Three things were added while the plan was written and reviewed:
+- call lines still under `[Співрозмовники]` never join (§5, My call 8);
+- an entry with no text never joins (§5);
+- §4 says the time from the start is exact to the second, and can differ from the clock's second by one (the plan review).
 
 **Branch:** `transcript-format`, cut from `ideas-2026-12-03`. It carries that branch's three docs commits, the spec and this plan.
 
@@ -41,6 +44,40 @@
   - `NameImport.timed`;
   - `MeetingPage.relabelled` and `removing`.
 - **Task 3 has the one uncertain piece of UI:** picking a line inside a paragraph drawn as one `Text`. If it can't be made to work, the paragraph falls back to its lines stacked under one caption (spec, My call 6), and Progress says so.
+
+**What the plan review found** (2026-12-03, the critic and the improver), and was taken into the tasks below:
+- **A wrong expectation.** `add(note:)` on a note from 10:00 with its last header at `00:02:00` runs 120 s, not 115 (both).
+- **Clashes after a merge of a named person.** `Sheet.clashes` counts every name of the meeting, including the name of someone a ticked merge takes away. Until now only unnamed people were merged, so it never mattered. With named merges, ticking a rename to a name together with the merge of the person who has it would keep Apply names off. `clashes` now leaves out the people ticked merges take away (Task 5; the critic).
+- **The key, by construction.**
+  - `MeetingSession.write` reads back the entry it just wrote, with `MeetingNote.parse`. Its `timestamp` and `shown` then come from the same reader as every later read, so review focus 2 holds by construction.
+  - `MeetingNote.header(…)` is dropped.
+  - `Speakers.header` returns `(label, key, time)`, and `shown` is the time without its date.
+  - The regex is a plain alternation (the improver; the critic found `header` gave no shown time).
+- **The time from the start** comes from `entry.offsets.lowerBound`, which already holds it, instead of subtracting two dates (the critic).
+- **Tests on every shape:**
+  - The session's and Import names' tests take `@Test(arguments: MeetingNote.LineTime.allCases)`, one body for the three shapes.
+  - A new parametrized `MeetingPageTests` test runs `pair`, `relabelled` and `removing` on a note of each shape: the spec's "Pairing, Give and Delete on a note of each shape" had no task.
+  - The session test checks that `liveEntries` equals what `parse` gives for the written note.
+  - The keyed Import names test goes through `align(_: [MeetingStore.Line], start:, _:)`, so it runs `timed` (both).
+- **`page(…, start:)` defaults to nil**, so its five existing callers compile as they are (the critic).
+- **Copy's join, made safe** (both). `copied` parses and slices the same string, and leaves out the front matter at the end. It appends `" " + entry.text`, which is already unescaped, before a trailing `\r`. It drops only the continuation's header and its one text line, so blank lines stay. An entry with no text never joins.
+- **Paragraph tests on real boundaries.** Fractional `seconds` on the previous line give 3.0 s and 3.1 s pauses. Keys from the start cross a minute and an hour (the improver). Keys are whole seconds, so on real meetings a pause is known to about a second (the critic).
+- **Task 3 starts with the UI piece**, a short spike of a paragraph whose lines are links:
+  - the text keeps its colour (`.tint(.primary)`) with no underline;
+  - the URL's index is read from `absoluteString`;
+  - the popover opens.
+  If any of these fails, the stacked lines are chosen then, not at the gate. Also: `Toggle` through `@Bindable`, `ForEach` over ranges by `\.lowerBound` (both).
+- **Tests dropped as already covered:**
+  - `Entry.init`'s default shown time, which the existing `==` tests prove;
+  - an old clock note added as before (the improver).
+- **Gate 2 doesn't wait for a call:** T1 and T3–T6 run on short microphone-only meetings. T2 needs a call and moves to "Need to test later" if none comes (the improver).
+
+Not taken:
+- **`@AppStorage` for the checkbox.** The window's models take an injected `UserDefaults` (`DictationsModel`, `StatisticsModel`), which tests can use.
+- **`oneOf` over `LineTime.allCases`.** It follows the `Settings.languages` pattern.
+- **A warning on renaming a voice-recognised person.** It starts unticked, and a rename can be undone by naming again, a merge by Reset.
+- **Reordering so corrections come before paragraphs.** The order is the spec's My call 14.
+- **The date-less shape in old notes.** A line typed as a whole `[TODO] 10:30:00` in an old note now reads as a header, as `[TODO] 2026-01-01 10:30:00` already does. It is rare, and is named under "left open" at the end of the branch.
 
 ## Global constraints
 
@@ -69,17 +106,17 @@
 ## File structure
 
 ```
-app/Sources/ShepitCore/MeetingNote.swift          LineTime, the headers, a key's date, Entry.shown (Task 1)
+app/Sources/ShepitCore/MeetingNote.swift          LineTime, the headers, a key's date, Entry.shown (Task 1); span (Task 3)
 app/Sources/ShepitCore/Speakers.swift             header reads three shapes; setLabels keeps the time (Task 1)
 app/Sources/ShepitCore/MeetingSession.swift       MeetingConfig.lineTime; write uses it (Task 1)
 app/Sources/ShepitCore/MeetingStore.swift         add(note:) reads keys through MeetingNote (Task 1)
-app/Sources/ShepitCore/NameImport.swift           timed through MeetingNote (Task 1); the sheet (Task 5)
+app/Sources/ShepitCore/NameImport.swift           timed through MeetingNote (Task 1); timed on span (Task 3); the sheet, clashes (Task 5)
 app/Sources/ShepitCore/MeetingPage.swift          Row.time from Entry.shown (Task 1); paragraphs, copied (Task 3)
 app/Sources/ShepitCore/Settings.swift, SettingsValidation.swift    meetingLineTime (Task 1)
 app/Sources/Shepit/AppHost+Meetings.swift          the setting into MeetingConfig (Task 1)
 app/Sources/Shepit/Settings/MeetingsSection.swift, SettingsModel.swift   the picker, the key (Task 1)
 app/Sources/Shepit/Window/MeetingsView.swift       shown time (Task 1); paragraphs, the checkbox, Copy (Task 3)
-app/Sources/Shepit/Window/MeetingsModel.swift      page with the start (Task 1); paragraphs, copyText (Task 3)
+app/Sources/Shepit/Window/MeetingsModel.swift      page with the start, paragraphs, copyText (Task 3)
 app/Sources/Shepit/Window/ImportNamesSheet.swift   the correction on a row, "matches the file" (Task 5)
 app/Tests/ShepitCoreTests/  MeetingNoteTests, SpeakersTests, MeetingSessionTests, MeetingStoreTests, NameImportTests,
                             MeetingPageTests, SettingsTests
@@ -95,8 +132,9 @@ README.md, docs/architecture.md, docs/future-ideas.md, app/Resources/Info.plist,
 **Tests first.**
 
 `MeetingNoteTests`, with its calendar (Europe/Kyiv) and `at(_:_:_:)`:
-- **The writer:**
-  - `MeetingNote.entry(label: "Me", at: at(14, 30, 5), sinceStart: 12.9, text: "hi", lineTime: …)` gives `[Me] 2026-07-31 14:30:05\nhi\n` for clock, `[Me] 2026-07-31 14:30:05 · 00:00:12\nhi\n` for both, and `[Me] 00:00:12\nhi\n` for start.
+- **The writer**, one `@Test(arguments: MeetingNote.LineTime.allCases)` test:
+  - `MeetingNote.entry(label: "Me", at: at(14, 30, 5), sinceStart: 12.9, text: "hi", lineTime: …)` gives `[Me] 2026-07-31 14:30:05\nhi\n` for clock, `[Me] 2026-07-31 14:30:05 · 00:00:12\nhi\n` for both, and `[Me] 00:00:12\nhi\n` for start;
+  - `parse` of that string gives back the key and shown time below.
   - `sinceStart` 0 gives `00:00:00`, 3725.99 gives `01:02:05`, and a tiny negative gives `00:00:00`.
   - The old call without `sinceStart` and `lineTime` still gives today's header.
 - **Reading:** a note with one header of each shape parses into:
@@ -112,28 +150,34 @@ README.md, docs/architecture.md, docs/future-ideas.md, app/Resources/Info.plist,
   - `00:01:02` with a start gives the start plus 62 s;
   - `00:01:02` with no start gives nil;
   - a key of neither shape gives nil.
-- **Defaults:** `Entry.init` without `shown` makes the last 8 characters of the timestamp the shown time, so the existing `==` tests hold.
 
 `SpeakersTests`:
 - `setLabels` on `[Співрозмовники] 2026-07-31 14:30:05 · 00:00:12` gives `[Person 1] 2026-07-31 14:30:05 · 00:00:12`, and on `[Співрозмовники] 00:00:12` gives `[Person 1] 00:00:12`, with CRLF kept.
 - `relabel` on a note with times from the start only, with entries keyed `00:00:01`, `00:00:01` and `00:00:04`, relabels the call lines and leaves the edited ones alone, as the clock test at line 77 does.
 
 `MeetingSessionTests` (`rig(change:)`):
-- `bothStreamsReachTheNoteInTimeOrderWithLiveLabels` gets two siblings, with `lineTime = .both` and `.start`. The live body and the body after Stop carry the times from the start of the two lines, `00:00:00` and `00:00:01`, since the rig starts at 18:22:30.0.
-- After Stop, `[Person 1]` keeps its time from the start, and `session.talk` keys equal what `MeetingNote.parse(r.note).entries` gives as `timestamp`.
+- `bothStreamsReachTheNoteInTimeOrderWithLiveLabels` and `stopDetectsSpeakersRelabelsAndReportsTheMeeting` take `@Test(arguments: MeetingNote.LineTime.allCases)`. Each expected header is built from the line time, so clock keeps today's strings. The two lines are at `00:00:00` and `00:00:01` from the start, since the rig starts at 18:22:30.0. After Stop, `[Person 1]` keeps its time.
+- In the same tests:
+  - `session.talk`'s keys equal the `timestamp`s that `MeetingNote.parse(r.note).entries` gives;
+  - `session.liveEntries` equals those entries, `line` aside.
 
 `MeetingStoreTests`:
 - `add(note:)` on a note with times from the start only, front matter `time: "10:00"`, and headers `00:00:05` and `00:02:00`:
   - starts at 10:00;
-  - runs 115 s, from its start to the last header;
+  - runs 120 s, from the front matter's start to the last header, as the clock test at line 304 does;
   - stores the keys `00:00:05` and `00:02:00`.
 - With the session's `start:` it uses that start.
 - Without front matter it throws `NotATranscript` (spec My call 4).
-- An existing clock note is added as before.
 
 `NameImportTests`:
 - `timed` with `start` gives the same `Line`s for a clock key `2026-07-31 10:00:03` and for `00:00:03`.
-- `aFileThatStartsLateIsFoundWhereItStarts` gets a sibling whose lines are keyed from the start, built with `String(format: "%02d:%02d:%02d", …)`. It lines up to the same shift.
+- A new `@Test(arguments: MeetingNote.LineTime.allCases)` builds `MeetingStore.Line`s from the helper `turns`. Each is keyed by `MeetingNote.parse(MeetingNote.entry(…, lineTime:)).entries[0].timestamp`, with its seconds. They go through `align(_:start:_:)` and `timed` with a fixed start, and give the same shift and matches as `aFileThatStartsLateIsFoundWhereItStarts`.
+
+`MeetingPageTests`, a new `@Test(arguments: MeetingNote.LineTime.allCases)`:
+- a note of four entries written with `MeetingNote.entry` (two in one second), and its `Line`s keyed as `parse` reads them;
+- `pair` pairs all four;
+- `relabelled`, after one line is given to Person 2, changes only that header's label and keeps its time part;
+- `removing` takes out exactly that entry, and the other headers stay byte for byte.
 
 `SettingsTests`:
 - `meetingDefaults` adds `meetingLineTime == "clock"`.
@@ -145,17 +189,15 @@ README.md, docs/architecture.md, docs/future-ideas.md, app/Resources/Info.plist,
 **The change:**
 - **`MeetingNote`:**
   - `public enum LineTime: String, CaseIterable, Sendable { case clock, both, start }`.
-  - `entry(label:at:sinceStart:text:lineTime:calendar:)`, with `sinceStart: TimeInterval = 0` and `lineTime: LineTime = .clock`, so every existing caller is unchanged.
-  - `header(label:at:sinceStart:lineTime:calendar:) -> (line: String, key: String)`, used by `entry` and by the session.
-  - `elapsed(_ seconds:) -> String` formats `HH:MM:SS` after `max(0, seconds.rounded(.down))`.
+  - `entry(label:at:sinceStart:text:lineTime:calendar:)`, with `sinceStart: TimeInterval = 0` and `lineTime: LineTime = .clock`, so every existing caller is unchanged. The time from the start is `String(format: "%02d:%02d:%02d", …)` of `max(0, sinceStart.rounded(.down))`.
   - `Entry` gets `public var shown: String`, with `init(label:timestamp:text:line:shown: String? = nil)` defaulting to `String(timestamp.suffix(8))`.
-  - `parse` takes the key and the shown time from `Speakers.header`.
+  - `parse` takes the key and the time from `Speakers.header`. `shown` is the time with a leading `YYYY-MM-DD ` removed.
   - `date(key:start:calendar:)`: a clock key gives `date(_:)`; an `HH:MM:SS` key with a start gives the start plus its seconds; otherwise nil.
-- **`Speakers.header(_:)`** returns `(label: String, key: String, shown: String, time: String)`, where `time` is everything after `"] "`. The one regex is `\[(.+)\] ((?<clock>\d{4}-\d{2}-\d{2} (?<hms>\d{2}:\d{2}:\d{2}))(?: · (?<both>\d{2}:\d{2}:\d{2}))?|(?<start>\d{2}:\d{2}:\d{2}))`, as a whole-line match. `setLabels` writes `"[\(name)] \(time)"`. Its other callers (`parse`) take `key` and `shown`.
+- **`Speakers.header(_:)`** returns `(label: String, key: String, time: String)`, where `time` is everything after `"] "`. The regex is `\[(.+)\] ((\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})(?: · \d{2}:\d{2}:\d{2})?|(\d{2}:\d{2}:\d{2}))` as a whole-line match, with key = group 3 ?? group 4. `setLabels` writes `"[\(name)] \(time)"`.
 - **`MeetingSession`:**
   - `MeetingConfig` gets `public var lineTime = MeetingNote.LineTime.clock`.
-  - `write` makes the header once, with `MeetingNote.header(…, sinceStart: entry.wallStart.timeIntervalSince(startedAt), lineTime: config.lineTime, …)`.
-  - It appends `line + "\n" + text`, through the existing escaping, by having `entry` take the header it built. It keeps the returned key as the entry's `timestamp`, and the shown time as `shown`.
+  - `write` makes the text with `MeetingNote.entry(…, sinceStart: entry.offsets.lowerBound, lineTime: config.lineTime, …)` and appends it as today.
+  - For `written`, it takes `MeetingNote.parse(text).entries[0]` with `line` set to `written.count`, in place of the separate `MeetingNote.timestamp(…)` call. The key and shown time are then what every later read gives.
   - `relabel`, `talk`, `places` and `lineSamples` need no change: they use those keys.
 - **`MeetingStore.add(note:)`:** `let anchor = start ?? parsed.start`, and the times are `MeetingNote.date(key: $0.timestamp, start: anchor, calendar: calendar)`. `begin = anchor ?? first`, as today. A note with no anchor and keys from the start only finds no time and throws `NotATranscript`.
 - **`NameImport.timed`:** `MeetingNote.date(key: line.place.timestamp, start: start)` in place of `date(_:)`.
@@ -181,18 +223,27 @@ README.md, docs/architecture.md, docs/future-ideas.md, app/Resources/Info.plist,
 ### Task 2: GATE — the time in the installed app (spec §8)
 
 - Ask the author, then run `scripts/install.sh`.
-- The author records three short meetings on the microphone alone, one with each setting. A call is better for T2, where a Person N is needed. Then they go through T1–T6.
+- The author records three short meetings on the microphone alone, one with each setting, and goes through T1 and T3–T6.
+- T2 needs a call, for a Person N. If none comes during the gate, it moves to "Need to test later" and Task 3 starts.
 - Claude reads the notes for the header shapes only, as counts and patterns, never the text.
 - Remarks are fixed in this task.
 
 ### Task 3: Paragraphs in the window (spec §5)
 
+**First, the UI spike** (not committed): a paragraph of three runs in `FinishedMeeting`, each a link. Check four things:
+- the text keeps its colour (`.tint(.primary)`) with no underline;
+- a click on a run gives its index, read from `url.absoluteString`, since `shepit-line:12` has no path;
+- the picked run's background shows;
+- the popover opens beside the paragraph.
+
+If one fails, the paragraph is its lines stacked under one caption (spec My call 6), each row clickable as today, and Progress says so.
+
 **Tests first.**
 
 `MeetingPageTests`, with a helper `timed(_ label:, _ second:, seconds:, text:)` that builds an entry and its line together. The rule goes through `MeetingPage.page(…, start:)` and its `paragraphs: [Range<Int>]`, the ranges of row indices:
 - **The limits:**
-  - two lines of one person 3 s apart, end to start, join;
-  - 4 s apart (whole seconds in keys, so 3 is the last that joins) they don't;
+  - with the previous line at key second 0 with `seconds: 2.0` and the next at 5, the pause is 3.0 s, and they join;
+  - with `seconds: 1.9`, the pause is 3.1 s, and they don't;
   - a run that would pass 60 s from its first start to this line's end breaks before that line;
   - a run of exactly 60 s joins.
 - **What breaks a paragraph:**
@@ -200,19 +251,21 @@ README.md, docs/architecture.md, docs/future-ideas.md, app/Resources/Info.plist,
   - a ⚠ row;
   - an unpaired row;
   - `MeetingQueue.failedText`;
+  - an entry with no text;
   - an entry whose text has a newline, on either side;
   - two `[Співрозмовники]` rows (the live label as `current`).
 - **Timing:**
   - lines with no seconds use half a second per word, at least half a second;
-  - a note with times from the start only, keys `00:00:01`, `00:00:03`…, joins as its clock twin does.
+  - a note with times from the start only joins as its clock twin does, with keys across a minute and an hour (`00:59:59`, `01:00:01`).
 - **Giving a line away:** the middle line of three, given to another person (`current` changed), splits the paragraph into three.
 
 `MeetingPage.copied(_ note: String, lines: [Line], start: Date) -> String`:
 - a note of five entries in two paragraphs gives the first entry's header line as written, then the texts joined with one space;
-- a continuation's escaped text `\- item` is unescaped where it follows;
+- a continuation's escaped text `\- item` follows unescaped, since it is `entry.text`;
 - text before the first header, blank lines and a ⚠ line stay as they are;
-- a CRLF note keeps CRLF;
-- the front matter is left out, as `stripFrontMatter` does.
+- a CRLF note keeps CRLF on every line, the joined one included;
+- a note with front matter, LF and CRLF, gives the same body as a note without it;
+- the front matter is left out.
 
 `MeetingsModelTests`:
 - `paragraphs` is true at first, and false after it is set. A second model on the same suite reads false.
@@ -220,18 +273,27 @@ README.md, docs/architecture.md, docs/future-ideas.md, app/Resources/Info.plist,
 
 **The change:**
 - **`MeetingPage`:**
-  - `page(people:lines:you:entries:start:)`. The one caller in `MeetingsModel` passes `meeting.start`, and tests pass a fixed date.
-  - It computes `paragraphs` with a private `paragraphs(_ entries:, _ paired:, start:) -> [Range<Int>]`, which walks once. A row can continue a paragraph when it is joinable (labelled, paired, not `failedText`, no newline in its text, `current != MeetingNote.callLabel`), its `current` equals the paragraph's, `start - previousEnd <= 3` and `end - paragraphStart <= 60`.
+  - `page(people:lines:you:entries:start: Date? = nil)`. The caller in `MeetingsModel` passes `meeting.start`. The five existing calls in tests compile as they are.
+  - It computes `paragraphs` with a private `paragraphs(_ entries:, _ paired:, start:) -> [Range<Int>]`, which walks once. A row can continue a paragraph, and a paragraph can be continued, only when the row is joinable:
+    - it is labelled and paired;
+    - its text is neither empty nor `failedText`;
+    - its text has no newline;
+    - `current != MeetingNote.callLabel`.
+  - It joins when its `current` equals the paragraph's, `start - previousEnd <= 3` and `end - paragraphStart <= 60`. A row with no time (a key from the start with no start) doesn't join.
   - Line times come from one helper shared with `NameImport.timed`: `MeetingNote.span(of: Line, start:) -> (start: TimeInterval, length: TimeInterval)?`. It gives the start from the meeting's start and the length as `max(seconds ?? words / 2, 0.5)`. `timed` is rewritten on it, so the two never drift.
   - The limits are `static let paragraphPause = 3.0, paragraphLength = 60.0`.
-  - `copied` parses `note`, pairs it with `lines`, takes `paragraphs`, and drops each continuation's raw lines, from its header to the next entry. It appends `" " + text` to the last non-blank raw line before it.
+  - `copied` works on one string:
+    - it splits `note` into lines as `parse` counts them;
+    - it takes `paragraphs` from `parse(note)` and `lines`;
+    - for each continuation, it drops its header line and its one non-blank text line, and appends `" " + entry.text` to the previous kept text line, before that line's `\r` if it has one;
+    - last, it removes the front matter: the lines up to the second `---`, CRLF or not.
 - **`MeetingsModel`:**
   - `var paragraphs: Bool`, read from `defaults` key `meetingParagraphs` (missing means true) and written in `didSet`;
   - `func copyText(_ meeting: MeetingStore.Meeting) -> String?`, which reads the note and the store's lines.
 - **`MeetingsView.FinishedMeeting`:**
-  - **The checkbox:** `Toggle("Paragraphs", isOn: …)` sits in the caption row before Only highlighted people. The caption reads "Transcript · click a line to give it to someone else or delete it", as today.
+  - **The checkbox:** `Toggle("Paragraphs", isOn: $model.paragraphs)` through `@Bindable var model`, in the caption row before Only highlighted people. The caption reads "Transcript · click a line to give it to someone else or delete it", as today.
   - **Paragraphs off:** rows as today.
-  - **Paragraphs on:** a `ForEach` over `page.paragraphs`, filtered by person for Only highlighted people.
+  - **Paragraphs on:** a `ForEach(…, id: \.lowerBound)` over `page.paragraphs`, filtered by person for Only highlighted people.
     - A paragraph of one row is today's row.
     - A paragraph of several rows draws one caption, the first row's name and shown time, then one `Text(AttributedString)`. Each row's text is a run with `.link = URL(string: "shepit-line:\(index)")` and a space between runs.
     - `.environment(\.openURL, OpenURLAction { giving = index from the URL; return .handled })` picks the line, `.tint(.primary)` keeps the text's colour, and the picked run gets the accent's 15% background.
@@ -266,7 +328,7 @@ README.md, docs/architecture.md, docs/future-ideas.md, app/Resources/Info.plist,
   - Person 5 (Marko), tied with Person 4 on Petro S., is offered `Merge(person: "Person 5", into: "Person 4", text: "Merge Marko into Person 4: both are Petro S. in the file (40 s)", ticked: false)`.
 - **New test:** a named person who is you in the file gets `Merge Marko into you: that's you in the file (25 s)`, unticked.
 - **`applyTakes…`:** an unticked merge of a named person is not in `changes` until it is ticked. Once ticked, it goes first, and that person's row name is dropped (`gone`).
-- **`clashes`** with a ticked rename to the name another person has now: a clash. With that other person merged away by a ticked merge: none.
+- **`clashes`** with a ticked rename to the name another person has now: a clash. With that other person merged away by a ticked merge: none. Unticking the merge brings the clash back.
 
 **The change:**
 - **`NameImport.Row`** gets `public var fileSays: String? = nil`: the file's name when the person's name now disagrees with it.
@@ -274,6 +336,7 @@ README.md, docs/architecture.md, docs/future-ideas.md, app/Resources/Info.plist,
 - **`sheet`:**
   - the holder branch sets `fileSays = match.speaker` where it sets the name unticked today;
   - the merge branch drops `now == nil`. The text names the person by `now ?? key` and ends with `" (\(match.seconds) s)"`, and `ticked = now == nil`.
+- **`Sheet.clashes`** leaves out of `names` the people that ticked merges take away, as `typed` already does.
 - **`ImportNamesSheet.personRow`:**
   - "already named" becomes "matches the file";
   - a row with `fileSays` shows `Image(systemName: "arrow.right")` between the label and the field, and under the field the caption `Named \(label) here; the file says \(fileSays).` in `.secondary`. The clash caption keeps its place.
@@ -318,4 +381,4 @@ README.md, docs/architecture.md, docs/future-ideas.md, app/Resources/Info.plist,
 
 ## Progress
 
-- 2026-12-03: branch `transcript-format` cut from `ideas-2026-12-03`. The spec was written in three rounds with the author (8e72a3f) and approved (64c3304). This plan was written.
+- 2026-12-03: branch `transcript-format` cut from `ideas-2026-12-03`. The spec was written in three rounds with the author (8e72a3f) and approved (64c3304). This plan was written (c68a9fb) and reviewed by the critic and the improver (see "What the plan review found").
