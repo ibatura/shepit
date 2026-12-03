@@ -387,6 +387,15 @@ From the author, 2026-12-03, dictated after the Dictations section's spec (the a
     - **Open for the author:** option A, B or C; the length and pause numbers; whether to join after Stop only (no live joining); whether the store keeps the original lines under a paragraph.
   - **Order.** Item 1 first (it fixes the format every later note has), item 3 next (it changes what the note looks like at Stop), item 2 last (it only needs the stored lines). Or item 2 first, since it needs nothing of the writer. To decide with the author.
 
+From the author, 2026-12-03, after the Meet import names part (dictated; "maybe there was something else, I'll say when I remember"):
+
+- **A manual, or help inside Shepit.** People get confused about what they have to do and what each part is for. A manual that says what every section and setting does, written so that it can also be copied whole and given to Claude or another LLM to ask questions about Shepit.
+  - To think through: where it lives (a Help item in the 🎙 menu and the window, a page in the window, a file), whether it is the README or a text of its own, and how it stays true as Shepit changes.
+  - Related: "Interface improvements" above (Import names…'s hint says where to get the file; what `[Співрозмовники]` and stray `Person N` are).
+- **A first-run wizard.** A dialog with only the simplest settings Shepit can't work without, so that someone who doesn't know it at all can download it and start using it: for example their name, and downloading the models.
+  - To find out for the spec: what exactly Shepit can't work without today (Home's "Needs attention" already lists missing models), and what the wizard does for the permissions (Microphone, Accessibility to paste, System Audio Recording for calls): the user grants them in System Settings, so the wizard can only say why, open the right page and see when one is given.
+- **Engines and models: whose model is whose** (small). "Live draft" in Engines and models doesn't say whether it belongs to dictation or to meetings (it is dictation's: the draft in the dictation panel while you speak). Either part the models visually into those for dictation and those for meetings, or say it in the text. Related: "Models: what is chosen, and whether it can work" above (one menu per job), and the author's remark on models of 2026-11-22 under "Every setting reviewed".
+
 ### The main window (decided 2026-11-11)
 
 2026-10-27: the author reviewed the phase 3 screens (Settings → Meetings, Rename speakers prompts, Statistics). They work, but everything is a menu item followed by a small dialog. Shepit should be a program you can work in; the menu stays for quick actions only.
