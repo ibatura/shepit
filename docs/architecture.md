@@ -46,6 +46,7 @@ A SwiftPM package in `app/`:
 | Query plans | 2026-11-25 | v0.4.1 | `2026-11-24-query-plans` |
 | App icon | 2026-11-30 | v0.4.2 | `specs/2026-11-25-icon-and-name-design.md`, `plans/2026-11-26-icon.md` |
 | Dictation panel's look | | v0.5.0 | `2026-12-01-dictation-look` |
+| Dictations section's look | | | `2026-12-03-dictations-look` |
 
 ### Meeting transcripts and names
 
@@ -69,13 +70,14 @@ A SwiftPM package in `app/`:
 - `meetings.sqlite` lists every transcript: meetings, their people and who said each line, no transcript text.
 - `MeetingNote` reads notes and pairs headers with stored lines by `Place` (timestamp and order in that second).
 - `MeetingStore` (ShepitCore) changes the store and the note's headers together (`change`, `rename`, `remove`, `add(note:)`, `delete`). It is in three files: the meetings list and notes (`MeetingStore.swift`), persons and People's reads (`+People`), voices (`+Voices`).
-- `MeetingPage` turns them into list rows, people and transcript rows.
+- `MeetingPage` turns them into list rows, people and transcript rows. The list's groups are Today, Yesterday, This week, Last week, then months; each group's `kind` tells the view how to draw its title.
 - In the app, `MeetingsModel` is the section's state and `MeetingsView` draws it. The running transcript is `AppSnapshot.meeting` (`LiveMeeting`); `AppHost.addToMeetings` lists a finished one.
 
 ### Dictations and Dictionary
 
 - Every dictation goes to `dictations.sqlite` with its app; `history.log` is no longer written or read.
-- `DictationStore` (ShepitCore) keeps the entries and reports every change (an entry added or deleted, or a reset after a prune or Clear history…) to `AppHost.refreshHistory`, which refreshes Home and Recent and passes it to `MainWindow.dictationsChanged`: the Dictations section on screen takes it without a read; otherwise it is marked stale and reads again when it is shown. `DictationPage` builds the section's lines, periods and texts.
+- `DictationStore` (ShepitCore) keeps the entries and reports every change (an entry added or deleted, or a reset after a prune or Clear history…) to `AppHost.refreshHistory`, which refreshes Home and Recent and passes it to `MainWindow.dictationsChanged`: the Dictations section on screen takes it without a read; otherwise it is marked stale and reads again when it is shown. `DictationPage` builds the section's lines (each day's title and counts, then its rows, first and last marked for the rounded group), periods and texts.
+- Search: `DictationSearch` (ShepitCore) finds the typed text on UTF-16, with ’ ʼ and ' as one, and places a find among the results (`step`); `DictationStore.search` reads the period off the main thread on a connection of its own. `DictationsModel` throws away a read that comes back after another search started, and follows a new or deleted dictation in the results without a read.
 - `DictionaryStore.change` edits `dictionary.json` as the file is now, with the edits on `DictionaryFile`.
 - In the app, `DictationsModel` / `DictationsView` and `DictionarySection` in `Window/`.
 
