@@ -58,7 +58,7 @@ public enum NameImport {
     static func align(_ lines: [Line], _ cues: [SpeakerTranscript.Cue]) throws -> Alignment {
         // The search grows with the file's last second, and its array with it: a cue with a broken time far out (or a text
         // file of times out of order) would take minutes, or all the memory.
-        guard (cues.map(\.end).max() ?? 0) <= Double(maxFileSeconds) else { throw NotLinedUp() }
+        guard cues.allSatisfy({ $0.end <= Double(maxFileSeconds) }) else { throw NotLinedUp() }
         let people = firsts(lines.map(\.person)), speakers = firsts(cues.map(\.speaker))
         let who = owners(lines.map { ($0.start, $0.start + $0.length, people.firstIndex(of: $0.person)!) })
         let said = owners(cues.map { ($0.start, $0.end, speakers.firstIndex(of: $0.speaker)!) })

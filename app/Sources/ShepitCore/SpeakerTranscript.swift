@@ -24,19 +24,26 @@ public enum SpeakerTranscript {
     /// More than any transcript (a 6-hour `.vtt` is a few MB, a Meet file a few hundred KB).
     static let maxFileBytes = 10_000_000
 
-    /// The cues of the file the author picked; one larger than any transcript is refused before it is read.
+    /// The cues of the file the author picked. One larger than any transcript is refused without reading past the limit,
+    /// and so is one that isn't UTF-8 text.
     public static func cues(contentsOf file: URL) throws -> [Cue] {
-        // Not `resourceValues`: a URL keeps the size it read first.
-        let size = try FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int ?? 0
-        guard size <= maxFileBytes else { throw Problem.notATranscript }
-        return try cues(String(contentsOf: file, encoding: .utf8))
+        let handle = try FileHandle(forReadingFrom: file)
+        defer { try? handle.close() }
+        let data = try handle.read(upToCount: maxFileBytes + 1) ?? Data()
+        guard data.count <= maxFileBytes, let text = String(data: data, encoding: .utf8) else { throw Problem.notATranscript }
+        return try cues(text)
     }
 
     /// The cues that name a speaker: Teams' `<v Olena K.>text`, Zoom's `Olena K.: text`, Meet's `[10:02:15] Olena K.: text`.
     public static func cues(_ text: String) throws -> [Cue] {
+        let text = text.trimmingPrefix("\u{FEFF}")
         // "\r\n" is one Character, and a newline.
-        let lines = text.trimmingPrefix("\u{FEFF}").split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map(String.init)
-        guard lines[0].hasPrefix("WEBVTT") else { return try meet(lines) }
+        let lines = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map(String.init)
+        return try text.hasPrefix("WEBVTT") ? webVTT(lines) : meet(lines)
+    }
+
+    /// Teams and Zoom: a timing line, then the cue's text.
+    private static func webVTT(_ lines: [String]) throws -> [Cue] {
         var cues: [Cue] = [], timings = 0
         for (index, line) in lines.enumerated() {
             guard let timing = line.firstMatch(of: /^\s*([\d:.]+)\s+-->\s+([\d:.]+)/),
