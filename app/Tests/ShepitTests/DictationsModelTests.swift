@@ -61,7 +61,7 @@ struct DictationsModelTests {
     /// The found dictations' texts once the search is done.
     private func found(_ model: DictationsModel) async -> [String]? {
         await model.searchTask?.value
-        return model.found?.map(\.entry.text)
+        return model.results?.found.map(\.entry.text)
     }
 
     private func new(at time: Date) -> DictationStore.Entry {
@@ -256,14 +256,14 @@ struct DictationsModelTests {
         try store.add(text: "entry and entry", app: nil, at: start.addingTimeInterval(600))
         model.query = "ENTRY"
         #expect(await found(model) == ["entry and entry", "entry 2", "entry 1", "entry 0"])
-        #expect(model.found?.map(\.finds) == [2, 1, 1, 1])
-        #expect(model.total == 5)
-        #expect(model.current == .init(index: 0, entry: 0, find: 0)) // the newest
-        #expect(model.searched == "ENTRY")
-        #expect(model.lines.map(\.id) == DictationPage.lines(try #require(model.found).map(\.entry), now: Date()).map(\.id))
+        #expect(model.results?.found.map(\.finds) == [2, 1, 1, 1])
+        #expect(model.results?.total == 5)
+        #expect(model.results?.current == .init(index: 0, entry: 0, find: 0)) // the newest
+        #expect(model.results?.query == "ENTRY")
+        #expect(model.lines.map(\.id) == DictationPage.lines(try #require(model.results?.found).map(\.entry), now: Date()).map(\.id))
         model.period = .preset(.today) // none of them is today
         #expect(await found(model) == [])
-        #expect(model.current == nil && model.lines.isEmpty)
+        #expect(model.results?.current == nil && model.lines.isEmpty)
         model.searchAllHistory()
         #expect(model.period == .preset(.all))
         #expect(await found(model)?.count == 4)
@@ -281,7 +281,7 @@ struct DictationsModelTests {
         #expect(await found(model) == ["entry 2"])
         await hold.release()
         await first?.value
-        #expect(model.found?.map(\.entry.text) == ["entry 2"])
+        #expect(model.results?.found.map(\.entry.text) == ["entry 2"])
     }
 
     @Test func aDictationDeletedWhileAReadIsOutDoesNotComeBack() async throws {
@@ -296,7 +296,7 @@ struct DictationsModelTests {
         #expect(await found(model) == ["entry 2", "entry 0"])
         await hold.release()
         await first?.value
-        #expect(model.found?.map(\.entry.text) == ["entry 2", "entry 0"])
+        #expect(model.results?.found.map(\.entry.text) == ["entry 2", "entry 0"])
     }
 
     @Test func aClearedHistorySearchesAgain() async throws {
@@ -329,12 +329,12 @@ struct DictationsModelTests {
         _ = await found(model) // finds: 2, 1, 1
         model.next()
         model.next()
-        #expect(model.current == .init(index: 2, entry: 1, find: 0))
+        #expect(model.results?.current == .init(index: 2, entry: 1, find: 0))
         model.next()
         model.next()
-        #expect(model.current == .init(index: 0, entry: 0, find: 0)) // after the last, the first
+        #expect(model.results?.current == .init(index: 0, entry: 0, find: 0)) // after the last, the first
         model.previous()
-        #expect(model.current == .init(index: 3, entry: 2, find: 0))
+        #expect(model.results?.current == .init(index: 3, entry: 2, find: 0))
     }
 
     @Test func aNewDictationThatMatchesComesOnTopAndTheCurrentFindStaysOnItsWord() async throws {
@@ -348,14 +348,14 @@ struct DictationsModelTests {
         try store.add(text: "entry entry", app: nil, at: start.addingTimeInterval(600))
         try store.add(text: "nothing", app: nil, at: start.addingTimeInterval(700))
         #expect(model.jumps == jumps) // the list isn't scrolled back to the find
-        #expect(model.found?.map(\.entry.text) == ["entry entry", "entry 2", "entry 1", "entry 0"])
-        #expect(model.current == .init(index: 3, entry: 2, find: 0))
+        #expect(model.results?.found.map(\.entry.text) == ["entry entry", "entry 2", "entry 1", "entry 0"])
+        #expect(model.results?.current == .init(index: 3, entry: 2, find: 0))
         #expect(model.entries.first?.text == "nothing") // the list without the search has both
-        model.changed(.deleted(try #require(model.found)[0].entry.id))
-        #expect(model.current == .init(index: 1, entry: 1, find: 0)) // still entry 1
-        model.changed(.deleted(try #require(model.found)[1].entry.id)) // the current one: the next takes its place
-        #expect(model.found?.map(\.entry.text) == ["entry 2", "entry 0"])
-        #expect(model.current == .init(index: 1, entry: 1, find: 0))
+        model.changed(.deleted(try #require(model.results?.found)[0].entry.id))
+        #expect(model.results?.current == .init(index: 1, entry: 1, find: 0)) // still entry 1
+        model.changed(.deleted(try #require(model.results?.found)[1].entry.id)) // the current one: the next takes its place
+        #expect(model.results?.found.map(\.entry.text) == ["entry 2", "entry 0"])
+        #expect(model.results?.current == .init(index: 1, entry: 1, find: 0))
     }
 
     @Test func anEmptyQueryBringsTheListBack() async throws {
@@ -366,12 +366,12 @@ struct DictationsModelTests {
         model.query = "entry 1"
         #expect(await found(model) == ["entry 1"])
         model.query = "  "
-        #expect(model.found == nil && model.current == nil)
+        #expect(model.results == nil)
         #expect(model.lines == list)
         model.query = "entry 1"
         _ = await found(model)
         model.clearSearch()
-        #expect(model.query.isEmpty && model.found == nil && model.lines == list)
+        #expect(model.query.isEmpty && model.results == nil && model.lines == list)
     }
 
     @Test func deletingTheLastFoundGoesToThePreviousFindAndTheOnlyOneToNone() async throws {
@@ -382,11 +382,11 @@ struct DictationsModelTests {
         _ = await found(model)
         model.previous() // entry 0, the last
         model.changed(.deleted(model.entries[2].id))
-        #expect(model.current == .init(index: 1, entry: 1, find: 0)) // entry 1
+        #expect(model.results?.current == .init(index: 1, entry: 1, find: 0)) // entry 1
         model.query = "entry 2"
         _ = await found(model)
         model.changed(.deleted(model.entries[0].id))
-        #expect(model.found?.isEmpty == true && model.current == nil)
+        #expect(model.results?.found.isEmpty == true && model.results?.current == nil)
     }
 
     @Test func aQueryClearedOrADictationAddedWhileAReadIsOutWins() async throws {
@@ -402,7 +402,7 @@ struct DictationsModelTests {
         model.query = ""
         await hold.release()
         await first?.value
-        #expect(model.found == nil && model.current == nil)
+        #expect(model.results == nil)
     }
 
     @Test func aReadThatFailsLeavesNoOldResults() async throws {
@@ -421,6 +421,6 @@ struct DictationsModelTests {
         #expect(await found(model) == ["entry"])
         model.query = "fails"
         #expect(await found(model) == nil)
-        #expect(model.current == nil)
+        #expect(model.results?.current == nil)
     }
 }

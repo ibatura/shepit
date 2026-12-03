@@ -16,8 +16,8 @@ struct DictationsView: View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 searchField
-                if model.total > 0, let current = model.current {
-                    Text("\(current.index + 1) of \(model.total)").foregroundStyle(.secondary).monospacedDigit()
+                if let results = model.results, let current = results.current {
+                    Text("\(current.index + 1) of \(results.total)").foregroundStyle(.secondary).monospacedDigit()
                     ControlGroup {
                         Button(action: model.previous) { Image(systemName: "chevron.up") }
                             .keyboardShortcut("g", modifiers: [.command, .shift])
@@ -91,10 +91,10 @@ struct DictationsView: View {
     }
 
     @ViewBuilder private var empty: some View {
-        if let found = model.found, found.isEmpty {
+        if let results = model.results, results.found.isEmpty {
             let all = model.period == .preset(.all)
             ContentUnavailableView {
-                Label("No dictations with “\(model.searched.trimmingCharacters(in: .whitespaces))”", systemImage: "magnifyingglass")
+                Label("No dictations with “\(results.query.trimmingCharacters(in: .whitespaces))”", systemImage: "magnifyingglass")
             } description: {
                 Text(all ? "Nothing in all history." : "Nothing in \(model.period.title()).")
             } actions: {
@@ -122,7 +122,7 @@ struct DictationsView: View {
     /// every row to count them (a page took 1 s at 5000 entries). So a day's rounded group is drawn row by row.
     private var list: some View {
         let clock = DictationPage.clock() // per drawing, so a changed time zone shows at once
-        let searching = model.found != nil, currentID = model.currentID
+        let results = model.results, currentID = results?.currentID
         return ScrollViewReader { proxy in
             List(model.lines) { line in
                 switch line {
@@ -133,8 +133,8 @@ struct DictationsView: View {
                         .listRowSeparator(.hidden)
                 case .entry(let row):
                     let marked = row.entry.id == currentID
-                    DictationRow(row: row, clock: clock, open: searching || model.open.contains(row.entry.id),
-                                 finds: searching ? Finds(query: model.searched, current: marked ? model.current?.find : nil) : nil,
+                    DictationRow(row: row, clock: clock, open: results != nil || model.open.contains(row.entry.id),
+                                 finds: results.map { Finds(query: $0.query, current: marked ? $0.current?.find : nil) },
                                  toggle: { model.toggle(row.entry.id) }, copy: { actions.perform(.copyText(row.entry.text)) },
                                  delete: { model.question = row.entry })
                         .padding(.horizontal, DayGroup.margin + DayGroup.inside)
@@ -147,7 +147,7 @@ struct DictationsView: View {
             }
             .listStyle(.inset(alternatesRowBackgrounds: false))
             .onChange(of: model.jumps) {
-                guard let id = model.currentID else { return }
+                guard let id = model.results?.currentID else { return }
                 withAnimation { proxy.scrollTo(DictationPage.Line.ID.entry(id), anchor: .center) }
             }
         }

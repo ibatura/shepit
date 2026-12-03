@@ -55,4 +55,53 @@ struct DictationSearchTests {
         #expect(DictationSearch.step(2, in: [2, 0, 1]) == .init(index: 2, entry: 2, find: 0))
         #expect(DictationSearch.step(0, in: []) == nil)
     }
+
+    private func entry(_ id: Int, _ text: String) -> DictationStore.Entry {
+        .init(id: id, time: Date(timeIntervalSince1970: Double(id)), appName: nil, appBundleID: nil, text: text, words: 1)
+    }
+
+    /// Results for "звіт" with 2, 1 and 1 finds, newest first.
+    private func results() -> DictationSearch.Results {
+        .init(query: "звіт", found: [.init(entry: entry(3, "звіт, звіт"), finds: 2), .init(entry: entry(2, "звіт"), finds: 1),
+                                     .init(entry: entry(1, "звіт"), finds: 1)])
+    }
+
+    @Test func resultsStartOnTheNewestFindAndStepBothWays() {
+        var results = results()
+        #expect(results.total == 4 && results.current == .init(index: 0, entry: 0, find: 0) && results.currentID == 3)
+        results.step(by: -1)
+        #expect(results.current == .init(index: 3, entry: 2, find: 0) && results.currentID == 1)
+        results.step(by: 1)
+        #expect(results.current == .init(index: 0, entry: 0, find: 0))
+        var none = DictationSearch.Results(query: "звіт", found: [])
+        none.step(by: 1)
+        #expect(none.total == 0 && none.current == nil && none.currentID == nil)
+    }
+
+    @Test func aNewDictationWithTheTextGoesOnTopAndTheCurrentFindStaysOnItsWord() {
+        var results = results()
+        results.step(by: 2) // the dictation with id 2
+        results.added(entry(4, "без збігів"))
+        #expect(results.found.count == 3)
+        results.added(entry(5, "Звіт"))
+        #expect(results.found.map(\.entry.id) == [5, 3, 2, 1])
+        #expect(results.current == .init(index: 3, entry: 2, find: 0) && results.currentID == 2)
+    }
+
+    @Test func aDeletedDictationLeavesAndTheCurrentFindStaysOrTheNextTakesItsPlace() {
+        var results = results()
+        results.step(by: 2) // id 2
+        results.deleted(3) // before it
+        #expect(results.current == .init(index: 0, entry: 0, find: 0) && results.currentID == 2)
+        results.deleted(2) // the current one: the next takes its place
+        #expect(results.currentID == 1)
+        results.deleted(9) // not found: nothing changes
+        #expect(results.found.map(\.entry.id) == [1])
+        results.deleted(1)
+        #expect(results.found.isEmpty && results.current == nil)
+        var last = self.results()
+        last.step(by: -1) // id 1, the last
+        last.deleted(1) // the previous takes its place
+        #expect(last.currentID == 2)
+    }
 }

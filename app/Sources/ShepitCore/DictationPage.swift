@@ -47,9 +47,7 @@ public enum DictationPage {
     /// "31 December 2025 (Wednesday)") before its entries. Cheap enough to build again for thousands of entries: a day's start is
     /// worked out and its title formatted once per day, not per entry.
     public static func lines(_ entries: [DictationStore.Entry], now: Date, calendar: Calendar = .current) -> [Line] {
-        let today = calendar.startOfDay(for: now)
-        // startOfDay again: where summer time starts at midnight, a day back from today's start isn't yesterday's start.
-        let yesterday = calendar.startOfDay(for: calendar.date(byAdding: .day, value: -1, to: today) ?? today)
+        let (today, yesterday) = calendar.todayAndYesterday(now)
         let date = DateFormatter.english("d MMMM (EEEE)", calendar), dateAndYear = DateFormatter.english("d MMMM yyyy (EEEE)", calendar)
         var lines: [Line] = []
         var day: Day?

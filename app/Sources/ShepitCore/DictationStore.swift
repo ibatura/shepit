@@ -77,14 +77,14 @@ public final class DictationStore {
     /// The dictations in `range` (any time when nil) whose text has `query` (`DictationSearch`), newest first, each with
     /// its number of finds (Dictations look design §5). Read off the main thread on a connection of its own, so typing
     /// doesn't wait for it.
-    public static func search(_ query: String, in file: URL, range: DateInterval?) async throws -> [(entry: Entry, finds: Int)] {
+    public static func search(_ query: String, in file: URL, range: DateInterval?) async throws -> [DictationSearch.Found] {
         guard !query.allSatisfy(\.isWhitespace) else { return [] }
         // shortcut: a search typed over reads to its end and its result is dropped; make it cancellable if a history of
         // tens of thousands makes that slow.
         return try await Task.detached {
             try DictationStore(file: file).page(in: range, limit: -1).compactMap { entry in // SQLite: no limit
                 let finds = DictationSearch.ranges(of: query, in: entry.text).count
-                return finds > 0 ? (entry, finds) : nil
+                return finds > 0 ? DictationSearch.Found(entry: entry, finds: finds) : nil
             }
         }.value
     }

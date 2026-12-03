@@ -176,9 +176,7 @@ public enum MeetingPage {
             groups.append(ListGroup(title: "", kind: .running,
                                     rows: [ListRow(id: nil, title: title(running.title, running.app?.rawValue), detail: detail)]))
         }
-        let today = calendar.startOfDay(for: now)
-        // startOfDay again: where summer time starts at midnight, a day back from today's start isn't yesterday's start.
-        let yesterday = calendar.startOfDay(for: calendar.date(byAdding: .day, value: -1, to: today) ?? today)
+        let (today, yesterday) = calendar.todayAndYesterday(now)
         let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now)?.start ?? now
         let lastWeek = calendar.date(byAdding: .day, value: -7, to: thisWeek) ?? thisWeek
         let time = DateFormatter.english("HH:mm", calendar), weekday = DateFormatter.english("EEE HH:mm", calendar)
