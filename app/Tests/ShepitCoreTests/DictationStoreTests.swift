@@ -186,6 +186,36 @@ struct DictationStoreTests {
         return sqlite3_step(statement) == SQLITE_ROW ? sqlite3_column_int(statement, 0) : 0
     }
 
+    // Dictations look design §5: the period's dictations with the text, newest first, read off the main thread.
+    @MainActor
+    @Test func searchFindsThePeriodsDictationsNewestFirstWithTheirFinds() async throws {
+        let (store, dir) = store()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try store.add(text: "Звіт готовий", app: nil, at: start)
+        try store.add(text: "звіт, ще звіт", app: slack, at: start.addingTimeInterval(60))
+        try store.add(text: "нічого", app: nil, at: start.addingTimeInterval(120))
+        try store.add(text: "звіт пізніше", app: nil, at: start.addingTimeInterval(86_400))
+        let day = DateInterval(start: start, duration: 3_600)
+        let found = try await DictationStore.search("звіт", in: store.file, range: day)
+        #expect(found.map(\.entry.text) == ["звіт, ще звіт", "Звіт готовий"])
+        #expect(found.map(\.entry.appName) == ["Slack", nil])
+        #expect(found.map(\.finds) == [2, 1])
+        #expect(try await DictationStore.search("звіт", in: store.file, range: nil).count == 3)
+        #expect(try await DictationStore.search("рахунок", in: store.file, range: nil).isEmpty)
+        #expect(try await DictationStore.search(" ", in: store.file, range: nil).isEmpty)
+    }
+
+    @MainActor
+    @Test func searchReadsNothingForAnEmptyQueryAndCreatesNoFile() async throws {
+        let (store, dir) = store()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        #expect(try await DictationStore.search("звіт", in: store.file, range: nil).isEmpty) // after Clear history…
+        #expect(!FileManager.default.fileExists(atPath: store.file.path))
+        try FileManager.default.createDirectory(at: store.file, withIntermediateDirectories: true) // can't be read
+        await #expect(throws: (any Error).self) { try await DictationStore.search("звіт", in: store.file, range: nil) }
+        #expect(try await DictationStore.search("  ", in: store.file, range: nil).isEmpty)
+    }
+
     // Dictations look design §6: a new entry is reported as it is, so the open list puts it on top without a read.
     @Test func everyChangeIsReportedWithWhatChanged() throws {
         let dir = FileManager.default.temporaryDirectory.appending(path: "dictations-\(UUID().uuidString)")
