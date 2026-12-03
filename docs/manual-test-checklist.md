@@ -311,8 +311,8 @@ Design: `docs/features/specs/2026-12-03-dictations-look-design.md` §4–§7 and
 | K5 | A dictation with the window closed; one with Meetings shown; one with Dictations shown; one while searching for a word it has | Each is in the list at once, or when Dictations is shown again: on top under Today; while searching, on top with its finds and "of N" one higher | ✅ 2026-12-03 |
 | K6 | Copy and Delete… on a row (right click) | Copy puts the text on the clipboard; after Delete… the row leaves the list and the day's count drops | ✅ 2026-12-03; the author: Delete only on a right click wasn't clear, so a trash icon now follows Copy |
 | K7 | Meetings on a weekday | Today and Yesterday with the time only, This week and Last week with the weekday, then months; Today's title in the accent colour | ✅ 2026-12-03 |
-| K8 | Test home: a dictation with no app, and one whose app isn't on this Mac; the trash icon after Copy | A grey square with a microphone instead of the icon; the trash icon asks, then the row leaves the list | |
-| K9 | Test home, 5000 dictations: All history scrolled to the end, then a dictation | It pastes without a wait and is on top of the list | |
+| K8 | Test home: a dictation with no app, and one whose app isn't on this Mac; the trash icon after Copy | A grey square with a microphone instead of the icon; the trash icon asks, then the row leaves the list | ✅ 2026-12-03, test home |
+| K9 | Test home, 5000 dictations: All history scrolled to the end, then a dictation | It pastes without a wait and is on top of the list | ✅ 2026-12-03, test home |
 
 ## Need to test later
 
