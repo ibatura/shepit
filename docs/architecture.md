@@ -46,7 +46,7 @@ A SwiftPM package in `app/`:
 | Query plans | 2026-11-25 | v0.4.1 | `2026-11-24-query-plans` |
 | App icon | 2026-11-30 | v0.4.2 | `specs/2026-11-25-icon-and-name-design.md`, `plans/2026-11-26-icon.md` |
 | Dictation panel's look | | v0.5.0 | `2026-12-01-dictation-look` |
-| Dictations section's look | | | `2026-12-03-dictations-look` |
+| Dictations section's look | | v0.6.0 | `2026-12-03-dictations-look` |
 
 ### Meeting transcripts and names
 
