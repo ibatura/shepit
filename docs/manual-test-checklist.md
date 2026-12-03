@@ -178,7 +178,7 @@ V1 and V8 are checked in everyday use: see "Need to test later" at the bottom.
 
 Date: 2026-11-20
 
-Design: `docs/features/specs/2026-11-20-import-names-design.md`. With the `.vtt` files Teams or Zoom saved of real calls; on the author's meetings only counts are reported.
+Design: `docs/features/specs/2026-11-20-import-names-design.md`, and for Meet (I11–I14, 2026-12-03) `docs/features/specs/2026-12-03-meet-import-names-design.md`. With the `.vtt` files Teams or Zoom saved, and the `.txt` Meet Caption Saver saved, of real calls; on the author's meetings only counts are reported.
 
 | # | Scenario | Expected | Result |
 |---|---|---|---|
@@ -190,6 +190,10 @@ Design: `docs/features/specs/2026-11-20-import-names-design.md`. With the `.vtt`
 | I8 | After an import | The file's path and text are in no database, setting or log | ✅ 2026-11-21, read-only: no `.vtt` name and no `Downloads/` path in the three databases, `meeting-names.json`, `dictionary.json`, `settings.json`, Shepit's preferences, the 60 meeting notes or Shepit's log of the last 2 days |
 | I9 | Type a name in the sheet and click Apply names at once | The name is saved | ✅ 2026-11-20 |
 | I10 | Hover over Import names… (Shepit's window active) | A hint says what it is for, after a quarter of a second | ✅ 2026-11-21, after hints were made to show at 0.25 s (macOS's delay was too slow) |
+| I11 | Meetings → the Meet meeting of the author's sample → Import names… → its Meet Caption Saver `.txt` → Apply names | Five names suggested, "the file starts" about 15 minutes into the meeting; the names are who spoke (check a few lines); the note's headers get them | |
+| I12 | Import names… with the same `.txt` on another meeting of that day | "This transcript doesn't line up with this meeting." | |
+| I13 | Import names… with a `.txt` that isn't a transcript | "Shepit reads the .vtt that Teams and Zoom save and the .txt that Meet Caption Saver saves; this file is neither." | |
+| I14 | A Meet call where the author speaks, then Import names… with its `.txt` | How the file names the author (counts only); You is left as you are | |
 
 I3 and I7, with Zoom's files, are put off: see "Need to test later" at the bottom.
 

@@ -1,7 +1,7 @@
 import Foundation
 
-/// Names from a transcript Teams or Zoom saved of the same call (import names design §5): the file lined up with the
-/// meeting by time, and each person matched to the speaker the file names at the times they speak.
+/// Names from a transcript Teams, Zoom or Meet Caption Saver saved of the same call (import names design §5): the file
+/// lined up with the meeting by time, and each person matched to the speaker the file names at the times they speak.
 public enum NameImport {
     /// One line of the meeting: its person now, its start in seconds from the meeting's start, and its length.
     struct Line: Equatable, Sendable {
@@ -56,11 +56,13 @@ public enum NameImport {
     /// In whole seconds: every shift at which file and meeting overlap, scored by the seconds each person shares with the
     /// speaker they share most with.
     static func align(_ lines: [Line], _ cues: [SpeakerTranscript.Cue]) throws -> Alignment {
+        // The search grows with the file's last second, and its array with it: a cue with a broken time far out (or a text
+        // file of times out of order) would take minutes, or all the memory.
+        guard (cues.map(\.end).max() ?? 0) <= Double(maxFileSeconds) else { throw NotLinedUp() }
         let people = firsts(lines.map(\.person)), speakers = firsts(cues.map(\.speaker))
         let who = owners(lines.map { ($0.start, $0.start + $0.length, people.firstIndex(of: $0.person)!) })
         let said = owners(cues.map { ($0.start, $0.end, speakers.firstIndex(of: $0.speaker)!) })
-        // The search grows with the file's last second: a cue with a broken time far out would take minutes.
-        guard !who.isEmpty, !said.isEmpty, said.count <= maxFileSeconds else { throw NotLinedUp() }
+        guard !who.isEmpty, !said.isEmpty else { throw NotLinedUp() }
         let width = speakers.count
         /// The seconds person p shares with speaker s, at `p * width + s`.
         func shared(_ shift: Int) -> [Int] {

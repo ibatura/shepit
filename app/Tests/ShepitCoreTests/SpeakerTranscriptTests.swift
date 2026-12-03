@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import ShepitCore
 
-// Import names design §4: the speakers of a Teams or Zoom .vtt. Made-up files.
+// Import names design §4: the speakers of a Teams or Zoom .vtt, and of a Meet Caption Saver .txt. Made-up files.
 struct SpeakerTranscriptTests {
     private typealias Cue = SpeakerTranscript.Cue
 
@@ -62,12 +62,34 @@ struct SpeakerTranscriptTests {
         #expect(try SpeakerTranscript.cues(file) == [Cue(start: 724.32, end: 727.95, speaker: "Olena K.")])
     }
 
-    @Test func aFileThatIsNotWebVTTOrHasNoSpeakersIsRefused() {
-        #expect(throws: SpeakerTranscript.Problem.notWebVTT) { try SpeakerTranscript.cues("") }
-        #expect(throws: SpeakerTranscript.Problem.notWebVTT) { try SpeakerTranscript.cues("1\n00:00:01.000 --> 00:00:02.000\nOlena: Hi\n") }
+    @Test func aFileOfNeitherLayoutOrWithNoSpeakersIsRefused() {
+        #expect(throws: SpeakerTranscript.Problem.notATranscript) { try SpeakerTranscript.cues("") }
+        #expect(throws: SpeakerTranscript.Problem.notATranscript) { try SpeakerTranscript.cues("1\n00:00:01.000 --> 00:00:02.000\nOlena: Hi\n") }
+        #expect(throws: SpeakerTranscript.Problem.notATranscript) { try SpeakerTranscript.cues("[10:00:00] Olena K.: hi\nhello\nworld\n") }
         #expect(throws: SpeakerTranscript.Problem.noSpeakers) { try SpeakerTranscript.cues("WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nHello\n") }
         #expect(SpeakerTranscript.Problem.noSpeakers.localizedDescription == "This transcript has no speaker names.")
-        #expect(SpeakerTranscript.Problem.notWebVTT.localizedDescription == "This isn't a WebVTT transcript.")
+        #expect(SpeakerTranscript.Problem.notATranscript.localizedDescription
+                == "Shepit reads the .vtt that Teams and Zoom save and the .txt that Meet Caption Saver saves; this file is neither.")
+    }
+
+    // Meet import names design §4: the .txt Meet Caption Saver saves, a time of day on every line.
+    @Test func meetLinesGiveCuesFromTheFirstLineLastingHalfASecondAWord() throws {
+        let file = "\u{FEFF}[9:05:00] Olena K.: one two three\r\n\r\nMeet Caption Saver\r\n"
+            + "[9:05:31] Marko D. (Guest): the plan: first [draft]\r\n[9:05:40] no colon here\r\n"
+            + "[25:00:00] Olena K.: out of range\r\n[9:05:41]   Olena K.  : \r\n"
+        #expect(try SpeakerTranscript.cues(file) == [
+            Cue(start: 0, end: 1.5, speaker: "Olena K."),
+            Cue(start: 31, end: 33, speaker: "Marko D. (Guest)"),
+            Cue(start: 41, end: 41.5, speaker: "Olena K."), // no words: half a second
+        ])
+    }
+
+    @Test func meetTimesPastMidnightGoOnFromTheFirstCue() throws {
+        // A day added at each midnight, kept for the lines after it; a time a little earlier is just earlier.
+        let file = "Meet Caption Saver\n[23:59:50] Olena K.: a\n[00:00:10] Marko D.: b\n[00:00:40] Olena K.: c\n"
+            + "[23:59:55] Marko D.: d\n[00:00:05] Olena K.: e\n"
+        #expect(try SpeakerTranscript.cues(file).map(\.start) == [0, 20, 50, 86_405, 86_415])
+        #expect(try SpeakerTranscript.cues("[10:00:05] Olena K.: x\n[10:00:04] Marko D.: y\n").map(\.start) == [0, -1])
     }
 
     /// Zoom's captions file has no names, but a few lines of text have a colon.

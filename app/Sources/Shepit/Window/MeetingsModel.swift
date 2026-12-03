@@ -197,10 +197,10 @@ final class MeetingsModel {
         return true
     }
 
-    /// Import names… (import names design §6): a Teams or Zoom `.vtt` of the open meeting.
+    /// Import names… (import names design §6): a Teams or Zoom `.vtt`, or a Meet Caption Saver `.txt`, of the open meeting.
     func importNames() {
-        guard let file = choose(message: "Choose the transcript file Teams or Zoom saved of this meeting", prompt: "Import", several: false,
-                                type: "vtt", in: Paths.home.appending(path: "Downloads"))?.first else { return }
+        guard let file = choose(message: "Choose the transcript Teams, Zoom or Google Meet saved of this meeting", prompt: "Import",
+                                several: false, types: ["vtt", "txt"], in: Paths.home.appending(path: "Downloads"))?.first else { return }
         Task { await importNames(from: file) }
     }
 
@@ -323,13 +323,13 @@ final class MeetingsModel {
         notice = Notice(title: "\(what) \(URL(fileURLWithPath: path).lastPathComponent)", message: error.localizedDescription)
     }
 
-    /// A file chooser for `.md` notes (or files of `type`), opening in `folder` when it exists; nil when cancelled.
-    private func choose(message: String, prompt: String, several: Bool, type: String = "md", in folder: URL) -> [URL]? {
+    /// A file chooser for `.md` notes (or files of `types`), opening in `folder` when it exists; nil when cancelled.
+    private func choose(message: String, prompt: String, several: Bool, types: [String] = ["md"], in folder: URL) -> [URL]? {
         NSApp.activate()
         let chooser = NSOpenPanel()
         chooser.message = message
         chooser.prompt = prompt
-        chooser.allowedContentTypes = [.init(filenameExtension: type)!]
+        chooser.allowedContentTypes = types.map { .init(filenameExtension: $0)! }
         chooser.allowsMultipleSelection = several
         if FileManager.default.fileExists(atPath: folder.path) { chooser.directoryURL = folder }
         return chooser.runModal() == .OK ? chooser.urls : nil
