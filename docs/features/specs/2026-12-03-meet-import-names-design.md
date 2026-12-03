@@ -1,7 +1,7 @@
 # Import names from a Google Meet transcript: design
 
 - **Date:** 2026-12-03
-- **Status:** complete, for the author's approval (2026-12-03). Round 1 answered the same day (§2).
+- **Status:** approved by the author on 2026-12-03. Round 1 answered the same day (§2).
 - **Place in the build order:** "Next" item 4 in `docs/future-ideas.md` (the author, 2026-12-03: top priority after the Dictations section). Branch `meet-import-names`.
 - **Builds on:** the import names design, `2026-11-20-import-names-design.md` ("the `.vtt` spec"): lining up by time (§5), the sheet (§6), applying (§7), privacy (§8) and the numbers settled on the author's meetings (§11). This part adds a reader for one more file layout and changes none of them.
 - **The sample:** the author's Meet transcript of a call that Shepit also recorded, described in §4 in counts and the shape of a line only. Its name, text and time of day stay out of this file: the repository is public and call content is confidential.
