@@ -6,7 +6,7 @@ What comes next, and what was set aside and why. Reviewed with the author on 202
 
 In the author's order, sorted on their backlog page on 2026-12-03. Every part follows `docs/process.md`.
 
-1. **The transcript's time, names that get corrected, and paragraphs** (the author, 2026-12-03: "I put this at one of the highest priorities"). Three ideas on the meeting note, to be thought through together before a spec: a setting for the time on each line (the clock, the time from the meeting's start, both, or none); Import names that also checks the names already set; and joining one person's consecutive lines into a paragraph. Full write-up: "The transcript: time, corrections and paragraphs" under "New ideas".
+1. **The transcript's time, names that get corrected, and paragraphs** (the author, 2026-12-03: "I put this at one of the highest priorities"). Three ideas on the meeting note, to be thought through together before a spec: a setting for the time on each line (the clock, the time from the meeting's start, both, or none); Import names that also checks the names already set; and joining one person's consecutive lines into a paragraph. Full write-up: "The transcript: time, corrections and paragraphs" under "New ideas". Thought through with the author on 2026-12-03: one part on branch `transcript-format`, the time first; paragraphs only in the window (the note and the database stay as they are); Import names offers name corrections and merges of whole people. Spec `docs/features/specs/2026-12-03-transcript-format-design.md` (first draft, waiting for the author's approval).
 2. The Dictionary section's look, and whether the dictionary serves meetings ("The dictionary: a new look, and meetings too?" under "New ideas"; the author, 2026-12-03).
 3. The open checks of import names with the author: I4, I5, and I6 once the 29 Oct meeting has names (the author, 2026-11-23: on a day with calls, after the settings review has started). I3 and I7, with Zoom's files, are put off for long (the author, 2026-11-22). Teams `.docx` is a later part; the Meet `.txt` is item 4.
 4. Left from the small fixes: look at L3 again with the author (Cancel on the merge question).
@@ -17,7 +17,7 @@ In the author's order, sorted on their backlog page on 2026-12-03. Every part fo
 9. AppKit's reentrant table warning in Dictations ("Dictations look: left open"): AppKit says it will become an assert.
 10. **My comments in the transcript** (under "New ideas").
 11. **Finding people when there are many** (under "New ideas").
-12. **Entries cut mid-sentence** (under "New ideas"); close to item 1's paragraphs.
+12. **Entries cut mid-sentence** (under "New ideas"); close to item 1's paragraphs. Those join the two halves of one person's phrase in the window; the end of a phrase under another person stays here (the author, 2026-12-03).
 13. **Owner-only permissions for the data** (under "New ideas").
 14. Word shares count only entries paired with the store ("Meetings: left open").
 
@@ -399,6 +399,7 @@ From the author, 2026-12-03, dictated after the Dictations section's spec (the a
       - Existing notes stay as they are; a note could be joined later by a command, not on its own.
     - **Open for the author:** option A, B or C; the length and pause numbers; whether to join after Stop only (no live joining); whether the store keeps the original lines under a paragraph.
   - **Order.** Item 1 first (it fixes the format every later note has), item 3 next (it changes what the note looks like at Stop), item 2 last (it only needs the stored lines). Or item 2 first, since it needs nothing of the writer. To decide with the author.
+  - **Decided with the author on 2026-12-03** (spec `docs/features/specs/2026-12-03-transcript-format-design.md` §2): all three in one part, the time first; the clock, both or the time from the start, the clock by default, the date kept in every header; paragraphs only in the window, at a pause over 3 s or 60 s, with a checkbox that is on by default, so the note and the store keep their lines and a line given away splits its paragraph by itself; Import names offers name corrections on the person's row and merges of named people, unticked, and no single lines given away.
 
 From the author, 2026-12-03, after the Meet import names part (dictated; "maybe there was something else, I'll say when I remember"):
 
@@ -484,6 +485,7 @@ From the meeting transcription design (`docs/features/specs/2026-10-17-meeting-t
 - **Only the meeting app's audio** instead of all system audio. *Why not now:* the app has to be picked per call; headphones and muting other sound work for now. Worth another look once Shepit knows which app the call is in.
 - **Echo cancellation**, so speakers (not headphones) give clean attribution. *Why not now:* headphones solve it, and mic phrases that repeat the call within 5 s are dropped by their words (Test4: 17 of 19 repeats).
 - **Names from a screenshot of Teams' speaker timeline** (the author, 2026-11-20). *Why not:* Shepit has no vision model, only speech models; it would need Apple's Vision text recognition for the names plus its own reading of the coloured bars by pixel, which breaks with any change of Teams' layout, zoom, theme or scroll, and a `.vtt` gives the same names with exact times. The author doubted it would work; set aside in the import names spec (`docs/features/specs/2026-11-20-import-names-design.md` §2). Worth another look only for meetings with the timeline and no transcript.
+- **Paragraphs in the note file** (the author, 2026-12-03). *Why not:* the author chose to join lines only in the window: "We don't touch the notes; they stay, so that the link stays." Joining in the file would need the store to keep every line under a paragraph so that one could still be split (the transcript format spec §2, round 3); Obsidian keeps showing the note as short lines.
 - **Finishing an interrupted session** after a quit or crash. *Why not now:* audio is deleted on purpose; the note keeps what was written.
 - **Meeting summaries with a local model** (colleagues asked, 2026-11-27). *Why not now:* the lowest priority (the author, 2026-11-30). A paid cloud model is out: it costs money and sends the call away. A local model the user downloads, as the speech models are, would keep everything on the Mac. To discuss when it comes up.
 
