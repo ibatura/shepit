@@ -47,9 +47,16 @@ struct MeetingsView: View {
         } else {
             List(selection: $model.selection) {
                 ForEach(groups, id: \.title) { group in
-                    if group.title.isEmpty {
+                    switch group.kind {
+                    case .running:
                         rows(group)
-                    } else {
+                    case .today, .recent: // Dictations look design §7, as Dictations' day titles
+                        Section {
+                            rows(group)
+                        } header: {
+                            Text(group.title).font(.headline).foregroundStyle(group.kind == .today ? Color.accentColor : .primary)
+                        }
+                    case .month:
                         Section(group.title) { rows(group) }
                     }
                 }

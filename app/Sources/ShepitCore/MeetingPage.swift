@@ -156,29 +156,48 @@ public enum MeetingPage {
     }
 
     public struct ListGroup: Equatable, Sendable {
-        /// Empty for the running transcript's group.
+        /// How the group's title is shown (Dictations look design §7): none for the running transcript, Today in the
+        /// accent colour, the other recent groups as headlines, months small and grey.
+        public enum Kind: Equatable, Sendable {
+            case running, today, recent, month
+        }
+
         public var title: String
+        public var kind: Kind
         public var rows: [ListRow]
     }
 
-    /// `meetings` newest first, as the store gives them; `missing`: ids whose note is not found.
+    /// `meetings` newest first, as the store gives them; `missing`: ids whose note is not found. The running transcript,
+    /// then Today, Yesterday, This week, Last week and the months; a Monday has no This week, as Today is all of it.
     public static func list(_ meetings: [MeetingStore.Meeting], missing: Set<Int>, running: LiveMeeting?, now: Date,
                             calendar: Calendar = .current) -> [ListGroup] {
         var groups: [ListGroup] = []
         if let running, let detail = detail(running) {
-            groups.append(ListGroup(title: "", rows: [ListRow(id: nil, title: title(running.title, running.app?.rawValue), detail: detail)]))
+            groups.append(ListGroup(title: "", kind: .running,
+                                    rows: [ListRow(id: nil, title: title(running.title, running.app?.rawValue), detail: detail)]))
         }
+        let today = calendar.startOfDay(for: now)
+        // startOfDay again: where summer time starts at midnight, a day back from today's start isn't yesterday's start.
+        let yesterday = calendar.startOfDay(for: calendar.date(byAdding: .day, value: -1, to: today) ?? today)
         let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now)?.start ?? now
         let lastWeek = calendar.date(byAdding: .day, value: -7, to: thisWeek) ?? thisWeek
-        let weekday = DateFormatter.english("EEE HH:mm", calendar), day = DateFormatter.english("d MMM, HH:mm", calendar)
-        let month = DateFormatter.english("LLLL yyyy", calendar)
+        let time = DateFormatter.english("HH:mm", calendar), weekday = DateFormatter.english("EEE HH:mm", calendar)
+        let day = DateFormatter.english("d MMM, HH:mm", calendar), month = DateFormatter.english("LLLL yyyy", calendar)
         for meeting in meetings {
-            let recent = meeting.start >= lastWeek
-            let group = recent ? (meeting.start >= thisWeek ? "This week" : "Last week") : month.string(from: meeting.start)
-            let when = (recent ? weekday : day).string(from: meeting.start)
+            let start = meeting.start
+            let (group, kind): (String, ListGroup.Kind) = start >= today ? ("Today", .today)
+                : start >= yesterday ? ("Yesterday", .recent)
+                : start >= thisWeek ? ("This week", .recent)
+                : start >= lastWeek ? ("Last week", .recent)
+                : (month.string(from: start), .month)
+            let when = (start >= yesterday ? time : kind == .recent ? weekday : day).string(from: start)
             let parts = missing.contains(meeting.id) ? [when, "note not found"] : [when, minutes(meeting.duration), meeting.app.map(CallApp.title(of:))].compactMap { $0 }
             let row = ListRow(id: meeting.id, title: title(meeting.title, meeting.app), detail: parts.joined(separator: " · "))
-            if groups.last?.title == group { groups[groups.count - 1].rows.append(row) } else { groups.append(ListGroup(title: group, rows: [row])) }
+            if groups.last?.title == group {
+                groups[groups.count - 1].rows.append(row)
+            } else {
+                groups.append(ListGroup(title: group, kind: kind, rows: [row]))
+            }
         }
         return groups
     }
