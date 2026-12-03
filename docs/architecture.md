@@ -47,7 +47,7 @@ A SwiftPM package in `app/`:
 | App icon | 2026-11-30 | v0.4.2 | `specs/2026-11-25-icon-and-name-design.md`, `plans/2026-11-26-icon.md` |
 | Dictation panel's look | 2026-12-02 | v0.5.0 | `2026-12-01-dictation-look` |
 | Dictations section's look | 2026-12-03 | v0.6.0 | `2026-12-03-dictations-look` |
-| Import names from Google Meet | | v0.7.0 | `2026-12-03-meet-import-names` |
+| Import names from Google Meet | 2026-12-03 | v0.7.0 | `2026-12-03-meet-import-names` |
 
 ### Meeting transcripts and names
 
