@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dictations look drawings</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
 <style>
 :root { --surface-2:#fff; --bg-neutral:#f2f2f4; --border:rgba(0,0,0,.08); --border-strong:rgba(0,0,0,.18); --border-accent:#0a84ff;
   --bg-accent:#e6f1fb; --text-accent:#0c447c; --text-primary:#1d1d1f; --text-secondary:#6e6e73; --radius:8px; }
@@ -16,10 +15,13 @@ body { margin:0; padding:24px 16px; background:var(--surface-2); color:var(--tex
   font:13px/1.45 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; }
 main { max-width:700px; margin:0 auto; }
 .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+/* The icons are drawn here, so the page needs no network. */
+.ti { width:1em; height:1em; vertical-align:-0.125em; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 </style>
 </head>
 <body>
 <main>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="ti-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol><symbol id="ti-chevron-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol><symbol id="ti-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol><symbol id="ti-microphone" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M8 21h8M12 17v4"/></symbol><symbol id="ti-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6"/></symbol><symbol id="ti-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/></symbol><symbol id="ti-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol></svg>
 <h1 style="font-size:17px;font-weight:600;margin:0 0 4px">Dictations section: round 1 (2026-12-03)</h1>
 <p style="color:var(--text-secondary);margin:0 0 8px">Today's section and three directions. All texts are made up. Spec: <code>2026-12-03-dictations-look-design.md</code>.</p>
 <!-- The fragment below is what was shown to the author. -->
@@ -47,7 +49,7 @@ main { max-width:700px; margin:0 auto; }
 <div class="st">
 <p class="lab">Today</p>
 <div class="win">
-<div class="bar" style="justify-content:flex-end"><span class="pm">Last month <i class="ti ti-chevron-down" aria-hidden="true"></i></span></div>
+<div class="bar" style="justify-content:flex-end"><span class="pm">Last month <svg class="ti" aria-hidden="true"><use href="#ti-chevron-down"/></svg></span></div>
 <div style="padding:4px 12px 6px">
 <div class="mu" style="font-weight:500;padding:6px 0 4px">Today</div>
 <div class="rw"><span class="cl" style="flex:1;min-width:0">Please move the release notes to Thursday.</span><span class="mu">14:02 · Slack · 7 words</span><span class="pm">Copy</span></div>
@@ -64,17 +66,17 @@ main { max-width:700px; margin:0 auto; }
 <div class="st" style="outline:2px solid var(--border-accent)">
 <p class="lab">A — today's list, tidied <span class="rb">recommended</span></p>
 <div class="win">
-<div class="bar"><span class="pm" style="flex:1;max-width:240px;color:var(--text-secondary)"><i class="ti ti-search" aria-hidden="true"></i> Search dictations</span><span style="flex:1"></span><span class="pm">Last month <i class="ti ti-chevron-down" aria-hidden="true"></i></span></div>
+<div class="bar"><span class="pm" style="flex:1;max-width:240px;color:var(--text-secondary)"><svg class="ti" aria-hidden="true"><use href="#ti-search"/></svg> Search dictations</span><span style="flex:1"></span><span class="pm">Last month <svg class="ti" aria-hidden="true"><use href="#ti-chevron-down"/></svg></span></div>
 <div style="padding:8px 12px 2px">
 <div style="font-size:12px;font-weight:500;padding:2px 2px 4px">Today <span class="mu" style="font-weight:400">· 3 dictations · 50 words</span></div>
 <div class="gr">
-<div class="ga"><span class="ai s">S</span><div style="flex:1;min-width:0"><div class="cl">Please move the release notes to Thursday.</div><div class="mu">Slack · 7 words</div></div><span class="mu">14:02</span><i class="ti ti-copy" style="font-size:16px;color:var(--text-secondary)" aria-label="Copy"></i></div>
-<div class="ga"><span class="ai t">T</span><div style="flex:1;min-width:0"><div class="cl">Додай, будь ласка, тест на порожній список.</div><div class="mu">Terminal · 7 words</div></div><span class="mu">13:47</span><i class="ti ti-copy" style="font-size:16px;color:var(--text-secondary)" aria-label="Copy"></i></div>
-<div class="ga"><span class="ai n">N</span><div style="flex:1;min-width:0"><div class="cl">I looked at the report from last night and I think we should split it into two parts, one for the numbers and one for the comments, because right now nobody reads it to the end.</div><div class="mu">Notes · 36 words</div></div><span class="mu">10:05</span><i class="ti ti-copy" style="font-size:16px;color:var(--text-secondary)" aria-label="Copy"></i></div>
+<div class="ga"><span class="ai s">S</span><div style="flex:1;min-width:0"><div class="cl">Please move the release notes to Thursday.</div><div class="mu">Slack · 7 words</div></div><span class="mu">14:02</span><svg class="ti" style="font-size:16px;color:var(--text-secondary)" aria-label="Copy" role="img"><use href="#ti-copy"/></svg></div>
+<div class="ga"><span class="ai t">T</span><div style="flex:1;min-width:0"><div class="cl">Додай, будь ласка, тест на порожній список.</div><div class="mu">Terminal · 7 words</div></div><span class="mu">13:47</span><svg class="ti" style="font-size:16px;color:var(--text-secondary)" aria-label="Copy" role="img"><use href="#ti-copy"/></svg></div>
+<div class="ga"><span class="ai n">N</span><div style="flex:1;min-width:0"><div class="cl">I looked at the report from last night and I think we should split it into two parts, one for the numbers and one for the comments, because right now nobody reads it to the end.</div><div class="mu">Notes · 36 words</div></div><span class="mu">10:05</span><svg class="ti" style="font-size:16px;color:var(--text-secondary)" aria-label="Copy" role="img"><use href="#ti-copy"/></svg></div>
 </div>
 <div style="font-size:12px;font-weight:500;padding:2px 2px 4px">Yesterday <span class="mu" style="font-weight:400">· 1 dictation · 7 words</span></div>
 <div class="gr">
-<div class="ga"><span class="ai s">S</span><div style="flex:1;min-width:0"><div class="cl">Подивись, чому падає другий крок у пайплайні.</div><div class="mu">Slack · 7 words</div></div><span class="mu">17:31</span><i class="ti ti-copy" style="font-size:16px;color:var(--text-secondary)" aria-label="Copy"></i></div>
+<div class="ga"><span class="ai s">S</span><div style="flex:1;min-width:0"><div class="cl">Подивись, чому падає другий крок у пайплайні.</div><div class="mu">Slack · 7 words</div></div><span class="mu">17:31</span><svg class="ti" style="font-size:16px;color:var(--text-secondary)" aria-label="Copy" role="img"><use href="#ti-copy"/></svg></div>
 </div>
 </div>
 <div class="foot"><span style="color:var(--text-accent);flex:1">Kept for 30 days</span><span class="pm">Clear history…</span></div>
@@ -94,7 +96,7 @@ main { max-width:700px; margin:0 auto; }
 <div style="display:flex;gap:8px;align-items:center;padding:5px 6px"><span class="ai s">S</span><span class="one" style="flex:1;min-width:0">Подивись, чому падає…</span><span class="mu">17:31</span></div>
 </div>
 <div style="padding:12px 14px">
-<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><span class="ai n">N</span><span class="mu" style="flex:1">Notes · today 10:05 · 36 words</span><span class="pm"><i class="ti ti-copy" aria-hidden="true"></i> Copy</span><span class="pm"><i class="ti ti-trash" aria-label="Delete"></i></span></div>
+<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><span class="ai n">N</span><span class="mu" style="flex:1">Notes · today 10:05 · 36 words</span><span class="pm"><svg class="ti" aria-hidden="true"><use href="#ti-copy"/></svg> Copy</span><span class="pm"><svg class="ti" aria-label="Delete" role="img"><use href="#ti-trash"/></svg></span></div>
 <div style="font-size:14px;line-height:1.55">I looked at the report from last night and I think we should split it into two parts, one for the numbers and one for the comments, because right now nobody reads it to the end.</div>
 </div>
 </div>
@@ -129,15 +131,15 @@ main { max-width:700px; margin:0 auto; }
 <div class="st">
 <p class="lab">1–3. A search with results <span class="rb">recommended</span></p>
 <div class="win">
-<div class="bar"><span class="pm" style="flex:1;max-width:240px"><i class="ti ti-search" style="color:var(--text-secondary)" aria-hidden="true"></i> report <i class="ti ti-x" style="float:right;color:var(--text-secondary);margin-top:2px" aria-label="Clear"></i></span><span class="mu" style="flex:1">2 found</span><span class="pm">Last month <i class="ti ti-chevron-down" aria-hidden="true"></i></span></div>
+<div class="bar"><span class="pm" style="flex:1;max-width:240px"><svg class="ti" style="color:var(--text-secondary)" aria-hidden="true"><use href="#ti-search"/></svg> report <svg class="ti" style="float:right;color:var(--text-secondary);margin-top:2px" aria-label="Clear" role="img"><use href="#ti-x"/></svg></span><span class="mu" style="flex:1">2 found</span><span class="pm">Last month <svg class="ti" aria-hidden="true"><use href="#ti-chevron-down"/></svg></span></div>
 <div style="padding:8px 12px 2px">
 <div class="gh">Today <span class="mu" style="font-weight:400">· 1 dictation · 36 words</span></div>
 <div class="gr">
-<div class="ga"><span class="ai n">N</span><div style="flex:1;min-width:0"><div>I looked at the <span class="hl">report</span> from last night and I think we should split it into two parts, one for the numbers and one for the comments, because right now nobody reads it to the end.</div><div class="mu">Notes · 36 words</div></div><span class="mu">10:05</span><i class="ti ti-copy" style="font-size:16px;color:var(--text-secondary)" aria-label="Copy"></i></div>
+<div class="ga"><span class="ai n">N</span><div style="flex:1;min-width:0"><div>I looked at the <span class="hl">report</span> from last night and I think we should split it into two parts, one for the numbers and one for the comments, because right now nobody reads it to the end.</div><div class="mu">Notes · 36 words</div></div><span class="mu">10:05</span><svg class="ti" style="font-size:16px;color:var(--text-secondary)" aria-label="Copy" role="img"><use href="#ti-copy"/></svg></div>
 </div>
 <div class="gh">28 November <span class="mu" style="font-weight:400">· 1 dictation · 9 words</span></div>
 <div class="gr">
-<div class="ga"><span class="ai m">M</span><div style="flex:1;min-width:0"><div>The weekly <span class="hl">report</span> is in the shared folder now.</div><div class="mu">Mail · 9 words</div></div><span class="mu">16:40</span><i class="ti ti-copy" style="font-size:16px;color:var(--text-secondary)" aria-label="Copy"></i></div>
+<div class="ga"><span class="ai m">M</span><div style="flex:1;min-width:0"><div>The weekly <span class="hl">report</span> is in the shared folder now.</div><div class="mu">Mail · 9 words</div></div><span class="mu">16:40</span><svg class="ti" style="font-size:16px;color:var(--text-secondary)" aria-label="Copy" role="img"><use href="#ti-copy"/></svg></div>
 </div>
 </div>
 </div>
@@ -147,9 +149,9 @@ main { max-width:700px; margin:0 auto; }
 <div class="st">
 <p class="lab">1. Nothing found in the period</p>
 <div class="win">
-<div class="bar"><span class="pm" style="flex:1;max-width:240px"><i class="ti ti-search" style="color:var(--text-secondary)" aria-hidden="true"></i> invoice</span><span style="flex:1"></span><span class="pm">Last month <i class="ti ti-chevron-down" aria-hidden="true"></i></span></div>
+<div class="bar"><span class="pm" style="flex:1;max-width:240px"><svg class="ti" style="color:var(--text-secondary)" aria-hidden="true"><use href="#ti-search"/></svg> invoice</span><span style="flex:1"></span><span class="pm">Last month <svg class="ti" aria-hidden="true"><use href="#ti-chevron-down"/></svg></span></div>
 <div style="padding:28px 12px;text-align:center">
-<i class="ti ti-search" style="font-size:24px;color:var(--text-secondary)" aria-hidden="true"></i>
+<svg class="ti" style="font-size:24px;color:var(--text-secondary)" aria-hidden="true"><use href="#ti-search"/></svg>
 <div style="font-size:14px;font-weight:500;margin-top:6px">No dictations with “invoice”</div>
 <div class="mu" style="margin:2px 0 10px">Nothing in Last month.</div>
 <span class="pm">Search all history</span>
@@ -162,8 +164,8 @@ main { max-width:700px; margin:0 auto; }
 <p class="lab">4. A dictation with no app <span class="rb">recommended: a placeholder</span></p>
 <div class="win" style="padding:8px 12px 0">
 <div class="gr">
-<div class="ga"><span class="ai s">S</span><div style="flex:1;min-width:0"><div>Please move the release notes to Thursday.</div><div class="mu">Slack · 7 words</div></div><span class="mu">14:02</span><i class="ti ti-copy" style="font-size:16px;color:var(--text-secondary)" aria-label="Copy"></i></div>
-<div class="ga"><span class="ai g"><i class="ti ti-microphone" style="font-size:13px" aria-hidden="true"></i></span><div style="flex:1;min-width:0"><div>Нагадай мені завтра про звіт.</div><div class="mu">5 words</div></div><span class="mu">13:10</span><i class="ti ti-copy" style="font-size:16px;color:var(--text-secondary)" aria-label="Copy"></i></div>
+<div class="ga"><span class="ai s">S</span><div style="flex:1;min-width:0"><div>Please move the release notes to Thursday.</div><div class="mu">Slack · 7 words</div></div><span class="mu">14:02</span><svg class="ti" style="font-size:16px;color:var(--text-secondary)" aria-label="Copy" role="img"><use href="#ti-copy"/></svg></div>
+<div class="ga"><span class="ai g"><svg class="ti" style="font-size:13px" aria-hidden="true"><use href="#ti-microphone"/></svg></span><div style="flex:1;min-width:0"><div>Нагадай мені завтра про звіт.</div><div class="mu">5 words</div></div><span class="mu">13:10</span><svg class="ti" style="font-size:16px;color:var(--text-secondary)" aria-label="Copy" role="img"><use href="#ti-copy"/></svg></div>
 </div>
 </div>
 <p class="sub">A grey icon keeps every text in line; the line under it gives only the words.</p>
@@ -216,12 +218,12 @@ main { max-width:700px; margin:0 auto; }
 <div class="st">
 <p class="lab">1. Stepping through what was found <span class="rb">recommended</span></p>
 <div class="win">
-<div class="bar"><span class="pm" style="flex:1;max-width:220px"><i class="ti ti-search" style="color:var(--text-secondary)" aria-hidden="true"></i> report</span><span class="mu">3 of 24</span><span class="seg"><span><i class="ti ti-chevron-up" aria-label="Previous"></i></span><span><i class="ti ti-chevron-down" aria-label="Next"></i></span></span><span style="flex:1"></span><span class="pm">Last month <i class="ti ti-chevron-down" aria-hidden="true"></i></span></div>
+<div class="bar"><span class="pm" style="flex:1;max-width:220px"><svg class="ti" style="color:var(--text-secondary)" aria-hidden="true"><use href="#ti-search"/></svg> report</span><span class="mu">3 of 24</span><span class="seg"><span><svg class="ti" aria-label="Previous" role="img"><use href="#ti-chevron-up"/></svg></span><span><svg class="ti" aria-label="Next" role="img"><use href="#ti-chevron-down"/></svg></span></span><span style="flex:1"></span><span class="pm">Last month <svg class="ti" aria-hidden="true"><use href="#ti-chevron-down"/></svg></span></div>
 <div style="padding:8px 12px 2px">
 <div class="gh">Today <span class="mu" style="font-weight:400">· 2 dictations · 43 words</span></div>
 <div class="gr">
-<div class="ga"><span class="ai s">S</span><div style="flex:1;min-width:0"><div>Send the <span class="hl">report</span> to Olena before lunch.</div><div class="mu">Slack · 7 words</div></div><span class="mu">14:02</span><i class="ti ti-copy" style="font-size:16px;color:var(--text-secondary)" aria-label="Copy"></i></div>
-<div class="ga" style="background:var(--bg-accent);border-radius:8px"><span class="ai n">N</span><div style="flex:1;min-width:0"><div>I looked at the <span class="hl">report</span> from last night. The <span class="cur">report</span> has two parts, one for the numbers and one for the comments, and nobody reads it to the end.</div><div class="mu">Notes · 36 words</div></div><span class="mu">10:05</span><i class="ti ti-copy" style="font-size:16px;color:var(--text-secondary)" aria-label="Copy"></i></div>
+<div class="ga"><span class="ai s">S</span><div style="flex:1;min-width:0"><div>Send the <span class="hl">report</span> to Olena before lunch.</div><div class="mu">Slack · 7 words</div></div><span class="mu">14:02</span><svg class="ti" style="font-size:16px;color:var(--text-secondary)" aria-label="Copy" role="img"><use href="#ti-copy"/></svg></div>
+<div class="ga" style="background:var(--bg-accent);border-radius:8px"><span class="ai n">N</span><div style="flex:1;min-width:0"><div>I looked at the <span class="hl">report</span> from last night. The <span class="cur">report</span> has two parts, one for the numbers and one for the comments, and nobody reads it to the end.</div><div class="mu">Notes · 36 words</div></div><span class="mu">10:05</span><svg class="ti" style="font-size:16px;color:var(--text-secondary)" aria-label="Copy" role="img"><use href="#ti-copy"/></svg></div>
 </div>
 </div>
 </div>

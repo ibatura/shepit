@@ -189,6 +189,9 @@ Found by the reviews of the branch and not changed: the author had all five poin
 
 - **AppKit's warning** "Application performed a reentrant operation in its NSTableView delegate" shows a few times in a session of scrolling and searching (three in 14 minutes at the Task 5 gate). A row's page read already waits for the table's update; the cause is not found and nothing was seen to go wrong. AppKit says the warning will become an assert.
 - **Search** reads the whole period on every query, and a search typed over still reads to its end (a shortcut in `DictationStore.search`); make it cancellable if a history of tens of thousands makes it slow. Its connection runs the schema on open, a brief write lock.
+- **A search's read holds the file** while it reads the period, so a dictation made meanwhile waits for it before its INSERT, and the paste with it (the end-of-branch code review). 5000 dictations read in about 10 ms of CPU; read in chunks, or give the search's connection a short busy timeout, if a long history makes it felt.
+- **Clear history at the moment a search starts** can leave a new empty `dictations.sqlite`: the search found the file, then opened it after it was deleted (the end-of-branch security review). It holds no dictations.
+- **An app not on this Mac** keeps the grey icon until Shepit restarts, even once it is installed (`AppIcons` remembers the miss).
 - **A closed window** doesn't clear the search; leaving the section does. A period changed while searching also reads a page of the list under the results.
 - **The first open** of the section reads its page twice (`onAppear` and `returned`); cheap, left as is.
 - **A new dictation goes on top unsorted**, since dictations don't overlap; sort if imports come.
