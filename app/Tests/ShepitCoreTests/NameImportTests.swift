@@ -70,7 +70,26 @@ struct NameImportTests {
         #expect(refused([], cues(turns(seed: 1))) && refused(lines(turns(seed: 1)), []))
         // A cue with a broken time 7 hours in.
         #expect(refused(lines(turns(seed: 1)), cues(turns(seed: 1)) + [Cue(start: 25_200, end: 25_201, speaker: "Olena K.")]))
+        // One far out, as a text file of times out of order gives: refused before a second of it is counted.
+        #expect(refused(lines(turns(seed: 1)), cues(turns(seed: 1)) + [Cue(start: 1e12, end: 1e12 + 1, speaker: "Olena K.")]))
         #expect(NameImport.NotLinedUp().localizedDescription == "This transcript doesn't line up with this meeting.")
+    }
+
+    /// Meet import names design §4–5: a Meet Caption Saver file of the same turns, from 15 minutes in, read and lined up.
+    @Test func aMeetFileThatStartsLateIsReadAndFoundWhereItStarts() throws {
+        let turns = turns(seed: 1), first = try #require(turns.first { $0.start >= 900 }).start
+        let file = turns.filter { $0.start >= first }.map { turn in
+            let clock = 10 * 3600 + Int(turn.start) // the meeting from 10:00:00
+            return String(format: "[%d:%02d:%02d] ", clock / 3600, clock / 60 % 60, clock % 60) + Self.speakers[turn.voice] + ": "
+                + Array(repeating: "w", count: Int((turn.end - turn.start) * 2)).joined(separator: " ")
+        }.joined(separator: "\n")
+        let read = try SpeakerTranscript.cues(file)
+        #expect(read == cues(turns, from: first))
+        let alignment = try NameImport.align(lines(turns), read)
+        #expect(alignment.shift == Int(first))
+        for (person, speaker) in zip(Self.people, Self.speakers) {
+            #expect(alignment.matches[person]?.speaker == speaker && alignment.matches[person]?.share == 1)
+        }
     }
 
     @Test func aMatchNeedsHalfOfTheSharedTimeAndFiveSeconds() throws {

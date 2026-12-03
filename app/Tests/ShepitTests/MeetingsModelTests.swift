@@ -109,7 +109,8 @@ struct MeetingsModelTests {
         let bad = dir.appending(path: "bad.vtt")
         try Data("hello".utf8).write(to: bad)
         await model.importNames(from: bad)
-        #expect(model.importing == nil && model.notice == .init(title: "Can't import names from bad.vtt", message: "This isn't a WebVTT transcript."))
+        #expect(model.importing == nil && model.notice == .init(title: "Can't import names from bad.vtt",
+                                                                message: SpeakerTranscript.Problem.notATranscript.localizedDescription))
         let sheet = try await imported(model, id, in: dir)
         #expect(model.importing?.meeting == id && sheet.rows.map(\.key) == ["Person 1", "Person 2"] && sheet.others == ["Olena K."])
         #expect(sheet.subtitle == "From Daily.vtt · the file starts 0:00 into the meeting" && !model.importBusy)
