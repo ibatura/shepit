@@ -35,6 +35,10 @@ Round 3 (2026-12-03, by message):
   - A name correction shows on the person's row. Merges are listed below the people, as today. Corrections start unticked (recommended).
   - Next item 12, "Entries cut mid-sentence", stays a part of its own (recommended). Paragraphs in the window already join the two halves of one person's phrase. When the end lands under another person, the fix is in where phrases are cut, and that is item 12.
 
+Round 4 (2026-12-04, before the build), the author's questions:
+- **Why 60 s, if paragraphs are only in the window?** The whole run of one person could be one paragraph. Claude's answer, from the author's meetings: 48 of 51 have a run of one person longer than a minute, and 13 have one longer than 5 minutes (the longest 54 and 45 minutes). With no limit each would be one block with one time. **The author kept 3 s and 60 s** (recommended). The other ways were the whole run, and the whole run up to 5 minutes.
+- **Only in the window?** Yes: the file keeps its lines and the store its rows, and unticking Paragraphs shows the lines again. Only Copy, with Paragraphs on, gives joined text, to the clipboard.
+
 ## 3. Goals, non-goals, anti-goals
 
 **Goals:**
