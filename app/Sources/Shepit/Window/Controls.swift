@@ -111,6 +111,35 @@ struct Caption: View {
     }
 }
 
+/// A checkbox with a hint on hover. A `Toggle`'s checkbox is an AppKit button over SwiftUI's view, so `.help` on it
+/// never shows (2026-12-04); this sets the button's own tooltip, which shows when it is disabled too.
+struct HintedCheckbox: NSViewRepresentable {
+    let title: String
+    @Binding var isOn: Bool
+    let hint: String
+
+    func makeNSView(context: Context) -> NSButton {
+        NSButton(checkboxWithTitle: title, target: context.coordinator, action: #selector(Coordinator.toggled(_:)))
+    }
+
+    func updateNSView(_ button: NSButton, context: Context) {
+        context.coordinator.isOn = $isOn
+        button.title = title
+        button.toolTip = hint
+        button.state = isOn ? .on : .off
+        button.isEnabled = context.environment.isEnabled // `.disabled` doesn't reach an AppKit view by itself
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(isOn: $isOn) }
+
+    @MainActor
+    final class Coordinator: NSObject {
+        var isOn: Binding<Bool>
+        init(isOn: Binding<Bool>) { self.isOn = isOn }
+        @objc func toggled(_ button: NSButton) { isOn.wrappedValue = button.state == .on }
+    }
+}
+
 /// A name shown as a title and renamed on purpose (a meeting, a person): a click on it or on the pencil opens a field
 /// with Save and Cancel. Enter saves, Esc cancels; clicking elsewhere keeps the field open and saves nothing.
 struct EditableTitle: View {

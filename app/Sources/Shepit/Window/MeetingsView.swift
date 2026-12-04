@@ -269,9 +269,12 @@ private struct FinishedMeeting: View {
             // The transcript's checkboxes share the row with Reset people (the author, 2026-12-04).
             let nobody = highlighted.isDisjoint(with: page.people.map(\.key))
             HStack {
-                Toggle("Join lines", isOn: Binding(get: { model.paragraphs }, set: { model.paragraphs = $0; giving = nil })).toggleStyle(.checkbox)
-                    .help("One person's lines in a row read as one paragraph, until a pause over 3 s or a minute. Only this window joins them; the note keeps its lines")
-                Toggle("Only highlighted people", isOn: $onlyHighlighted).toggleStyle(.checkbox)
+                HintedCheckbox(title: "Join lines", isOn: Binding(get: { model.paragraphs }, set: { model.paragraphs = $0; giving = nil }),
+                               hint: "One person's lines in a row read as one paragraph, until a pause over 3 s or a minute. Only this window joins them; the note keeps its lines.")
+                    .fixedSize()
+                HintedCheckbox(title: "Only highlighted people", isOn: $onlyHighlighted,
+                               hint: "Shows only the lines of the people you highlighted. Click people above to highlight them.")
+                    .fixedSize()
                     .disabled(nobody)
                     .onChange(of: nobody) { _, nobody in if nobody { onlyHighlighted = false } } // nobody left to show
                 Spacer()

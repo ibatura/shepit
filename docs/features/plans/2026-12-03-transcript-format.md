@@ -425,3 +425,4 @@ If one fails, the paragraph is its lines stacked under one caption (spec My call
 - 2026-12-04, after the reviews, the author:
   - Only highlighted people stayed ticked (greyed) after the last highlight was removed; it was so on `main` too. It now unticks when nobody is highlighted, so the next highlight doesn't hide the others at once.
   - Join lines and Only highlighted people move to the row with Reset people, so the transcript's caption row holds only its caption.
+- 2026-12-04, installed (a31dc1b): the author: "everything is fine", but Join lines still showed no hover, and Only highlighted people should have one too. A `Toggle`'s checkbox is an AppKit button over SwiftUI's view, so its `.help` never showed; both are now `HintedCheckbox` (Controls.swift), an `NSButton` checkbox with its own tooltip, which shows when it is greyed too. Checked offscreen: the tooltip is on the button, `.disabled` reaches it, a click sets the value.
