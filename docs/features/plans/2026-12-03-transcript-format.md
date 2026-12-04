@@ -413,3 +413,6 @@ If one fails, the paragraph is its lines stacked under one caption (spec My call
   - Checked with it: a named person merged away keeps a `people` row with no lines, as the window's Merge into already leaves one, and People counts a meeting only through lines (`speaks`), so that meeting leaves the person's list.
   - Left: when a person is named exactly as the speaker another person holds, the holder's row shows the clash until that person's merge is ticked; the red caption doesn't point at the merge.
 - 2026-12-04, Task 6: installed (029d7c1), with the Task 4 fix; the author checks T7–T12 again and I15–I17.
+- 2026-12-04, Task 6: the author: "everything works, all good"; T7–T12 and I15–I17 pass. Remarks, fixed here:
+  - "Join lines" stays ("it explains more or less"), with a hover that says what it means. It already had one; its text now names the pause and the minute.
+  - Time on each line: Clock and from the start moves to the end and gets its example, "(14:05:12 · 00:00:12)", as the others have.

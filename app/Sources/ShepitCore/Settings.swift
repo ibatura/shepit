@@ -145,7 +145,8 @@ public struct Settings: Equatable, Sendable {
     public static let modes: [Choice] = [("toggle", "Toggle"), ("hold", "Hold to talk")]
     /// `language` and `meetingLanguage`.
     public static let languages: [Choice] = [("uk", "Ukrainian"), ("en", "English"), ("auto", "Auto-detect")]
-    public static let lineTimes: [Choice] = [("clock", "Clock (14:05:12)"), ("both", "Clock and from the start"), ("start", "From the start (00:00:12)")]
+    public static let lineTimes: [Choice] = [("clock", "Clock (14:05:12)"), ("start", "From the start (00:00:12)"),
+                                             ("both", "Clock and from the start (14:05:12 · 00:00:12)")]
     public static let themes: [Choice] = [("system", "Same as macOS"), ("light", "Light"), ("dark", "Dark")]
 
     public init(

@@ -257,7 +257,7 @@ struct SettingsTests {
             #"settings.json: "meetingBlocksDictation" must be a boolean"#,
             #"settings.json: "meetingFileName" has unknown placeholder {room}; allowed: {date} {time} {year} {month} {day} {hour} {minute} {weekday} {title} {app}"#,
             #"settings.json: "meetingLanguage" must be one of: uk, en, auto"#,
-            #"settings.json: "meetingLineTime" must be one of: clock, both, start"#,
+            #"settings.json: "meetingLineTime" must be one of: clock, start, both"#,
             #"settings.json: "meetingMyName" must be a string"#,
             #"settings.json: "meetingsFolder" must be an absolute path or start with ~/"#,
         ])

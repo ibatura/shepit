@@ -193,9 +193,9 @@ Design: `docs/features/specs/2026-11-20-import-names-design.md`, and for Meet (I
 | I11 | Meetings → the Meet meeting of the author's sample → Import names… → its Meet Caption Saver `.txt` → Apply names | Five names suggested, "the file starts" about 15 minutes into the meeting; the names are who spoke (check a few lines); the note's headers get them | ✅ 2026-12-03: "everything works", the author on the installed app (`64de8a9`); afterwards all 5 people of the meeting belong to a named person (1 before, by voice) |
 | I12 | Import names… with the same `.txt` on another meeting of that day | "This transcript doesn't line up with this meeting." | ✅ 2026-12-03 |
 | I13 | Import names… with a `.txt` that isn't a transcript | "Shepit reads the .vtt that Teams and Zoom save and the .txt that Meet Caption Saver saves; this file is neither." | ✅ 2026-12-03 |
-| I15 | Name one person wrongly on purpose (in the window), then Import names… with the meeting's file | Their row: the wrong name → the file's name, unticked, and "Named … here; the file says …". Tick it, Apply names: People shows the meeting under the file's name | |
-| I16 | Give two people two names, where the file calls them one speaker, then Import names… | "Merge … into …: both are … in the file (N s)", unticked; ticked, Apply names merges them | |
-| I17 | Import names… on a meeting already named as its file says | Every matched row reads "matches the file"; Apply names stays off | |
+| I15 | Name one person wrongly on purpose (in the window), then Import names… with the meeting's file | Their row: the wrong name → the file's name, unticked, and "Named … here; the file says …". Tick it, Apply names: People shows the meeting under the file's name | ✅ 2026-12-04: "everything works, all good", the author on 029d7c1 |
+| I16 | Give two people two names, where the file calls them one speaker, then Import names… | "Merge … into …: both are … in the file (N s)", unticked; ticked, Apply names merges them | ✅ 2026-12-04: "everything works, all good", the author on 029d7c1 |
+| I17 | Import names… on a meeting already named as its file says | Every matched row reads "matches the file"; Apply names stays off | ✅ 2026-12-04: "everything works, all good", the author on 029d7c1 |
 
 I14, at a Meet call where the author speaks, is in "Need to test later".
 
@@ -332,12 +332,12 @@ T1–T6 are put off: see "Transcript format: the time" in "Need to test later".
 
 | # | Scenario | Expected | Result |
 |---|---|---|---|
-| T7 | A finished meeting with Join lines on (the transcript's caption row; "Paragraphs" until 2026-12-04) | One person's neighbouring lines read as one paragraph under one name and time; a new one starts after another person, a pause over 3 s, or a minute | |
-| T8 | Click a paragraph of several lines; then untick Join lines, give one of its lines to someone else, and tick it again | The paragraph is shaded and a hint says to untick Join lines; nothing is given. Unticked, the line is given as before; ticked again, it stands alone, and in the note only that line's header changed | Changed after the author's remark of 2026-12-04: giving one line out of a paragraph "is somehow wrong" |
-| T9 | Untick Join lines; quit Shepit and open it again | Every line on its own, as before; the choice is kept | |
-| T10 | Copy with Join lines on, then off; paste into a text editor | On: each paragraph under its first header, its texts joined; off: the note as before. The note itself is unchanged | |
-| T11 | An old meeting, listed before Voices (no talk time) | It reads as paragraphs too | |
-| T12 | The live transcript while recording | One row per line, as before | |
+| T7 | A finished meeting with Join lines on (the transcript's caption row; "Paragraphs" until 2026-12-04) | One person's neighbouring lines read as one paragraph under one name and time; a new one starts after another person, a pause over 3 s, or a minute | ✅ 2026-12-04: "everything works, all good", the author on 029d7c1 |
+| T8 | Click a paragraph of several lines; then untick Join lines, give one of its lines to someone else, and tick it again | The paragraph is shaded and a hint says to untick Join lines; nothing is given. Unticked, the line is given as before; ticked again, it stands alone, and in the note only that line's header changed | ✅ 2026-12-04, as changed after the author's remark that day (giving one line out of a paragraph "is somehow wrong"): "everything works", the author on 029d7c1 |
+| T9 | Untick Join lines; quit Shepit and open it again | Every line on its own, as before; the choice is kept | ✅ 2026-12-04: "everything works, all good", the author on 029d7c1 |
+| T10 | Copy with Join lines on, then off; paste into a text editor | On: each paragraph under its first header, its texts joined; off: the note as before. The note itself is unchanged | ✅ 2026-12-04: "everything works, all good", the author on 029d7c1 |
+| T11 | An old meeting, listed before Voices (no talk time) | It reads as paragraphs too | ✅ 2026-12-04: "everything works, all good", the author on 029d7c1 |
+| T12 | The live transcript while recording | One row per line, as before | ✅ 2026-12-04: "everything works, all good", the author on 029d7c1 |
 
 ## Need to test later
 

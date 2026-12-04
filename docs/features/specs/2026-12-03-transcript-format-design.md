@@ -41,7 +41,7 @@ Round 4 (2026-12-04, before the build), the author's questions:
 
 Round 5 (2026-12-04, at the paragraphs gate), the author's remarks:
 - **A joined paragraph's lines are not given away one by one.** Giving one line inside a paragraph to another person, while the rest stays with the first, "is somehow wrong": what is joined into a paragraph can't be given to someone else. A click on a paragraph shows a hint that its lines are given only with the checkbox unticked (§5). A line alone in its row is given as before.
-- **The checkbox gets another name than "Paragraphs"** (the author offered "view as paragraph", "collapse text", "collapse paragraph", and asked for a better one). Claude's: **"Join lines"**. The rest of this spec still calls what it shows paragraphs.
+- **The checkbox gets another name than "Paragraphs"** (the author offered "view as paragraph", "collapse text", "collapse paragraph", and asked for a better one). Claude's: **"Join lines"**. The rest of this spec still calls what it shows paragraphs. At the next gate the author kept it ("not a very nice name, but it explains more or less") and asked for a hover that says what it means; its tooltip names the pause and the minute.
 - Two new ideas, recorded in `future-ideas.md`: a main language with another for one meeting, and Shepit in English or Ukrainian.
 
 ## 3. Goals, non-goals, anti-goals
@@ -65,7 +65,7 @@ Round 5 (2026-12-04, at the paragraphs gate), the author's remarks:
 
 ## 4. The time on each line
 
-**The setting.** `meetingLineTime` in `settings.json`: `"clock"` (default), `"both"` or `"start"`. In Settings → Meetings → Transcript, a picker "Time on each line" offers: Clock (14:05:12), Clock and from the start, and From the start (00:00:12). Its hint: the time in each line's header of new notes; from the start counts from Start. It is read at Start, like the other meeting settings.
+**The setting.** `meetingLineTime` in `settings.json`: `"clock"` (default), `"both"` or `"start"`. In Settings → Meetings → Transcript, a picker "Time on each line" offers: Clock (14:05:12), From the start (00:00:12), and Clock and from the start (14:05:12 · 00:00:12), in that order (the author at the gate, 2026-12-04). Its hint: the time in each line's header of new notes; from the start counts from Start. It is read at Start, like the other meeting settings.
 
 **The headers:**
 

@@ -228,7 +228,7 @@ private struct FinishedMeeting: View {
                         Caption("Transcript · click a line to give it to someone else or delete it")
                         Spacer()
                         Toggle("Join lines", isOn: Binding(get: { model.paragraphs }, set: { model.paragraphs = $0 })).toggleStyle(.checkbox)
-                            .help("One person's lines in a row read as one paragraph. Only the window shows them so; the note keeps its lines")
+                            .help("One person's lines in a row read as one paragraph, until a pause over 3 s or a minute. Only this window joins them; the note keeps its lines")
                         Toggle("Only highlighted people", isOn: $onlyHighlighted).toggleStyle(.checkbox)
                             .disabled(highlighted.isDisjoint(with: page.people.map(\.key)))
                     }
