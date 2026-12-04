@@ -412,3 +412,4 @@ If one fails, the paragraph is its lines stacked under one caption (spec My call
   - The task reviewer found no bug. Taken: one `gone` for the ticked merges, and tests for a named person merged into a named holder and for a name typed for someone merged away.
   - Checked with it: a named person merged away keeps a `people` row with no lines, as the window's Merge into already leaves one, and People counts a meeting only through lines (`speaks`), so that meeting leaves the person's list.
   - Left: when a person is named exactly as the speaker another person holds, the holder's row shows the clash until that person's merge is ticked; the red caption doesn't point at the merge.
+- 2026-12-04, Task 6: installed (029d7c1), with the Task 4 fix; the author checks T7–T12 again and I15–I17.
