@@ -6,7 +6,7 @@ What comes next, and what was set aside and why. Reviewed with the author on 202
 
 In the author's order, sorted on their backlog page on 2026-12-03. Every part follows `docs/process.md`.
 
-1. **The transcript's time, names that get corrected, and paragraphs** (the author, 2026-12-03: "I put this at one of the highest priorities"). Three ideas on the meeting note, to be thought through together before a spec: a setting for the time on each line (the clock, the time from the meeting's start, both, or none); Import names that also checks the names already set; and joining one person's consecutive lines into a paragraph. Full write-up: "The transcript: time, corrections and paragraphs" under "New ideas". Thought through with the author on 2026-12-03: one part on branch `transcript-format`, the time first; paragraphs only in the window (the note and the database stay as they are); Import names offers name corrections and merges of whole people. Spec `docs/features/specs/2026-12-03-transcript-format-design.md` (approved by the author on 2026-12-03).
+1. **The transcript's time, names that get corrected, and paragraphs** (the author, 2026-12-03: "I put this at one of the highest priorities"). Three ideas on the meeting note, to be thought through together before a spec: a setting for the time on each line (the clock, the time from the meeting's start, both, or none); Import names that also checks the names already set; and joining one person's consecutive lines into a paragraph. Full write-up: "The transcript: time, corrections and paragraphs" under "New ideas". Thought through with the author on 2026-12-03: one part on branch `transcript-format`, the time first; paragraphs only in the window (the note and the database stay as they are); Import names offers name corrections and merges of whole people. Spec `docs/features/specs/2026-12-03-transcript-format-design.md` (approved by the author on 2026-12-03). Built on branch `transcript-format` (2026-12-04): Time on each line (the clock, from the start, or both), Join lines in the window, and Import names that offers corrections and merges of named people; T7–T12 and I15–I17 passed, T1–T6 put off. Plan `docs/features/plans/2026-12-03-transcript-format.md`; left: "Transcript format: left open" below.
 2. The Dictionary section's look, and whether the dictionary serves meetings ("The dictionary: a new look, and meetings too?" under "New ideas"; the author, 2026-12-03).
 3. The open checks of import names with the author: I4, I5, and I6 once the 29 Oct meeting has names (the author, 2026-11-23: on a day with calls, after the settings review has started). I3 and I7, with Zoom's files, are put off for long (the author, 2026-11-22). Teams `.docx` is a later part; the Meet `.txt` is item 4.
 4. Left from the small fixes: look at L3 again with the author (Cancel on the merge question).
@@ -219,6 +219,19 @@ Found by the reviews of the branch and not changed: the author had all five poin
 - **Other Meet layouts:** only Meet Caption Saver's `[HH:MM:SS] Name: text` is read; Google's own transcript (a Google Doc) or another extension gets "this file is neither" until a sample comes.
 - **Any plain-text file can be picked.** The picker's `.txt` lets it show `.md` and other plain text; the reader refuses them, and a file over 10 MB is refused before it is read (the end-of-branch security review). Up to that size, a log with many lines or thousands of different "names" within 6 hours is slow to read and line up (tens of seconds, off the main thread, as a `.vtt` would be); refuse many speakers if it is ever seen. A "name" has no length limit, but the author sees it in the sheet before Apply names.
 - **A `.vtt` whose `WEBVTT` isn't on its first line** now gets "this file is neither" instead of "This isn't a WebVTT transcript."
+
+### Transcript format: left open (2026-12-04)
+
+- **T1–T6, the time on each line, are put off** ("Need to test later"); T2 needs a call.
+- **Obsidian still shows short lines.** Join lines is only the window's; paragraphs in the file are set aside ("Set aside → Meetings").
+- **No "none" for the time:** the time in a header is the key that pairs it with its stored line.
+- **⚠ lines keep the clock** whatever Time on each line says.
+- **Converting a note between the times** needs a command of its own (the note's headers and the store's keys in one change); `meetings.start` keeps what it needs.
+- **A line typed in Obsidian as `[name] 12:30:45`** is now read as a header (the short shape); before, only the dated shape was. Lines Shepit writes are escaped.
+- **Add notes… of a note with times from the start** counts from the front matter's minute, as a clock note's start already did.
+- **Copy with Join lines unticked** removes the front matter as before, which misses one with CRLF line ends; ticked, it is removed either way.
+- **A person named exactly as a speaker another person holds:** the holder's row shows the clash until the named person's merge is ticked, and the red caption doesn't point at the merge.
+- **The name "Join lines"** stays; the author: "not a very nice name, but it explains more or less".
 
 ### New ideas (the author, 2026-11-15; not ordered yet)
 

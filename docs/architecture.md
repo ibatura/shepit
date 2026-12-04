@@ -70,8 +70,11 @@ A SwiftPM package in `app/`:
 
 - `meetings.sqlite` lists every transcript: meetings, their people and who said each line, no transcript text.
 - `MeetingNote` reads notes and pairs headers with stored lines by `Place` (timestamp and order in that second).
+  - A header is `[label] 2026-10-26 14:05:12` (the clock), `… 14:05:12 · 00:00:12` (both) or `[label] 00:00:12` (from the start), as `meetingLineTime` asks at Start (`MeetingNote.LineTime`, `entry`). `Speakers.header` reads all three. The key that pairs a header with its stored line (`Entry.timestamp`, `lines.timestamp`) is the clock where there is one, otherwise the time from the start; `Entry.shown` is what the window shows. `MeetingNote.date(key:start:)` and `span(of:start:)` turn a key into a time, adding a time from the start to `meetings.start`.
+  - The session writes each entry and reads it back with `parse`, so the keys it stores are the note's own.
 - `MeetingStore` (ShepitCore) changes the store and the note's headers together (`change`, `rename`, `remove`, `add(note:)`, `delete`). It is in three files: the meetings list and notes (`MeetingStore.swift`), persons and People's reads (`+People`), voices (`+Voices`).
 - `MeetingPage` turns them into list rows, people and transcript rows. The list's groups are Today, Yesterday, This week, Last week, then months; each group's `kind` tells the view how to draw its title.
+  - `Page.paragraphs` groups the rows for Join lines: one stored person, a pause of at most 3 s, at most 60 s a paragraph. ⚠, unpaired, empty, unrecognised, multi-line and `[Співрозмовники]` entries stand alone. It is only how the window draws them; `copied` gives Copy's text with them. A paragraph's lines aren't given one by one: the view shows a hint to untick Join lines (remembered in the window's `UserDefaults`, `meetingParagraphs`).
 - In the app, `MeetingsModel` is the section's state and `MeetingsView` draws it. The running transcript is `AppSnapshot.meeting` (`LiveMeeting`); `AppHost.addToMeetings` lists a finished one.
 
 ### Dictations and Dictionary
@@ -107,7 +110,7 @@ A SwiftPM package in `app/`:
 
 - Import names… in a finished meeting reads a Teams or Zoom `.vtt`, or a Meet Caption Saver `.txt`, the author picks, finds where it sits in the meeting by trying every whole-second shift (it must clearly beat every shift a minute away), and shows a sheet. Apply names makes one `MeetingStore.change`. Nothing of the file is kept.
 - `SpeakerTranscript` (ShepitCore) reads cues (start, end, speaker) and drops the text. A file that starts with `WEBVTT` is read as a `.vtt`, any other as Meet's `[HH:MM:SS] Name: text` lines: a cue starts at its time less the first cue's (a day added past midnight) and lasts half a second a word. `cues(contentsOf:)` reads at most 10 MB of the file, and refuses a larger one or one that isn't UTF-8.
-- `NameImport.align` refuses a file longer than 6 hours before it makes its per-second arrays, lines the cues up with `MeetingStore.lines` (timed by `timed`: seconds, or half a second per word) and matches people; `NameImport.sheet` builds the `Sheet`, which is also what the author edits (`clashes`, `canApply`, `changes`).
+- `NameImport.align` refuses a file longer than 6 hours before it makes its per-second arrays, lines the cues up with `MeetingStore.lines` (timed by `timed`: seconds, or half a second per word) and matches people; `NameImport.sheet` builds the `Sheet`, which is also what the author edits (`clashes`, `canApply`, `changes`). A person named otherwise than the file gets `Row.fileSays` and an unticked row; a speaker matched by several people is held by whoever shares most with it, and the others are offered as merges into them, unticked when they have a name. A ticked merge takes the merged person's name out of `clashes`.
 - In the app, `MeetingsModel.importNames` / `applyNames`, `ImportNamesSheet` in `Window/`; `NameField` reports each edit with `changed`.
 - **Settled:** the numbers in the spec's §11, on the author's meetings; for Meet, the Meet spec's §5 on the author's sample (2026-12-03).
 
