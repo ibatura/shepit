@@ -329,10 +329,10 @@ T1–T6 are put off: see "Transcript format: the time" in "Need to test later".
 
 | # | Scenario | Expected | Result |
 |---|---|---|---|
-| T7 | A finished meeting with Paragraphs on (the transcript's caption row) | One person's neighbouring lines read as one paragraph under one name and time; a new one starts after another person, a pause over 3 s, or a minute | |
-| T8 | Click a line inside a paragraph; give it to someone else | Only that line is shaded and the popover says its time; afterwards the paragraph is split there, and in the note only that line's header changed | |
-| T9 | Untick Paragraphs; quit Shepit and open it again | Every line on its own, as before; the choice is kept | |
-| T10 | Copy with Paragraphs on, then off; paste into a text editor | On: each paragraph under its first header, its texts joined; off: the note as before. The note itself is unchanged | |
+| T7 | A finished meeting with Join lines on (the transcript's caption row; "Paragraphs" until 2026-12-04) | One person's neighbouring lines read as one paragraph under one name and time; a new one starts after another person, a pause over 3 s, or a minute | |
+| T8 | Click a paragraph of several lines; then untick Join lines, give one of its lines to someone else, and tick it again | The paragraph is shaded and a hint says to untick Join lines; nothing is given. Unticked, the line is given as before; ticked again, it stands alone, and in the note only that line's header changed | Changed after the author's remark of 2026-12-04: giving one line out of a paragraph "is somehow wrong" |
+| T9 | Untick Join lines; quit Shepit and open it again | Every line on its own, as before; the choice is kept | |
+| T10 | Copy with Join lines on, then off; paste into a text editor | On: each paragraph under its first header, its texts joined; off: the note as before. The note itself is unchanged | |
 | T11 | An old meeting, listed before Voices (no talk time) | It reads as paragraphs too | |
 | T12 | The live transcript while recording | One row per line, as before | |
 

@@ -376,7 +376,7 @@ If one fails, the paragraph is its lines stacked under one caption (spec My call
 ## Open questions
 
 - **Task 2:** whether the author has a call to hand for T2, or T2 waits for the next one ("Need to test later").
-- **Task 4:** picking a line inside a flowing paragraph, or lines stacked under one caption (spec My call 6).
+- ~~**Task 4:** picking a line inside a flowing paragraph, or lines stacked under one caption~~: neither; a paragraph's lines are not picked (spec §2, round 5).
 - **Task 7:** the version.
 
 ## Progress
@@ -398,3 +398,8 @@ If one fails, the paragraph is its lines stacked under one caption (spec My call
   - Left:
     - Copy with Paragraphs off removes the front matter as today, which misses a CRLF one; with Paragraphs on it is removed either way.
     - The popover's arrow points at the paragraph's middle, not at the picked line (to judge at the gate).
+- 2026-12-04, Task 4: installed (34c792c). The author's remarks (spec §2, round 5):
+  - Giving one line out of a paragraph "is somehow wrong": a paragraph of several lines now gives nothing. A click shades it and opens a hint to untick the checkbox; a line alone in its row is given as before. The link runs, the picked line and the time in the popover's title are gone, and with them the arrow question.
+  - "Paragraphs" is renamed "Join lines", with a tooltip that only the window joins them. The internal names and the window's `UserDefaults` key keep "paragraphs".
+  - Two ideas went to `future-ideas.md` (Next 15 and 16): a main language with another for one meeting, and Shepit in English or Ukrainian.
+  - T7 and T9–T12 got no remark and aren't marked; they are checked again, with T8 as changed, at the Task 6 install.

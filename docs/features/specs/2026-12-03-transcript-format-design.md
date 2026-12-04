@@ -39,11 +39,16 @@ Round 4 (2026-12-04, before the build), the author's questions:
 - **Why 60 s, if paragraphs are only in the window?** The whole run of one person could be one paragraph. Claude's answer, from the author's meetings: 48 of 51 have a run of one person longer than a minute, and 13 have one longer than 5 minutes (the longest 54 and 45 minutes). With no limit each would be one block with one time. **The author kept 3 s and 60 s** (recommended). The other ways were the whole run, and the whole run up to 5 minutes.
 - **Only in the window?** Yes: the file keeps its lines and the store its rows, and unticking Paragraphs shows the lines again. Only Copy, with Paragraphs on, gives joined text, to the clipboard.
 
+Round 5 (2026-12-04, at the paragraphs gate), the author's remarks:
+- **A joined paragraph's lines are not given away one by one.** Giving one line inside a paragraph to another person, while the rest stays with the first, "is somehow wrong": what is joined into a paragraph can't be given to someone else. A click on a paragraph shows a hint that its lines are given only with the checkbox unticked (§5). A line alone in its row is given as before.
+- **The checkbox gets another name than "Paragraphs"** (the author offered "view as paragraph", "collapse text", "collapse paragraph", and asked for a better one). Claude's: **"Join lines"**. The rest of this spec still calls what it shows paragraphs.
+- Two new ideas, recorded in `future-ideas.md`: a main language with another for one meeting, and Shepit in English or Ukrainian.
+
 ## 3. Goals, non-goals, anti-goals
 
 **Goals:**
 - A new note writes the time the setting asks for. Every reader of headers (the store, Apply names, Give, Delete, Import names, Add notes…, the window) reads all three shapes, and old notes as before.
-- A finished meeting in the window reads as paragraphs. Give and Delete still work on one line, and Copy gives what the window shows.
+- A finished meeting in the window reads as paragraphs. Give and Delete still work on one line (with Join lines unticked, round 5), and Copy gives what the window shows.
 - Import names… says when a name already given disagrees with the file, and offers merges of named people.
 
 **Non-goals:**
@@ -111,11 +116,11 @@ A line's start is its key's time. Its end is the start plus its seconds, or, for
 
 **The look.** A paragraph has one caption with the name and its first line's time, and its lines' texts follow one another as one block of text, separated by spaces. Highlighting a person and Only highlighted people work on paragraphs as they do on lines.
 
-**One line inside a paragraph.** Clicking a paragraph picks the line under the pointer, shades only that line, and opens today's popover for it. The popover's title gives the line's time: "Give this line (14:05:31) to", then the people, New person and Delete line. Because a paragraph is only how the window groups lines, a line given to someone else ends the paragraph there by itself. Nothing else is needed to split one.
+**A paragraph's lines are not given one by one** (round 5). A click on a paragraph of several lines shades it and opens a hint instead of the popover: "These 3 lines are joined. To give one of them to someone else or delete it, untick Join lines." A line alone in its row opens today's popover. With the checkbox unticked, every line is given and deleted as today; a line given to someone else then stands alone when it is ticked again, because a paragraph is only how the window groups lines.
 
-**The checkbox.** "Paragraphs" sits in the transcript's caption row, beside Only highlighted people. It is on by default, and the window remembers it (`UserDefaults`, as it remembers the chosen meeting). Off shows every line as today. It applies to every finished meeting, old ones too.
+**The checkbox.** "Join lines" ("Paragraphs" until round 5) sits in the transcript's caption row, beside Only highlighted people. It is on by default, and the window remembers it (`UserDefaults`, as it remembers the chosen meeting). Off shows every line as today. It applies to every finished meeting, old ones too.
 
-**Copy** copies what the window shows. When Paragraphs is on, the header of each line that continues a paragraph is left out, and its text follows the previous line's after a space. Everything else is as in the note, including text added in Obsidian. When it is off, Copy works as today.
+**Copy** copies what the window shows. When Join lines is on, the header of each line that continues a paragraph is left out, and its text follows the previous line's after a space. Everything else is as in the note, including text added in Obsidian. When it is off, Copy works as today.
 
 **Not changed:**
 - the note;
@@ -178,7 +183,7 @@ Clashes, Apply names and its one `MeetingStore.change` stay as they are. Nothing
 **The app:**
 - Settings → Meetings → Transcript gets the picker.
 - Start passes the setting into `MeetingConfig` (`AppHost+Meetings`).
-- `MeetingsView`: the paragraph rows, picking a line inside one, the Paragraphs checkbox, Copy, and the shown time in both transcripts.
+- `MeetingsView`: the paragraph rows and their hint, the Join lines checkbox, Copy, and the shown time in both transcripts.
 - `ImportNamesSheet`: the row that disagrees and its caption.
 
 **The build order inside the part** (Claude's, §9), each ending at a gate: the time on each line; paragraphs in the window; Import names that corrects.
@@ -220,7 +225,7 @@ Clashes, Apply names and its one `MeetingStore.change` stay as they are. Nothing
   - an old note shows as before.
 - **Paragraphs:**
   - a finished meeting reads as paragraphs, and a new one starts after another person, a pause or a minute;
-  - clicking inside a paragraph shades one line, and giving it away splits the paragraph, with only that line's header changed in the note;
+  - clicking a paragraph shows the hint and gives nothing; with the checkbox unticked a line is given, and ticked again it stands alone;
   - off shows lines, and the choice is kept after a restart;
   - Copy with paragraphs on and off;
   - an old meeting from before Voices;
@@ -239,12 +244,12 @@ Clashes, Apply names and its one `MeetingStore.change` stay as they are. Nothing
 4. **A note with times from the start only and no front matter can't be added** with Add notes…: there is no start to count from. It is skipped as "not a transcript".
 5. **The window shows each line's time as its header writes it**, without the date, in the finished and the live transcript.
 6. **The paragraph's look:** the texts flow as one block of text. The other way is the lines stacked under one caption, still one per row.
-7. **The Paragraphs checkbox is in the window, not in Settings**, and is remembered by the window, not in `settings.json`. It changes how the window shows a meeting, not what Shepit writes, like the chosen meeting. On by default.
+7. **The Join lines checkbox is in the window, not in Settings**, and is remembered by the window, not in `settings.json`. It changes how the window shows a meeting, not what Shepit writes, like the chosen meeting. On by default.
 8. **What never joins:** ⚠ lines, unpaired lines, unrecognised lines, entries with more than one line of text, and call lines still under `[Співрозмовники]` (added while writing the plan, 2026-12-03).
 9. **Lines listed before Voices** count half a second per word, as Import names times them.
 10. **The paragraph numbers (3 s, 60 s) stay in code**, as the voice numbers did in the settings review.
 11. **Copy follows the checkbox.**
-12. **The popover's title gives the line's time**, so a line inside a paragraph can be told apart.
+12. ~~The popover's title gives the line's time~~: dropped in round 5, since a line inside a paragraph is no longer picked.
 13. **In the sheet:** a merge of a named person starts unticked, every merge gives its seconds, and "already named" becomes "matches the file".
 14. **The build order inside the part:** time, then paragraphs, then corrections, a gate after each.
 15. **Manual checks:** the letter T, and I15 onward.

@@ -20,6 +20,8 @@ In the author's order, sorted on their backlog page on 2026-12-03. Every part fo
 12. **Entries cut mid-sentence** (under "New ideas"); close to item 1's paragraphs. Those join the two halves of one person's phrase in the window; the end of a phrase under another person stays here (the author, 2026-12-03).
 13. **Owner-only permissions for the data** (under "New ideas").
 14. Word shares count only entries paired with the store ("Meetings: left open").
+15. **A main language, and another for one meeting** (under "New ideas"; the author, 2026-12-04).
+16. **Shepit in English or Ukrainian** (under "New ideas"; the author, 2026-12-04).
 
 Later, in the author's order: a new name for Shepit, screen sharing in the note, the "how you speak" module, Arc, Edge and Brave's helpers, clearer call panel button colours, a name for a Zoom call, voice notes and labels, a build colleagues can install, auto language mixing Ukrainian and English. Everything else on the page is not sorted yet.
 
@@ -399,7 +401,7 @@ From the author, 2026-12-03, dictated after the Dictations section's spec (the a
       - Existing notes stay as they are; a note could be joined later by a command, not on its own.
     - **Open for the author:** option A, B or C; the length and pause numbers; whether to join after Stop only (no live joining); whether the store keeps the original lines under a paragraph.
   - **Order.** Item 1 first (it fixes the format every later note has), item 3 next (it changes what the note looks like at Stop), item 2 last (it only needs the stored lines). Or item 2 first, since it needs nothing of the writer. To decide with the author.
-  - **Decided with the author on 2026-12-03** (spec `docs/features/specs/2026-12-03-transcript-format-design.md` §2): all three in one part, the time first; the clock, both or the time from the start, the clock by default, the date kept in every header; paragraphs only in the window, at a pause over 3 s or 60 s, with a checkbox that is on by default, so the note and the store keep their lines and a line given away splits its paragraph by itself; Import names offers name corrections on the person's row and merges of named people, unticked, and no single lines given away.
+  - **Decided with the author on 2026-12-03** (spec `docs/features/specs/2026-12-03-transcript-format-design.md` §2): all three in one part, the time first; the clock, both or the time from the start, the clock by default, the date kept in every header; paragraphs only in the window, at a pause over 3 s or 60 s, with a checkbox that is on by default, so the note and the store keep their lines and a line given away splits its paragraph by itself; Import names offers name corrections on the person's row and merges of named people, unticked, and no single lines given away. At the paragraphs gate (2026-12-04) the checkbox became "Join lines", and a joined paragraph's lines are given or deleted only with it unticked.
 
 From the author, 2026-12-03, after the Meet import names part (dictated; "maybe there was something else, I'll say when I remember"):
 
@@ -409,6 +411,14 @@ From the author, 2026-12-03, after the Meet import names part (dictated; "maybe 
 - **A first-run wizard.** A dialog with only the simplest settings Shepit can't work without, so that someone who doesn't know it at all can download it and start using it: for example their name, and downloading the models.
   - To find out for the spec: what exactly Shepit can't work without today (Home's "Needs attention" already lists missing models), and what the wizard does for the permissions (Microphone, Accessibility to paste, System Audio Recording for calls): the user grants them in System Settings, so the wizard can only say why, open the right page and see when one is given.
 - **Engines and models: whose model is whose** (small). "Live draft" in Engines and models doesn't say whether it belongs to dictation or to meetings (it is dictation's: the draft in the dictation panel while you speak). Either part the models visually into those for dictation and those for meetings, or say it in the text. Related: "Models: what is chosen, and whether it can work" above (one menu per job), and the author's remark on models of 2026-11-22 under "Every setting reviewed".
+
+From the author, 2026-12-04, at the transcript format part's paragraphs gate (dictated):
+
+- **A main language, and another for one meeting.** The author speaks Ukrainian on most calls. For an English call they switch the meeting language to English, forget to switch it back, and the next calls are recognised as English; the same happens after switching from Auto. The idea: a main language, and a language for the next meeting only, which goes back to the main one when that meeting stops.
+  - To think through: where the one-meeting language is chosen (in Settings, or where the language is switched quickly today: the 🎙 menu's meeting language); whether dictation wants the same; how Shepit shows that the next meeting is not in the main language.
+  - Related: "Investigate: the meeting language Auto mixes Ukrainian and English" above.
+- **Shepit in English or Ukrainian.** The interface is English, with a few Ukrainian words: the call label `[Співрозмовники]`, the ⚠ lines ("Запис перервано о …") and the name "Я" when no name is known. The idea: two languages for the interface, English by default (the call label gets an English name) and Ukrainian, with every button, setting and hint translated, chosen in Settings → Appearance.
+  - To think through: the call label and the ⚠ lines are written into notes and read back (`MeetingNote.callLabel` is compared in `Names`, `MeetingPage`, `NameImport` and `Speakers.relabel`), so old notes with `[Співрозмовники]` must still read after the label changes; whether a note's words follow the interface language; how the strings are kept (String Catalogs in the SwiftPM targets), and whether the choice is Shepit's own setting or macOS's per-app language.
 
 ### The main window (decided 2026-11-11)
 

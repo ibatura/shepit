@@ -177,10 +177,8 @@ private struct FinishedMeeting: View {
     let model: MeetingsModel
     let open: MeetingsModel.Open
     let actions: WindowActions
-    /// The transcript row whose "Give this line to" is open.
+    /// The transcript row whose "Give this line to" is open, or a joined paragraph's first row, whose hint is open.
     @State private var giving: Int?
-    /// The line a paragraph's popover is for: kept while it closes, so its content doesn't empty.
-    @State private var picked: Int?
     /// The people whose lines are highlighted (the author, 2026-11-19).
     @State private var highlighted: Set<String> = []
     /// Only highlighted people: the other lines are hidden while someone is highlighted.
@@ -229,7 +227,8 @@ private struct FinishedMeeting: View {
                     HStack(alignment: .firstTextBaseline) {
                         Caption("Transcript · click a line to give it to someone else or delete it")
                         Spacer()
-                        Toggle("Paragraphs", isOn: Binding(get: { model.paragraphs }, set: { model.paragraphs = $0 })).toggleStyle(.checkbox)
+                        Toggle("Join lines", isOn: Binding(get: { model.paragraphs }, set: { model.paragraphs = $0 })).toggleStyle(.checkbox)
+                            .help("One person's lines in a row read as one paragraph. Only the window shows them so; the note keeps its lines")
                         Toggle("Only highlighted people", isOn: $onlyHighlighted).toggleStyle(.checkbox)
                             .disabled(highlighted.isDisjoint(with: page.people.map(\.key)))
                     }
@@ -344,40 +343,33 @@ private struct FinishedMeeting: View {
         }
     }
 
-    /// Several lines of one person as one paragraph (transcript format design §5). Each line is a link, so a click picks it.
+    /// Several lines of one person as one paragraph (transcript format design §5). Its lines can't be given or deleted
+    /// one by one (the author, 2026-12-04): a click says how to.
     private func paragraph(_ run: Range<Int>, page: MeetingPage.Page) -> some View {
         let first = page.rows[run.lowerBound]
-        let shade: Color = if let person = first.person, highlighted.contains(person) { color(of: person, in: page).opacity(0.18) } else { .clear }
-        var text = AttributedString()
-        for index in run {
-            var line = AttributedString(page.rows[index].text)
-            line.link = URL(string: "shepit-line:\(index)")
-            if giving == index { line.backgroundColor = Color.accentColor.opacity(0.15) }
-            if index > run.lowerBound { text += AttributedString(" ") }
-            text += line
-        }
+        let shade: Color = if giving == run.lowerBound { Color.accentColor.opacity(0.15) }
+            else if let person = first.person, highlighted.contains(person) { color(of: person, in: page).opacity(0.18) }
+            else { .clear }
         return VStack(alignment: .leading, spacing: 2) {
             Text("\(first.name ?? "") · \(first.time)").font(.caption).foregroundStyle(.secondary).monospacedDigit()
-            Text(text).tint(.primary) // the links keep the text's colour
+            Text(run.map { page.rows[$0].text }.joined(separator: " "))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 6).padding(.vertical, 3)
         .background(shade, in: RoundedRectangle(cornerRadius: 6))
-        .environment(\.openURL, OpenURLAction { url in
-            giving = Int(url.absoluteString.dropFirst("shepit-line:".count)) // the URL has no path
-            picked = giving
-            return .handled
-        })
-        .popover(isPresented: Binding(get: { giving.map(run.contains) ?? false }, set: { if !$0 { giving = nil } }), arrowEdge: .trailing) {
-            if let index = picked, run.contains(index), page.rows.indices.contains(index), let place = page.rows[index].place {
-                givePopover(page.rows[index], place: place, page: page)
-            }
+        .contentShape(Rectangle())
+        .onTapGesture { giving = run.lowerBound }
+        .popover(isPresented: Binding(get: { giving == run.lowerBound }, set: { if !$0 { giving = nil } }), arrowEdge: .trailing) {
+            Text("These \(run.count) lines are joined. To give one of them to someone else or delete it, untick Join lines.")
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(width: 260, alignment: .leading)
+                .padding(12)
         }
     }
 
     private func givePopover(_ row: MeetingPage.Row, place: MeetingNote.Place, page: MeetingPage.Page) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("Give this line (\(row.time)) to").font(.caption).foregroundStyle(.secondary).padding(.bottom, 4)
+            Text("Give this line to").font(.caption).foregroundStyle(.secondary).padding(.bottom, 4)
             ForEach(page.people.filter { $0.key != row.person }, id: \.key) { person in
                 Button(person.name) { giving = nil; Task { await model.give(meeting.id, line: place, to: person.key) } }
             }

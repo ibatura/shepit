@@ -57,7 +57,7 @@ final class MeetingsModel {
     private(set) var importBusy = false
     /// Counts Cancels of a merge question: a name field that is still being edited then drops what was typed.
     private(set) var cancels = 0
-    /// One person's lines read as paragraphs (transcript format design §5); the window remembers it.
+    /// Join lines: one person's lines read as paragraphs (transcript format design §5); the window remembers it.
     var paragraphs: Bool {
         didSet { defaults.set(paragraphs, forKey: "meetingParagraphs") }
     }
