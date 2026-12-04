@@ -323,16 +323,9 @@ Design: `docs/features/specs/2026-12-03-dictations-look-design.md` §4–§7 and
 
 Date: 2026-12-04
 
-Design: `docs/features/specs/2026-12-03-transcript-format-design.md` §4 (time, T1–T6).
+Design: `docs/features/specs/2026-12-03-transcript-format-design.md` §4 (time, T1–T6), §5 (paragraphs, T7–T12).
 
-| # | Scenario | Expected | Result |
-|---|---|---|---|
-| T1 | Settings → Meetings → Time on each line: a short transcript with each choice | Clock: `[Name] 2026-12-04 14:05:12`; Clock and from the start: `… 14:05:12 · 00:00:12`; From the start: `[Name] 00:00:12`. The first line's time from the start is a few seconds after Start | |
-| T2 | A call with Clock and from the start, then Stop | `[Person 1] … · 00:01:05`: the time part stays after Person N | |
-| T3 | In the window, give a line of a From the start meeting to someone else, and name a person | Only the label changes in the note's headers; the window shows each line's time as the note has it, without the date | |
-| T4 | A From the start meeting: Import names… with its file; then Remove note from list… and Add notes… on its note | The file lines up as for a clock note; the meeting comes back with its people and lines paired | |
-| T5 | Change Time on each line while a transcript runs | That note keeps the format it started with; the next one takes the new one | |
-| T6 | An old meeting, written before this setting | It shows and pairs as before | |
+T1–T6 are put off: see "Transcript format: the time" in "Need to test later".
 
 ## Need to test later
 
@@ -374,6 +367,19 @@ The author, 2026-11-22: Zoom will be used to check importing names some day, but
 | I3 | Import names… with a `.vtt` that has no names (Zoom's `.cc.vtt`) | "This transcript has no speaker names." | 2026-11-21: "doesn't line up" came, most likely from Zoom's `.transcript.vtt` of the same recording (it has names); both `.cc.vtt` files give "no speaker names" in the parser. Try again with the `.cc` one |
 | I7 | A Zoom `.vtt` of a Zoom call | As I1 | Waits for a Zoom call: the store has no Zoom meeting with its file |
 | R7 | Zoom set to Off, a Zoom call; Start by hand, then end the call | No panel; the transcript doesn't stop when the call ends and ends with Transcript ready | 2026-12-02: a Zoom call with Zoom on Offer (the Calls part not changed yet): the offer came, and the transcript stopped by itself a minute after the last line, as Offer does. Off still to try; a Zoom meeting alone is enough |
+
+### Transcript format: the time (put off on 2026-12-04)
+
+Installed with Task 1 on 2026-12-04; the author put these off to go on with paragraphs. T1 and T3–T5 need one or two short transcripts recorded with the new setting; T2 needs a call.
+
+| # | Scenario | Expected | Result |
+|---|---|---|---|
+| T1 | Settings → Meetings → Time on each line: a short transcript with each choice | Clock: `[Name] 2026-12-04 14:05:12`; Clock and from the start: `… 14:05:12 · 00:00:12`; From the start: `[Name] 00:00:12`. The first line's time from the start is a few seconds after Start | |
+| T2 | A call with Clock and from the start, then Stop | `[Person 1] … · 00:01:05`: the time part stays after Person N | |
+| T3 | In the window, give a line of a From the start meeting to someone else, and name a person | Only the label changes in the note's headers; the window shows each line's time as the note has it, without the date | |
+| T4 | A From the start meeting: Import names… with its file; then Remove note from list… and Add notes… on its note | The file lines up as for a clock note; the meeting comes back with its people and lines paired | |
+| T5 | Change Time on each line while a transcript runs | That note keeps the format it started with; the next one takes the new one | |
+| T6 | An old meeting, written before this setting | It shows and pairs as before | |
 
 ### On macOS 14 or 15 (put off on 2026-11-26)
 
