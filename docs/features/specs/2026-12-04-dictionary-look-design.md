@@ -1,7 +1,7 @@
 # The Dictionary section's new look, and the dictionary in meetings: design
 
 - **Date:** 2026-12-04
-- **Status:** complete, for the author's approval.
+- **Status:** approved by the author on 2026-12-04.
 - **Place in the build order:** "Next" item 1 in `docs/future-ideas.md`, "The Dictionary section's look, and whether the dictionary serves meetings" (the author, 2026-12-03). The write-up is "The dictionary: a new look, and meetings too?" under "New ideas".
 - **Builds on:**
   - the visual style, `docs/features/specs/2026-11-11-visual-style/`: §5.4 Dictionary and mockup 5; native first, system materials and fonts, SF Symbols, one accent colour, one main button per view;
