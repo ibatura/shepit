@@ -122,6 +122,7 @@ private let settingFields: [(String, Field<Settings>)] = [
     ("meetingBlocksDictation", boolean(\.meetingBlocksDictation)),
     ("meetingMyName", string(\.meetingMyName)),
     ("meetingLanguage", oneOf(\.meetingLanguage, Settings.languages.map(\.value))),
+    ("meetingLineTime", oneOf(\.meetingLineTime, Settings.lineTimes.map(\.value))),
     ("callOffer", checked("must be a boolean") { isBoolean($0) ? $0 : nil }),
     ("callOfferSeconds", field(\.callOfferSeconds, "must be 0 or a whole number from 5 to 120") {
         integerValue($0).flatMap { $0 == 0 || (5...120).contains($0) ? $0 : nil }

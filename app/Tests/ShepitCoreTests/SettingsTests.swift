@@ -224,6 +224,7 @@ struct SettingsTests {
         #expect(settings?.meetingAskTitle == true)
         #expect(settings?.meetingMyName == "")
         #expect(settings?.meetingLanguage == "auto")
+        #expect(settings?.meetingLineTime == "clock")
         #expect(settings?.meetingBlocksDictation == false)
     }
 
@@ -231,7 +232,7 @@ struct SettingsTests {
         let (settings, errors) = validateSettings([
             "meetingsFolder": "/Users/me/Vault/Meetings", "meetingFileName": "{year}/{date} {title}",
             "meetingAskTitle": false, "meetingMyName": "Ivan Batura", "meetingLanguage": "uk",
-            "meetingBlocksDictation": true,
+            "meetingBlocksDictation": true, "meetingLineTime": "both",
         ])
         #expect(errors.isEmpty)
         #expect(settings?.meetingsFolder == "/Users/me/Vault/Meetings")
@@ -239,6 +240,7 @@ struct SettingsTests {
         #expect(settings?.meetingAskTitle == false)
         #expect(settings?.meetingMyName == "Ivan Batura")
         #expect(settings?.meetingLanguage == "uk")
+        #expect(settings?.meetingLineTime == "both")
         #expect(settings?.meetingBlocksDictation == true)
         #expect(validateSettings(["meetingsFolder": "~/Notes"]).1.isEmpty)
     }
@@ -247,7 +249,7 @@ struct SettingsTests {
         let (settings, errors) = validateSettings([
             "meetingsFolder": "Notes/Meetings", "meetingFileName": "{date}: {room}",
             "meetingAskTitle": "yes", "meetingMyName": 3, "meetingLanguage": "de",
-            "meetingBlocksDictation": 1,
+            "meetingBlocksDictation": 1, "meetingLineTime": "none",
         ])
         #expect(settings == nil)
         #expect(errors == [
@@ -255,6 +257,7 @@ struct SettingsTests {
             #"settings.json: "meetingBlocksDictation" must be a boolean"#,
             #"settings.json: "meetingFileName" has unknown placeholder {room}; allowed: {date} {time} {year} {month} {day} {hour} {minute} {weekday} {title} {app}"#,
             #"settings.json: "meetingLanguage" must be one of: uk, en, auto"#,
+            #"settings.json: "meetingLineTime" must be one of: clock, start, both"#,
             #"settings.json: "meetingMyName" must be a string"#,
             #"settings.json: "meetingsFolder" must be an absolute path or start with ~/"#,
         ])
@@ -395,6 +398,8 @@ struct SettingsTests {
         #expect(settings.myName(fullName: "Ivan Batura") == "Ivan Batura")
         settings.meetingMyName = "  Іван  "
         #expect(settings.myName(fullName: "Ivan Batura") == "Іван")
+        settings.meetingMyName = "Іван\n Батура"
+        #expect(settings.myName(fullName: "Ivan Batura") == "Іван Батура") // one line, as the headers write it
         settings.meetingMyName = " "
         #expect(settings.myName(fullName: "") == "Я")
     }

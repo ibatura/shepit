@@ -174,6 +174,7 @@ extension AppHost {
         config.title = title
         config.app = app
         config.rememberVoices = settings.rememberVoices
+        config.lineTime = MeetingNote.LineTime(rawValue: settings.meetingLineTime) ?? .clock
         let session = MeetingSession(config: config, mic: MicSource(recorder: recorder, device: settings.microphone),
                                      call: CallTapSource(), services: meetingServices(language: settings.meetingLanguage))
         session.onState = { [weak self] state in

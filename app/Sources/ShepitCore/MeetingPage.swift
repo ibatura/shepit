@@ -52,9 +52,12 @@ public enum MeetingPage {
         public var people: [PersonRow]
         public var rows: [Row]
         public var canReset: Bool
+        /// The rows read together as one person's paragraph (transcript format design §5), every row in one range.
+        public var paragraphs: [Range<Int>]
     }
 
-    public static func page(people: [Person], lines: [Line], you: String?, entries: [MeetingNote.Entry]) -> Page {
+    /// `start`: the meeting's, for lines keyed by their time from the start.
+    public static func page(people: [Person], lines: [Line], you: String?, entries: [MeetingNote.Entry], start: Date? = nil) -> Page {
         let names = shownNames(people)
         let paired = pair(entries, lines)
         var words: [String: Int] = [:]
@@ -71,10 +74,64 @@ public enum MeetingPage {
                       recognised: people.first { $0.key == key }?.recognised ?? false)
         }
         let transcript = zip(entries, paired).map { entry, line in
-            Row(name: line.map { names[$0.current] ?? $0.current } ?? entry.label, time: String(entry.timestamp.suffix(8)),
+            Row(name: line.map { names[$0.current] ?? $0.current } ?? entry.label, time: entry.shown,
                 text: entry.text, place: line?.place, person: line?.current)
         }
-        return Page(people: rows, rows: transcript, canReset: lines.contains { $0.original != $0.current })
+        return Page(people: rows, rows: transcript, canReset: lines.contains { $0.original != $0.current },
+                    paragraphs: paragraphs(entries, paired, start: start))
+    }
+
+    // MARK: Paragraphs (transcript format design §5)
+
+    static let paragraphPause = 3.0, paragraphLength = 60.0
+
+    /// The entries in runs: a line joins the one before it when both are one person's, at most `paragraphPause` apart, and
+    /// the run lasts at most `paragraphLength`. ⚠ lines, unpaired, empty, unrecognised and multi-line entries, and lines
+    /// still under the live label, stand alone.
+    static func paragraphs(_ entries: [MeetingNote.Entry], _ paired: [Line?], start: Date?) -> [Range<Int>] {
+        var ranges: [Range<Int>] = []
+        var run: (person: String, from: Date, end: Date)?
+        for (i, (entry, line)) in zip(entries, paired).enumerated() {
+            var this: (person: String, from: Date, end: Date)?
+            if let line, line.current != MeetingNote.callLabel, !entry.text.isEmpty, entry.text != MeetingQueue.failedText,
+               !entry.text.contains("\n"), let span = line.span(start: start) {
+                this = (line.current, span.start, span.start.addingTimeInterval(span.length))
+            }
+            // A line that starts before the run (an edited note) widens it from the front.
+            if let this, let open = run, open.person == this.person, this.from.timeIntervalSince(open.end) <= paragraphPause,
+               max(open.end, this.end).timeIntervalSince(min(open.from, this.from)) <= paragraphLength {
+                ranges[ranges.count - 1] = ranges[ranges.count - 1].lowerBound..<(i + 1)
+                run = (open.person, min(open.from, this.from), max(open.end, this.end))
+            } else {
+                ranges.append(i..<(i + 1))
+                run = this
+            }
+        }
+        return ranges
+    }
+
+    /// Copy: the note without its front matter, each paragraph's texts after its first line's, joined by a space, under its
+    /// first header. Everything else stays as it is; with no `lines` nothing is joined.
+    public static func copied(_ note: String, lines: [Line], start: Date? = nil) -> String {
+        let parsed = MeetingNote.parse(note), entries = parsed.entries
+        var raw = note.components(separatedBy: "\n")
+        let ends = entries.dropFirst().map(\.line) + [raw.count]
+        /// The one line of a joinable entry's text.
+        func textLine(_ k: Int) -> Int? {
+            (entries[k].line + 1..<ends[k]).first { !raw[$0].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        }
+        var dropped = IndexSet()
+        for run in paragraphs(entries, pair(entries, lines), start: start) where run.count > 1 {
+            guard let target = textLine(run.lowerBound) else { continue }
+            for k in run.dropFirst() {
+                guard let line = textLine(k) else { continue }
+                dropped.insert(entries[k].line)
+                dropped.insert(line)
+                let cr = raw[target].hasSuffix("\r")
+                raw[target] = (cr ? String(raw[target].dropLast()) : raw[target]) + " " + entries[k].text + (cr ? "\r" : "")
+            }
+        }
+        return raw.indices.filter { $0 >= parsed.body && !dropped.contains($0) }.map { raw[$0] }.joined(separator: "\n")
     }
 
     // MARK: Changes (§8)

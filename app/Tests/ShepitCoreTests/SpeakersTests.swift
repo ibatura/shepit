@@ -127,4 +127,27 @@ struct SpeakersTests {
                 == "---\ntitle: x\n---\n[Olena K.] 2026-07-31 10:00:00\r\ntext [A] 2026-07-31 10:00:00\r\n[Two lines] 2026-07-31 10:00:01\r\nmore\r\n")
         #expect(Speakers.setLabels(note, [3: " "]) == note)
     }
+
+    // The time on each line (transcript format design §4)
+
+    @Test func setLabelsKeepsTheTimeFromTheStart() {
+        let note = "[Співрозмовники] 2026-07-31 14:30:05 · 00:00:12\r\nhi\r\n[Співрозмовники] 00:00:12\r\nyes\r\n"
+        #expect(Speakers.setLabels(note, [0: "Person 1", 2: "Person 1"])
+                == "[Person 1] 2026-07-31 14:30:05 · 00:00:12\r\nhi\r\n[Person 1] 00:00:12\r\nyes\r\n")
+    }
+
+    @Test func relabelWorksOnTimesFromTheStart() {
+        let note = """
+        [Співрозмовники] 00:00:01
+        перше
+        [Ivan Batura] 00:00:01
+        моє
+        [Olha] 00:00:04
+        виправлене
+
+        """
+        let entries: [(timestamp: String, label: String?)] = [("00:00:01", "Person 1"), ("00:00:01", nil), ("00:00:04", "Person 2")]
+        #expect(Speakers.relabel(note, live: "Співрозмовники", entries: entries)
+                == note.replacingOccurrences(of: "[Співрозмовники] 00:00:01", with: "[Person 1] 00:00:01"))
+    }
 }

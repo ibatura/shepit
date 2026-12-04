@@ -60,6 +60,62 @@ struct MeetingNoteTests {
             == "[A] 2026-07-31 01:02:03\nперший рядок і другий\n")
     }
 
+    // The time on each line (transcript format design §4)
+
+    @Test(arguments: MeetingNote.LineTime.allCases)
+    func eachLineTimeWritesItsHeaderAndReadsItBack(_ lineTime: MeetingNote.LineTime) {
+        let text = MeetingNote.entry(label: "Me", at: at(14, 30, 5), sinceStart: 12.9, text: "hi", lineTime: lineTime, calendar: calendar)
+        let (header, key, shown) = switch lineTime {
+        case .clock: ("[Me] 2026-07-31 14:30:05", "2026-07-31 14:30:05", "14:30:05")
+        case .both: ("[Me] 2026-07-31 14:30:05 · 00:00:12", "2026-07-31 14:30:05", "14:30:05 · 00:00:12")
+        case .start: ("[Me] 00:00:12", "00:00:12", "00:00:12")
+        }
+        #expect(text == header + "\nhi\n")
+        #expect(MeetingNote.parse(text, calendar: calendar).entries == [.init(label: "Me", timestamp: key, text: "hi", line: 0, shown: shown)])
+    }
+
+    @Test func theTimeFromTheStartIsInWholeSecondsRoundedDown() {
+        func header(_ seconds: TimeInterval) -> String {
+            MeetingNote.entry(label: "Me", at: at(14, 30, 5), sinceStart: seconds, text: "hi", lineTime: .start, calendar: calendar)
+        }
+        #expect(header(0) == "[Me] 00:00:00\nhi\n")
+        #expect(header(3725.99) == "[Me] 01:02:05\nhi\n")
+        #expect(header(-0.001) == "[Me] 00:00:00\nhi\n")
+    }
+
+    @Test func aLabelIsWrittenOnOneLine() {
+        #expect(MeetingNote.entry(label: "Ivan\n Batura", at: at(14, 30, 5), text: "hi", calendar: calendar)
+                == "[Ivan Batura] 2026-07-31 14:30:05\nhi\n")
+    }
+
+    @Test func onlyTheThreeShapesAreHeaders() {
+        let note = "[Me] 2026-07-31 14:30:05\nhi\n[Me] 2026-07-31 14:30:05 · 0:00:12\n[Me] 00:00:12 extra\n[Me] 14:30\n\\[Me] 00:00:12\n"
+        #expect(MeetingNote.parse(note, calendar: calendar).entries.map(\.text)
+                == ["hi\n[Me] 2026-07-31 14:30:05 · 0:00:12\n[Me] 00:00:12 extra\n[Me] 14:30\n[Me] 00:00:12"])
+        // Text that would read as a header is escaped when it is written.
+        let entry = MeetingNote.entry(label: "Me", at: at(14, 30, 5), text: "[Me] 00:00:12", calendar: calendar)
+        #expect(MeetingNote.parse(entry, calendar: calendar).entries.map(\.text) == ["[Me] 00:00:12"])
+    }
+
+    @Test func aNoteMayMixTheShapesAndALabelMayHoldABracket() {
+        let note = "[A] B] 2026-07-31 14:30:05\none\n[Me] 2026-07-31 14:30:09 · 00:00:13\ntwo\n00:00:20\n[Me] 00:00:21\nthree\n"
+        #expect(MeetingNote.parse(note, calendar: calendar).entries == [
+            .init(label: "A] B", timestamp: "2026-07-31 14:30:05", text: "one", line: 0),
+            .init(label: "Me", timestamp: "2026-07-31 14:30:09", text: "two\n00:00:20", line: 2, shown: "14:30:09 · 00:00:13"),
+            .init(label: "Me", timestamp: "00:00:21", text: "three", line: 5),
+        ])
+        #expect(Speakers.setLabels(note, [0: "Olena"]).hasPrefix("[Olena] 2026-07-31 14:30:05\n"))
+    }
+
+    @Test func aKeysDateIsItsClockOrTheStartPlusItsSeconds() {
+        let start = at(14, 30, 0)
+        #expect(MeetingNote.date(key: "2026-07-31 14:30:05", start: start, calendar: calendar) == at(14, 30, 5))
+        #expect(MeetingNote.date(key: "2026-07-31 14:30:05", start: nil, calendar: calendar) == at(14, 30, 5))
+        #expect(MeetingNote.date(key: "00:01:02", start: start, calendar: calendar) == at(14, 31, 2))
+        #expect(MeetingNote.date(key: "00:01:02", start: nil, calendar: calendar) == nil)
+        #expect(MeetingNote.date(key: "soon", start: start, calendar: calendar) == nil)
+    }
+
     @Test func markdownMarkersAtTheStartAreEscaped() {
         func body(_ text: String) -> String {
             MeetingNote.entry(label: "A", at: at(1, 2, 3), text: text, calendar: calendar).split(separator: "\n")[1].description
@@ -71,13 +127,6 @@ struct MeetingNoteTests {
         #expect(body("1. перше") == #"1\. перше"#)
         #expect(body("2026 рік") == "2026 рік")
         #expect(body("звичайний текст") == "звичайний текст")
-    }
-
-    @Test func stripFrontMatterKeepsTheBody() {
-        let note = MeetingNote.frontMatter(start: at(9, 5, 0), title: "x", app: nil, calendar: calendar) + "[A] 2026-07-31 09:05:01\nтекст\n"
-        #expect(MeetingNote.stripFrontMatter(note) == "[A] 2026-07-31 09:05:01\nтекст\n")
-        #expect(MeetingNote.stripFrontMatter("[A] t\nтекст\n") == "[A] t\nтекст\n")
-        #expect(MeetingNote.stripFrontMatter("---\nnot closed\n") == "---\nnot closed\n")
     }
 
     @Test func noticeLines() {

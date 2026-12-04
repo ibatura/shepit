@@ -30,6 +30,10 @@ struct MeetingsSection: View {
             Hinted(hint: "Language of the meeting. Auto-detect handles calls that switch between Ukrainian and English") {
                 ChoicePicker(title: "Language", choices: ShepitCore.Settings.languages, selection: model.binding("meetingLanguage", \.meetingLanguage))
             }
+            Hinted(hint: "The time in each line's header of new notes. From the start counts from Start") {
+                ChoicePicker(title: "Time on each line", choices: ShepitCore.Settings.lineTimes,
+                             selection: model.binding("meetingLineTime", \.meetingLineTime))
+            }
             Hinted(hint: "When on, the dictation hotkey does nothing while a meeting is recording. When off, you can dictate during a meeting; that audio is left out of the transcript") {
                 Toggle("Block dictation during a meeting", isOn: model.binding("meetingBlocksDictation", \.meetingBlocksDictation))
             }

@@ -48,8 +48,8 @@ public enum NameImport {
     /// listed before Voices; at least half a second. Lines with no speaker are left out.
     static func timed(_ lines: [MeetingStore.Line], start: Date) -> [Line] {
         lines.compactMap { line in
-            guard line.current != MeetingNote.callLabel, let time = MeetingNote.date(line.place.timestamp) else { return nil }
-            return Line(person: line.current, start: time.timeIntervalSince(start), length: max(line.seconds ?? Double(line.words ?? 0) / 2, 0.5))
+            guard line.current != MeetingNote.callLabel, let span = line.span(start: start) else { return nil }
+            return Line(person: line.current, start: span.start.timeIntervalSince(start), length: span.length)
         }
     }
 
@@ -104,18 +104,21 @@ public enum NameImport {
         public var share: Double?
         public var alreadyNamed: Bool
         public var ticked: Bool
+        /// The file's name when the name they have now disagrees with it (transcript format design §6).
+        public var fileSays: String? = nil
     }
 
     public struct Merge: Equatable, Sendable {
         public var person: String
         public var into: String
         public var text: String
-        public var ticked = true
+        public var ticked: Bool
 
-        public init(person: String, into: String, text: String) {
+        public init(person: String, into: String, text: String, ticked: Bool = true) {
             self.person = person
             self.into = into
             self.text = text
+            self.ticked = ticked
         }
     }
 
@@ -129,16 +132,20 @@ public enum NameImport {
         /// The name each person with lines has now, You included; people with no name are left out.
         var names: [String: String]
 
+        /// The people the ticked merges take away.
+        private var gone: Set<String> { Set(merges.filter(\.ticked).map(\.person)) }
+
         /// The ticked rows' names, one line and trimmed; none for an empty field or someone a ticked merge takes away.
         private var typed: [String: String] {
-            let gone = Set(merges.filter(\.ticked).map(\.person))
+            let gone = gone
             return Dictionary(uniqueKeysWithValues: rows.filter { $0.ticked && !gone.contains($0.key) }
                 .compactMap { row in MeetingPage.name(row.name).map { (row.key, $0) } })
         }
 
-        /// The ticked rows whose name another person of the meeting will also have.
+        /// The ticked rows whose name another person of the meeting will also have; someone a ticked merge takes away
+        /// keeps no name.
         public var clashes: Set<String> {
-            let typed = typed, after = names.merging(typed) { $1 }
+            let gone = gone, typed = typed, after = names.filter { !gone.contains($0.key) }.merging(typed) { $1 }
             let byName = Dictionary(grouping: after.keys) { Names.fold(after[$0]!) }
             return Set(byName.values.filter { $0.count > 1 }.joined().filter { typed[$0] != nil })
         }
@@ -150,7 +157,7 @@ public enum NameImport {
     }
 
     /// A speaker matched by several people is held by the one who shares most seconds with it: they get the name, and the
-    /// others with no name are offered as a merge into them.
+    /// others are offered as a merge into them, unticked for someone who has a name (transcript format design §6).
     public static func sheet(file: String, alignment: Alignment, people: [MeetingStore.Person], you: String?) -> Sheet {
         let order = alignment.people
         let named = Dictionary(people.compactMap { person in person.name.map { (person.key, $0) } }, uniquingKeysWith: { first, _ in first })
@@ -170,10 +177,11 @@ public enum NameImport {
                 else {
                     row.name = match.speaker
                     row.ticked = now == nil // the file's name beside another is offered unticked
+                    if now != nil { row.fileSays = match.speaker }
                 }
-            } else if let match, now == nil, let holder = holders[match.speaker] {
-                merges.append(Merge(person: key, into: holder, text: holder == you ? "Merge \(key) into you: that's you in the file"
-                                    : "Merge \(key) into \(named[holder] ?? holder): both are \(match.speaker) in the file"))
+            } else if let match, let holder = holders[match.speaker] {
+                let both = holder == you ? "into you: that's you in the file" : "into \(named[holder] ?? holder): both are \(match.speaker) in the file"
+                merges.append(Merge(person: key, into: holder, text: "Merge \(now ?? key) \(both) (\(match.seconds) s)", ticked: now == nil))
             }
             rows.append(row)
         }

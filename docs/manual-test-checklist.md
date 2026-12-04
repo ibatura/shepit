@@ -185,7 +185,7 @@ Design: `docs/features/specs/2026-11-20-import-names-design.md`, and for Meet (I
 | I1 | Meetings → a meeting with its Teams `.vtt` → Import names… → the file → Apply names | The suggested names are who spoke (check a few lines); the note's headers get them | ✅ 2026-11-20: "everything works", the author on the installed app |
 | I2 | Import names… with a `.vtt` of another meeting, of the same team too | "This transcript doesn't line up with this meeting." | ✅ 2026-11-21 |
 | I4 | A meeting where speaker detection split one voice into two `Person N` | The merge is offered, ticked, and done | |
-| I5 | A person named differently from the file | Unticked; tick it, Apply names: the name changes | |
+| I5 | A person named differently from the file | Unticked; tick it, Apply names: the name changes | Replaced by I15 (2026-12-04) |
 | I6 | A name someone already has from another meeting | People shows one person with both meetings | 2026-11-21, read-only: no name is held by two people in People (16 names); the 29 Oct meeting has no names applied yet, so the check waits for that |
 | I8 | After an import | The file's path and text are in no database, setting or log | ✅ 2026-11-21, read-only: no `.vtt` name and no `Downloads/` path in the three databases, `meeting-names.json`, `dictionary.json`, `settings.json`, Shepit's preferences, the 60 meeting notes or Shepit's log of the last 2 days. ✅ 2026-12-03 for a Meet `.txt` (I11–I13), the same places, the 102 notes and Shepit's log of the last hour |
 | I9 | Type a name in the sheet and click Apply names at once | The name is saved | ✅ 2026-11-20 |
@@ -193,6 +193,9 @@ Design: `docs/features/specs/2026-11-20-import-names-design.md`, and for Meet (I
 | I11 | Meetings → the Meet meeting of the author's sample → Import names… → its Meet Caption Saver `.txt` → Apply names | Five names suggested, "the file starts" about 15 minutes into the meeting; the names are who spoke (check a few lines); the note's headers get them | ✅ 2026-12-03: "everything works", the author on the installed app (`64de8a9`); afterwards all 5 people of the meeting belong to a named person (1 before, by voice) |
 | I12 | Import names… with the same `.txt` on another meeting of that day | "This transcript doesn't line up with this meeting." | ✅ 2026-12-03 |
 | I13 | Import names… with a `.txt` that isn't a transcript | "Shepit reads the .vtt that Teams and Zoom save and the .txt that Meet Caption Saver saves; this file is neither." | ✅ 2026-12-03 |
+| I15 | Name one person wrongly on purpose (in the window), then Import names… with the meeting's file | Their row: the wrong name → the file's name, unticked, and "Named … here; the file says …". Tick it, Apply names: People shows the meeting under the file's name | ✅ 2026-12-04: "everything works, all good", the author on 029d7c1 |
+| I16 | Give two people two names, where the file calls them one speaker, then Import names… | "Merge … into …: both are … in the file (N s)", unticked; ticked, Apply names merges them | ✅ 2026-12-04: "everything works, all good", the author on 029d7c1 |
+| I17 | Import names… on a meeting already named as its file says | Every matched row reads "matches the file"; Apply names stays off | ✅ 2026-12-04: "everything works, all good", the author on 029d7c1 |
 
 I14, at a Meet call where the author speaks, is in "Need to test later".
 
@@ -319,6 +322,25 @@ Design: `docs/features/specs/2026-12-03-dictations-look-design.md` §4–§7 and
 | K8 | Test home: a dictation with no app, and one whose app isn't on this Mac; the trash icon after Copy | A grey square with a microphone instead of the icon; the trash icon asks, then the row leaves the list | ✅ 2026-12-03, test home |
 | K9 | Test home, 5000 dictations: All history scrolled to the end, then a dictation | It pastes without a wait and is on top of the list | ✅ 2026-12-03, test home |
 
+## Main window: Transcript format
+
+Date: 2026-12-04
+
+Design: `docs/features/specs/2026-12-03-transcript-format-design.md` §4 (time, T1–T6), §5 (paragraphs, T7–T12).
+
+T1–T6 are put off: see "Transcript format: the time" in "Need to test later".
+
+| # | Scenario | Expected | Result |
+|---|---|---|---|
+| T7 | A finished meeting with Join lines on (under the people, beside Reset people since 2026-12-04; "Paragraphs" until 2026-12-04) | One person's neighbouring lines read as one paragraph under one name and time; a new one starts after another person, a pause over 3 s, or a minute | ✅ 2026-12-04: "everything works, all good", the author on 029d7c1 |
+| T8 | Click a paragraph of several lines; then untick Join lines, give one of its lines to someone else, and tick it again | The paragraph is shaded and a hint says to untick Join lines; nothing is given. Unticked, the line is given as before; ticked again, it stands alone, and in the note only that line's header changed | ✅ 2026-12-04, as changed after the author's remark that day (giving one line out of a paragraph "is somehow wrong"): "everything works", the author on 029d7c1 |
+| T9 | Untick Join lines; quit Shepit and open it again | Every line on its own, as before; the choice is kept | ✅ 2026-12-04: "everything works, all good", the author on 029d7c1 |
+| T10 | Copy with Join lines on, then off; paste into a text editor | On: each paragraph under its first header, its texts joined; off: the note as before. The note itself is unchanged | ✅ 2026-12-04: "everything works, all good", the author on 029d7c1 |
+| T11 | An old meeting, listed before Voices (no talk time) | It reads as paragraphs too | ✅ 2026-12-04: "everything works, all good", the author on 029d7c1 |
+| T12 | The live transcript while recording | One row per line, as before | ✅ 2026-12-04: "everything works, all good", the author on 029d7c1 |
+| T13 | Highlight a person, tick Only highlighted people, then click the person again | The checkbox unticks and every line shows; Join lines and Only highlighted people sit left of Reset people, the transcript's caption alone on its row | ✅ 2026-12-04: "everything is fine", the author on a31dc1b |
+| T14 | Hover over Join lines, then over Only highlighted people (also while it is greyed) | Each shows its hint after a quarter of a second: what it does | ✅ 2026-12-04: "it shows", the author on 154aefc; all hovers to be made one kind ("New ideas") |
+
 ## Need to test later
 
 Checks the author put off, each with its reason. Each keeps its number from its section above.
@@ -359,6 +381,19 @@ The author, 2026-11-22: Zoom will be used to check importing names some day, but
 | I3 | Import names… with a `.vtt` that has no names (Zoom's `.cc.vtt`) | "This transcript has no speaker names." | 2026-11-21: "doesn't line up" came, most likely from Zoom's `.transcript.vtt` of the same recording (it has names); both `.cc.vtt` files give "no speaker names" in the parser. Try again with the `.cc` one |
 | I7 | A Zoom `.vtt` of a Zoom call | As I1 | Waits for a Zoom call: the store has no Zoom meeting with its file |
 | R7 | Zoom set to Off, a Zoom call; Start by hand, then end the call | No panel; the transcript doesn't stop when the call ends and ends with Transcript ready | 2026-12-02: a Zoom call with Zoom on Offer (the Calls part not changed yet): the offer came, and the transcript stopped by itself a minute after the last line, as Offer does. Off still to try; a Zoom meeting alone is enough |
+
+### Transcript format: the time (put off on 2026-12-04)
+
+Installed with Task 1 on 2026-12-04; the author put these off to go on with paragraphs. T1 and T3–T5 need one or two short transcripts recorded with the new setting; T2 needs a call.
+
+| # | Scenario | Expected | Result |
+|---|---|---|---|
+| T1 | Settings → Meetings → Time on each line: a short transcript with each choice | Clock: `[Name] 2026-12-04 14:05:12`; Clock and from the start: `… 14:05:12 · 00:00:12`; From the start: `[Name] 00:00:12`. The first line's time from the start is a few seconds after Start | |
+| T2 | A call with Clock and from the start, then Stop | `[Person 1] … · 00:01:05`: the time part stays after Person N | |
+| T3 | In the window, give a line of a From the start meeting to someone else, and name a person | Only the label changes in the note's headers; the window shows each line's time as the note has it, without the date | |
+| T4 | A From the start meeting: Import names… with its file; then Remove note from list… and Add notes… on its note | The file lines up as for a clock note; the meeting comes back with its people and lines paired | |
+| T5 | Change Time on each line while a transcript runs | That note keeps the format it started with; the next one takes the new one | |
+| T6 | An old meeting, written before this setting | It shows and pairs as before | |
 
 ### On macOS 14 or 15 (put off on 2026-11-26)
 

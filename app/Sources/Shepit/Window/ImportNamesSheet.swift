@@ -2,8 +2,9 @@ import AppKit
 import SwiftUI
 import ShepitCore
 
-/// Import names (import names design §6): each person with the file's name, ticked when they have none; merges of two
-/// people of one voice; the speakers nobody matched. The sheet is what the author edits; nothing changes before Apply names.
+/// Import names (import names design §6): each person with the file's name, ticked when they have none, and the name
+/// they have now when it disagrees (transcript format design §6); merges of two people of one voice; the speakers nobody
+/// matched. The sheet is what the author edits; nothing changes before Apply names.
 struct ImportNamesSheet: View {
     @State var sheet: NameImport.Sheet
     /// The meeting's people as the page shows them, for their colours and initials.
@@ -59,12 +60,16 @@ struct ImportNamesSheet: View {
             Avatar(initials: index.map { people[$0].initials } ?? "", color: Avatar.color(index ?? 0))
             Text(row.wrappedValue.label).lineLimit(1).frame(width: 130, alignment: .leading)
             if row.wrappedValue.alreadyNamed {
-                Text("already named").foregroundStyle(.secondary)
+                Text("matches the file").foregroundStyle(.secondary)
                 Spacer()
             } else {
+                if row.wrappedValue.fileSays != nil { Image(systemName: "arrow.right").foregroundStyle(.secondary) }
                 VStack(alignment: .leading, spacing: 2) {
                     let edit = { (typed: String) in row.wrappedValue.name = typed }
                     NameField(text: row.wrappedValue.name, placeholder: "Name", suggestions: suggestions, cancels: 0, commit: edit, changed: edit)
+                    if let says = row.wrappedValue.fileSays {
+                        Text("Named \(row.wrappedValue.label) here; the file says \(says).").font(.caption).foregroundStyle(.secondary)
+                    }
                     if clash { Text("Another person here is called \(row.wrappedValue.name).").font(.caption).foregroundStyle(.red) }
                 }
                 .frame(width: 200)

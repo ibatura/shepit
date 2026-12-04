@@ -39,6 +39,35 @@ struct MeetingsModelTests {
         try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n").filter { $0.hasPrefix("[") }
     }
 
+    // Paragraphs (transcript format design §5)
+
+    @Test func joinLinesIsOnAtFirstAndRemembered() throws {
+        let store = MeetingStore(file: FileManager.default.temporaryDirectory.appending(path: "meetings-model-\(UUID().uuidString)/m.sqlite"))
+        let defaults = try #require(UserDefaults(suiteName: "meetings-model-\(UUID().uuidString)"))
+        let model = MeetingsModel(store: store, settings: { .defaults }, defaults: defaults)
+        #expect(model.joinLines)
+        model.joinLines = false
+        #expect(!MeetingsModel(store: store, settings: { .defaults }, defaults: defaults).joinLines)
+    }
+
+    @Test func copyJoinsLinesWhileJoinLinesIsOn() throws {
+        let (model, store, id, _, dir) = try rig()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let meeting = try #require(try store.meeting(id))
+        try store.give(id, line: .init(timestamp: "2026-07-31 10:00:05", order: 0), to: "Person 1")
+        #expect(model.copyText(meeting) == """
+        [Ivan] 2026-07-31 10:00:01
+        hi
+        [Person 1] 2026-07-31 10:00:03
+        yes I said this in Obsidian, edited ok
+
+        """)
+        model.joinLines = false
+        #expect(model.copyText(meeting) == note.replacingOccurrences(of: "---\ndate: 2026-07-31\ntime: \"10:00\"\n---\n", with: ""))
+        try FileManager.default.removeItem(at: URL(fileURLWithPath: meeting.path))
+        #expect(model.copyText(meeting) == nil)
+    }
+
     @Test func aNameAnotherPersonHasAsksToMergeFirst() async throws {
         let (model, store, id, file, dir) = try rig()
         defer { try? FileManager.default.removeItem(at: dir) }

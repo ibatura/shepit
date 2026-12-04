@@ -57,6 +57,10 @@ final class MeetingsModel {
     private(set) var importBusy = false
     /// Counts Cancels of a merge question: a name field that is still being edited then drops what was typed.
     private(set) var cancels = 0
+    /// Join lines: one person's lines read as paragraphs (transcript format design §5); the window remembers it.
+    var joinLines: Bool {
+        didSet { defaults.set(joinLines, forKey: "meetingJoinLines") }
+    }
     var selection: Selection? {
         didSet {
             guard selection != oldValue else { return }
@@ -77,6 +81,7 @@ final class MeetingsModel {
         self.store = store
         self.settings = settings
         self.defaults = defaults
+        joinLines = defaults.object(forKey: "meetingJoinLines") as? Bool ?? true
         let remembered = defaults.integer(forKey: "meetingSelection")
         selection = remembered == 0 ? nil : .meeting(remembered)
     }
@@ -143,9 +148,17 @@ final class MeetingsModel {
                 open = Open(meeting: meeting, content: .missing)
                 return
             }
-            let page = MeetingPage.page(people: people, lines: lines, you: meeting.you, entries: MeetingNote.parse(text).entries)
+            let page = MeetingPage.page(people: people, lines: lines, you: meeting.you, entries: MeetingNote.parse(text).entries,
+                                        start: meeting.start)
             open = Open(meeting: meeting, content: .page(page), suggestions: suggestions)
         }
+    }
+
+    /// Copy: the note without its front matter, its lines joined as the window shows them while Join lines is on.
+    func copyText(_ meeting: MeetingStore.Meeting) -> String? {
+        guard let text = try? String(contentsOf: URL(fileURLWithPath: meeting.path), encoding: .utf8),
+              let lines = joinLines ? (try? store.lines(meeting.id)) : [] else { return nil }
+        return MeetingPage.copied(text, lines: lines, start: meeting.start)
     }
 
     // MARK: Changes (Meetings design §8)

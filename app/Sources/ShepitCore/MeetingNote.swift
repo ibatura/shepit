@@ -1,9 +1,13 @@
 import Foundation
 
-/// Text of the meeting note (spec §5.4 "Content"): front matter, then `[label] YYYY-MM-DD HH:MM:SS` + one text line per entry.
+/// Text of the meeting note (spec §5.4 "Content"): front matter, then a header and one text line per entry. The header is
+/// `[label] YYYY-MM-DD HH:MM:SS`, `… · HH:MM:SS` or `[label] HH:MM:SS` (transcript format design §4).
 public enum MeetingNote {
     /// The label of the call side until speakers are told apart (spec §5.4).
     public static let callLabel = "Співрозмовники"
+
+    /// Which time an entry's header shows (`meetingLineTime`): the clock, the clock and the time from the start, or the latter.
+    public enum LineTime: String, CaseIterable, Sendable { case clock, both, start }
 
     public static func frontMatter(start: Date, title: String?, app: String?, calendar: Calendar = .current) -> String {
         let c = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: start)
@@ -14,8 +18,17 @@ public enum MeetingNote {
         return lines.joined(separator: "\n") + "\n"
     }
 
-    public static func entry(label: String, at time: Date, text: String, calendar: Calendar = .current) -> String {
-        "[\(label)] \(timestamp(time, calendar: calendar))\n\(escapeLeadingMarker(oneLine(text)))\n"
+    /// `sinceStart`: the entry's seconds from the meeting's start, for the time from the start.
+    public static func entry(label: String, at time: Date, sinceStart: TimeInterval = 0, text: String, lineTime: LineTime = .clock,
+                             calendar: Calendar = .current) -> String {
+        let seconds = Int(max(0, sinceStart).rounded(.down))
+        let fromStart = String(format: "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
+        let header = switch lineTime {
+        case .clock: timestamp(time, calendar: calendar)
+        case .both: timestamp(time, calendar: calendar) + " · " + fromStart
+        case .start: fromStart
+        }
+        return "[\(oneLine(label))] \(header)\n\(escapeLeadingMarker(oneLine(text)))\n"
     }
 
     /// `YYYY-MM-DD HH:MM:SS` in local time, as in entry headers.
@@ -33,14 +46,6 @@ public enum MeetingNote {
     public static func timestamp(_ time: Date, calendar: Calendar = .current) -> String {
         let c = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: time)
         return "\(date(c)) \(clock(c))"
-    }
-
-    /// The note without its front matter, for Copy (§5.7).
-    public static func stripFrontMatter(_ note: String) -> String {
-        guard note.hasPrefix("---\n"), let close = note.range(of: "\n---\n", range: note.index(note.startIndex, offsetBy: 3)..<note.endIndex) else {
-            return note
-        }
-        return String(note[close.upperBound...])
     }
 
     public static func interruptedLine(at time: Date, calendar: Calendar = .current) -> String {
@@ -62,17 +67,21 @@ public enum MeetingNote {
     public struct Entry: Equatable, Sendable {
         /// nil: a ⚠ line of its own (a capture stopped, an interruption).
         public var label: String?
+        /// The key the store pairs it by: the header's clock, or its time from the start when it has no clock.
         public var timestamp: String
         /// The lines up to the next header, without Shepit's escapes.
         public var text: String
         /// The line number of its header (or of the ⚠ line), counting lines split on "\n" from 0.
         public var line: Int
+        /// The header's time without the date, as the window shows it.
+        public var shown: String
 
-        public init(label: String?, timestamp: String, text: String, line: Int) {
+        public init(label: String?, timestamp: String, text: String, line: Int, shown: String? = nil) {
             self.label = label
             self.timestamp = timestamp
             self.text = text
             self.line = line
+            self.shown = shown ?? String(timestamp.suffix(8))
         }
     }
 
@@ -82,6 +91,8 @@ public enum MeetingNote {
         public var title: String?
         public var app: String?
         public var entries: [Entry]
+        /// The line number the body starts at, after the front matter; 0 for a note without one.
+        public var body: Int
     }
 
     public static func parse(_ note: String, calendar: Calendar = .current) -> Parsed {
@@ -97,8 +108,8 @@ public enum MeetingNote {
         }
         var entries: [Entry] = []
         for (i, line) in lines.enumerated().dropFirst(body) {
-            if let (label, timestamp) = Speakers.header(line) {
-                entries.append(Entry(label: label, timestamp: timestamp, text: "", line: i))
+            if let (label, key, _, shown) = Speakers.header(line) {
+                entries.append(Entry(label: label, timestamp: key, text: "", line: i, shown: shown))
             } else if line.hasPrefix("⚠"), line != MeetingQueue.failedText || entries.last.map({ $0.label == nil || !$0.text.isEmpty }) ?? true {
                 // A failed chunk right under its header is that entry's text; any other ⚠ line is a line of its own.
                 entries.append(Entry(label: nil, timestamp: "", text: line, line: i))
@@ -109,7 +120,7 @@ public enum MeetingNote {
         for i in entries.indices { entries[i].text = entries[i].text.trimmingCharacters(in: .whitespacesAndNewlines) }
         let start = fields["date"].flatMap { day in fields["time"].flatMap { date(day + " " + $0, calendar: calendar) } }
         return Parsed(start: start, title: fields["title"].flatMap { $0.isEmpty ? nil : $0 },
-                      app: fields["app"].flatMap { $0.isEmpty ? nil : $0 }, entries: entries)
+                      app: fields["app"].flatMap { $0.isEmpty ? nil : $0 }, entries: entries, body: body)
     }
 
     /// Where an entry is in the note: its header's timestamp and its order among the headers of that second.
@@ -152,6 +163,13 @@ public enum MeetingNote {
         let c = DateComponents(year: Int(m.1), month: Int(m.2), day: Int(m.3), hour: Int(m.4), minute: Int(m.5), second: m.6.flatMap { Int($0) } ?? 0)
         guard c.isValidDate(in: calendar) else { return nil }
         return calendar.date(from: c)
+    }
+
+    /// The time of an entry's key: its clock, or `start` plus its time from the start; nil for neither, or with no start.
+    public static func date(key: String, start: Date?, calendar: Calendar = .current) -> Date? {
+        if let clock = date(key, calendar: calendar) { return clock }
+        guard let start, let m = key.wholeMatch(of: /(\d{2}):(\d{2}):(\d{2})/), let h = Int(m.1), let min = Int(m.2), let s = Int(m.3) else { return nil }
+        return start.addingTimeInterval(TimeInterval(h * 3600 + min * 60 + s))
     }
 
     /// The front matter's `title` line set to `title`: added after `time` when missing, removed for no name.

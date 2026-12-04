@@ -177,7 +177,7 @@ private struct FinishedMeeting: View {
     let model: MeetingsModel
     let open: MeetingsModel.Open
     let actions: WindowActions
-    /// The transcript row whose "Give this line to" is open.
+    /// The first row of the run whose popover is open: a line's "Give this line to", or a joined paragraph's hint.
     @State private var giving: Int?
     /// The people whose lines are highlighted (the author, 2026-11-19).
     @State private var highlighted: Set<String> = []
@@ -224,19 +224,16 @@ private struct FinishedMeeting: View {
                     }
                 case .page(let page):
                     people(page)
-                    HStack(alignment: .firstTextBaseline) {
-                        Caption("Transcript · click a line to give it to someone else or delete it")
-                        Spacer()
-                        Toggle("Only highlighted people", isOn: $onlyHighlighted).toggleStyle(.checkbox)
-                            .disabled(highlighted.isDisjoint(with: page.people.map(\.key)))
-                    }
+                    Caption("Transcript · click a line to give it to someone else or delete it")
                     // People who have left the meeting (deleted, merged, reset) still in `highlighted` don't count.
                     let shown = highlighted.intersection(page.people.map(\.key))
                     let only = onlyHighlighted && !shown.isEmpty
+                    // With Join lines off, every row is a run of its own.
+                    let runs = model.joinLines ? page.paragraphs : page.rows.indices.map { $0..<$0 + 1 }
                     LazyVStack(alignment: .leading, spacing: 4) {
-                        ForEach(Array(page.rows.enumerated()).filter { !only || $0.element.person.map(shown.contains) == true },
-                                id: \.offset) { index, row in
-                            transcriptRow(row, index: index, page: page)
+                        ForEach(runs.filter { !only || page.rows[$0.lowerBound].person.map(shown.contains) == true }, id: \.lowerBound) { run in
+                            if run.count == 1 { transcriptRow(page.rows[run.lowerBound], index: run.lowerBound, page: page) }
+                            else { paragraph(run, page: page) }
                         }
                     }
                 case .reading:
@@ -263,7 +260,17 @@ private struct FinishedMeeting: View {
                 }
             }
             .boxed()
+            // The transcript's checkboxes share the row with Reset people (the author, 2026-12-04).
+            let nobody = highlighted.isDisjoint(with: page.people.map(\.key))
             HStack {
+                HintedCheckbox(title: "Join lines", isOn: Binding(get: { model.joinLines }, set: { model.joinLines = $0; giving = nil }),
+                               hint: "One person's lines in a row read as one paragraph, until a pause over 3 s or a minute. Only this window joins them; the note keeps its lines.")
+                    .fixedSize()
+                HintedCheckbox(title: "Only highlighted people", isOn: $onlyHighlighted,
+                               hint: "Shows only the lines of the people you highlighted. Click people above to highlight them.")
+                    .fixedSize()
+                    .disabled(nobody)
+                    .onChange(of: nobody) { _, nobody in if nobody { onlyHighlighted = false } } // nobody left to show
                 Spacer()
                 Button("Reset people…") { model.question = .reset(meeting: meeting.id) }.disabled(!page.canReset)
             }
@@ -326,27 +333,55 @@ private struct FinishedMeeting: View {
                 .contentShape(Rectangle())
                 .onTapGesture { giving = index }
                 .popover(isPresented: Binding(get: { giving == index }, set: { if !$0 { giving = nil } }), arrowEdge: .trailing) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Give this line to").font(.caption).foregroundStyle(.secondary).padding(.bottom, 4)
-                        ForEach(page.people.filter { $0.key != row.person }, id: \.key) { person in
-                            Button(person.name) { giving = nil; Task { await model.give(meeting.id, line: place, to: person.key) } }
-                        }
-                        Divider().padding(.vertical, 4)
-                        Button("New person") { giving = nil; Task { await model.giveToNewPerson(meeting.id, line: place) } }
-                        Divider().padding(.vertical, 4)
-                        Button("Delete line", role: .destructive) { giving = nil; Task { await model.delete(meeting.id, lines: [place]) } }
-                    }
-                    .buttonStyle(.borderless)
-                    .padding(12)
+                    givePopover(row, place: place, page: page)
                 }
         } else {
             entry
         }
     }
 
+    /// Several lines of one person as one paragraph (transcript format design §5). Its lines can't be given or deleted
+    /// one by one (the author, 2026-12-04): a click says how to.
+    private func paragraph(_ run: Range<Int>, page: MeetingPage.Page) -> some View {
+        let first = page.rows[run.lowerBound]
+        let shade: Color = if giving == run.lowerBound { Color.accentColor.opacity(0.15) }
+            else if let person = first.person, highlighted.contains(person) { color(of: person, in: page).opacity(0.18) }
+            else { .clear }
+        return VStack(alignment: .leading, spacing: 2) {
+            Text("\(first.name ?? "") · \(first.time)").font(.caption).foregroundStyle(.secondary).monospacedDigit()
+            Text(run.map { page.rows[$0].text }.joined(separator: " "))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 6).padding(.vertical, 3)
+        .background(shade, in: RoundedRectangle(cornerRadius: 6))
+        .contentShape(Rectangle())
+        .onTapGesture { giving = run.lowerBound }
+        .popover(isPresented: Binding(get: { giving == run.lowerBound }, set: { if !$0 { giving = nil } }), arrowEdge: .trailing) {
+            Text("These \(run.count) lines are joined. To give one of them to someone else or delete it, untick Join lines.")
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(width: 260, alignment: .leading)
+                .padding(12)
+        }
+    }
+
+    private func givePopover(_ row: MeetingPage.Row, place: MeetingNote.Place, page: MeetingPage.Page) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Give this line to").font(.caption).foregroundStyle(.secondary).padding(.bottom, 4)
+            ForEach(page.people.filter { $0.key != row.person }, id: \.key) { person in
+                Button(person.name) { giving = nil; Task { await model.give(meeting.id, line: place, to: person.key) } }
+            }
+            Divider().padding(.vertical, 4)
+            Button("New person") { giving = nil; Task { await model.giveToNewPerson(meeting.id, line: place) } }
+            Divider().padding(.vertical, 4)
+            Button("Delete line", role: .destructive) { giving = nil; Task { await model.delete(meeting.id, lines: [place]) } }
+        }
+        .buttonStyle(.borderless)
+        .padding(12)
+    }
+
     private func copy() {
-        guard let text = try? String(contentsOf: note, encoding: .utf8) else { return }
-        actions.perform(.copyText(MeetingNote.stripFrontMatter(text)))
+        guard let text = model.copyText(meeting) else { return }
+        actions.perform(.copyText(text))
     }
 }
 
@@ -471,7 +506,7 @@ private struct RunningMeeting: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 10) {
                         ForEach(live.entries, id: \.line) { entry in
-                            EntryRow(name: entry.label, time: String(entry.timestamp.suffix(8)), text: entry.text)
+                            EntryRow(name: entry.label, time: entry.shown, text: entry.text)
                         }
                         Color.clear.frame(height: 1).id("end")
                             .onAppear { atEnd = true }

@@ -135,6 +135,26 @@ struct NameImportTests {
     }
 }
 
+extension NameImportTests {
+    /// The store's lines keyed as each line time writes them (transcript format design §4) line up the same.
+    @Test(arguments: MeetingNote.LineTime.allCases)
+    func aMeetingWrittenWithAnyLineTimeLinesUpTheSame(_ lineTime: MeetingNote.LineTime) throws {
+        let turns = turns(seed: 1)
+        let start = try #require(MeetingNote.date("2026-07-31 10:00:00"))
+        let lines = turns.map { turn in
+            let written = MeetingNote.entry(label: "x", at: start.addingTimeInterval(turn.start), sinceStart: turn.start, text: "w", lineTime: lineTime)
+            let key = MeetingNote.parse(written).entries[0].timestamp
+            return MeetingStore.Line(place: .init(timestamp: key, order: 0), original: Self.people[turn.voice], current: Self.people[turn.voice],
+                                     seconds: turn.end - turn.start)
+        }
+        let alignment = try NameImport.align(lines, start: start, cues(turns, from: 1200))
+        #expect(alignment.shift == 1200)
+        for (person, speaker) in zip(Self.people, Self.speakers) {
+            #expect(alignment.matches[person]?.speaker == speaker && alignment.matches[person]?.share == 1)
+        }
+    }
+}
+
 // Import names design §5–7: the sheet's suggestions and what Apply changes.
 struct NameImportSheetTests {
     private typealias Match = NameImport.Match
@@ -174,7 +194,7 @@ struct NameImportSheetTests {
         #expect(sheet.rows == [
             Row(key: "Person 1", label: "Person 1", name: "Petro S.", share: 0.75, alreadyNamed: false, ticked: true),
             Row(key: "Person 2", label: "OLENA K.", name: "", share: 0.9, alreadyNamed: true, ticked: false),
-            Row(key: "Person 3", label: "Marko", name: "Marko D.", share: 0.9, alreadyNamed: false, ticked: false),
+            Row(key: "Person 3", label: "Marko", name: "Marko D.", share: 0.9, alreadyNamed: false, ticked: false, fileSays: "Marko D."),
             Row(key: "Person 4", label: "Person 4", name: "", share: nil, alreadyNamed: false, ticked: false),
         ])
         #expect(sheet.merges.isEmpty && sheet.others == ["Anna V."])
@@ -192,11 +212,44 @@ struct NameImportSheetTests {
                                      "Person 6": match("Anna V.", 400)],
                                     speakers: ["Ivan B.", "Olena K.", "Petro S.", "Anna V."]), people: people)
         #expect(sheet.merges == [
-            Merge(person: "Person 1", into: "Me", text: "Merge Person 1 into you: that's you in the file"),
-            Merge(person: "Person 3", into: "Person 2", text: "Merge Person 3 into Olena: both are Olena K. in the file"),
+            Merge(person: "Person 1", into: "Me", text: "Merge Person 1 into you: that's you in the file (20 s)"),
+            Merge(person: "Person 3", into: "Person 2", text: "Merge Person 3 into Olena: both are Olena K. in the file (30 s)"),
+            Merge(person: "Person 5", into: "Person 4", text: "Merge Marko into Person 4: both are Petro S. in the file (40 s)", ticked: false),
         ])
-        #expect(sheet.rows.map(\.name) == ["", "Olena K.", "", "Petro S.", "", "Anna V."]) // Person 5 has a name: no merge
+        #expect(sheet.rows.map(\.name) == ["", "Olena K.", "", "Petro S.", "", "Anna V."])
         #expect(sheet.others.isEmpty)
+    }
+
+    @Test func aNamedPersonWhoIsYouInTheFileIsOfferedAsAMergeIntoYouUnticked() {
+        let people: [MeetingStore.Person] = [.init(key: "Me", name: "Ivan"), .init(key: "Person 1", name: "Marko")]
+        let sheet = sheet(alignment(["Me": match("Ivan B.", 300), "Person 1": match("Ivan B.", 25)], speakers: ["Ivan B."]), people: people)
+        #expect(sheet.merges == [Merge(person: "Person 1", into: "Me", text: "Merge Marko into you: that's you in the file (25 s)", ticked: false)])
+        #expect(sheet.rows == [Row(key: "Person 1", label: "Marko", name: "", share: nil, alreadyNamed: false, ticked: false)])
+        #expect(!sheet.canApply)
+    }
+
+    @Test func aMergeOfANamedPersonCountsOnlyOnceTicked() {
+        let people: [MeetingStore.Person] = [.init(key: "Me", name: nil), .init(key: "Person 1", name: "Olena"),
+                                             .init(key: "Person 2", name: "Petro")]
+        var sheet = sheet(alignment(["Person 1": match("Olena K.", 200), "Person 2": match("Olena K.", 30)], speakers: ["Olena K."]),
+                          people: people)
+        #expect(sheet.rows[0] == Row(key: "Person 1", label: "Olena", name: "Olena K.", share: 0.9, alreadyNamed: false, ticked: false,
+                                     fileSays: "Olena K."))
+        #expect(sheet.merges == [Merge(person: "Person 2", into: "Person 1", text: "Merge Petro into Olena: both are Olena K. in the file (30 s)",
+                                       ticked: false)])
+        sheet.rows[1].name = "Petro S."
+        #expect(sheet.changes.merges.isEmpty && sheet.changes.names == ["Person 2": "Petro S."])
+        // Olena renamed to the name Petro has now clashes, until Petro is merged away.
+        sheet.rows[1].name = ""
+        sheet.rows[0].name = "petro"
+        #expect(sheet.clashes == ["Person 1"])
+        sheet.merges[0].ticked = true
+        #expect(sheet.clashes.isEmpty && sheet.canApply)
+        sheet.rows[1].name = "Petro S." // a name typed for someone merged away doesn't count
+        #expect(sheet.changes.merges.map(\.person) == ["Person 2"] && sheet.changes.names == ["Person 1": "petro"])
+        sheet.rows[1].name = ""
+        sheet.merges[0].ticked = false
+        #expect(sheet.clashes == ["Person 1"])
     }
 
     @Test func youMatchingASpeakerAPersonHoldsChangesNothingForYou() {

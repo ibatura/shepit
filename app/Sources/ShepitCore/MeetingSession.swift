@@ -51,6 +51,8 @@ public struct MeetingConfig: Sendable {
     /// Mic entries repeating the call within this many seconds are dropped; entries wait this long (MeetingQueue).
     public var echoWindow: TimeInterval = 5
     public var calendar = Calendar.current
+    /// The time each header shows (`meetingLineTime`), read at Start.
+    public var lineTime = MeetingNote.LineTime.clock
     /// Remember voices was on at Start (voices design §4): the microphone is kept in mic.wav too, for samples of your own
     /// lines.
     public var rememberVoices = false
@@ -425,14 +427,20 @@ public final class MeetingSession {
             let text = entry.text.trimmingCharacters(in: .whitespacesAndNewlines)
             guard text.contains(where: { $0.isLetter || $0.isNumber }), !MeetingNote.isFiller(text) else { continue }
             let label = entry.stream == .mine ? config.myName : config.liveLabel
+            let note = MeetingNote.entry(label: label, at: entry.wallStart, sinceStart: entry.offsets.lowerBound, text: text,
+                                         lineTime: config.lineTime, calendar: config.calendar)
             do {
-                try writer.append(MeetingNote.entry(label: label, at: entry.wallStart, text: text, calendar: config.calendar))
+                try writer.append(note)
             } catch {
                 onNotice?("Can't write the meeting note \(config.noteFile.path): \(error.localizedDescription)")
                 continue
             }
-            let timestamp = MeetingNote.timestamp(entry.wallStart, calendar: config.calendar)
-            written.append((MeetingNote.Entry(label: label, timestamp: timestamp, text: text, line: written.count), entry.stream, entry.offsets))
+            // Read back as every later read does, so the keys the store gets are the note's own.
+            // A label that makes no header (an empty name) keeps today's entry.
+            var read = MeetingNote.parse(note, calendar: config.calendar).entries.first { $0.label != nil }
+                ?? MeetingNote.Entry(label: label, timestamp: MeetingNote.timestamp(entry.wallStart, calendar: config.calendar), text: text, line: 0)
+            read.line = written.count
+            written.append((read, entry.stream, entry.offsets))
             if entry.stream == .mine { micSpeech += entry.offsets.upperBound - entry.offsets.lowerBound }
             if !entry.failed { words[entry.stream, default: 0] += text.split(whereSeparator: \.isWhitespace).count }
         }
