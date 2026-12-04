@@ -418,3 +418,7 @@ If one fails, the paragraph is its lines stacked under one caption (spec My call
   - Time on each line: Clock and from the start moves to the end and gets its example, "(14:05:12 · 00:00:12)", as the others have.
   Committed as 6133921, `make test` green.
 - 2026-12-04, Task 7: README, `docs/architecture.md` and `future-ideas.md` ("Transcript format: left open") (246eda9); the version 0.8.0, the author's choice, with `docs/releases/0.8.0.md`. Next: the end-of-branch reviews.
+- 2026-12-04, the end-of-branch reviews: no bug that loses data or breaks an old note, setting or database. The author picked:
+  - README no longer says every meeting's exact start is kept: a note added with Add notes… or recovered after a crash has only the front matter's minute.
+  - Ticking or unticking Join lines closes an open popover, so a paragraph's hint can't turn into a row's Give.
+  - Left, as Claude advised: a hand-typed `[word] HH:MM:SS` line read as a header ("left open"); a start-form note without front matter refused by Add notes… (spec My call 4); the pause from whole seconds; a text starting with `⚠` empty in the live window; a header time that is infinite (offsets come from the audio and are finite).

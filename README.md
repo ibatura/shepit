@@ -234,7 +234,7 @@ Yes, the release candidate is ready.
 
 - Your voice comes from the microphone and is labelled with your name (`meetingMyName`, or your macOS account name). Everything the Mac plays is the call.
 - Dictation (⌥Space) works during a meeting; what you dictate doesn't get into the transcript. To turn the hotkey off while a meeting records, use Settings → Meetings → Block dictation during a meeting.
-- The time in each header is the clock by default. Settings → Meetings → Transcript → **Time on each line** can write the time from Start instead (`[Ivan] 00:00:12`), or both (`[Ivan] 2026-10-26 14:05:12 · 00:00:12`), in notes started after the change. The window shows each line's time as its header has it, without the date. Shepit keeps each meeting's exact start, so either time can be worked out from the other.
+- The time in each header is the clock by default. Settings → Meetings → Transcript → **Time on each line** can write the time from Start instead (`[Ivan] 00:00:12`), or both (`[Ivan] 2026-10-26 14:05:12 · 00:00:12`), in notes started after the change. The window shows each line's time as its header has it, without the date. Shepit keeps the exact start of each meeting it records, so either time can be worked out from the other; for a note added with Add notes… or recovered after a crash, only the front matter's minute is known.
 - Edit the note freely while it's written: Shepit only ever appends, and after the call changes only header lines that still read exactly `[Співрозмовники] <time>`, keeping their time.
 - If you delete the note mid-call it is created again. If Shepit quits mid-call (it asks first) the note ends with `⚠ Запис перервано о HH:MM:SS`.
 - A session stops by itself after 30 minutes with no speech, or after 4 hours.
