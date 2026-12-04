@@ -22,8 +22,9 @@ In the author's order, sorted on their backlog page on 2026-12-03. Every part fo
 14. Word shares count only entries paired with the store ("Meetings: left open").
 15. **A main language, and another for one meeting** (under "New ideas"; the author, 2026-12-04).
 16. **Shepit in English or Ukrainian** (under "New ideas"; the author, 2026-12-04).
+17. **Slack calls** (under "New ideas"; the author, 2026-12-04: medium priority).
 
-Later, in the author's order: a new name for Shepit, screen sharing in the note, the "how you speak" module, Arc, Edge and Brave's helpers, clearer call panel button colours, a name for a Zoom call, voice notes and labels, a build colleagues can install, auto language mixing Ukrainian and English. Everything else on the page is not sorted yet.
+Later, in the author's order: a new name for Shepit, screen sharing in the note, the "how you speak" module, Arc, Edge and Brave's helpers, clearer call panel button colours, a name for a Zoom call, voice notes and labels, a build colleagues can install, auto language mixing Ukrainian and English, Telegram calls (low priority, the author 2026-12-04). Everything else on the page is not sorted yet.
 
 Done lately (the earlier Next items 3 and 4):
 - **A new look for dictation** (the author, 2026-11-30: as soon as possible). Dictation is Shepit's oldest part and looks it.
@@ -432,6 +433,18 @@ From the author, 2026-12-04, at the transcript format part's paragraphs gate (di
   - Related: "Investigate: the meeting language Auto mixes Ukrainian and English" above.
 - **Shepit in English or Ukrainian.** The interface is English, with a few Ukrainian words: the call label `[Співрозмовники]`, the ⚠ lines ("Запис перервано о …") and the name "Я" when no name is known. The idea: two languages for the interface, English by default (the call label gets an English name) and Ukrainian, with every button, setting and hint translated, chosen in Settings → Appearance.
   - To think through: the call label and the ⚠ lines are written into notes and read back (`MeetingNote.callLabel` is compared in `Names`, `MeetingPage`, `NameImport` and `Speakers.relabel`), so old notes with `[Співрозмовники]` must still read after the label changes; whether a note's words follow the interface language; how the strings are kept (String Catalogs in the SwiftPM targets), and whether the choice is Shepit's own setting or macOS's per-app language.
+
+From the author, 2026-12-04, after the same gate (dictated: Slack with medium priority, Telegram with low priority, not medium):
+
+- **Slack calls** (medium priority, the author 2026-12-04; Next item 17). Slack was already wanted in "Offer to record when a call starts"; this puts it in the order.
+  - **Works today:** a transcript started by hand records the microphone and everything the Mac plays, so a huddle can be recorded. No panel, no name and no mute state; the note has no `app:` line.
+  - **The app needs:** a `CallApp` case (its raw value is the `app:` line, the `callModes` key and the stored app; Settings, Statistics and the Calls section list `CallApp.allCases`, so they follow); a case in `CallSource.init(bundleID:)`; the app's name in `MeetingApps.callApps` so its windows are scanned; a title reading in `MeetingTitle.detect` (a huddle may have no title of its own, then the call is "Slack call", as Zoom's is); mute labels, if Slack's button reads as one to `MeetingTitle.micMuted(byLabel:)`. A settings file written before has no Slack in `callModes`, and a missing app reads as Off (`Settings.callMode(for:)`); a new file defaults to Offer. To decide: which of the two an existing file gets.
+  - **To find out** (`Shepit call-watch` during a huddle and a call): the bundle ID of the process that holds the microphone (a helper's, as for Teams) and whether it holds it while muted; whether a huddle's window has a title and a name, and whether Slack's accessibility tree is built (Electron: `AXManualAccessibility`); the label of its mute button; whether a huddle opened in a channel counts as a call, and a microphone test does not.
+  - **Slack in a browser:** the microphone belongs to the browser's helper, and a browser counts only with a Meet tab (`CallSource.browser`, `.lookForMeet`). It needs a second kind of tab to look for, as Teams in a browser does. To find out: the tab title of a huddle. Related: "Arc, Edge and Brave's helpers" under "Call offer: left open".
+- **Telegram calls** (low priority, the author 2026-12-04; "Later" under Next, not in the numbered list). Wanted already in "Offer to record when a call starts" ("FaceTime and Telegram if possible").
+  - **Works today:** a transcript started by hand records the call, as above. No panel, no name, no mute state, no `app:` line.
+  - **The app needs:** the same as Slack, for the Telegram desktop app: a `CallApp` case, a `CallSource` match and, if its call window has a title, a name. A call with one person has no meeting name, so the panel would say "Telegram call".
+  - **To find out** (`Shepit call-watch`): the bundle ID of the process that holds the microphone, whether it holds it while muted, whether a call's window can be told from the chat window (as Teams' pre-join screen), and the mute button's label. A group call (voice chat) may differ from a one-to-one call.
 
 ### The main window (decided 2026-11-11)
 
