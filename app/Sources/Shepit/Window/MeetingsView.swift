@@ -224,14 +224,7 @@ private struct FinishedMeeting: View {
                     }
                 case .page(let page):
                     people(page)
-                    HStack(alignment: .firstTextBaseline) {
-                        Caption("Transcript · click a line to give it to someone else or delete it")
-                        Spacer()
-                        Toggle("Join lines", isOn: Binding(get: { model.paragraphs }, set: { model.paragraphs = $0; giving = nil })).toggleStyle(.checkbox)
-                            .help("One person's lines in a row read as one paragraph, until a pause over 3 s or a minute. Only this window joins them; the note keeps its lines")
-                        Toggle("Only highlighted people", isOn: $onlyHighlighted).toggleStyle(.checkbox)
-                            .disabled(highlighted.isDisjoint(with: page.people.map(\.key)))
-                    }
+                    Caption("Transcript · click a line to give it to someone else or delete it")
                     // People who have left the meeting (deleted, merged, reset) still in `highlighted` don't count.
                     let shown = highlighted.intersection(page.people.map(\.key))
                     let only = onlyHighlighted && !shown.isEmpty
@@ -273,7 +266,14 @@ private struct FinishedMeeting: View {
                 }
             }
             .boxed()
+            // The transcript's checkboxes share the row with Reset people (the author, 2026-12-04).
+            let nobody = highlighted.isDisjoint(with: page.people.map(\.key))
             HStack {
+                Toggle("Join lines", isOn: Binding(get: { model.paragraphs }, set: { model.paragraphs = $0; giving = nil })).toggleStyle(.checkbox)
+                    .help("One person's lines in a row read as one paragraph, until a pause over 3 s or a minute. Only this window joins them; the note keeps its lines")
+                Toggle("Only highlighted people", isOn: $onlyHighlighted).toggleStyle(.checkbox)
+                    .disabled(nobody)
+                    .onChange(of: nobody) { _, nobody in if nobody { onlyHighlighted = false } } // nobody left to show
                 Spacer()
                 Button("Reset people…") { model.question = .reset(meeting: meeting.id) }.disabled(!page.canReset)
             }

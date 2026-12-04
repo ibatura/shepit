@@ -422,3 +422,6 @@ If one fails, the paragraph is its lines stacked under one caption (spec My call
   - README no longer says every meeting's exact start is kept: a note added with Add notes… or recovered after a crash has only the front matter's minute.
   - Ticking or unticking Join lines closes an open popover, so a paragraph's hint can't turn into a row's Give.
   - Left, as Claude advised: a hand-typed `[word] HH:MM:SS` line read as a header ("left open"); a start-form note without front matter refused by Add notes… (spec My call 4); the pause from whole seconds; a text starting with `⚠` empty in the live window; a header time that is infinite (offsets come from the audio and are finite).
+- 2026-12-04, after the reviews, the author:
+  - Only highlighted people stayed ticked (greyed) after the last highlight was removed; it was so on `main` too. It now unticks when nobody is highlighted, so the next highlight doesn't hide the others at once.
+  - Join lines and Only highlighted people move to the row with Reset people, so the transcript's caption row holds only its caption.

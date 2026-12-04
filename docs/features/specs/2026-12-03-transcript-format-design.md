@@ -118,7 +118,7 @@ A line's start is its key's time. Its end is the start plus its seconds, or, for
 
 **A paragraph's lines are not given one by one** (round 5). A click on a paragraph of several lines shades it and opens a hint instead of the popover: "These 3 lines are joined. To give one of them to someone else or delete it, untick Join lines." A line alone in its row opens today's popover. With the checkbox unticked, every line is given and deleted as today; a line given to someone else then stands alone when it is ticked again, because a paragraph is only how the window groups lines.
 
-**The checkbox.** "Join lines" ("Paragraphs" until round 5) sits in the transcript's caption row, beside Only highlighted people. It is on by default, and the window remembers it (`UserDefaults`, as it remembers the chosen meeting). Off shows every line as today. It applies to every finished meeting, old ones too.
+**The checkbox.** "Join lines" ("Paragraphs" until round 5) sits beside Only highlighted people, in the row under the people with Reset people (moved there from the transcript's caption row by the author, 2026-12-04). It is on by default, and the window remembers it (`UserDefaults`, as it remembers the chosen meeting). Off shows every line as today. It applies to every finished meeting, old ones too.
 
 **Copy** copies what the window shows. When Join lines is on, the header of each line that continues a paragraph is left out, and its text follows the previous line's after a space. Everything else is as in the note, including text added in Obsidian. When it is off, Copy works as today.
 

@@ -332,12 +332,13 @@ T1–T6 are put off: see "Transcript format: the time" in "Need to test later".
 
 | # | Scenario | Expected | Result |
 |---|---|---|---|
-| T7 | A finished meeting with Join lines on (the transcript's caption row; "Paragraphs" until 2026-12-04) | One person's neighbouring lines read as one paragraph under one name and time; a new one starts after another person, a pause over 3 s, or a minute | ✅ 2026-12-04: "everything works, all good", the author on 029d7c1 |
+| T7 | A finished meeting with Join lines on (under the people, beside Reset people since 2026-12-04; "Paragraphs" until 2026-12-04) | One person's neighbouring lines read as one paragraph under one name and time; a new one starts after another person, a pause over 3 s, or a minute | ✅ 2026-12-04: "everything works, all good", the author on 029d7c1 |
 | T8 | Click a paragraph of several lines; then untick Join lines, give one of its lines to someone else, and tick it again | The paragraph is shaded and a hint says to untick Join lines; nothing is given. Unticked, the line is given as before; ticked again, it stands alone, and in the note only that line's header changed | ✅ 2026-12-04, as changed after the author's remark that day (giving one line out of a paragraph "is somehow wrong"): "everything works", the author on 029d7c1 |
 | T9 | Untick Join lines; quit Shepit and open it again | Every line on its own, as before; the choice is kept | ✅ 2026-12-04: "everything works, all good", the author on 029d7c1 |
 | T10 | Copy with Join lines on, then off; paste into a text editor | On: each paragraph under its first header, its texts joined; off: the note as before. The note itself is unchanged | ✅ 2026-12-04: "everything works, all good", the author on 029d7c1 |
 | T11 | An old meeting, listed before Voices (no talk time) | It reads as paragraphs too | ✅ 2026-12-04: "everything works, all good", the author on 029d7c1 |
 | T12 | The live transcript while recording | One row per line, as before | ✅ 2026-12-04: "everything works, all good", the author on 029d7c1 |
+| T13 | Highlight a person, tick Only highlighted people, then click the person again | The checkbox unticks and every line shows; Join lines and Only highlighted people sit left of Reset people, the transcript's caption alone on its row | |
 
 ## Need to test later
 
