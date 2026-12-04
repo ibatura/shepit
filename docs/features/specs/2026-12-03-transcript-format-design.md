@@ -77,6 +77,8 @@ Round 4 (2026-12-04, before the build), the author's questions:
 
 **The key.** An entry's key (`MeetingNote.Entry.timestamp`, the store's `lines.timestamp`) is the clock for clock and for both, so pairing, the store and the voice samples are as today. For a note with times from the start only, the key is that time (`00:00:12`). The key is text and only has to match between the note and the store, so pairing works unchanged.
 
+**Either time can be had from the other** (the author asked, 2026-12-04). `meetings.sqlite` keeps every recorded meeting's exact start (`meetings.start`), and the front matter keeps it to the minute, whatever the setting. A note written with one time could be rewritten with the other later. That needs a command of its own, which changes the note's headers and the store's line keys in one change, and it is not part of this part. A meeting removed from the list keeps only the front matter's minute.
+
 **The readers:**
 - `Speakers.header` reads all three shapes.
 - `Speakers.setLabels` (Person N after Stop, names given in the window, Apply names) changes only the label and keeps the rest of the header. Today it rewrites the whole header as `[name] <timestamp>`, which would drop `· 00:00:12`.
