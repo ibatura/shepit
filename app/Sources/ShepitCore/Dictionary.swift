@@ -164,6 +164,35 @@ public enum DictionaryRules {
     }
 }
 
+/// What a meeting takes from dictation, made at Start (dictionary look design §5): the style prompt and the terms
+/// (English parts: the terms only) and the replace rules while `meetingDictionary` is on; never the user's drop
+/// phrases, which could cut another person's real words. `DictionaryRules.process` still drops the built-in ones.
+public struct MeetingDictionary: Sendable {
+    let prompt: String
+    let englishPrompt: String
+    let file: DictionaryFile
+
+    public init(_ dictionary: DictionaryFile, style: String, on: Bool) {
+        prompt = on ? DictionaryRules.buildPrompt(style: style, terms: dictionary.terms) : ""
+        englishPrompt = on ? DictionaryRules.buildPrompt(style: "", terms: dictionary.terms) : ""
+        file = DictionaryFile(terms: [], replace: on ? dictionary.replace : [:], dropPhrases: [])
+    }
+
+    public func apply(to request: TranscriptionRequest) -> TranscriptionRequest {
+        var request = request
+        request.prompt = prompt
+        request.englishPrompt = englishPrompt
+        return request
+    }
+
+    public func finish(_ transcript: Transcript) -> Transcript {
+        var transcript = transcript
+        transcript.segments = transcript.segments.map { Segment(text: DictionaryRules.process($0.text, file).text, start: $0.start, end: $0.end) }
+        transcript.text = DictionaryRules.process(transcript.text, file).text
+        return transcript
+    }
+}
+
 /// Validates a raw dictionary.json object (port of config.lua validateDictionary).
 public func validateDictionary(_ raw: [String: Any]) -> (DictionaryFile?, [String]) {
     var dict = DictionaryFile.empty

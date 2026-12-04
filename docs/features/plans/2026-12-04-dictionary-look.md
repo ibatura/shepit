@@ -159,3 +159,4 @@ README.md, docs/architecture.md, docs/future-ideas.md, app/Resources/Info.plist,
 ## Progress
 
 - 2026-12-04: the spec approved by the author; this plan written and reviewed by the critic and the improver (see "What the plan review found"); Y1–Y8 written in `docs/manual-test-checklist.md`.
+- 2026-12-04, Task 1 done. `meetingDictionary` (on by default) and `MeetingDictionary`: a meeting's prompts and its processing come from one value made at Start (`apply`, `finish`); off gives `""` for both prompts and no replace rules; the user's drop phrases no longer reach meetings, the built-in ones still do. Settings → Meetings lists the key but shows no control until Task 3. `make test` green (755 tests). The task reviewer found nothing to fix; left as is: `AppHost.request` still builds dictation's two prompts for the meeting's template before `apply` replaces them, so dictation's path stays untouched.

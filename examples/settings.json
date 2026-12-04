@@ -32,6 +32,7 @@
   "meetingAskTitle": true,
   "meetingMyName": "",
   "meetingLanguage": "auto",
+  "meetingDictionary": true,
   "meetingLineTime": "clock",
   "callModes": { "Teams": "offer", "Zoom": "offer", "Meet": "offer" },
   "callRules": [

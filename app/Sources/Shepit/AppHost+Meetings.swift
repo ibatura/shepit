@@ -258,12 +258,12 @@ extension AppHost {
         recordStats { try $0.insertMeeting(record) }
     }
 
-    /// Recognition for meetings: the `meetings` engine, segment times, dictionary fixes on every segment.
-    /// Prompt and dictionary are taken at Start, like the engine (spec §6: changes apply to the next session).
+    /// Recognition for meetings: the `meetings` engine, segment times, and what `MeetingDictionary` gives (the prompt and
+    /// replace rules while `meetingDictionary` is on). Taken at Start, like the engine (spec §6: changes apply to the next session).
     private func meetingServices(language: String) -> MeetingServices {
         let models = models
-        let template = request([], language: language, segments: true)
-        let dictionary = dictionaryStore.dictionary
+        let meeting = MeetingDictionary(dictionaryStore.dictionary, style: settings.stylePrompt, on: settings.meetingDictionary)
+        let template = meeting.apply(to: request([], language: language, segments: true))
         let windows = settings.rememberVoices // voices are kept only while it is on (voices design §4)
         let speakers: (@Sendable ([Float]) async throws -> Diarization)? =
             MeetingModel.diarization.isDownloaded() ? { @Sendable samples in try await Diarizer.run(samples, windows: windows) } : nil
@@ -273,12 +273,7 @@ extension AppHost {
                 var request = template
                 request.samples = samples
                 request.leaning = leaning
-                var transcript = try await MeetingLanguage.transcribe(request) { try await models.transcribe(.meetings, $0) }
-                transcript.segments = transcript.segments.map {
-                    Segment(text: DictionaryRules.process($0.text, dictionary).text, start: $0.start, end: $0.end)
-                }
-                transcript.text = DictionaryRules.process(transcript.text, dictionary).text
-                return transcript
+                return try await meeting.finish(MeetingLanguage.transcribe(request) { try await models.transcribe(.meetings, $0) })
             },
             speakers: speakers)
     }
