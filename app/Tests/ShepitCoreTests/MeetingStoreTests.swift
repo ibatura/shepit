@@ -326,6 +326,27 @@ struct MeetingStoreTests {
         #expect(try store.meetings().isEmpty)
     }
 
+    @Test func aNoteWithTimesFromTheStartCountsFromItsStart() throws {
+        let (store, dir) = store()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Kyiv")!
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let body = "[Person 1] 00:00:05\nhi\n[Ivan] 00:02:00\nbye\n"
+        let note = dir.appending(path: "n.md"), bare = dir.appending(path: "bare.md"), known = dir.appending(path: "known.md")
+        try Data(("---\ndate: 2026-07-31\ntime: \"10:00\"\n---\n" + body).utf8).write(to: note)
+        try Data(body.utf8).write(to: bare)
+        try Data(body.utf8).write(to: known)
+        let id = try #require(try store.add(note: note, you: "Ivan", calendar: calendar))
+        let ten = calendar.date(from: DateComponents(year: 2026, month: 7, day: 31, hour: 10))!
+        #expect(try store.meeting(id).map { [$0.start, $0.duration] as [AnyHashable?] } == [ten, 120.0])
+        #expect(try store.lines(id).map(\.place.timestamp) == ["00:00:05", "00:02:00"])
+        // No front matter: nothing to count from, unless the session says when it started.
+        #expect(throws: MeetingStore.NotATranscript.self) { try store.add(note: bare, you: "Ivan", calendar: calendar) }
+        let other = try #require(try store.add(note: known, you: "Ivan", start: start, calendar: calendar))
+        #expect(try store.meeting(other).map { [$0.start, $0.duration] as [AnyHashable?] } == [start, 120.0])
+    }
+
     // Changes with the note (§8)
 
     private let note = """

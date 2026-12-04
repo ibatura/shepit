@@ -115,9 +115,10 @@ public final class MeetingStore {
     public func add(note: URL, you: String?, start: Date? = nil, duration: TimeInterval? = nil, samples: [Place: VoiceSample] = [:],
                     seconds: [Place: Double] = [:], calendar: Calendar = .current) throws -> Int? {
         let parsed = MeetingNote.parse(try String(contentsOf: note, encoding: .utf8), calendar: calendar)
-        let times = parsed.entries.filter { $0.label != nil }.compactMap { MeetingNote.date($0.timestamp, calendar: calendar) }
+        let anchor = start ?? parsed.start
+        let times = parsed.entries.filter { $0.label != nil }.compactMap { MeetingNote.date(key: $0.timestamp, start: anchor, calendar: calendar) }
         guard let first = times.first else { throw NotATranscript() }
-        let begin = start ?? parsed.start ?? first
+        let begin = anchor ?? first
         return try add(path: note.path, start: begin, duration: duration ?? max(0, (times.max() ?? begin).timeIntervalSince(begin)),
                        title: parsed.title, app: parsed.app, you: parsed.entries.contains { $0.label == you } ? you : nil,
                        entries: parsed.entries, samples: samples, seconds: seconds)

@@ -382,3 +382,8 @@ If one fails, the paragraph is its lines stacked under one caption (spec My call
 ## Progress
 
 - 2026-12-03: branch `transcript-format` cut from `ideas-2026-12-03`. The spec was written in three rounds with the author (8e72a3f) and approved (64c3304). This plan was written (c68a9fb) and reviewed by the critic and the improver (see "What the plan review found").
+- 2026-12-04: the author asked why 60 s if paragraphs are only in the window, and kept 3 s and 60 s after the counts (spec §2, round 4; 1b49c19).
+- 2026-12-04, Task 1 done. The setting `meetingLineTime` (Settings → Meetings → Transcript, "Time on each line") makes new notes write the clock, both, or the time from the start. Every reader takes the three shapes, `setLabels` keeps the time part, and the window shows a line's time without the date. `make test` green, 738 tests.
+  - Came out differently from the plan: the session's written text is now the note's own read-back (one line, escapes removed), so the live window shows what the finished one will. A name that breaks the header (a line break in it) keeps today's clock entry instead of crashing.
+  - The task reviewer found no bug. Taken: the fallback takes the first labelled entry; tests for a label holding `] `, a note mixing the shapes with a bare `00:00:20` line, and a name that breaks the header.
+  - Left: a note with times from the start only, added again without the session (Add notes…, recovery), counts from the front matter's minute, as a clock note's start already did (the spec accepts it; Import names' search absorbs it). A whole line `[x] 12:30:45` typed in a note now reads as a header ("left open" at the end).

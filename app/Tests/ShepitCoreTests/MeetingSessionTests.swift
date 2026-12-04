@@ -139,15 +139,30 @@ struct MeetingSessionTests {
         #expect(!FileManager.default.fileExists(atPath: r.config.stateDir.appending(path: MeetingSession.activeMeetingFile).path))
     }
 
-    @Test func bothStreamsReachTheNoteInTimeOrderWithLiveLabels() async throws {
-        let r = rig(speakers: nil)
+    /// A header as each line time writes it on the rig's day.
+    private func header(_ label: String, _ clock: String, _ fromStart: String, _ lineTime: MeetingNote.LineTime) -> String {
+        switch lineTime {
+        case .clock: "[\(label)] 2026-07-31 \(clock)"
+        case .both: "[\(label)] 2026-07-31 \(clock) · \(fromStart)"
+        case .start: "[\(label)] \(fromStart)"
+        }
+    }
+
+    @Test(arguments: MeetingNote.LineTime.allCases)
+    func bothStreamsReachTheNoteInTimeOrderWithLiveLabels(_ lineTime: MeetingNote.LineTime) async throws {
+        let r = rig(speakers: nil) { $0.lineTime = lineTime }
         defer { try? FileManager.default.removeItem(at: r.root) }
         try r.session.start()
         talk(r)
         await r.session.settle()
-        #expect(r.body == "[Ivan Batura] 2026-07-31 18:22:30\nмій текст\n[Співрозмовники] 2026-07-31 18:22:31\nїхній текст\n")
+        let body = header("Ivan Batura", "18:22:30", "00:00:00", lineTime) + "\nмій текст\n"
+            + header("Співрозмовники", "18:22:31", "00:00:01", lineTime) + "\nїхній текст\n"
+        #expect(r.body == body)
+        // The window's live entries are what the note reads back as, line numbers aside.
+        func unnumbered(_ entries: [MeetingNote.Entry]) -> [MeetingNote.Entry] { entries.map { var e = $0; e.line = 0; return e } }
+        #expect(unnumbered(r.session.liveEntries) == unnumbered(MeetingNote.parse(r.note).entries))
         await r.session.stop()
-        #expect(r.body == "[Ivan Batura] 2026-07-31 18:22:30\nмій текст\n[Співрозмовники] 2026-07-31 18:22:31\nїхній текст\n")
+        #expect(r.body == body)
     }
 
     @Test func anEntryWaitsForTheOtherStreamsOpenPhrase() async throws {
@@ -207,8 +222,18 @@ struct MeetingSessionTests {
         #expect(FileManager.default.fileExists(atPath: r.config.noteFile.path))
     }
 
-    @Test func stopDetectsSpeakersRelabelsAndReportsTheMeeting() async throws {
-        let r = rig(change: { $0.app = .teams })
+    @Test func aNameThatBreaksTheHeaderStillCountsItsLines() async throws {
+        let r = rig(speakers: nil) { $0.myName = "Ivan\nB."; $0.lineTime = .start }
+        defer { try? FileManager.default.removeItem(at: r.root) }
+        try r.session.start()
+        talk(r)
+        await r.session.settle()
+        #expect(r.session.entries == 2 && r.session.liveEntries.map(\.label) == ["Ivan\nB.", MeetingNote.callLabel])
+    }
+
+    @Test(arguments: MeetingNote.LineTime.allCases)
+    func stopDetectsSpeakersRelabelsAndReportsTheMeeting(_ lineTime: MeetingNote.LineTime) async throws {
+        let r = rig(change: { $0.app = .teams; $0.lineTime = lineTime })
         defer { try? FileManager.default.removeItem(at: r.root) }
         var record: MeetingRecord?
         r.session.onFinished = { record = $0 }
@@ -218,7 +243,10 @@ struct MeetingSessionTests {
         talk(r)
         r.clock.now += 4
         await r.session.stop()
-        #expect(r.body == "[Ivan Batura] 2026-07-31 18:22:30\nмій текст\n[Person 1] 2026-07-31 18:22:31\nїхній текст\n")
+        #expect(r.body == header("Ivan Batura", "18:22:30", "00:00:00", lineTime) + "\nмій текст\n"
+                + header("Person 1", "18:22:31", "00:00:01", lineTime) + "\nїхній текст\n")
+        // Talk time is keyed as the note's headers read.
+        #expect(Set(r.session.talk.keys.map(\.timestamp)) == Set(MeetingNote.parse(r.note).entries.map(\.timestamp)))
         #expect(r.session.state == .done(speakers: 1))
         #expect(states.contains(.detectingSpeakers))
         let got = try #require(record)

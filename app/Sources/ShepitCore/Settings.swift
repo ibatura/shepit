@@ -118,6 +118,8 @@ public struct Settings: Equatable, Sendable {
     public var meetingBlocksDictation: Bool
     public var meetingMyName: String
     public var meetingLanguage: String
+    /// The time on each line of new notes: "clock", "both", "start" (`MeetingNote.LineTime`).
+    public var meetingLineTime: String
     /// Seconds until the offer panel hides; 0 keeps it until a button is pressed.
     public var callOfferSeconds: Int
     public var callAutoStartSeconds: Int
@@ -143,6 +145,7 @@ public struct Settings: Equatable, Sendable {
     public static let modes: [Choice] = [("toggle", "Toggle"), ("hold", "Hold to talk")]
     /// `language` and `meetingLanguage`.
     public static let languages: [Choice] = [("uk", "Ukrainian"), ("en", "English"), ("auto", "Auto-detect")]
+    public static let lineTimes: [Choice] = [("clock", "Clock (14:05:12)"), ("both", "Clock and from the start"), ("start", "From the start (00:00:12)")]
     public static let themes: [Choice] = [("system", "Same as macOS"), ("light", "Light"), ("dark", "Dark")]
 
     public init(
@@ -176,6 +179,7 @@ public struct Settings: Equatable, Sendable {
         meetingBlocksDictation: Bool = false,
         meetingMyName: String = "",
         meetingLanguage: String = "auto",
+        meetingLineTime: String = "clock",
         callOfferSeconds: Int = 15,
         callAutoStartSeconds: Int = 5,
         callAutoStopSeconds: Int = 10,
@@ -216,6 +220,7 @@ public struct Settings: Equatable, Sendable {
         self.meetingBlocksDictation = meetingBlocksDictation
         self.meetingMyName = meetingMyName
         self.meetingLanguage = meetingLanguage
+        self.meetingLineTime = meetingLineTime
         self.callOfferSeconds = callOfferSeconds
         self.callAutoStartSeconds = callAutoStartSeconds
         self.callAutoStopSeconds = callAutoStopSeconds

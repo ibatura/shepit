@@ -319,6 +319,21 @@ Design: `docs/features/specs/2026-12-03-dictations-look-design.md` §4–§7 and
 | K8 | Test home: a dictation with no app, and one whose app isn't on this Mac; the trash icon after Copy | A grey square with a microphone instead of the icon; the trash icon asks, then the row leaves the list | ✅ 2026-12-03, test home |
 | K9 | Test home, 5000 dictations: All history scrolled to the end, then a dictation | It pastes without a wait and is on top of the list | ✅ 2026-12-03, test home |
 
+## Main window: Transcript format
+
+Date: 2026-12-04
+
+Design: `docs/features/specs/2026-12-03-transcript-format-design.md` §4 (time, T1–T6).
+
+| # | Scenario | Expected | Result |
+|---|---|---|---|
+| T1 | Settings → Meetings → Time on each line: a short transcript with each choice | Clock: `[Name] 2026-12-04 14:05:12`; Clock and from the start: `… 14:05:12 · 00:00:12`; From the start: `[Name] 00:00:12`. The first line's time from the start is a few seconds after Start | |
+| T2 | A call with Clock and from the start, then Stop | `[Person 1] … · 00:01:05`: the time part stays after Person N | |
+| T3 | In the window, give a line of a From the start meeting to someone else, and name a person | Only the label changes in the note's headers; the window shows each line's time as the note has it, without the date | |
+| T4 | A From the start meeting: Import names… with its file; then Remove note from list… and Add notes… on its note | The file lines up as for a clock note; the meeting comes back with its people and lines paired | |
+| T5 | Change Time on each line while a transcript runs | That note keeps the format it started with; the next one takes the new one | |
+| T6 | An old meeting, written before this setting | It shows and pairs as before | |
+
 ## Need to test later
 
 Checks the author put off, each with its reason. Each keeps its number from its section above.

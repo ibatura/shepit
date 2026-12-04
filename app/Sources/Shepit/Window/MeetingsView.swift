@@ -471,7 +471,7 @@ private struct RunningMeeting: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 10) {
                         ForEach(live.entries, id: \.line) { entry in
-                            EntryRow(name: entry.label, time: String(entry.timestamp.suffix(8)), text: entry.text)
+                            EntryRow(name: entry.label, time: entry.shown, text: entry.text)
                         }
                         Color.clear.frame(height: 1).id("end")
                             .onAppear { atEnd = true }

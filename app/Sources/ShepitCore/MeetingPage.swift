@@ -71,7 +71,7 @@ public enum MeetingPage {
                       recognised: people.first { $0.key == key }?.recognised ?? false)
         }
         let transcript = zip(entries, paired).map { entry, line in
-            Row(name: line.map { names[$0.current] ?? $0.current } ?? entry.label, time: String(entry.timestamp.suffix(8)),
+            Row(name: line.map { names[$0.current] ?? $0.current } ?? entry.label, time: entry.shown,
                 text: entry.text, place: line?.place, person: line?.current)
         }
         return Page(people: rows, rows: transcript, canReset: lines.contains { $0.original != $0.current })

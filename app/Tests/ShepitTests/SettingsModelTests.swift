@@ -169,7 +169,7 @@ struct SettingsModelTests {
 
     @Test func callAndMeetingKeysAreInTheMeetingsSection() {
         #expect(SettingsModel.Section.meetings.keys == ["callOffer", "callOfferSeconds", "callAutoStart", "callAutoStartSeconds", "callAutoStopSeconds", "callApps", "callModes", "callRules",
-                                                        "meetingsFolder", "meetingFileName", "meetingAskTitle", "meetingMyName", "meetingLanguage", "meetingBlocksDictation"])
+                                                        "meetingsFolder", "meetingFileName", "meetingAskTitle", "meetingMyName", "meetingLanguage", "meetingLineTime", "meetingBlocksDictation"])
     }
 
     @Test func theDictationLanguageAndThePanelAreInTheDictationSection() {

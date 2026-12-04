@@ -135,6 +135,26 @@ struct NameImportTests {
     }
 }
 
+extension NameImportTests {
+    /// The store's lines keyed as each line time writes them (transcript format design §4) line up the same.
+    @Test(arguments: MeetingNote.LineTime.allCases)
+    func aMeetingWrittenWithAnyLineTimeLinesUpTheSame(_ lineTime: MeetingNote.LineTime) throws {
+        let turns = turns(seed: 1)
+        let start = try #require(MeetingNote.date("2026-07-31 10:00:00"))
+        let lines = turns.map { turn in
+            let written = MeetingNote.entry(label: "x", at: start.addingTimeInterval(turn.start), sinceStart: turn.start, text: "w", lineTime: lineTime)
+            let key = MeetingNote.parse(written).entries[0].timestamp
+            return MeetingStore.Line(place: .init(timestamp: key, order: 0), original: Self.people[turn.voice], current: Self.people[turn.voice],
+                                     seconds: turn.end - turn.start)
+        }
+        let alignment = try NameImport.align(lines, start: start, cues(turns, from: 1200))
+        #expect(alignment.shift == 1200)
+        for (person, speaker) in zip(Self.people, Self.speakers) {
+            #expect(alignment.matches[person]?.speaker == speaker && alignment.matches[person]?.share == 1)
+        }
+    }
+}
+
 // Import names design §5–7: the sheet's suggestions and what Apply changes.
 struct NameImportSheetTests {
     private typealias Match = NameImport.Match

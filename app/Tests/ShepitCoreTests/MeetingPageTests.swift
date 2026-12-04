@@ -67,6 +67,26 @@ struct MeetingPageTests {
 
     // Changes
 
+    /// Transcript format design §4: the store meets a note of every line time.
+    @Test(arguments: MeetingNote.LineTime.allCases)
+    func pairingGivingAndDeletingWorkOnEveryLineTime(_ lineTime: MeetingNote.LineTime) throws {
+        let start = try #require(MeetingNote.date("2026-07-31 10:00:00"))
+        let written = [("Me", 1), ("Person 1", 3), ("Person 2", 3), ("Person 1", 5)]
+        let note = written.map { MeetingNote.entry(label: $0.0, at: start.addingTimeInterval(Double($0.1)), sinceStart: Double($0.1), text: "words",
+                                                   lineTime: lineTime) }.joined()
+        let entries = MeetingNote.parse(note).entries
+        let lines = zip(MeetingNote.places(entries.map(\.timestamp)), written).map { Line(place: $0, original: $1.0, current: $1.0) }
+        #expect(MeetingPage.pair(entries, lines) == lines)
+        let rows = note.components(separatedBy: "\n")
+        var given = lines
+        given[1].current = "Person 2"
+        #expect(MeetingPage.relabelled(note, before: (people, lines), after: (people, given))
+                == note.replacingOccurrences(of: rows[2], with: rows[2].replacingOccurrences(of: "[Person 1]", with: "[Person 2]")))
+        let (kept, removed) = MeetingPage.removing([lines[1].place], from: note, lines: lines)
+        #expect(removed == [lines[1].place])
+        #expect(kept == (rows[0..<2] + rows[4...]).joined(separator: "\n"))
+    }
+
     @Test func relabelledRewritesOnlyHeadersWhoseShownNameChanged() {
         let note = "[Me] \(stamp(1))\nhi\n[Person 1] \(stamp(3))\nyes\n[Typed by hand] \(stamp(5))\nok\n[Person 2] \(stamp(7))\nadded\n"
         let lines = [line(1, 0, "Me"), line(3, 0, "Person 1"), line(5, 0, "Person 1")]

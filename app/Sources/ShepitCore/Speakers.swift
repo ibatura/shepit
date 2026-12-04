@@ -11,8 +11,8 @@ public struct SpeakerTurn: Equatable, Sendable {
     }
 }
 
-/// Remote speaker labels after the call (spec §5.5) and changes from the window (Meetings design §8). Only entry header lines
-/// (`[label] YYYY-MM-DD HH:MM:SS`) are ever changed; everything else in the note stays as the user left it.
+/// Remote speaker labels after the call (spec §5.5) and changes from the window (Meetings design §8). Only the label of entry
+/// header lines (`MeetingNote`'s three shapes) is ever changed; everything else in the note stays as the user left it.
 public enum Speakers {
     public static let nearestWithin = 2.0
 
@@ -65,8 +65,8 @@ public enum Speakers {
         var lines = lines(note)
         for (index, label) in labels where lines.indices.contains(index) {
             let name = MeetingNote.oneLine(label)
-            guard !name.isEmpty, let (_, timestamp) = header(lines[index]) else { continue }
-            lines[index] = "[\(name)] \(timestamp)" + (lines[index].hasSuffix("\r") ? "\r" : "")
+            guard !name.isEmpty, let (_, _, time) = header(lines[index]) else { continue }
+            lines[index] = "[\(name)] \(time)" + (lines[index].hasSuffix("\r") ? "\r" : "")
         }
         return lines.joined(separator: "\n")
     }
@@ -76,9 +76,11 @@ public enum Speakers {
         note.components(separatedBy: "\n")
     }
 
-    static func header(_ raw: String) -> (label: String, timestamp: String)? {
+    /// A header's label, its key (the clock, or the time from the start when there is no clock) and the time after the label.
+    static func header(_ raw: String) -> (label: String, key: String, time: String)? {
         let line = raw.hasSuffix("\r") ? String(raw.dropLast()) : raw
-        guard let match = line.wholeMatch(of: /\[(.+)\] (\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})/) else { return nil }
-        return (String(match.1), String(match.2))
+        guard let match = line.wholeMatch(of: /\[(.+)\] ((\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})(?: · \d{2}:\d{2}:\d{2})?|(\d{2}:\d{2}:\d{2}))/),
+              let key = match.3 ?? match.4 else { return nil }
+        return (String(match.1), String(key), String(match.2))
     }
 }
