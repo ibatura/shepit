@@ -388,3 +388,13 @@ If one fails, the paragraph is its lines stacked under one caption (spec My call
   - The task reviewer found no bug. Taken: the fallback takes the first labelled entry; tests for a label holding `] `, a note mixing the shapes with a bare `00:00:20` line, and a name that breaks the header.
   - Left: a note with times from the start only, added again without the session (Add notes…, recovery), counts from the front matter's minute, as a clock note's start already did (the spec accepts it; Import names' search absorbs it). A whole line `[x] 12:30:45` typed in a note now reads as a header ("left open" at the end).
 - 2026-12-04, Task 2: installed (c33f266). The author set Clock and from the start, then put the time checks off to go on with paragraphs; T1–T6 are in "Need to test later" (no note had been recorded with the new setting yet; T2 needs a call). Next: Task 3.
+- 2026-12-04, Task 3 done. With Paragraphs on (the transcript's caption row, on by default, remembered in the window's `UserDefaults`), a finished meeting reads one person's neighbouring lines as one paragraph, at most 3 s apart and 60 s long. A click on a line inside picks it for Give and Delete, and Copy follows the checkbox. The note, the store and the live transcript are unchanged. `make test` green, 748 tests.
+  - The UI spike: a paragraph of link runs rendered with `ImageRenderer`, in light and dark. With `.tint(.primary)` the text keeps its colour, has no underline, and the picked run's background shows, so the flowing paragraph stays (spec My call 6). A click on a run, and the popover, are seen at the gate.
+  - The task reviewer found no data bug. Taken:
+    - the paragraph's popover keeps its line while it closes (`picked`), so its content doesn't empty;
+    - a line that starts before its run widens the run from the front, so the 60 s hold for an edited note;
+    - Copy gives nothing when the store can't be read, rather than text without paragraphs;
+    - tests for these, a blank line before an entry's text, no store lines, and an unclosed front matter.
+  - Left:
+    - Copy with Paragraphs off removes the front matter as today, which misses a CRLF one; with Paragraphs on it is removed either way.
+    - The popover's arrow points at the paragraph's middle, not at the picked line (to judge at the gate).

@@ -65,6 +65,97 @@ struct MeetingPageTests {
         #expect(!MeetingPage.page(people: people, lines: [line(1, 0, "Me")], you: "Me", entries: note).canReset)
     }
 
+    // Paragraphs (transcript format design §5)
+
+    private let ten = MeetingNote.date("2026-07-31 10:00:00")!
+
+    /// An entry `who` said `second`s after 10:00:00, and its line.
+    private func said(_ who: String, at second: Int, seconds: Double? = 1, words: Int? = nil, text: String = "w") -> (MeetingNote.Entry, Line?) {
+        let key = MeetingNote.timestamp(ten.addingTimeInterval(Double(second)))
+        return (.init(label: who, timestamp: key, text: text, line: 0),
+                Line(place: .init(timestamp: key, order: 0), original: who, current: who, words: words, seconds: seconds))
+    }
+
+    private func paragraphs(_ spoken: [(MeetingNote.Entry, Line?)], start: Date? = nil) -> [Range<Int>] {
+        MeetingPage.page(people: people, lines: spoken.compactMap(\.1), you: "Me", entries: spoken.map(\.0), start: start).paragraphs
+    }
+
+    @Test func oneSpeakersNeighboursJoinAcrossAPauseOfUpToThreeSeconds() {
+        #expect(paragraphs([said("Me", at: 0, seconds: 2), said("Me", at: 5)]) == [0..<2]) // 3.0 s
+        #expect(paragraphs([said("Me", at: 0, seconds: 1.9), said("Me", at: 5)]) == [0..<1, 1..<2]) // 3.1 s
+    }
+
+    @Test func aParagraphLastsAtMostSixtySeconds() {
+        // Lines of 10 s back to back: the sixth ends at 60 s and joins; the seventh would end at 70 s.
+        #expect(paragraphs((0..<7).map { said("Me", at: $0 * 10, seconds: 10) }) == [0..<6, 6..<7])
+    }
+
+    @Test func whatNeverJoins() {
+        let breakers: [(MeetingNote.Entry, Line?)] = [
+            (.init(label: nil, timestamp: "", text: "⚠ Запис перервано о 10:00:01", line: 0), nil),
+            (said("Me", at: 1).0, nil), // not paired with the store
+            said("Me", at: 1, text: MeetingQueue.failedText),
+            said("Me", at: 1, text: ""),
+            said("Me", at: 1, text: "added\nin Obsidian"),
+            said("Person 1", at: 1),
+        ]
+        for breaker in breakers {
+            #expect(paragraphs([said("Me", at: 0), breaker, said("Me", at: 2)]) == [0..<1, 1..<2, 2..<3])
+        }
+        let live = MeetingNote.callLabel // speaker detection found nobody: it may be anyone
+        #expect(paragraphs([said(live, at: 0), said(live, at: 1)]) == [0..<1, 1..<2])
+    }
+
+    @Test func aLineThatStartsBeforeTheRunWidensItFromTheFront() {
+        // 100–160 s, then a line of 50–110 s (an edited note): together they would last 110 s.
+        #expect(paragraphs([said("Me", at: 100, seconds: 60), said("Me", at: 50, seconds: 60)]) == [0..<1, 1..<2])
+        #expect(paragraphs([said("Me", at: 100, seconds: 10), said("Me", at: 95, seconds: 2)]) == [0..<2])
+    }
+
+    @Test func linesWithoutSecondsCountHalfASecondAWord() {
+        #expect(paragraphs([said("Me", at: 0, seconds: nil, words: 8), said("Me", at: 7)]) == [0..<2]) // 4 s, then 3 s
+        #expect(paragraphs([said("Me", at: 0, seconds: nil, words: 6), said("Me", at: 7)]) == [0..<1, 1..<2]) // 3 s, then 4 s
+    }
+
+    @Test func timesFromTheStartJoinAsTheClockDoes() {
+        func key(_ s: Int) -> String { String(format: "%02d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) }
+        let spoken: [(MeetingNote.Entry, Line?)] = [3598, 3601, 3606].map { s in
+            (.init(label: "Me", timestamp: key(s), text: "w", line: 0), Line(place: .init(timestamp: key(s), order: 0), original: "Me", current: "Me", seconds: 1))
+        }
+        #expect(paragraphs(spoken, start: ten) == [0..<2, 2..<3]) // across the hour
+        #expect(paragraphs(spoken) == [0..<1, 1..<2, 2..<3]) // no start, no times
+    }
+
+    @Test func aLineGivenAwaySplitsItsParagraph() {
+        var spoken = [said("Me", at: 0), said("Me", at: 1), said("Me", at: 2)]
+        #expect(paragraphs(spoken) == [0..<3])
+        spoken[1].1?.current = "Person 1"
+        #expect(paragraphs(spoken) == [0..<1, 1..<2, 2..<3])
+    }
+
+    @Test func copyJoinsEachParagraphUnderItsFirstHeader() {
+        func entry(_ who: String, _ second: Int, _ text: String) -> String {
+            MeetingNote.entry(label: who, at: ten.addingTimeInterval(Double(second)), text: text)
+        }
+        let body = "Text before.\n" + entry("Me", 0, "one") + entry("Me", 1, "- item") + "\n" + entry("Person 1", 3, "two")
+            + "⚠ Запис перервано о 10:00:09\n"
+        let labelled = MeetingNote.parse(body).entries.filter { $0.label != nil }
+        let lines = zip(MeetingNote.places(labelled.map(\.timestamp)), labelled).map {
+            Line(place: $0, original: $1.label!, current: $1.label!, seconds: 0.5)
+        }
+        let expected = "Text before.\n[Me] 2026-07-31 10:00:00\none - item\n\n[Person 1] 2026-07-31 10:00:03\ntwo\n⚠ Запис перервано о 10:00:09\n"
+        let frontMatter = "---\ndate: 2026-07-31\n---\n"
+        #expect(MeetingPage.copied(body, lines: lines) == expected)
+        #expect(MeetingPage.copied(frontMatter + body, lines: lines) == expected)
+        #expect(MeetingPage.copied((frontMatter + body).replacingOccurrences(of: "\n", with: "\r\n"), lines: lines)
+                == expected.replacingOccurrences(of: "\n", with: "\r\n"))
+        // A blank line between a header and its text (edited in Obsidian) stays; with no store lines nothing joins.
+        let spaced = body.replacingOccurrences(of: "10:00:01\n", with: "10:00:01\n\n")
+        #expect(MeetingPage.copied(spaced, lines: lines) == expected.replacingOccurrences(of: "one - item\n", with: "one - item\n\n"))
+        #expect(MeetingPage.copied(body, lines: []) == body)
+        #expect(MeetingPage.copied("---\ndate: 2026-07-31\n" + body, lines: lines) == "---\ndate: 2026-07-31\n" + expected) // not front matter
+    }
+
     // Changes
 
     /// Transcript format design §4: the store meets a note of every line time.

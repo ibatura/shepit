@@ -327,6 +327,15 @@ Design: `docs/features/specs/2026-12-03-transcript-format-design.md` §4 (time, 
 
 T1–T6 are put off: see "Transcript format: the time" in "Need to test later".
 
+| # | Scenario | Expected | Result |
+|---|---|---|---|
+| T7 | A finished meeting with Paragraphs on (the transcript's caption row) | One person's neighbouring lines read as one paragraph under one name and time; a new one starts after another person, a pause over 3 s, or a minute | |
+| T8 | Click a line inside a paragraph; give it to someone else | Only that line is shaded and the popover says its time; afterwards the paragraph is split there, and in the note only that line's header changed | |
+| T9 | Untick Paragraphs; quit Shepit and open it again | Every line on its own, as before; the choice is kept | |
+| T10 | Copy with Paragraphs on, then off; paste into a text editor | On: each paragraph under its first header, its texts joined; off: the note as before. The note itself is unchanged | |
+| T11 | An old meeting, listed before Voices (no talk time) | It reads as paragraphs too | |
+| T12 | The live transcript while recording | One row per line, as before | |
+
 ## Need to test later
 
 Checks the author put off, each with its reason. Each keeps its number from its section above.

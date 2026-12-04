@@ -179,6 +179,8 @@ private struct FinishedMeeting: View {
     let actions: WindowActions
     /// The transcript row whose "Give this line to" is open.
     @State private var giving: Int?
+    /// The line a paragraph's popover is for: kept while it closes, so its content doesn't empty.
+    @State private var picked: Int?
     /// The people whose lines are highlighted (the author, 2026-11-19).
     @State private var highlighted: Set<String> = []
     /// Only highlighted people: the other lines are hidden while someone is highlighted.
@@ -227,6 +229,7 @@ private struct FinishedMeeting: View {
                     HStack(alignment: .firstTextBaseline) {
                         Caption("Transcript · click a line to give it to someone else or delete it")
                         Spacer()
+                        Toggle("Paragraphs", isOn: Binding(get: { model.paragraphs }, set: { model.paragraphs = $0 })).toggleStyle(.checkbox)
                         Toggle("Only highlighted people", isOn: $onlyHighlighted).toggleStyle(.checkbox)
                             .disabled(highlighted.isDisjoint(with: page.people.map(\.key)))
                     }
@@ -234,9 +237,17 @@ private struct FinishedMeeting: View {
                     let shown = highlighted.intersection(page.people.map(\.key))
                     let only = onlyHighlighted && !shown.isEmpty
                     LazyVStack(alignment: .leading, spacing: 4) {
-                        ForEach(Array(page.rows.enumerated()).filter { !only || $0.element.person.map(shown.contains) == true },
-                                id: \.offset) { index, row in
-                            transcriptRow(row, index: index, page: page)
+                        if model.paragraphs {
+                            ForEach(page.paragraphs.filter { !only || page.rows[$0.lowerBound].person.map(shown.contains) == true },
+                                    id: \.lowerBound) { run in
+                                if run.count == 1 { transcriptRow(page.rows[run.lowerBound], index: run.lowerBound, page: page) }
+                                else { paragraph(run, page: page) }
+                            }
+                        } else {
+                            ForEach(Array(page.rows.enumerated()).filter { !only || $0.element.person.map(shown.contains) == true },
+                                    id: \.offset) { index, row in
+                                transcriptRow(row, index: index, page: page)
+                            }
                         }
                     }
                 case .reading:
@@ -326,27 +337,62 @@ private struct FinishedMeeting: View {
                 .contentShape(Rectangle())
                 .onTapGesture { giving = index }
                 .popover(isPresented: Binding(get: { giving == index }, set: { if !$0 { giving = nil } }), arrowEdge: .trailing) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Give this line to").font(.caption).foregroundStyle(.secondary).padding(.bottom, 4)
-                        ForEach(page.people.filter { $0.key != row.person }, id: \.key) { person in
-                            Button(person.name) { giving = nil; Task { await model.give(meeting.id, line: place, to: person.key) } }
-                        }
-                        Divider().padding(.vertical, 4)
-                        Button("New person") { giving = nil; Task { await model.giveToNewPerson(meeting.id, line: place) } }
-                        Divider().padding(.vertical, 4)
-                        Button("Delete line", role: .destructive) { giving = nil; Task { await model.delete(meeting.id, lines: [place]) } }
-                    }
-                    .buttonStyle(.borderless)
-                    .padding(12)
+                    givePopover(row, place: place, page: page)
                 }
         } else {
             entry
         }
     }
 
+    /// Several lines of one person as one paragraph (transcript format design §5). Each line is a link, so a click picks it.
+    private func paragraph(_ run: Range<Int>, page: MeetingPage.Page) -> some View {
+        let first = page.rows[run.lowerBound]
+        let shade: Color = if let person = first.person, highlighted.contains(person) { color(of: person, in: page).opacity(0.18) } else { .clear }
+        var text = AttributedString()
+        for index in run {
+            var line = AttributedString(page.rows[index].text)
+            line.link = URL(string: "shepit-line:\(index)")
+            if giving == index { line.backgroundColor = Color.accentColor.opacity(0.15) }
+            if index > run.lowerBound { text += AttributedString(" ") }
+            text += line
+        }
+        return VStack(alignment: .leading, spacing: 2) {
+            Text("\(first.name ?? "") · \(first.time)").font(.caption).foregroundStyle(.secondary).monospacedDigit()
+            Text(text).tint(.primary) // the links keep the text's colour
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 6).padding(.vertical, 3)
+        .background(shade, in: RoundedRectangle(cornerRadius: 6))
+        .environment(\.openURL, OpenURLAction { url in
+            giving = Int(url.absoluteString.dropFirst("shepit-line:".count)) // the URL has no path
+            picked = giving
+            return .handled
+        })
+        .popover(isPresented: Binding(get: { giving.map(run.contains) ?? false }, set: { if !$0 { giving = nil } }), arrowEdge: .trailing) {
+            if let index = picked, run.contains(index), page.rows.indices.contains(index), let place = page.rows[index].place {
+                givePopover(page.rows[index], place: place, page: page)
+            }
+        }
+    }
+
+    private func givePopover(_ row: MeetingPage.Row, place: MeetingNote.Place, page: MeetingPage.Page) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Give this line (\(row.time)) to").font(.caption).foregroundStyle(.secondary).padding(.bottom, 4)
+            ForEach(page.people.filter { $0.key != row.person }, id: \.key) { person in
+                Button(person.name) { giving = nil; Task { await model.give(meeting.id, line: place, to: person.key) } }
+            }
+            Divider().padding(.vertical, 4)
+            Button("New person") { giving = nil; Task { await model.giveToNewPerson(meeting.id, line: place) } }
+            Divider().padding(.vertical, 4)
+            Button("Delete line", role: .destructive) { giving = nil; Task { await model.delete(meeting.id, lines: [place]) } }
+        }
+        .buttonStyle(.borderless)
+        .padding(12)
+    }
+
     private func copy() {
-        guard let text = try? String(contentsOf: note, encoding: .utf8) else { return }
-        actions.perform(.copyText(MeetingNote.stripFrontMatter(text)))
+        guard let text = model.copyText(meeting) else { return }
+        actions.perform(.copyText(text))
     }
 }
 

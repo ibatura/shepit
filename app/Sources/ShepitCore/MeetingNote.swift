@@ -178,6 +178,13 @@ public enum MeetingNote {
         return start.addingTimeInterval(TimeInterval(h * 3600 + min * 60 + s))
     }
 
+    /// When a stored line starts, from its key, and how long it lasts: its talk time, or half a second a word for lines listed
+    /// before Voices, at least half a second. nil when its key gives no time.
+    public static func span(of line: MeetingStore.Line, start: Date?, calendar: Calendar = .current) -> (start: Date, length: TimeInterval)? {
+        guard let time = date(key: line.place.timestamp, start: start, calendar: calendar) else { return nil }
+        return (time, max(line.seconds ?? Double(line.words ?? 0) / 2, 0.5))
+    }
+
     /// The front matter's `title` line set to `title`: added after `time` when missing, removed for no name.
     /// Nothing else changes; a note without front matter is returned as it is.
     public static func settingTitle(_ note: String, _ title: String?) -> String {
