@@ -267,11 +267,12 @@ public struct Settings: Equatable, Sendable {
     /// A draft is made and shown: Live draft is on and the panel is the card (dictation look design §5).
     public var liveDraft: Bool { livePreview && overlayStyle.look == "card" }
 
-    /// Label for the microphone stream: `meetingMyName`, else the macOS account full name.
+    /// Label for the microphone stream: `meetingMyName`, else the macOS account full name; on one line, as the note's
+    /// headers write it, so you are the same person in the note and in the store.
     public func myName(fullName: String = NSFullUserName()) -> String {
-        let own = meetingMyName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let own = MeetingNote.oneLine(meetingMyName)
         if !own.isEmpty { return own }
-        let full = fullName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let full = MeetingNote.oneLine(fullName)
         return full.isEmpty ? "Я" : full
     }
 

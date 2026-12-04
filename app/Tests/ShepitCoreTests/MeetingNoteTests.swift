@@ -83,6 +83,11 @@ struct MeetingNoteTests {
         #expect(header(-0.001) == "[Me] 00:00:00\nhi\n")
     }
 
+    @Test func aLabelIsWrittenOnOneLine() {
+        #expect(MeetingNote.entry(label: "Ivan\n Batura", at: at(14, 30, 5), text: "hi", calendar: calendar)
+                == "[Ivan Batura] 2026-07-31 14:30:05\nhi\n")
+    }
+
     @Test func onlyTheThreeShapesAreHeaders() {
         let note = "[Me] 2026-07-31 14:30:05\nhi\n[Me] 2026-07-31 14:30:05 · 0:00:12\n[Me] 00:00:12 extra\n[Me] 14:30\n\\[Me] 00:00:12\n"
         #expect(MeetingNote.parse(note, calendar: calendar).entries.map(\.text)
@@ -122,13 +127,6 @@ struct MeetingNoteTests {
         #expect(body("1. перше") == #"1\. перше"#)
         #expect(body("2026 рік") == "2026 рік")
         #expect(body("звичайний текст") == "звичайний текст")
-    }
-
-    @Test func stripFrontMatterKeepsTheBody() {
-        let note = MeetingNote.frontMatter(start: at(9, 5, 0), title: "x", app: nil, calendar: calendar) + "[A] 2026-07-31 09:05:01\nтекст\n"
-        #expect(MeetingNote.stripFrontMatter(note) == "[A] 2026-07-31 09:05:01\nтекст\n")
-        #expect(MeetingNote.stripFrontMatter("[A] t\nтекст\n") == "[A] t\nтекст\n")
-        #expect(MeetingNote.stripFrontMatter("---\nnot closed\n") == "---\nnot closed\n")
     }
 
     @Test func noticeLines() {

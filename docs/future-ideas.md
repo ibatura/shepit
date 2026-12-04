@@ -230,7 +230,6 @@ Found by the reviews of the branch and not changed: the author had all five poin
 - **Converting a note between the times** needs a command of its own (the note's headers and the store's keys in one change); `meetings.start` keeps what it needs for meetings Shepit recorded, while Add notes… and crash recovery know only the front matter's minute.
 - **A line typed in Obsidian as `[name] 12:30:45`** is now read as a header (the short shape); before, only the dated shape was. Lines Shepit writes are escaped.
 - **Add notes… of a note with times from the start** counts from the front matter's minute, as a clock note's start already did.
-- **Copy with Join lines unticked** removes the front matter as before, which misses one with CRLF line ends; ticked, it is removed either way.
 - **A person named exactly as a speaker another person holds:** the holder's row shows the clash until the named person's merge is ticked, and the red caption doesn't point at the merge.
 - **The name "Join lines"** stays; the author: "not a very nice name, but it explains more or less".
 

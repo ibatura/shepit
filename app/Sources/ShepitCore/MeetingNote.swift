@@ -28,7 +28,7 @@ public enum MeetingNote {
         case .both: timestamp(time, calendar: calendar) + " · " + fromStart
         case .start: fromStart
         }
-        return "[\(label)] \(header)\n\(escapeLeadingMarker(oneLine(text)))\n"
+        return "[\(oneLine(label))] \(header)\n\(escapeLeadingMarker(oneLine(text)))\n"
     }
 
     /// `YYYY-MM-DD HH:MM:SS` in local time, as in entry headers.
@@ -46,14 +46,6 @@ public enum MeetingNote {
     public static func timestamp(_ time: Date, calendar: Calendar = .current) -> String {
         let c = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: time)
         return "\(date(c)) \(clock(c))"
-    }
-
-    /// The note without its front matter, for Copy (§5.7).
-    public static func stripFrontMatter(_ note: String) -> String {
-        guard note.hasPrefix("---\n"), let close = note.range(of: "\n---\n", range: note.index(note.startIndex, offsetBy: 3)..<note.endIndex) else {
-            return note
-        }
-        return String(note[close.upperBound...])
     }
 
     public static func interruptedLine(at time: Date, calendar: Calendar = .current) -> String {
@@ -99,6 +91,8 @@ public enum MeetingNote {
         public var title: String?
         public var app: String?
         public var entries: [Entry]
+        /// The line number the body starts at, after the front matter; 0 for a note without one.
+        public var body: Int
     }
 
     public static func parse(_ note: String, calendar: Calendar = .current) -> Parsed {
@@ -114,8 +108,8 @@ public enum MeetingNote {
         }
         var entries: [Entry] = []
         for (i, line) in lines.enumerated().dropFirst(body) {
-            if let (label, key, time) = Speakers.header(line) {
-                entries.append(Entry(label: label, timestamp: key, text: "", line: i, shown: time.replacing(#/^\d{4}-\d{2}-\d{2} /#, with: "")))
+            if let (label, key, _, shown) = Speakers.header(line) {
+                entries.append(Entry(label: label, timestamp: key, text: "", line: i, shown: shown))
             } else if line.hasPrefix("⚠"), line != MeetingQueue.failedText || entries.last.map({ $0.label == nil || !$0.text.isEmpty }) ?? true {
                 // A failed chunk right under its header is that entry's text; any other ⚠ line is a line of its own.
                 entries.append(Entry(label: nil, timestamp: "", text: line, line: i))
@@ -126,7 +120,7 @@ public enum MeetingNote {
         for i in entries.indices { entries[i].text = entries[i].text.trimmingCharacters(in: .whitespacesAndNewlines) }
         let start = fields["date"].flatMap { day in fields["time"].flatMap { date(day + " " + $0, calendar: calendar) } }
         return Parsed(start: start, title: fields["title"].flatMap { $0.isEmpty ? nil : $0 },
-                      app: fields["app"].flatMap { $0.isEmpty ? nil : $0 }, entries: entries)
+                      app: fields["app"].flatMap { $0.isEmpty ? nil : $0 }, entries: entries, body: body)
     }
 
     /// Where an entry is in the note: its header's timestamp and its order among the headers of that second.
@@ -176,13 +170,6 @@ public enum MeetingNote {
         if let clock = date(key, calendar: calendar) { return clock }
         guard let start, let m = key.wholeMatch(of: /(\d{2}):(\d{2}):(\d{2})/), let h = Int(m.1), let min = Int(m.2), let s = Int(m.3) else { return nil }
         return start.addingTimeInterval(TimeInterval(h * 3600 + min * 60 + s))
-    }
-
-    /// When a stored line starts, from its key, and how long it lasts: its talk time, or half a second a word for lines listed
-    /// before Voices, at least half a second. nil when its key gives no time.
-    public static func span(of line: MeetingStore.Line, start: Date?, calendar: Calendar = .current) -> (start: Date, length: TimeInterval)? {
-        guard let time = date(key: line.place.timestamp, start: start, calendar: calendar) else { return nil }
-        return (time, max(line.seconds ?? Double(line.words ?? 0) / 2, 0.5))
     }
 
     /// The front matter's `title` line set to `title`: added after `time` when missing, removed for no name.

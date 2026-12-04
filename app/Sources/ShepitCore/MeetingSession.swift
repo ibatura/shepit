@@ -436,7 +436,7 @@ public final class MeetingSession {
                 continue
             }
             // Read back as every later read does, so the keys the store gets are the note's own.
-            // A label that breaks the header (a line break in the name) keeps today's entry.
+            // A label that makes no header (an empty name) keeps today's entry.
             var read = MeetingNote.parse(note, calendar: config.calendar).entries.first { $0.label != nil }
                 ?? MeetingNote.Entry(label: label, timestamp: MeetingNote.timestamp(entry.wallStart, calendar: config.calendar), text: text, line: 0)
             read.line = written.count

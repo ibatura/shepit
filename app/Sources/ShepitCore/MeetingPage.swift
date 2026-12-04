@@ -94,7 +94,7 @@ public enum MeetingPage {
         for (i, (entry, line)) in zip(entries, paired).enumerated() {
             var this: (person: String, from: Date, end: Date)?
             if let line, line.current != MeetingNote.callLabel, !entry.text.isEmpty, entry.text != MeetingQueue.failedText,
-               !entry.text.contains("\n"), let span = MeetingNote.span(of: line, start: start) {
+               !entry.text.contains("\n"), let span = line.span(start: start) {
                 this = (line.current, span.start, span.start.addingTimeInterval(span.length))
             }
             // A line that starts before the run (an edited note) widens it from the front.
@@ -110,10 +110,10 @@ public enum MeetingPage {
         return ranges
     }
 
-    /// Copy with paragraphs on: the note without its front matter, each paragraph's texts after its first line's, joined by a
-    /// space, under its first header. Everything else stays as it is.
+    /// Copy: the note without its front matter, each paragraph's texts after its first line's, joined by a space, under its
+    /// first header. Everything else stays as it is; with no `lines` nothing is joined.
     public static func copied(_ note: String, lines: [Line], start: Date? = nil) -> String {
-        let entries = MeetingNote.parse(note).entries
+        let parsed = MeetingNote.parse(note), entries = parsed.entries
         var raw = note.components(separatedBy: "\n")
         let ends = entries.dropFirst().map(\.line) + [raw.count]
         /// The one line of a joinable entry's text.
@@ -131,9 +131,7 @@ public enum MeetingPage {
                 raw[target] = (cr ? String(raw[target].dropLast()) : raw[target]) + " " + entries[k].text + (cr ? "\r" : "")
             }
         }
-        let bare = raw.map { $0.hasSuffix("\r") ? String($0.dropLast()) : $0 }
-        let body = bare.first == "---" ? bare.dropFirst().firstIndex(of: "---").map { $0 + 1 } ?? 0 : 0
-        return raw.indices.filter { $0 >= body && !dropped.contains($0) }.map { raw[$0] }.joined(separator: "\n")
+        return raw.indices.filter { $0 >= parsed.body && !dropped.contains($0) }.map { raw[$0] }.joined(separator: "\n")
     }
 
     // MARK: Changes (§8)

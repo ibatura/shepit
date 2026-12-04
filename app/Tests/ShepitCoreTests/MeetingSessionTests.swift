@@ -74,7 +74,7 @@ struct MeetingSessionTests {
         let root: URL
         var notices: [String] = []
         var note: String { (try? String(contentsOf: config.noteFile, encoding: .utf8)) ?? "<missing>" }
-        var body: String { MeetingNote.stripFrontMatter(note) }
+        var body: String { MeetingPage.copied(note, lines: []) }
     }
 
     private func rig(speakers: (@Sendable ([Float]) async throws -> Diarization)? = { _ in Diarization(turns: [SpeakerTurn(speaker: "S3", start: 0, end: 1000)]) },
@@ -222,13 +222,15 @@ struct MeetingSessionTests {
         #expect(FileManager.default.fileExists(atPath: r.config.noteFile.path))
     }
 
-    @Test func aNameThatBreaksTheHeaderStillCountsItsLines() async throws {
-        let r = rig(speakers: nil) { $0.myName = "Ivan\nB."; $0.lineTime = .start }
+    /// A line break in the name is written as a space; an empty name makes no header, and its line still counts.
+    @Test(arguments: [("Ivan\nB.", "Ivan B."), ("", "")])
+    func yourLinesCountWhateverTheName(_ name: String, _ label: String) async throws {
+        let r = rig(speakers: nil) { $0.myName = name; $0.lineTime = .start }
         defer { try? FileManager.default.removeItem(at: r.root) }
         try r.session.start()
         talk(r)
         await r.session.settle()
-        #expect(r.session.entries == 2 && r.session.liveEntries.map(\.label) == ["Ivan\nB.", MeetingNote.callLabel])
+        #expect(r.session.entries == 2 && r.session.liveEntries.map(\.label) == [label, MeetingNote.callLabel])
     }
 
     @Test(arguments: MeetingNote.LineTime.allCases)

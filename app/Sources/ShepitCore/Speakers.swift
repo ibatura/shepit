@@ -65,7 +65,7 @@ public enum Speakers {
         var lines = lines(note)
         for (index, label) in labels where lines.indices.contains(index) {
             let name = MeetingNote.oneLine(label)
-            guard !name.isEmpty, let (_, _, time) = header(lines[index]) else { continue }
+            guard !name.isEmpty, let (_, _, time, _) = header(lines[index]) else { continue }
             lines[index] = "[\(name)] \(time)" + (lines[index].hasSuffix("\r") ? "\r" : "")
         }
         return lines.joined(separator: "\n")
@@ -76,11 +76,13 @@ public enum Speakers {
         note.components(separatedBy: "\n")
     }
 
-    /// A header's label, its key (the clock, or the time from the start when there is no clock) and the time after the label.
-    static func header(_ raw: String) -> (label: String, key: String, time: String)? {
+    /// A header's label, its key (the clock, or the time from the start when there is no clock), the time after the label,
+    /// and that time without its date, as the window shows it.
+    static func header(_ raw: String) -> (label: String, key: String, time: String, shown: String)? {
         let line = raw.hasSuffix("\r") ? String(raw.dropLast()) : raw
         guard let match = line.wholeMatch(of: /\[(.+)\] ((\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})(?: · \d{2}:\d{2}:\d{2})?|(\d{2}:\d{2}:\d{2}))/),
               let key = match.3 ?? match.4 else { return nil }
-        return (String(match.1), String(key), String(match.2))
+        let time = String(match.2)
+        return (String(match.1), String(key), time, match.3 == nil ? time : String(time.dropFirst("YYYY-MM-DD ".count)))
     }
 }

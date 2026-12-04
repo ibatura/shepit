@@ -41,16 +41,16 @@ struct MeetingsModelTests {
 
     // Paragraphs (transcript format design §5)
 
-    @Test func paragraphsAreOnAtFirstAndRemembered() throws {
+    @Test func joinLinesIsOnAtFirstAndRemembered() throws {
         let store = MeetingStore(file: FileManager.default.temporaryDirectory.appending(path: "meetings-model-\(UUID().uuidString)/m.sqlite"))
         let defaults = try #require(UserDefaults(suiteName: "meetings-model-\(UUID().uuidString)"))
         let model = MeetingsModel(store: store, settings: { .defaults }, defaults: defaults)
-        #expect(model.paragraphs)
-        model.paragraphs = false
-        #expect(!MeetingsModel(store: store, settings: { .defaults }, defaults: defaults).paragraphs)
+        #expect(model.joinLines)
+        model.joinLines = false
+        #expect(!MeetingsModel(store: store, settings: { .defaults }, defaults: defaults).joinLines)
     }
 
-    @Test func copyGivesParagraphsWhenTheyAreOn() throws {
+    @Test func copyJoinsLinesWhileJoinLinesIsOn() throws {
         let (model, store, id, _, dir) = try rig()
         defer { try? FileManager.default.removeItem(at: dir) }
         let meeting = try #require(try store.meeting(id))
@@ -62,8 +62,8 @@ struct MeetingsModelTests {
         yes I said this in Obsidian, edited ok
 
         """)
-        model.paragraphs = false
-        #expect(model.copyText(meeting) == MeetingNote.stripFrontMatter(note))
+        model.joinLines = false
+        #expect(model.copyText(meeting) == note.replacingOccurrences(of: "---\ndate: 2026-07-31\ntime: \"10:00\"\n---\n", with: ""))
         try FileManager.default.removeItem(at: URL(fileURLWithPath: meeting.path))
         #expect(model.copyText(meeting) == nil)
     }

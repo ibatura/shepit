@@ -153,6 +153,10 @@ struct MeetingPageTests {
         let spaced = body.replacingOccurrences(of: "10:00:01\n", with: "10:00:01\n\n")
         #expect(MeetingPage.copied(spaced, lines: lines) == expected.replacingOccurrences(of: "one - item\n", with: "one - item\n\n"))
         #expect(MeetingPage.copied(body, lines: []) == body)
+        #expect(MeetingPage.copied(frontMatter + body, lines: []) == body) // Join lines unticked
+        #expect(MeetingPage.copied((frontMatter + body).replacingOccurrences(of: "\n", with: "\r\n"), lines: [])
+                == body.replacingOccurrences(of: "\n", with: "\r\n"))
+        #expect(MeetingPage.copied("---\nnot closed\n", lines: []) == "---\nnot closed\n")
         #expect(MeetingPage.copied("---\ndate: 2026-07-31\n" + body, lines: lines) == "---\ndate: 2026-07-31\n" + expected) // not front matter
     }
 

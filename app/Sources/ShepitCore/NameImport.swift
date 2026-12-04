@@ -48,7 +48,7 @@ public enum NameImport {
     /// listed before Voices; at least half a second. Lines with no speaker are left out.
     static func timed(_ lines: [MeetingStore.Line], start: Date) -> [Line] {
         lines.compactMap { line in
-            guard line.current != MeetingNote.callLabel, let span = MeetingNote.span(of: line, start: start) else { return nil }
+            guard line.current != MeetingNote.callLabel, let span = line.span(start: start) else { return nil }
             return Line(person: line.current, start: span.start.timeIntervalSince(start), length: span.length)
         }
     }

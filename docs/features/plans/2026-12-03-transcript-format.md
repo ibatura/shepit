@@ -426,3 +426,11 @@ If one fails, the paragraph is its lines stacked under one caption (spec My call
   - Only highlighted people stayed ticked (greyed) after the last highlight was removed; it was so on `main` too. It now unticks when nobody is highlighted, so the next highlight doesn't hide the others at once.
   - Join lines and Only highlighted people move to the row with Reset people, so the transcript's caption row holds only its caption.
 - 2026-12-04, installed (a31dc1b): the author: "everything is fine", but Join lines still showed no hover, and Only highlighted people should have one too. A `Toggle`'s checkbox is an AppKit button over SwiftUI's view, so its `.help` never showed; both are now `HintedCheckbox` (Controls.swift), an `NSButton` checkbox with its own tooltip, which shows when it is greyed too. Checked offscreen: the tooltip is on the button, `.disabled` reaches it, a click sets the value.
+- 2026-12-04, the thermo-nuclear review (no file past 1,000 lines, no structural regression). The author picked all six cleanups:
+  - The transcript has one `ForEach` over runs: with Join lines off every row is a run of its own.
+  - Copy always goes through `MeetingPage.copied`, with no lines when Join lines is off; it takes the front matter's end from `parse` (`Parsed.body`). `stripFrontMatter` is gone, and with it the CRLF front matter Copy kept (removed from "left open").
+  - `Speakers.header` gives the time the window shows, so `parse` needs no second pattern.
+  - Your name is written on one line: `Settings.myName` folds it as the headers do, so you are the same person in the note and in the store, and `entry` writes any label on one line. Before, a line break in `meetingMyName` broke the header.
+  - `span` moves to `MeetingStore.Line.span(start:)`.
+  - The window's Join lines is `joinLines`, kept under `meetingJoinLines` (the old key never shipped).
+  - Kept, as Claude advised: `meetingLineTime` as a String with `oneOf`, `HintedCheckbox`, and the session reading each line back with `parse`.

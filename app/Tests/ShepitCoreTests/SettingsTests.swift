@@ -398,6 +398,8 @@ struct SettingsTests {
         #expect(settings.myName(fullName: "Ivan Batura") == "Ivan Batura")
         settings.meetingMyName = "  Іван  "
         #expect(settings.myName(fullName: "Ivan Batura") == "Іван")
+        settings.meetingMyName = "Іван\n Батура"
+        #expect(settings.myName(fullName: "Ivan Batura") == "Іван Батура") // one line, as the headers write it
         settings.meetingMyName = " "
         #expect(settings.myName(fullName: "") == "Я")
     }

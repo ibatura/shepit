@@ -58,6 +58,13 @@ public final class MeetingStore {
             self.words = words
             self.seconds = seconds
         }
+
+        /// When the line starts, from its key, and how long it lasts: its talk time, or half a second a word for lines
+        /// listed before Voices, at least half a second. nil when its key gives no time.
+        func span(start: Date?, calendar: Calendar = .current) -> (start: Date, length: TimeInterval)? {
+            guard let time = MeetingNote.date(key: place.timestamp, start: start, calendar: calendar) else { return nil }
+            return (time, max(seconds ?? Double(words ?? 0) / 2, 0.5))
+        }
     }
 
     let sqlite: SQLiteFile

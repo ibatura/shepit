@@ -177,7 +177,7 @@ private struct FinishedMeeting: View {
     let model: MeetingsModel
     let open: MeetingsModel.Open
     let actions: WindowActions
-    /// The transcript row whose "Give this line to" is open, or a joined paragraph's first row, whose hint is open.
+    /// The first row of the run whose popover is open: a line's "Give this line to", or a joined paragraph's hint.
     @State private var giving: Int?
     /// The people whose lines are highlighted (the author, 2026-11-19).
     @State private var highlighted: Set<String> = []
@@ -228,18 +228,12 @@ private struct FinishedMeeting: View {
                     // People who have left the meeting (deleted, merged, reset) still in `highlighted` don't count.
                     let shown = highlighted.intersection(page.people.map(\.key))
                     let only = onlyHighlighted && !shown.isEmpty
+                    // With Join lines off, every row is a run of its own.
+                    let runs = model.joinLines ? page.paragraphs : page.rows.indices.map { $0..<$0 + 1 }
                     LazyVStack(alignment: .leading, spacing: 4) {
-                        if model.paragraphs {
-                            ForEach(page.paragraphs.filter { !only || page.rows[$0.lowerBound].person.map(shown.contains) == true },
-                                    id: \.lowerBound) { run in
-                                if run.count == 1 { transcriptRow(page.rows[run.lowerBound], index: run.lowerBound, page: page) }
-                                else { paragraph(run, page: page) }
-                            }
-                        } else {
-                            ForEach(Array(page.rows.enumerated()).filter { !only || $0.element.person.map(shown.contains) == true },
-                                    id: \.offset) { index, row in
-                                transcriptRow(row, index: index, page: page)
-                            }
+                        ForEach(runs.filter { !only || page.rows[$0.lowerBound].person.map(shown.contains) == true }, id: \.lowerBound) { run in
+                            if run.count == 1 { transcriptRow(page.rows[run.lowerBound], index: run.lowerBound, page: page) }
+                            else { paragraph(run, page: page) }
                         }
                     }
                 case .reading:
@@ -269,7 +263,7 @@ private struct FinishedMeeting: View {
             // The transcript's checkboxes share the row with Reset people (the author, 2026-12-04).
             let nobody = highlighted.isDisjoint(with: page.people.map(\.key))
             HStack {
-                HintedCheckbox(title: "Join lines", isOn: Binding(get: { model.paragraphs }, set: { model.paragraphs = $0; giving = nil }),
+                HintedCheckbox(title: "Join lines", isOn: Binding(get: { model.joinLines }, set: { model.joinLines = $0; giving = nil }),
                                hint: "One person's lines in a row read as one paragraph, until a pause over 3 s or a minute. Only this window joins them; the note keeps its lines.")
                     .fixedSize()
                 HintedCheckbox(title: "Only highlighted people", isOn: $onlyHighlighted,
