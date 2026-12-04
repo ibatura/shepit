@@ -6,7 +6,7 @@ What comes next, and what was set aside and why. Reviewed with the author on 202
 
 In the author's order, sorted on their backlog page on 2026-12-03; items 14–16 and Telegram added on 2026-12-04. Every part follows `docs/process.md`.
 
-1. The Dictionary section's look, and whether the dictionary serves meetings ("The dictionary: a new look, and meetings too?" under "New ideas"; the author, 2026-12-03).
+1. The Dictionary section's look, and whether the dictionary serves meetings ("The dictionary: a new look, and meetings too?" under "New ideas"; the author, 2026-12-03). Thought through with the author on 2026-12-04: one part on branch `dictionary-look`; direction A, three rounded groups; a switch in Settings → Meetings for the dictionary and style prompt, on by default; the author's own drop phrases no longer apply to meetings. Spec `docs/features/specs/2026-12-04-dictionary-look-design.md` (for the author's approval).
 2. The open checks of import names with the author: I4, I5, and I6 once the 29 Oct meeting has names (the author, 2026-11-23: on a day with calls, after the settings review has started). I3 and I7, with Zoom's files, are put off for long (the author, 2026-11-22). Teams `.docx` is a later part; the Meet `.txt` is done (`v0.7.0`).
 3. Left from the small fixes: look at L3 again with the author (Cancel on the merge question).
 4. **Engines and models: whose model is whose** (small; under "New ideas").
@@ -357,6 +357,7 @@ From the author, 2026-12-03, while the Dictations section's spec was being writt
       - a silence and near-silence set, to count invented words;
       - a mixed Ukrainian and English set on Auto;
       - whisper.cpp turbo, WhisperKit turbo and Parakeet.
+  - **Decided on 2026-12-04** (spec `2026-12-04-dictionary-look-design.md` §2): the setting covers the style prompt too; drop in meetings uses only the built-in phrases; the section, Settings and the README say where each part applies. Meetings keep the style prompt while the setting is on. The check on recordings is later, an item of its own; fixing WhisperKit's and Apple Speech's prompts waits for it.
 
 From the author, 2026-12-03, dictated after the Dictations section's spec (the author's words on the three: "I put this at one of the highest priorities"). The facts below were read from the code on 2026-12-03, no call content:
 
