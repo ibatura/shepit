@@ -445,6 +445,9 @@ From the author, 2026-12-04, after the same gate (dictated: Slack with medium pr
   - **Works today:** a transcript started by hand records the call, as above. No panel, no name, no mute state, no `app:` line.
   - **The app needs:** the same as Slack, for the Telegram desktop app: a `CallApp` case, a `CallSource` match and, if its call window has a title, a name. A call with one person has no meeting name, so the panel would say "Telegram call".
   - **To find out** (`Shepit call-watch`): the bundle ID of the process that holds the microphone, whether it holds it while muted, whether a call's window can be told from the chat window (as Teams' pre-join screen), and the mute button's label. A group call (voice chat) may differ from a one-to-one call.
+- **Hints on hover, one kind across Shepit, with a better look** (the author, 2026-12-04, after the Join lines hint showed: "the hovers across the whole program need redoing, made all of one kind, and their design improved").
+  - **Today:** macOS's own tooltip, shown after 0.25 s (`NSInitialToolTipDelay` in `AppDelegate`). It comes two ways: SwiftUI's `.help` on buttons and icons, and `HintedCheckbox` (`Controls.swift`), an AppKit checkbox with its own tooltip, because `.help` never shows on a `Toggle`'s checkbox. Settings also have hints written under a control (`Hinted`), which aren't hovers.
+  - **To think through:** one look for every hover hint (macOS's tooltip, or a small popover of Shepit's own); which controls need one and which don't; whether hints under settings stay as they are; that a hint stays readable by VoiceOver, as a tooltip is today.
 
 ### The main window (decided 2026-11-11)
 

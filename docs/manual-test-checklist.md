@@ -339,7 +339,7 @@ T1–T6 are put off: see "Transcript format: the time" in "Need to test later".
 | T11 | An old meeting, listed before Voices (no talk time) | It reads as paragraphs too | ✅ 2026-12-04: "everything works, all good", the author on 029d7c1 |
 | T12 | The live transcript while recording | One row per line, as before | ✅ 2026-12-04: "everything works, all good", the author on 029d7c1 |
 | T13 | Highlight a person, tick Only highlighted people, then click the person again | The checkbox unticks and every line shows; Join lines and Only highlighted people sit left of Reset people, the transcript's caption alone on its row | ✅ 2026-12-04: "everything is fine", the author on a31dc1b |
-| T14 | Hover over Join lines, then over Only highlighted people (also while it is greyed) | Each shows its hint after a quarter of a second: what it does | |
+| T14 | Hover over Join lines, then over Only highlighted people (also while it is greyed) | Each shows its hint after a quarter of a second: what it does | ✅ 2026-12-04: "it shows", the author on 154aefc; all hovers to be made one kind ("New ideas") |
 
 ## Need to test later
 
