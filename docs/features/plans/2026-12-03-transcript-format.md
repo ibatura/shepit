@@ -377,7 +377,7 @@ If one fails, the paragraph is its lines stacked under one caption (spec My call
 
 - **Task 2:** whether the author has a call to hand for T2, or T2 waits for the next one ("Need to test later").
 - ~~**Task 4:** picking a line inside a flowing paragraph, or lines stacked under one caption~~: neither; a paragraph's lines are not picked (spec §2, round 5).
-- **Task 7:** the version.
+- ~~**Task 7:** the version~~: 0.8.0 (the author, 2026-12-04).
 
 ## Progress
 
@@ -416,3 +416,5 @@ If one fails, the paragraph is its lines stacked under one caption (spec My call
 - 2026-12-04, Task 6: the author: "everything works, all good"; T7–T12 and I15–I17 pass. Remarks, fixed here:
   - "Join lines" stays ("it explains more or less"), with a hover that says what it means. It already had one; its text now names the pause and the minute.
   - Time on each line: Clock and from the start moves to the end and gets its example, "(14:05:12 · 00:00:12)", as the others have.
+  Committed as 6133921, `make test` green.
+- 2026-12-04, Task 7: README, `docs/architecture.md` and `future-ideas.md` ("Transcript format: left open") (246eda9); the version 0.8.0, the author's choice, with `docs/releases/0.8.0.md`. Next: the end-of-branch reviews.
