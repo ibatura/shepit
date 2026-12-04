@@ -403,3 +403,12 @@ If one fails, the paragraph is its lines stacked under one caption (spec My call
   - "Paragraphs" is renamed "Join lines", with a tooltip that only the window joins them. The internal names and the window's `UserDefaults` key keep "paragraphs".
   - Two ideas went to `future-ideas.md` (Next 15 and 16): a main language with another for one meeting, and Shepit in English or Ukrainian.
   - T7 and T9–T12 got no remark and aren't marked; they are checked again, with T8 as changed, at the Task 6 install.
+- 2026-12-04, Task 4 fix committed (04beb3e), `make test` green, 748 tests.
+- 2026-12-04, Task 5 done. Import names… now:
+  - offers the file's name to a person named otherwise, unticked, as "name now → field" with "Named … here; the file says …";
+  - reads "matches the file" for a name that agrees;
+  - offers a named person as a merge into the speaker's holder, unticked, and gives every merge its seconds.
+  A ticked merge also lifts a clash with the merged person's old name. `make test` green, 750 tests.
+  - The task reviewer found no bug. Taken: one `gone` for the ticked merges, and tests for a named person merged into a named holder and for a name typed for someone merged away.
+  - Checked with it: a named person merged away keeps a `people` row with no lines, as the window's Merge into already leaves one, and People counts a meeting only through lines (`speaks`), so that meeting leaves the person's list.
+  - Left: when a person is named exactly as the speaker another person holds, the holder's row shows the clash until that person's merge is ticked; the red caption doesn't point at the merge.

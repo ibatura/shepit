@@ -185,7 +185,7 @@ Design: `docs/features/specs/2026-11-20-import-names-design.md`, and for Meet (I
 | I1 | Meetings → a meeting with its Teams `.vtt` → Import names… → the file → Apply names | The suggested names are who spoke (check a few lines); the note's headers get them | ✅ 2026-11-20: "everything works", the author on the installed app |
 | I2 | Import names… with a `.vtt` of another meeting, of the same team too | "This transcript doesn't line up with this meeting." | ✅ 2026-11-21 |
 | I4 | A meeting where speaker detection split one voice into two `Person N` | The merge is offered, ticked, and done | |
-| I5 | A person named differently from the file | Unticked; tick it, Apply names: the name changes | |
+| I5 | A person named differently from the file | Unticked; tick it, Apply names: the name changes | Replaced by I15 (2026-12-04) |
 | I6 | A name someone already has from another meeting | People shows one person with both meetings | 2026-11-21, read-only: no name is held by two people in People (16 names); the 29 Oct meeting has no names applied yet, so the check waits for that |
 | I8 | After an import | The file's path and text are in no database, setting or log | ✅ 2026-11-21, read-only: no `.vtt` name and no `Downloads/` path in the three databases, `meeting-names.json`, `dictionary.json`, `settings.json`, Shepit's preferences, the 60 meeting notes or Shepit's log of the last 2 days. ✅ 2026-12-03 for a Meet `.txt` (I11–I13), the same places, the 102 notes and Shepit's log of the last hour |
 | I9 | Type a name in the sheet and click Apply names at once | The name is saved | ✅ 2026-11-20 |
@@ -193,6 +193,9 @@ Design: `docs/features/specs/2026-11-20-import-names-design.md`, and for Meet (I
 | I11 | Meetings → the Meet meeting of the author's sample → Import names… → its Meet Caption Saver `.txt` → Apply names | Five names suggested, "the file starts" about 15 minutes into the meeting; the names are who spoke (check a few lines); the note's headers get them | ✅ 2026-12-03: "everything works", the author on the installed app (`64de8a9`); afterwards all 5 people of the meeting belong to a named person (1 before, by voice) |
 | I12 | Import names… with the same `.txt` on another meeting of that day | "This transcript doesn't line up with this meeting." | ✅ 2026-12-03 |
 | I13 | Import names… with a `.txt` that isn't a transcript | "Shepit reads the .vtt that Teams and Zoom save and the .txt that Meet Caption Saver saves; this file is neither." | ✅ 2026-12-03 |
+| I15 | Name one person wrongly on purpose (in the window), then Import names… with the meeting's file | Their row: the wrong name → the file's name, unticked, and "Named … here; the file says …". Tick it, Apply names: People shows the meeting under the file's name | |
+| I16 | Give two people two names, where the file calls them one speaker, then Import names… | "Merge … into …: both are … in the file (N s)", unticked; ticked, Apply names merges them | |
+| I17 | Import names… on a meeting already named as its file says | Every matched row reads "matches the file"; Apply names stays off | |
 
 I14, at a Meet call where the author speaks, is in "Need to test later".
 
