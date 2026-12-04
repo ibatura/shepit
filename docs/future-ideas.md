@@ -4,29 +4,29 @@ What comes next, and what was set aside and why. Reviewed with the author on 202
 
 ## Next
 
-In the author's order, sorted on their backlog page on 2026-12-03. Every part follows `docs/process.md`.
+In the author's order, sorted on their backlog page on 2026-12-03; items 14–16 and Telegram added on 2026-12-04. Every part follows `docs/process.md`.
 
-1. **The transcript's time, names that get corrected, and paragraphs** (the author, 2026-12-03: "I put this at one of the highest priorities"). Three ideas on the meeting note, to be thought through together before a spec: a setting for the time on each line (the clock, the time from the meeting's start, both, or none); Import names that also checks the names already set; and joining one person's consecutive lines into a paragraph. Full write-up: "The transcript: time, corrections and paragraphs" under "New ideas". Thought through with the author on 2026-12-03: one part on branch `transcript-format`, the time first; paragraphs only in the window (the note and the database stay as they are); Import names offers name corrections and merges of whole people. Spec `docs/features/specs/2026-12-03-transcript-format-design.md` (approved by the author on 2026-12-03). Built on branch `transcript-format` (2026-12-04): Time on each line (the clock, from the start, or both), Join lines in the window, and Import names that offers corrections and merges of named people; T7–T12 and I15–I17 passed, T1–T6 put off. Plan `docs/features/plans/2026-12-03-transcript-format.md`; left: "Transcript format: left open" below.
-2. The Dictionary section's look, and whether the dictionary serves meetings ("The dictionary: a new look, and meetings too?" under "New ideas"; the author, 2026-12-03).
-3. The open checks of import names with the author: I4, I5, and I6 once the 29 Oct meeting has names (the author, 2026-11-23: on a day with calls, after the settings review has started). I3 and I7, with Zoom's files, are put off for long (the author, 2026-11-22). Teams `.docx` is a later part; the Meet `.txt` is item 4.
-4. Left from the small fixes: look at L3 again with the author (Cancel on the merge question).
-5. **Engines and models: whose model is whose** (small; under "New ideas").
-6. **A manual, or help inside Shepit**, also to give to an LLM (under "New ideas").
-7. **A first-run wizard** (under "New ideas").
-8. Dictations search: its reads and the small points under "Dictations look: left open".
-9. AppKit's reentrant table warning in Dictations ("Dictations look: left open"): AppKit says it will become an assert.
-10. **My comments in the transcript** (under "New ideas").
-11. **Finding people when there are many** (under "New ideas").
-12. **Entries cut mid-sentence** (under "New ideas"); close to item 1's paragraphs. Those join the two halves of one person's phrase in the window; the end of a phrase under another person stays here (the author, 2026-12-03).
-13. **Owner-only permissions for the data** (under "New ideas").
-14. Word shares count only entries paired with the store ("Meetings: left open").
-15. **A main language, and another for one meeting** (under "New ideas"; the author, 2026-12-04).
-16. **Shepit in English or Ukrainian** (under "New ideas"; the author, 2026-12-04).
-17. **Slack calls** (under "New ideas"; the author, 2026-12-04: medium priority).
+1. The Dictionary section's look, and whether the dictionary serves meetings ("The dictionary: a new look, and meetings too?" under "New ideas"; the author, 2026-12-03).
+2. The open checks of import names with the author: I4, I5, and I6 once the 29 Oct meeting has names (the author, 2026-11-23: on a day with calls, after the settings review has started). I3 and I7, with Zoom's files, are put off for long (the author, 2026-11-22). Teams `.docx` is a later part; the Meet `.txt` is done (`v0.7.0`).
+3. Left from the small fixes: look at L3 again with the author (Cancel on the merge question).
+4. **Engines and models: whose model is whose** (small; under "New ideas").
+5. **A manual, or help inside Shepit**, also to give to an LLM (under "New ideas").
+6. **A first-run wizard** (under "New ideas").
+7. Dictations search: its reads and the small points under "Dictations look: left open".
+8. AppKit's reentrant table warning in Dictations ("Dictations look: left open"): AppKit says it will become an assert.
+9. **My comments in the transcript** (under "New ideas").
+10. **Finding people when there are many** (under "New ideas").
+11. **Entries cut mid-sentence** (under "New ideas"); close to the transcript format's Join lines (`v0.8.0`), which joins the two halves of one person's phrase in the window; the end of a phrase under another person stays here (the author, 2026-12-03).
+12. **Owner-only permissions for the data** (under "New ideas").
+13. Word shares count only entries paired with the store ("Meetings: left open").
+14. **A main language, and another for one meeting** (under "New ideas"; the author, 2026-12-04).
+15. **Shepit in English or Ukrainian** (under "New ideas"; the author, 2026-12-04).
+16. **Slack calls** (under "New ideas"; the author, 2026-12-04: medium priority).
 
 Later, in the author's order: a new name for Shepit, screen sharing in the note, the "how you speak" module, Arc, Edge and Brave's helpers, clearer call panel button colours, a name for a Zoom call, voice notes and labels, a build colleagues can install, auto language mixing Ukrainian and English, Telegram calls (low priority, the author 2026-12-04). Everything else on the page is not sorted yet.
 
-Done lately (the earlier Next items 3 and 4):
+Done lately (the earlier Next items 3 and 4, and item 1 of 2026-12-03):
+- **The transcript's time, names that get corrected, and paragraphs** (the author, 2026-12-03: "I put this at one of the highest priorities"). Three ideas on the meeting note, to be thought through together before a spec: a setting for the time on each line (the clock, the time from the meeting's start, both, or none); Import names that also checks the names already set; and joining one person's consecutive lines into a paragraph. Full write-up: "The transcript: time, corrections and paragraphs" under "New ideas". Thought through with the author on 2026-12-03: one part on branch `transcript-format`, the time first; paragraphs only in the window (the note and the database stay as they are); Import names offers name corrections and merges of whole people. Spec `docs/features/specs/2026-12-03-transcript-format-design.md` (approved by the author on 2026-12-03). Built on branch `transcript-format` (2026-12-04): Time on each line (the clock, from the start, or both), Join lines in the window, and Import names that offers corrections and merges of named people; T7–T12 and I15–I17 passed, T1–T6 put off. Merged into `main` on 2026-12-04 as release `v0.8.0`. Plan `docs/features/plans/2026-12-03-transcript-format.md`; left: "Transcript format: left open" below.
 - **A new look for dictation** (the author, 2026-11-30: as soon as possible). Dictation is Shepit's oldest part and looks it.
    - The panel is merged into `main` on 2026-12-02 as release `v0.5.0` (branch `dictation-look`): a card on the system material with the menu bar's rhombus as its meter, and a Minimal style, a capsule with the rhombus and the time. Spec `docs/features/specs/2026-12-01-dictation-look-design.md`, plan `docs/features/plans/2026-12-01-dictation-look.md`; left: "Dictation look: left open" below.
    - The Dictations section, as a part of its own (the author, 2026-12-01), built on branch `dictations-look` (2026-12-03): days as rounded groups with their counts, each app's icon, Copy and Delete as icons, a search that steps through its finds, and a new dictation taken without a read; Meetings' list gets Today and Yesterday. Merged into `main` on 2026-12-03 as release `v0.6.0`. Spec `docs/features/specs/2026-12-03-dictations-look-design.md`, plan `docs/features/plans/2026-12-03-dictations-look.md`; left: "Dictations look: left open" below.
@@ -360,7 +360,7 @@ From the author, 2026-12-03, while the Dictations section's spec was being writt
 
 From the author, 2026-12-03, dictated after the Dictations section's spec (the author's words on the three: "I put this at one of the highest priorities"). The facts below were read from the code on 2026-12-03, no call content:
 
-- **The transcript: time, corrections and paragraphs.** Three ideas on the meeting note. They touch the same lines and the same header, so they are best specified together; each can still be built alone. In "Next", item 4.
+- **The transcript: time, corrections and paragraphs.** Three ideas on the meeting note. They touch the same lines and the same header, so they are best specified together; each can still be built alone. Done: merged into `main` on 2026-12-04 as release `v0.8.0` ("Done lately" under "Next").
   - **1. The time on each line, as a setting.**
     - **Today.** A line is two lines of the note: the header `[label] YYYY-MM-DD HH:MM:SS`, then the text on one line (`MeetingNote.entry`, `MeetingNote.swift:17`; the README's example, `README.md:215-231`). The time is the clock in the Mac's time zone (`config.calendar`). It is not read from the system clock: it is the call's start plus the position of the phrase in the audio (`wall`, `MeetingSession.swift:376`) plus the segment's start inside the phrase (`:406`). So the time from the start is known exactly (`entry.wallStart - startedAt`, the same as `offsets`, `:407`), and no pause can leave a gap in it: Shepit has no pause and no resume ("No resume", `:605`), and a gap in the audio is filled with silence to keep the indexes (`:301`). If a pause or resume is ever built, the time from the start must count only recorded time, or say so.
     - **The front matter has the start only to the minute** (`time: "14:05"`, `MeetingNote.swift:8-10`). The exact start is in `meetings.sqlite` (`meetings.start`). A time from the start computed from a note alone (a note added by hand with `Add notes…`, `MeetingStore.add(note:)`, `MeetingStore.swift:115-125`) can be wrong by up to 59 s.
@@ -435,7 +435,7 @@ From the author, 2026-12-04, at the transcript format part's paragraphs gate (di
 
 From the author, 2026-12-04, after the same gate (dictated: Slack with medium priority, Telegram with low priority, not medium):
 
-- **Slack calls** (medium priority, the author 2026-12-04; Next item 17). Slack was already wanted in "Offer to record when a call starts"; this puts it in the order.
+- **Slack calls** (medium priority, the author 2026-12-04; Next item 16). Slack was already wanted in "Offer to record when a call starts"; this puts it in the order.
   - **Works today:** a transcript started by hand records the microphone and everything the Mac plays, so a huddle can be recorded. No panel, no name and no mute state; the note has no `app:` line.
   - **The app needs:** a `CallApp` case (its raw value is the `app:` line, the `callModes` key and the stored app; Settings, Statistics and the Calls section list `CallApp.allCases`, so they follow); a case in `CallSource.init(bundleID:)`; the app's name in `MeetingApps.callApps` so its windows are scanned; a title reading in `MeetingTitle.detect` (a huddle may have no title of its own, then the call is "Slack call", as Zoom's is); mute labels, if Slack's button reads as one to `MeetingTitle.micMuted(byLabel:)`. A settings file written before has no Slack in `callModes`, and a missing app reads as Off (`Settings.callMode(for:)`); a new file defaults to Offer. To decide: which of the two an existing file gets.
   - **To find out** (`Shepit call-watch` during a huddle and a call): the bundle ID of the process that holds the microphone (a helper's, as for Teams) and whether it holds it while muted; whether a huddle's window has a title and a name, and whether Slack's accessibility tree is built (Electron: `AXManualAccessibility`); the label of its mute button; whether a huddle opened in a channel counts as a call, and a microphone test does not.
