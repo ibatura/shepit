@@ -1,7 +1,7 @@
 # The Dictionary section's new look, and the dictionary in meetings: design
 
 - **Date:** 2026-12-04
-- **Status:** approved by the author on 2026-12-04.
+- **Status:** approved by the author on 2026-12-04. The plan review corrected one of Claude's own calls (§4, §9), noted in §9.
 - **Place in the build order:** "Next" item 1 in `docs/future-ideas.md`, "The Dictionary section's look, and whether the dictionary serves meetings" (the author, 2026-12-03). The write-up is "The dictionary: a new look, and meetings too?" under "New ideas".
 - **Builds on:**
   - the visual style, `docs/features/specs/2026-11-11-visual-style/`: §5.4 Dictionary and mockup 5; native first, system materials and fonts, SF Symbols, one accent colour, one main button per view;
@@ -84,7 +84,7 @@ Drawn as A in round 1 and detailed in round 2.
   - a click on the row, or the pencil, opens it in place: two fields, Cancel and Save. Enter saves and Esc cancels. One row is open at a time;
   - a refused rule (an empty side, or a heard phrase another rule has) says why under the row, and the row stays open;
   - Add rule, the last row, opens an empty row the same way;
-  - a row left open is dropped, as Cancel would. That happens when another row is opened, the section is left or the window is closed.
+  - a row left open is dropped, as Cancel would, when another row is opened or the section is left. Closing the window keeps it open as it was, as Dictations keeps its search.
 - **Drop:**
   - the author's own phrases as chips, with "+ add" and ×, in no order, as now;
   - below them, "8 built in", folded. Opened, it shows the built-in phrases as grey chips with no ×.
@@ -191,13 +191,14 @@ Drawn as A in round 1 and detailed in round 2.
 - **Built-in drop phrases are folded by default** (drawn in round 2, not asked).
 - **The trash removes a rule at once**, with no question, as − does now. A rule is quick to add again.
 - **One rule row open at a time.** Opening another drops the first, as Cancel would. Saving it instead could save a half-typed rule.
-- **A row left open is dropped** when the section is left or the window closed. That replaces today's "may drop it" with one rule.
+- **A row left open is dropped** when the section is left, and kept as it was when the window is closed. That replaces today's "may drop it" with one rule.
 - **A chip's × also shows on keyboard focus,** so Full Keyboard Access doesn't press a hidden button ("Dictations and Dictionary: left open").
 - **Left as they are** ("Dictations and Dictionary: left open"): a term twice in a hand-edited file; text dragged in from another app that equals a term.
 - **The group lines are short**, and the hint on hover carries the engines and the prompt limit. The author took the texts as proposed.
 - **The arrow's symbol** is `arrow.forward.circle`, as in Settings → Meetings.
 - **No search:** the author's dictionary has 15 terms and 21 rules.
 - **Version 0.9.0:** a new setting and a new look, as with 0.5.0 and 0.6.0. It is confirmed in the plan.
+- **Corrected by the plan review** (2026-12-04): §4 and this section said that closing the window drops an open rule row. The window keeps its views when closed, so the row stays open as it was; leaving the section still drops it.
 
 ## 10. Left open, for `docs/future-ideas.md`
 
