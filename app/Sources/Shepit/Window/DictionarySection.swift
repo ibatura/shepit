@@ -39,7 +39,11 @@ struct DictionarySection: View {
     private func heading(_ part: DictionaryPage.Part, opensMeetings: Bool) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text(part.title).font(.title3.weight(.semibold))
-            if let note = part.note { Text("· \(note)").foregroundStyle(.secondary) }
+            if let note = part.note { // orange, so a switch turned off elsewhere is seen at once
+                Text(note).font(.callout.weight(.medium)).foregroundStyle(.orange)
+                    .padding(.horizontal, 8).padding(.vertical, 2)
+                    .background(.orange.opacity(0.15), in: Capsule())
+            }
             if opensMeetings {
                 Button(action: openMeetings) { Image(systemName: "arrow.forward.circle") }
                     .buttonStyle(.borderless).help("Open Settings → Meetings").accessibilityLabel("Open Settings → Meetings")

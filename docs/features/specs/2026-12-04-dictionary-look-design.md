@@ -70,7 +70,7 @@ Drawn as A in round 1 and detailed in round 2.
 - **Top bar:** on the right, Add word, the section's main button in the accent colour. It opens the same dialog as ⌃⌥D with nothing selected, as now.
 - **Headings that say where the groups under them apply** (§6), larger than the groups' titles:
   - switch on: "Dictation and meetings" over Terms and Replace, then "Dictation only" over Drop;
-  - switch off: "Dictation only · Off for meetings" over all three;
+  - switch off: "Dictation only" over all three, with "Off for meetings" after it as an orange tag, so it is seen at once (the author at the first gate);
   - an arrow after the first heading opens Settings → Meetings, like the arrow from Settings → Meetings to Engines and models.
 - **Three groups**, each a rounded group under its title, as Dictations' days are:
   - the title in the headline style, then its count in grey: "Terms · 15", "Replace · 21 rules" ("1 rule"), "Drop · 2" (the author's own phrases);
@@ -112,7 +112,7 @@ Drawn as A in round 1 and detailed in round 2.
 
 ## 6. What the window and the README say
 
-- **The headings:** "Dictation and meetings" and "Dictation only", or "Dictation only · Off for meetings" (§4).
+- **The headings:** "Dictation and meetings" and "Dictation only", or "Dictation only" with an orange "Off for meetings" tag (§4).
 - **The groups' tags and lines:**
   - Terms, "Whisper only": "Before recognition: the engine is told to expect these words, so it spells them right". The hint on hover says more:
     - the engine reads the style prompt and the first terms, about 200 tokens, so the important ones go first;
@@ -194,7 +194,7 @@ Drawn as A in round 1 and detailed in round 2.
 - **A chip's × also shows on keyboard focus,** so Full Keyboard Access doesn't press a hidden button ("Dictations and Dictionary: left open").
 - **Left as they are** ("Dictations and Dictionary: left open"): a term twice in a hand-edited file; text dragged in from another app that equals a term.
 - **The group lines are short**, and the hint on hover carries the details and the prompt limit. The author took the texts as proposed.
-- **Changed at the first gate** (2026-12-06, the author's remarks on the debug build): the top line ("Used in dictation and meetings") didn't separate clearly what serves meetings and what serves dictation only, and the lines didn't make clear what Terms do and what Replace does; "whisper.cpp and WhisperKit" read as two engines. Now headings group them by where they apply, a tag says "Whisper only" or "Any engine", and each line starts with "Before recognition" or "After recognition". The built-in drop phrases aren't shown: they still work, but only confused.
+- **Changed at the first gate** (2026-12-06, the author's remarks on the debug build): the top line ("Used in dictation and meetings") didn't separate clearly what serves meetings and what serves dictation only, and the lines didn't make clear what Terms do and what Replace does; "whisper.cpp and WhisperKit" read as two engines. Now headings group them by where they apply, a tag says "Whisper only" or "Any engine", and each line starts with "Before recognition" or "After recognition". The built-in drop phrases aren't shown: they still work, but only confused. "Off for meetings" is an orange tag: in grey it didn't catch the eye.
 - **The arrow's symbol** is `arrow.forward.circle`, as in Settings → Meetings.
 - **No search:** the author's dictionary has 15 terms and 21 rules.
 - **Version 0.9.0:** a new setting and a new look, as with 0.5.0 and 0.6.0. It is confirmed in the plan.
