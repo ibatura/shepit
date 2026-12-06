@@ -96,25 +96,13 @@ struct DictionarySection: View {
         }
     }
 
-    /// The user's phrases, then the built-in ones, folded.
+    /// The user's phrases. The built-in ones still work, in meetings too, but aren't shown: they only confused.
     private var drop: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Flow {
-                ForEach(model.dictionary.dropPhrases, id: \.self) { phrase in
-                    Chip(text: phrase) { model.changeDictionary { $0.dropPhrases.removeAll { $0 == phrase } } }
-                }
-                AddChip { phrase in model.changeDictionary { $0.add(dropPhrase: phrase) } }
+        Flow {
+            ForEach(model.dictionary.dropPhrases, id: \.self) { phrase in
+                Chip(text: phrase) { model.changeDictionary { $0.dropPhrases.removeAll { $0 == phrase } } }
             }
-            DisclosureGroup("\(DictionaryRules.builtinDrop.count) built in, cut in meetings too") {
-                Flow {
-                    ForEach(DictionaryRules.builtinDrop, id: \.self) { phrase in
-                        Text(phrase).lineLimit(1).foregroundStyle(.secondary)
-                            .padding(.horizontal, 9).padding(.vertical, 3)
-                            .overlay(Capsule().strokeBorder(.separator))
-                    }
-                }
-                .padding(.top, 4)
-            }
+            AddChip { phrase in model.changeDictionary { $0.add(dropPhrase: phrase) } }
         }
     }
 

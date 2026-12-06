@@ -90,7 +90,7 @@ Drawn as A in round 1 and detailed in round 2.
   - a row left open is dropped, as Cancel would, when another row is opened or the section is left. Closing the window keeps it open as it was, as Dictations keeps its search.
 - **Drop:**
   - the author's own phrases as chips, with "+ add" and ×, in no order, as now;
-  - below them, "8 built in, cut in meetings too", folded. Opened, it shows the built-in phrases as grey chips with no ×.
+  - the built-in phrases aren't shown. They still work, in dictation and meetings (the author at the first gate: they only confused).
 - **As now:**
   - a change is written to `dictionary.json` at once;
   - a hand edit of the file shows within the 2-s check;
@@ -146,10 +146,9 @@ Drawn as A in round 1 and detailed in round 2.
     - the headings and the groups under each, by the switch;
     - each group's title, count, engines, line and hint;
     - the rules sorted by what is heard;
-    - the built-in phrases;
     - how many terms fit the prompt.
 - **The app:**
-  - `DictionarySection` redrawn: the top bar, the headings, the three groups, the rule rows that open in place, and the built-in phrases folded;
+  - `DictionarySection` redrawn: the top bar, the headings, the three groups, and the rule rows that open in place;
   - the arrow calls `navigation.openSettings(.meetings)`, as Dictations' "Kept for 30 days" opens History and privacy;
   - `MeetingsSection` gets the switch, and the Dictation page the style prompt's hint;
   - the rounded group is drawn as in Dictations.
@@ -169,7 +168,6 @@ Drawn as A in round 1 and detailed in round 2.
     - the headings and the groups' texts in both states of the switch;
     - the counts, one and many;
     - the rules sorted by what is heard, in any case;
-    - the built-in phrases;
     - the count of terms that fit.
 - **Manual checks** (numbered in `docs/manual-test-checklist.md` when the plan is written):
   1. The look in light and dark, next to drawing A.
@@ -179,7 +177,7 @@ Drawn as A in round 1 and detailed in round 2.
      - opened, then dropped by leaving the section;
      - added with Add rule, and deleted.
   3. Terms: added, removed and dragged. Terms past the limit are dimmed, checked in a test home with a long style prompt.
-  4. Drop: a phrase added and removed, and the built-in ones folded and opened.
+  4. Drop: a phrase added and removed; the built-in ones aren't shown.
   5. The arrow opens Settings → Meetings. The switch changes the headings and Replace's hint.
   6. A meeting with the switch on and one with it off. A replace rule fires on another person's words only when it is on, and a drop phrase of the author's is kept in both. Counts and short fragments only (call content is confidential).
   7. An old `settings.json` without `meetingDictionary`: Shepit starts, and the switch is on.
@@ -189,14 +187,14 @@ Drawn as A in round 1 and detailed in round 2.
 
 - **The key's name** is `meetingDictionary`, next to `meetingLanguage` and `meetingLineTime`. It also covers the style prompt, which has no key for meetings of its own.
 - **The switch sits after Language** in Settings → Meetings → Transcript, since both decide how a meeting is recognised.
-- **Built-in drop phrases are folded by default** (drawn in round 2, not asked).
+- **Built-in drop phrases were folded by default** (drawn in round 2, not asked). At the first gate the author had them taken out of the section.
 - **The trash removes a rule at once**, with no question, as − does now. A rule is quick to add again.
 - **One rule row open at a time.** Opening another drops the first, as Cancel would. Saving it instead could save a half-typed rule.
 - **A row left open is dropped** when the section is left, and kept as it was when the window is closed. That replaces today's "may drop it" with one rule.
 - **A chip's × also shows on keyboard focus,** so Full Keyboard Access doesn't press a hidden button ("Dictations and Dictionary: left open").
 - **Left as they are** ("Dictations and Dictionary: left open"): a term twice in a hand-edited file; text dragged in from another app that equals a term.
 - **The group lines are short**, and the hint on hover carries the details and the prompt limit. The author took the texts as proposed.
-- **Changed at the first gate** (2026-12-06, the author's remarks on the debug build): the top line ("Used in dictation and meetings") didn't separate clearly what serves meetings and what serves dictation only, and the lines didn't make clear what Terms do and what Replace does; "whisper.cpp and WhisperKit" read as two engines. Now headings group them by where they apply, a tag says "Whisper only" or "Any engine", and each line starts with "Before recognition" or "After recognition".
+- **Changed at the first gate** (2026-12-06, the author's remarks on the debug build): the top line ("Used in dictation and meetings") didn't separate clearly what serves meetings and what serves dictation only, and the lines didn't make clear what Terms do and what Replace does; "whisper.cpp and WhisperKit" read as two engines. Now headings group them by where they apply, a tag says "Whisper only" or "Any engine", and each line starts with "Before recognition" or "After recognition". The built-in drop phrases aren't shown: they still work, but only confused.
 - **The arrow's symbol** is `arrow.forward.circle`, as in Settings → Meetings.
 - **No search:** the author's dictionary has 15 terms and 21 rules.
 - **Version 0.9.0:** a new setting and a new look, as with 0.5.0 and 0.6.0. It is confirmed in the plan.
