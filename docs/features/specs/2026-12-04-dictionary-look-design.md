@@ -1,7 +1,7 @@
 # The Dictionary section's new look, and the dictionary in meetings: design
 
 - **Date:** 2026-12-04
-- **Status:** approved by the author on 2026-12-04. The plan review corrected one of Claude's own calls (§4, §9), noted in §9.
+- **Status:** approved by the author on 2026-12-04. The plan review corrected one of Claude's own calls (§4, §9), noted in §9. Changed at the build's first gate on 2026-12-06 by the author's remarks (§4, §6, §9): headings say where the groups apply, and each group which engines use it.
 - **Place in the build order:** "Next" item 1 in `docs/future-ideas.md`, "The Dictionary section's look, and whether the dictionary serves meetings" (the author, 2026-12-03). The write-up is "The dictionary: a new look, and meetings too?" under "New ideas".
 - **Builds on:**
   - the visual style, `docs/features/specs/2026-11-11-visual-style/`: §5.4 Dictionary and mockup 5; native first, system materials and fonts, SF Symbols, one accent colour, one main button per view;
@@ -67,12 +67,15 @@ Round 2 (2026-12-04).
 
 Drawn as A in round 1 and detailed in round 2.
 
-- **Top bar:**
-  - on the left, the info symbol and where the dictionary applies: "Used in dictation and meetings", or "Used in dictation. Off for meetings". An arrow after it opens Settings → Meetings, like the arrow from Settings → Meetings to Engines and models;
-  - on the right, Add word, the section's main button in the accent colour. It opens the same dialog as ⌃⌥D with nothing selected, as now.
+- **Top bar:** on the right, Add word, the section's main button in the accent colour. It opens the same dialog as ⌃⌥D with nothing selected, as now.
+- **Headings that say where the groups under them apply** (§6), larger than the groups' titles:
+  - switch on: "Dictation and meetings" over Terms and Replace, then "Dictation only" over Drop;
+  - switch off: "Dictation only · Off for meetings" over all three;
+  - an arrow after the first heading opens Settings → Meetings, like the arrow from Settings → Meetings to Engines and models.
 - **Three groups**, each a rounded group under its title, as Dictations' days are:
   - the title in the headline style, then its count in grey: "Terms · 15", "Replace · 21 rules" ("1 rule"), "Drop · 2" (the author's own phrases);
-  - under it, one grey line that says when and where it works (§6). A hint on hover says more.
+  - after the count, a small grey tag with the engines that use it: "Whisper only" or "Any engine";
+  - under it, one grey line that says what it does and when (§6). A hint on hover says more.
 - **Terms:**
   - chips in rows that wrap, in the file's order, as now;
   - "+ add" turns into a field, and Enter adds the term at the end;
@@ -87,7 +90,7 @@ Drawn as A in round 1 and detailed in round 2.
   - a row left open is dropped, as Cancel would, when another row is opened or the section is left. Closing the window keeps it open as it was, as Dictations keeps its search.
 - **Drop:**
   - the author's own phrases as chips, with "+ add" and ×, in no order, as now;
-  - below them, "8 built in", folded. Opened, it shows the built-in phrases as grey chips with no ×.
+  - below them, "8 built in, cut in meetings too", folded. Opened, it shows the built-in phrases as grey chips with no ×.
 - **As now:**
   - a change is written to `dictionary.json` at once;
   - a hand edit of the file shows within the 2-s check;
@@ -109,16 +112,14 @@ Drawn as A in round 1 and detailed in round 2.
 
 ## 6. What the window and the README say
 
-- **The section's top line:** "Used in dictation and meetings", or "Used in dictation. Off for meetings" (§4).
-- **The groups' lines**, with the switch on:
-  - Terms: "Hints before recognition · whisper.cpp and WhisperKit; dictation and meetings". The hint on hover says more:
+- **The headings:** "Dictation and meetings" and "Dictation only", or "Dictation only · Off for meetings" (§4).
+- **The groups' tags and lines:**
+  - Terms, "Whisper only": "Before recognition: the engine is told to expect these words, so it spells them right". The hint on hover says more:
     - the engine reads the style prompt and the first terms, about 200 tokens, so the important ones go first;
-    - Apple Speech gets the terms too, but they changed nothing in its tests;
+    - Whisper is whisper.cpp and WhisperKit; Apple Speech is given the terms too, but they changed nothing in its tests;
     - Parakeet takes none.
-  - Replace: "Fixes after recognition · any engine; dictation and meetings, other people's words too".
-  - Drop: "Yours: dictation only. Built in: dictation and meetings".
-
-  With the switch off, Terms and Replace say "dictation" alone.
+  - Replace, "Any engine": "After recognition: what was heard is changed to what you want written". The hint: whole words, any case, the longest phrase first; while the switch is on, "In meetings, other people's words are changed too".
+  - Drop, "Any engine": "After recognition: cut when they end a dictation, as the engine invents them on silence".
 - **Settings → Meetings:** the switch and its hint (§5).
 - **Settings → Dictation, Style prompt:** the hint gains "Also used in meetings while Use the dictionary and style prompt is on (Settings → Meetings)".
 - **README:**
@@ -142,13 +143,13 @@ Drawn as A in round 1 and detailed in round 2.
   - `Settings.meetingDictionary`, read and validated like the other switches. Settings → Meetings lists the key, so the test that puts every key on exactly one page still passes.
   - What a meeting uses, as one pure function: from the dictionary, the style prompt and the switch, it gives the prompt, the English prompt and the dictionary to process segments with (the replace rules, and no user drop phrases). `AppHost.meetingServices` calls it at Start.
   - `DictionaryPage`, the section as data, as `DictationPage` and `MeetingPage` are:
-    - the top line, by the switch;
-    - each group's title, count and line, by the switch;
+    - the headings and the groups under each, by the switch;
+    - each group's title, count, engines, line and hint;
     - the rules sorted by what is heard;
     - the built-in phrases;
     - how many terms fit the prompt.
 - **The app:**
-  - `DictionarySection` redrawn: the top bar, the three groups, the rule rows that open in place, and the built-in phrases folded;
+  - `DictionarySection` redrawn: the top bar, the headings, the three groups, the rule rows that open in place, and the built-in phrases folded;
   - the arrow calls `navigation.openSettings(.meetings)`, as Dictations' "Kept for 30 days" opens History and privacy;
   - `MeetingsSection` gets the switch, and the Dictation page the style prompt's hint;
   - the rounded group is drawn as in Dictations.
@@ -165,7 +166,7 @@ Drawn as A in round 1 and detailed in round 2.
     - off, both prompts are empty, with no replace rules and no user drop phrases;
     - with the meeting's dictionary, a built-in phrase is still removed. A user drop phrase is kept in a meeting and removed in dictation.
   - `DictionaryPage`:
-    - the top line and the groups' lines in both states of the switch;
+    - the headings and the groups' texts in both states of the switch;
     - the counts, one and many;
     - the rules sorted by what is heard, in any case;
     - the built-in phrases;
@@ -179,7 +180,7 @@ Drawn as A in round 1 and detailed in round 2.
      - added with Add rule, and deleted.
   3. Terms: added, removed and dragged. Terms past the limit are dimmed, checked in a test home with a long style prompt.
   4. Drop: a phrase added and removed, and the built-in ones folded and opened.
-  5. The arrow opens Settings → Meetings. The switch changes the top line and the groups' lines.
+  5. The arrow opens Settings → Meetings. The switch changes the headings and Replace's hint.
   6. A meeting with the switch on and one with it off. A replace rule fires on another person's words only when it is on, and a drop phrase of the author's is kept in both. Counts and short fragments only (call content is confidential).
   7. An old `settings.json` without `meetingDictionary`: Shepit starts, and the switch is on.
   8. A broken `dictionary.json`: the section is read-only, and the error shows.
@@ -194,7 +195,8 @@ Drawn as A in round 1 and detailed in round 2.
 - **A row left open is dropped** when the section is left, and kept as it was when the window is closed. That replaces today's "may drop it" with one rule.
 - **A chip's × also shows on keyboard focus,** so Full Keyboard Access doesn't press a hidden button ("Dictations and Dictionary: left open").
 - **Left as they are** ("Dictations and Dictionary: left open"): a term twice in a hand-edited file; text dragged in from another app that equals a term.
-- **The group lines are short**, and the hint on hover carries the engines and the prompt limit. The author took the texts as proposed.
+- **The group lines are short**, and the hint on hover carries the details and the prompt limit. The author took the texts as proposed.
+- **Changed at the first gate** (2026-12-06, the author's remarks on the debug build): the top line ("Used in dictation and meetings") didn't separate clearly what serves meetings and what serves dictation only, and the lines didn't make clear what Terms do and what Replace does; "whisper.cpp and WhisperKit" read as two engines. Now headings group them by where they apply, a tag says "Whisper only" or "Any engine", and each line starts with "Before recognition" or "After recognition".
 - **The arrow's symbol** is `arrow.forward.circle`, as in Settings → Meetings.
 - **No search:** the author's dictionary has 15 terms and 21 rules.
 - **Version 0.9.0:** a new setting and a new look, as with 0.5.0 and 0.6.0. It is confirmed in the plan.

@@ -1,65 +1,61 @@
+import AppKit
 import SwiftUI
 import ShepitCore
 
-/// The window's Dictionary section (Dictations and Dictionary design §6, mockup 5): dictionary.json's terms and drop
-/// phrases as chips, replace rules edited in place, and Add word.
+/// The window's Dictionary section (dictionary look design §4): rounded groups, each with its count, its engines and a
+/// line that says what it does, under headings that say where they apply.
 struct DictionarySection: View {
     let model: SettingsModel
     let actions: WindowActions
+    let openMeetings: () -> Void
+    @State private var edit = RuleEdit()
 
     var body: some View {
+        let page = DictionaryPage(dictionary: model.dictionary, meetings: model.settings.meetingDictionary)
         VStack(spacing: 0) {
             HStack {
                 Spacer()
-                Button("Add word", action: actions.addWord)
+                Button("Add word", action: actions.addWord).buttonStyle(.borderedProminent).disabled(model.dictionaryIsReadOnly)
             }
             .padding(8)
             Divider()
-            Form {
-                Section {
-                    terms
-                } header: {
-                    Hinted(hint: """
-                        Before recognition, engines that take a prompt (whisper.cpp, WhisperKit; not Parakeet) try to spell \
-                        these words this way. They read only the first ones, with the style prompt: drag the important ones \
-                        first. Dimmed ones are past that.
-                        """) { Text("Terms: words the engine should know") }
-                }
-                Section {
-                    ForEach(rules, id: \.self) { rule in
-                        RuleRow(heard: rule.key, written: rule.value, model: model)
-                    }
-                    NewRuleRow(model: model)
-                } header: {
-                    Hinted(hint: """
-                        After recognition, with any engine: whole words, any case, the longest phrase first. ⌃⌥D on a \
-                        selected word adds a rule and a term.
-                        """) { Text("Replace: heard → written") }
-                }
-                Section {
-                    Flow {
-                        ForEach(model.dictionary.dropPhrases, id: \.self) { phrase in
-                            Chip(text: phrase) { model.changeDictionary { $0.dropPhrases.removeAll { $0 == phrase } } }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 28) {
+                    ForEach(Array(page.parts.enumerated()), id: \.offset) { index, part in
+                        VStack(alignment: .leading, spacing: 16) {
+                            heading(part, opensMeetings: index == 0)
+                            ForEach(part.groups, id: \.self) { group(page, $0) }
                         }
-                        AddChip { phrase in model.changeDictionary { $0.add(dropPhrase: phrase) } }
                     }
-                } header: {
-                    Hinted(hint: """
-                        Phrases the engine invents on silence, removed when they end a result. Common ones \
-                        («Дякую за перегляд!», “Thanks for watching”) are built in.
-                        """) { Text("Drop: phrases removed from every result") }
                 }
+                .padding(16)
             }
-            .formStyle(.grouped)
+            .disabled(model.dictionaryIsReadOnly)
         }
-        .disabled(model.dictionaryIsReadOnly)
+        .onChange(of: model.dictionary) { edit.follow(model.dictionary) }
     }
 
-    private var rules: [Rule] {
-        model.dictionary.replace.map { Rule(key: $0.key, value: $0.value) }.sorted { $0.key < $1.key }
+    /// Where the groups under it apply; the first one's arrow opens Settings → Meetings, where that is switched.
+    private func heading(_ part: DictionaryPage.Part, opensMeetings: Bool) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(part.title).font(.title3.weight(.semibold))
+            if let note = part.note { Text("· \(note)").foregroundStyle(.secondary) }
+            if opensMeetings {
+                Button(action: openMeetings) { Image(systemName: "arrow.forward.circle") }
+                    .buttonStyle(.borderless).help("Open Settings → Meetings").accessibilityLabel("Open Settings → Meetings")
+            }
+        }
     }
 
-    /// The terms in the file's order; a chip dropped on another takes its place.
+    @ViewBuilder private func group(_ page: DictionaryPage, _ kind: DictionaryPage.Kind) -> some View {
+        switch kind {
+        case .terms: GroupBlock(group: page.terms) { terms.padding(10) }
+        case .replace: GroupBlock(group: page.replace) { rules(page.rules) }
+        case .drop: GroupBlock(group: page.drop) { drop.padding(10) }
+        }
+    }
+
+    /// The terms in the file's order; a chip dropped on another takes its place, and the ones past the prompt are dimmed.
     private var terms: some View {
         let terms = model.dictionary.terms
         let fitting = DictionaryRules.fittingTerms(style: model.settings.stylePrompt, terms: terms)
@@ -77,13 +73,96 @@ struct DictionarySection: View {
         }
     }
 
-    private struct Rule: Hashable {
-        var key: String
-        var value: String
+    /// One row per rule; the open one (one at a time) has two fields, Cancel and Save.
+    private func rules(_ rules: [DictionaryPage.Rule]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(rules, id: \.self) { rule in
+                if edit.row == .rule(rule) {
+                    OpenRuleRow(edit: $edit, save: save)
+                } else {
+                    RuleRow(rule: rule, open: { edit.open(rule) }) { model.changeDictionary { $0.replace[rule.heard] = nil } }
+                }
+                Divider().padding(.leading, 10)
+            }
+            if edit.row == .new {
+                OpenRuleRow(edit: $edit, save: save)
+            } else {
+                Button { edit.open(nil) } label: { Label("Add rule", systemImage: "plus") }
+                    .buttonStyle(.borderless)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+            }
+        }
+    }
+
+    /// The user's phrases, then the built-in ones, folded.
+    private var drop: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Flow {
+                ForEach(model.dictionary.dropPhrases, id: \.self) { phrase in
+                    Chip(text: phrase) { model.changeDictionary { $0.dropPhrases.removeAll { $0 == phrase } } }
+                }
+                AddChip { phrase in model.changeDictionary { $0.add(dropPhrase: phrase) } }
+            }
+            DisclosureGroup("\(DictionaryRules.builtinDrop.count) built in, cut in meetings too") {
+                Flow {
+                    ForEach(DictionaryRules.builtinDrop, id: \.self) { phrase in
+                        Text(phrase).lineLimit(1).foregroundStyle(.secondary)
+                            .padding(.horizontal, 9).padding(.vertical, 3)
+                            .overlay(Capsule().strokeBorder(.separator))
+                    }
+                }
+                .padding(.top, 4)
+            }
+        }
+    }
+
+    /// The row closes once the change is written; a refused write keeps it open, the reason at the top of the window.
+    private func save() {
+        guard let change = edit.save(in: model.dictionary) else { return }
+        model.changeDictionary { try $0.setRule(heard: change.heard, written: change.written, replacing: change.replacing) }
+        if model.lastError == nil, !model.dictionaryIsReadOnly { edit.close() }
     }
 }
 
-/// A term or phrase; × (on hover) removes it. The × keeps its place while hidden, so the chips do not move.
+/// A group's title with its count and engines, its line (the hint on hover), and its content on Dictations' rounded fill.
+private struct GroupBlock<Content: View>: View {
+    let group: DictionaryPage.Group
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(group.title).font(.headline)
+                if let count = group.count { Text("· \(count)").foregroundStyle(.secondary) }
+                Text(group.engines).font(.caption).foregroundStyle(.secondary)
+                    .padding(.horizontal, 7).padding(.vertical, 1)
+                    .background(Color(nsColor: .quaternarySystemFill), in: Capsule())
+                    .padding(.leading, 4)
+            }
+            Text(group.line).font(.callout).foregroundStyle(.secondary).help(group.hint)
+            content
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(nsColor: .quaternarySystemFill))
+                .clipShape(RoundedRectangle(cornerRadius: 8)) // an open row's tint stays inside the corners
+                .padding(.top, 2)
+        }
+    }
+}
+
+/// Shown on hover or while it has the keyboard focus, so Full Keyboard Access never presses a hidden button; it keeps
+/// its place while hidden, so nothing moves.
+private struct Revealed: ViewModifier {
+    let hover: Bool
+    @FocusState private var focused: Bool
+
+    func body(content: Content) -> some View {
+        content.focused($focused).opacity(hover || focused ? 1 : 0)
+    }
+}
+
+/// A term or phrase; × removes it.
 private struct Chip: View {
     let text: String
     var dimmed = false
@@ -97,12 +176,14 @@ private struct Chip: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
                 .help("Remove")
-                .opacity(hover ? 1 : 0)
+                .accessibilityLabel("Remove \(text)")
+                .modifier(Revealed(hover: hover))
         }
         .padding(.leading, 9)
         .padding(.trailing, 5)
         .padding(.vertical, 3)
-        .background(.quaternary, in: Capsule())
+        .background(Color(nsColor: .controlBackgroundColor), in: Capsule())
+        .overlay(Capsule().strokeBorder(.separator))
         .opacity(dimmed ? 0.45 : 1)
         .onHover { hover = $0 }
     }
@@ -145,73 +226,64 @@ private struct AddChip: View {
     }
 }
 
-/// A replace rule: saved on Enter or when the focus leaves the row; a refused change puts the old rule back (the
-/// reason is at the top of the window).
+/// A rule as text: what is heard, an arrow, what is written; a click or the pencil opens it, the trash removes it.
 private struct RuleRow: View {
-    let heard: String
-    let written: String
-    let model: SettingsModel
-    @State private var wrong: String
-    @State private var right: String
+    let rule: DictionaryPage.Rule
+    let open: () -> Void
+    let remove: () -> Void
+    @State private var hover = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(rule.heard).foregroundStyle(.secondary).lineLimit(1).frame(width: 180, alignment: .leading)
+            Image(systemName: "arrow.right").foregroundStyle(.secondary)
+            Text(rule.written).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+            Button(action: open) { Image(systemName: "pencil") }
+                .buttonStyle(.borderless).help("Edit this rule").accessibilityLabel("Edit this rule")
+                .modifier(Revealed(hover: hover))
+            Button(action: remove) { Image(systemName: "trash") }
+                .buttonStyle(.borderless).help("Delete this rule").accessibilityLabel("Delete this rule")
+                .modifier(Revealed(hover: hover))
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: open)
+        .onHover { hover = $0 }
+    }
+}
+
+/// The open rule: Enter saves (in a new rule's heard field it goes on to written), Esc and Cancel close it; a refused
+/// rule says why under the row.
+private struct OpenRuleRow: View {
+    @Binding var edit: RuleEdit
+    let save: () -> Void
     @FocusState private var focus: Field?
 
     private enum Field { case heard, written }
 
-    init(heard: String, written: String, model: SettingsModel) {
-        self.heard = heard
-        self.written = written
-        self.model = model
-        _wrong = State(initialValue: heard)
-        _right = State(initialValue: written)
-    }
-
     var body: some View {
-        HStack {
-            TextField("heard", text: $wrong).focused($focus, equals: .heard).onSubmit(save)
-            Text("→").foregroundStyle(.secondary)
-            TextField("written", text: $right).focused($focus, equals: .written).onSubmit(save)
-            Button { model.changeDictionary { $0.replace[heard] = nil } } label: { Image(systemName: "minus") }.help("Remove this rule")
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                TextField("heard", text: $edit.heard, prompt: Text("heard"))
+                    .focused($focus, equals: .heard)
+                    .onSubmit { if edit.row == .new { focus = .written } else { save() } }
+                    .onExitCommand { edit.close() }
+                    .frame(width: 180)
+                Image(systemName: "arrow.right").foregroundStyle(.secondary)
+                TextField("written", text: $edit.written, prompt: Text("written")).focused($focus, equals: .written).onSubmit(save)
+                    .onExitCommand { edit.close() }
+                Button("Cancel") { edit.close() }
+                Button("Save", action: save).buttonStyle(.borderedProminent)
+            }
+            .labelsHidden()
+            .textFieldStyle(.roundedBorder)
+            if let error = edit.error { Text(error).font(.callout).foregroundStyle(.red) }
         }
-        .labelsHidden()
-        .textFieldStyle(.roundedBorder)
-        .onChange(of: focus) { if focus == nil { save() } }
-    }
-
-    /// A row whose rule was changed already (saved, or edited by hand) does nothing: it is about to be replaced.
-    private func save() {
-        guard wrong != heard || right != written, model.dictionary.replace[heard] == written else { return }
-        model.changeDictionary { try $0.setRule(heard: wrong, written: right, replacing: heard) }
-        if model.lastError != nil {
-            wrong = heard
-            right = written
-        }
-    }
-}
-
-/// The empty last row: Enter in "heard" goes on to "written"; Enter there or + adds the rule.
-private struct NewRuleRow: View {
-    let model: SettingsModel
-    @State private var wrong = ""
-    @State private var right = ""
-    @FocusState private var writtenFocused: Bool
-
-    var body: some View {
-        HStack {
-            TextField("heard", text: $wrong, prompt: Text("heard")).onSubmit { writtenFocused = true }
-            Text("→").foregroundStyle(.secondary)
-            TextField("written", text: $right, prompt: Text("written")).focused($writtenFocused).onSubmit(add)
-            Button(action: add) { Image(systemName: "plus") }.help("Add this rule")
-        }
-        .labelsHidden()
-        .textFieldStyle(.roundedBorder)
-    }
-
-    private func add() {
-        model.changeDictionary { try $0.setRule(heard: wrong, written: right) }
-        if model.lastError == nil {
-            wrong = ""
-            right = ""
-        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Color.accentColor.opacity(0.12))
+        .onAppear { focus = .heard }
     }
 }
 

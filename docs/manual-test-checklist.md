@@ -349,13 +349,13 @@ Design: `docs/features/specs/2026-12-04-dictionary-look-design.md` §4–§6 and
 
 | # | Scenario | Expected | Result |
 |---|---|---|---|
-| Y1 | The Dictionary section in light and in dark, next to drawing A | Three rounded groups, each with its title, count and a grey line; the top line with the arrow; Add word in the accent colour ||
+| Y1 | The Dictionary section in light and in dark, next to drawing A | "Dictation and meetings" over Terms and Replace, "Dictation only" over Drop; three rounded groups, each with its title, count, engines tag and a grey line; the arrow after the first heading; Add word in the accent colour | ✅ 2026-12-06: "all good", the author on the debug build with the test home, after the headings and engine tags taken from their remarks |
 | Y2 | A rule: a click on it and on its pencil; Save and Enter; Cancel and Esc; the heard phrase of another rule; another row, then another section, with a row open; ⌘W and back with a row open; Add rule; the trash | A saved rule is in the file and sorted in; Cancel and Esc change nothing; the duplicate is refused, its reason under the row, which stays open; another row or section drops the edit; after ⌘W the row is still open as it was; the trash removes the rule at once ||
 | Y3 | Terms: + add, ×, × with Full Keyboard Access, a drag; a long style prompt in Settings → Dictation | The file follows; × shows on keyboard focus; terms past the limit are dimmed ||
 | Y4 | Drop: + add and ×; "8 built in" opened | The file follows; the built-in phrases are grey, without × ||
-| Y5 | The arrow; Use the dictionary and style prompt in Settings → Meetings, off and on | The arrow opens Settings → Meetings; off, the top line says "Used in dictation. Off for meetings" and Terms and Replace say dictation alone; `settings.json` gains only `meetingDictionary` ||
+| Y5 | The arrow; Use the dictionary and style prompt in Settings → Meetings, off and on | The arrow opens Settings → Meetings; off, one heading, "Dictation only · Off for meetings", over all three groups, and Replace's hint no longer names meetings; `settings.json` gains only `meetingDictionary` ||
 | Y6 | A transcript started from Home with no call: a word a replace rule catches, and a sentence ending with a drop phrase added for the check; once on, once off | On, the rule fires; off, it doesn't; the drop phrase stays both times. Counts or a word only (call content is confidential) ||
-| Y7 | Test home: a `settings.json` without `meetingDictionary` | Shepit starts, and the switch is on ||
+| Y7 | Test home: a `settings.json` without `meetingDictionary` | Shepit starts, and the switch is on | ✅ 2026-12-06: the debug build started on a `settings.json` without the key, and the section showed "Dictation and meetings", which it shows only with the switch on |
 | Y8 | Test home: a broken `dictionary.json` | The section is read-only, and the error shows at the top of the window ||
 
 ## Need to test later

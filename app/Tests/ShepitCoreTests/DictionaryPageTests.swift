@@ -8,9 +8,14 @@ struct DictionaryPageTests {
 
     // The page
 
-    @Test func theTopLineSaysWhereTheDictionaryApplies() {
-        #expect(DictionaryPage(dictionary: dictionary, meetings: true).place == "Used in dictation and meetings")
-        #expect(DictionaryPage(dictionary: dictionary, meetings: false).place == "Used in dictation. Off for meetings")
+    @Test func theHeadingsSayWhereEachGroupApplies() {
+        let on = DictionaryPage(dictionary: dictionary, meetings: true).parts
+        #expect(on == [
+            .init(title: "Dictation and meetings", note: nil, groups: [.terms, .replace]),
+            .init(title: "Dictation only", note: nil, groups: [.drop]),
+        ])
+        let off = DictionaryPage(dictionary: dictionary, meetings: false).parts
+        #expect(off == [.init(title: "Dictation only", note: "Off for meetings", groups: [.terms, .replace, .drop])])
     }
 
     @Test func eachGroupCountsWhatItHasAndAnEmptyOneHasNoCount() {
@@ -23,13 +28,14 @@ struct DictionaryPageTests {
         #expect(empty.terms.count == nil && empty.replace.count == nil && empty.drop.count == nil)
     }
 
-    @Test func termsAndReplaceNameMeetingsOnlyWhileTheSwitchIsOnAndDropIsTheSameEitherWay() {
+    @Test func eachGroupSaysWhenItWorksAndWhichEnginesUseIt() {
         let on = DictionaryPage(dictionary: dictionary, meetings: true)
         let off = DictionaryPage(dictionary: dictionary, meetings: false)
-        #expect(on.terms.line.contains("meetings") && !off.terms.line.contains("meetings"))
-        #expect(on.replace.line.contains("meetings") && !off.replace.line.contains("meetings"))
-        #expect(on.drop.line == off.drop.line)
+        #expect(on.terms.engines == "Whisper only" && on.replace.engines == "Any engine" && on.drop.engines == "Any engine")
+        #expect(on.terms.line.hasPrefix("Before recognition") && on.replace.line.hasPrefix("After recognition"))
         #expect(["whisper.cpp", "WhisperKit", "Apple Speech", "Parakeet", "200"].allSatisfy(on.terms.hint.contains))
+        #expect(on.replace.hint.contains("meetings") && !off.replace.hint.contains("meetings"))
+        #expect(on.terms == off.terms && on.drop == off.drop)
     }
 
     @Test func rulesAreSortedByWhatIsHeardAsFinderWould() {

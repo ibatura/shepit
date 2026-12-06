@@ -1,12 +1,24 @@
 import Foundation
 
-/// The Dictionary section as data (dictionary look design §4, §6): where the dictionary applies, each group's title,
-/// count, line and hint by `meetingDictionary`, and the replace rules sorted by what is heard.
+/// The Dictionary section as data (dictionary look design §4, §6): the groups under the parts that say where they
+/// apply by `meetingDictionary`, each group's title, count, engines, line and hint, and the replace rules sorted by
+/// what is heard.
 public struct DictionaryPage: Equatable, Sendable {
+    public enum Kind: Equatable, Sendable { case terms, replace, drop }
+
+    /// A heading over the groups that apply in the same places.
+    public struct Part: Equatable, Sendable {
+        public let title: String
+        public let note: String?
+        public let groups: [Kind]
+    }
+
     public struct Group: Equatable, Sendable {
         public let title: String
         /// nil for an empty group.
         public let count: String?
+        /// Which engines use it.
+        public let engines: String
         public let line: String
         public let hint: String
     }
@@ -21,32 +33,37 @@ public struct DictionaryPage: Equatable, Sendable {
         }
     }
 
-    public let place: String
+    /// The first part has the arrow to Settings → Meetings.
+    public let parts: [Part]
     public let terms: Group
     public let replace: Group
     public let drop: Group
     public let rules: [Rule]
 
     public init(dictionary: DictionaryFile, meetings: Bool) {
-        let reach = meetings ? "dictation and meetings" : "dictation"
-        place = meetings ? "Used in dictation and meetings" : "Used in dictation. Off for meetings"
+        parts = meetings
+            ? [Part(title: "Dictation and meetings", note: nil, groups: [.terms, .replace]),
+               Part(title: "Dictation only", note: nil, groups: [.drop])]
+            : [Part(title: "Dictation only", note: "Off for meetings", groups: [.terms, .replace, .drop])]
         terms = Group(
-            title: "Terms", count: Self.count(dictionary.terms.count),
-            line: "Hints before recognition · whisper.cpp and WhisperKit; \(reach)",
+            title: "Terms", count: Self.count(dictionary.terms.count), engines: "Whisper only",
+            line: "Before recognition: the engine is told to expect these words, so it spells them right",
             hint: """
                 The engine reads the style prompt and the first terms, about \(Int(DictionaryRules.promptTokens)) tokens, so put the important ones first: \
-                dimmed ones are past that. whisper.cpp and WhisperKit use them; Apple Speech gets them too, but they \
-                changed nothing in its tests; Parakeet takes none.
+                dimmed ones are past that. Whisper is whisper.cpp and WhisperKit; Apple Speech is given the terms too, \
+                but they changed nothing in its tests; Parakeet takes none.
                 """)
         let ruleCount = dictionary.replace.count
         replace = Group(
             title: "Replace", count: ruleCount == 0 ? nil : "\(ruleCount) \(ruleCount == 1 ? "rule" : "rules")",
-            line: "Fixes after recognition · any engine; \(reach)\(meetings ? ", other people's words too" : "")",
-            hint: "Whole words, any case, the longest phrase first. ⌃⌥D on a selected word adds a rule and a term.")
+            engines: "Any engine",
+            line: "After recognition: what was heard is changed to what you want written",
+            hint: "Whole words, any case, the longest phrase first.\(meetings ? " In meetings, other people's words are changed too." : "")"
+                + " ⌃⌥D on a selected word adds a rule and a term.")
         drop = Group(
-            title: "Drop", count: Self.count(dictionary.dropPhrases.count),
-            line: "Yours: dictation only. Built in: dictation and meetings",
-            hint: "Phrases the engine invents on silence, removed when they end a result.")
+            title: "Drop", count: Self.count(dictionary.dropPhrases.count), engines: "Any engine",
+            line: "After recognition: cut when they end a dictation, as the engine invents them on silence",
+            hint: "A last sentence that starts with one of them is cut, in any case, then the one before it is checked the same way.")
         // localizedStandardCompare never calls two different strings equal, so the order holds on every redraw.
         rules = dictionary.replace.map { Rule(heard: $0.key, written: $0.value) }
             .sorted { $0.heard.localizedStandardCompare($1.heard) == .orderedAscending }
