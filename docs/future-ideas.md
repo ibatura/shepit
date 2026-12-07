@@ -6,7 +6,7 @@ What comes next, and what was set aside and why. Reviewed with the author on 202
 
 In the author's order, sorted on their backlog page on 2026-12-03; items 14–16 and Telegram added on 2026-12-04. Every part follows `docs/process.md`.
 
-1. The Dictionary section's look, and whether the dictionary serves meetings ("The dictionary: a new look, and meetings too?" under "New ideas"; the author, 2026-12-03). Thought through with the author on 2026-12-04: one part on branch `dictionary-look`; direction A, three rounded groups; a switch in Settings → Meetings for the dictionary and style prompt, on by default; the author's own drop phrases no longer apply to meetings. Spec `docs/features/specs/2026-12-04-dictionary-look-design.md` (approved by the author on 2026-12-04).
+1. The Dictionary section's look, and whether the dictionary serves meetings ("The dictionary: a new look, and meetings too?" under "New ideas"; the author, 2026-12-03). Thought through with the author on 2026-12-04: one part on branch `dictionary-look`; direction A, three rounded groups; a switch in Settings → Meetings for the dictionary and style prompt, on by default; the author's own drop phrases no longer apply to meetings. Spec `docs/features/specs/2026-12-04-dictionary-look-design.md` (approved by the author on 2026-12-04). Built on branch `dictionary-look` (2026-12-07): headings that say where each group works ("Dictation and meetings" over Terms and Replace, "Dictation only" over Drop, an orange "Off for meetings" tag with the switch off), each group's engines and whether it works before or after recognition, a replace rule edited in its row with Save, the built-in drop phrases no longer shown (they still work); the switch "Use the dictionary and style prompt" in Settings → Meetings (`meetingDictionary`), and the author's drop phrases no longer reach meetings. Y1–Y8 passed. Plan `docs/features/plans/2026-12-04-dictionary-look.md`; left: "Dictionary look: left open" below.
 2. The open checks of import names with the author: I4, I5, and I6 once the 29 Oct meeting has names (the author, 2026-11-23: on a day with calls, after the settings review has started). I3 and I7, with Zoom's files, are put off for long (the author, 2026-11-22). Teams `.docx` is a later part; the Meet `.txt` is done (`v0.7.0`).
 3. Left from the small fixes: look at L3 again with the author (Cancel on the merge question).
 4. **Engines and models: whose model is whose** (small; under "New ideas").
@@ -110,7 +110,7 @@ Found by the reviews of the branch and not changed: the author fixed points 1–
 - Manual checks: D3 passes (2026-11-16, a test home with 5000 entries); D1, D2 and D4–D9 not checked one by one yet.
 - ~~A new dictation, with the window open on Dictations, reloads every loaded entry~~ Done on branch `dictations-look` (2026-12-03): the section takes a new or deleted entry without a read, and a section not on screen reads when it is shown again. Before: a new dictation, with the window open on Dictations, reloaded every loaded entry and rebuilds every line before the text is pasted: with All history scrolled to 5000 entries that delays the paste. Each next page also rebuilds the lines of every loaded entry. Reading only the newer entries, or reloading after the paste, would keep a dictation at one INSERT.
 - "Today" and "Yesterday", and a period's start, were fixed when the list was built: a window left open over midnight showed them stale until the next change. (Fixed in the Statistics part, 2026-11-17: past midnight the open section reads its period again.)
-- Dictionary section: a replace row saves on Enter or when its focus leaves; switching section or closing the window with an edit in a field may drop it. Terms are identified by their text, so a hand-edited file with a term twice gives one id to two chips and × removes both. Text dragged in from another app that equals a term moves that term. A chip's × is only transparent until hover, so Full Keyboard Access can reach and press it unseen (the plan's open question for Task 5).
+- Dictionary section: ~~a replace row saves on Enter or when its focus leaves; switching section or closing the window with an edit in a field may drop it~~ (done on branch `dictionary-look`, 2026-12-07: a rule is edited in its row with Save; a row left open is dropped when the section is left and kept when the window is closed). Terms are identified by their text, so a hand-edited file with a term twice gives one id to two chips and × removes both. Text dragged in from another app that equals a term moves that term. ~~A chip's × is only transparent until hover, so Full Keyboard Access can reach and press it unseen~~ (done on branch `dictionary-look`: the × also shows on keyboard focus).
 - A drag right after a hand edit of `dictionary.json` no longer loses the edit (fixed with point 2 of the review).
 - `history.log` from older versions is no longer read, pruned or deleted by Clear history…: its dictations stay on disk until the user deletes the file (the README says it can be deleted). Clear history… could delete it too.
 - Structure, from the thermo-nuclear review (points 5–10, not done): `addToDictionary(readSelection:)` is a boolean mode (the caller could read the selection); `FolderRow` takes the key, the key path and a URL closure for one setting; terms and drop phrases repeat the chip list code; `DictationStore.Entry` splits `AppRef` into two optionals and `appBundleID` is never read; `period`'s didSet empties `entries` to steer `reload()`'s limit. (Done in the Statistics part, 2026-11-17: `DateFormatter.english` has its own file; the sections' models are one `WindowSections`.)
@@ -174,7 +174,7 @@ Found by the reviews of the branch and not changed: the author had all five poin
 - **Dragging rules** doesn't work in a grouped `Form` (`.onMove` needs a `List`); each rule has ↑ and ↓ instead (the author, 2026-11-23).
 - **People's period menu** sits beside Who talked how much, not in a top bar: the period is the chosen person's, and People's bar is Remember voices.
 - **Font size and Bars** stay − + steppers: small ranges tuned by eye (the author's pick, 2026-11-23). Every other number is a menu; a value from the file that isn't in the menu is listed too.
-- **Text fields outside Settings** (the Dictionary's replace rules, a meeting's people) still save on Enter or when the field is left, not with Save; the author's rule was for Settings. To look at with the author.
+- **Text fields outside Settings** (~~the Dictionary's replace rules~~, which have Save since branch `dictionary-look`, 2026-12-07; a meeting's people) still save on Enter or when the field is left, not with Save; the author's rule was for Settings. To look at with the author.
 - **The Add word dialog** is English now; its hint keeps a Cyrillic example ("джира = Jira"), since the mishearing is Ukrainian.
 
 ### Query plans: left open (2026-11-24)
@@ -232,6 +232,17 @@ Found by the reviews of the branch and not changed: the author had all five poin
 - **Add notes… of a note with times from the start** counts from the front matter's minute, as a clock note's start already did.
 - **A person named exactly as a speaker another person holds:** the holder's row shows the clash until the named person's merge is ticked, and the red caption doesn't point at the merge.
 - **The name "Join lines"** stays; the author: "not a very nice name, but it explains more or less".
+
+### Dictionary look: left open (2026-12-07)
+
+- **The check on call recordings** (spec §10), from the proposals under "The dictionary: a new look, and meetings too?": a variant per part of the dictionary, meeting-shaped clips with hand-corrected references, near-silence, Ukrainian and English on Auto, three engines. Counts only.
+- **The prompt while the switch is on** (spec §10): WhisperKit gives English parts the Ukrainian style sentence too, and Apple Speech splits the prompt on ", ", so the style sentence is glued to the first term. Fix after the check, if it shows a difference.
+- **A rule takes away a capital letter.** A rule writes its word as given, so a sentence that starts with a caught word starts in lower case ("commit …"), in dictation as in meetings. Seen at Y6 (2026-12-07).
+- **Y6 with the switch off** wasn't seen on the author's words: Whisper large-v3 wrote "commit", "release" and "deploy" in Latin itself, so no rule had anything to catch. `MeetingDictionary`'s tests cover off.
+- **«Foo» and «foo» in a hand-edited file:** neither rule can be edited (`setRule` refuses the other as the same phrase), only deleted. Shepit lowercases keys on every write, so only a hand edit makes it.
+- **A refused rule's error** stays under its row until the next Save, even once the field is fixed.
+- **A long phrase is cut** in its chip or row with no hint that shows it whole.
+- **Drop cuts only a last sentence** that starts with the phrase, after `.`, `!`, `?` or `…`; after a comma or mid-text it stays. As designed: it is for what the engine invents on silence.
 
 ### New ideas (the author, 2026-11-15; not ordered yet)
 
@@ -327,7 +338,7 @@ From two calls with colleagues who use Shepit (2026-11-27), picked by the author
 
 From the author, 2026-12-03, while the Dictations section's spec was being written:
 
-- **The dictionary: a new look, and meetings too?**
+- **The dictionary: a new look, and meetings too?** Built on branch `dictionary-look` (2026-12-07): see "Next", item 1.
   - **A new look for the Dictionary section.** It looks old next to Meetings and, soon, Dictations. Redo its whole design the same way, after the Dictations section.
   - **What the dictionary reaches today** (two agents traced it on 2026-12-03). The author thought it was used only for dictation. It reaches meetings in full, with no switch. This was on purpose: the meeting design (`2026-10-17-meeting-transcription-design.md`) gives meetings "the same prompt as dictation".
     - Every meeting chunk (a phrase of up to 25 s) is recognised with dictation's prompt: the style prompt and the terms. With whisper.cpp, parts heard as English get the terms only.
