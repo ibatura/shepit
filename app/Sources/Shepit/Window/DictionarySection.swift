@@ -43,6 +43,7 @@ struct DictionarySection: View {
                 Text(note).font(.callout.weight(.medium)).foregroundStyle(.orange)
                     .padding(.horizontal, 8).padding(.vertical, 2)
                     .background(.orange.opacity(0.15), in: Capsule())
+                    .help("Applies from the next meeting; a meeting already running keeps what it started with")
             }
             if opensMeetings {
                 Button(action: openMeetings) { Image(systemName: "arrow.forward.circle") }

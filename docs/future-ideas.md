@@ -242,6 +242,8 @@ Found by the reviews of the branch and not changed: the author had all five poin
 - **«Foo» and «foo» in a hand-edited file:** neither rule can be edited (`setRule` refuses the other as the same phrase), only deleted. Shepit lowercases keys on every write, so only a hand edit makes it.
 - **A refused rule's error** stays under its row until the next Save, even once the field is fixed.
 - **A long phrase is cut** in its chip or row with no hint that shows it whole.
+- **A rule refused by a hand edit made in the last 2 s** (the end-of-branch code review): the row checks Save against the dictionary as last read, so a hand edit that just added the same heard phrase makes the write fail, and its reason shows at the top of the window instead of under the row, which stays open.
+- **A line break in a hand-edited replace value** goes into the text as it is, so in a meeting note it could start what looks like another line (the end-of-branch security review). The window's field takes one line; only a hand edit of `dictionary.json` makes it, and meetings applied the rules before this part too.
 - **Drop cuts only a last sentence** that starts with the phrase, after `.`, `!`, `?` or `…`; after a comma or mid-text it stays. As designed: it is for what the engine invents on silence.
 
 ### New ideas (the author, 2026-11-15; not ordered yet)
