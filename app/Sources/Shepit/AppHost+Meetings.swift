@@ -258,11 +258,11 @@ extension AppHost {
         recordStats { try $0.insertMeeting(record) }
     }
 
-    /// Recognition for meetings: the `meetings` engine, segment times, and what `MeetingDictionary` gives (the prompt and
-    /// replace rules while `meetingDictionary` is on). Taken at Start, like the engine (spec §6: changes apply to the next session).
+    /// Recognition for meetings: the `meetings` engine, segment times, and what `MeetingDictionary` gives (dictation's prompt
+    /// and the replace rules while `meetingDictionary` is on). Taken at Start, like the engine (spec §6: changes apply to the next session).
     private func meetingServices(language: String) -> MeetingServices {
         let models = models
-        let meeting = MeetingDictionary(dictionaryStore.dictionary, style: settings.stylePrompt, on: settings.meetingDictionary)
+        let meeting = MeetingDictionary(dictionaryStore.dictionary, on: settings.meetingDictionary)
         let template = meeting.apply(to: request([], language: language, segments: true))
         let windows = settings.rememberVoices // voices are kept only while it is on (voices design §4)
         let speakers: (@Sendable ([Float]) async throws -> Diarization)? =

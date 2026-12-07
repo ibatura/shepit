@@ -113,8 +113,8 @@ struct DictionarySection: View {
 
     /// The row closes once the change is written; a refused write keeps it open, the reason at the top of the window.
     private func save() {
-        guard let change = edit.save(in: model.dictionary) else { return }
-        model.changeDictionary { try $0.setRule(heard: change.heard, written: change.written, replacing: change.replacing) }
+        guard edit.save(in: model.dictionary) else { return }
+        model.changeDictionary { try edit.write(to: &$0) }
         if model.lastError == nil, !model.dictionaryIsReadOnly { edit.close() }
     }
 }

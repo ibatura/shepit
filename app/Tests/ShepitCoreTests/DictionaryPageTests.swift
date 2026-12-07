@@ -64,41 +64,48 @@ struct DictionaryPageTests {
         edit.open(nil)
         edit.heard = "Джира"
         edit.written = "Jira"
-        #expect(edit.save(in: dictionary) == nil)
+        #expect(edit.save(in: dictionary) == false)
         #expect(edit.row == .new)
         #expect(edit.error == DictionaryStoreError.ruleExists("Джира").localizedDescription)
         edit.written = " "
-        #expect(edit.save(in: dictionary) == nil)
+        #expect(edit.save(in: dictionary) == false)
         #expect(edit.error == DictionaryStoreError.emptyRule.localizedDescription)
         edit.open(DictionaryPage.Rule(heard: "кубернетіс", written: "Kubernetes"))
         edit.heard = "джира" // another rule's heard phrase
-        #expect(edit.save(in: dictionary) == nil)
+        #expect(edit.save(in: dictionary) == false)
         #expect(edit.error == DictionaryStoreError.ruleExists("джира").localizedDescription)
     }
 
     @Test func savingWithNoRowOpenDoesNothing() {
         var edit = RuleEdit()
-        #expect(edit.save(in: dictionary) == nil)
+        #expect(edit.save(in: dictionary) == false)
         #expect(edit.row == nil && edit.error == nil)
     }
 
-    @Test func aGoodRuleGivesTheChangeToWrite() {
+    @Test func aGoodRuleIsWrittenByItsRow() throws {
         var edit = RuleEdit()
         edit.open(jira)
+        edit.heard = "Джіра"
         edit.written = "JIRA"
-        #expect(edit.save(in: dictionary) == RuleEdit.Change(heard: "джира", written: "JIRA", replacing: "джира"))
+        #expect(edit.save(in: dictionary) == true)
         #expect(edit.error == nil && edit.row == .rule(jira)) // closed by the caller once the write is done
+        var written = dictionary
+        try edit.write(to: &written)
+        #expect(written.replace == ["джіра": "JIRA", "кубернетіс": "Kubernetes"]) // the rule it was opened on is renamed
         edit.open(nil)
         edit.heard = "терраформ"
         edit.written = "Terraform"
-        #expect(edit.save(in: dictionary) == RuleEdit.Change(heard: "терраформ", written: "Terraform", replacing: nil))
+        #expect(edit.save(in: dictionary) == true)
+        written = dictionary
+        try edit.write(to: &written)
+        #expect(written.replace == ["джира": "Jira", "кубернетіс": "Kubernetes", "терраформ": "Terraform"])
     }
 
     @Test func anUnchangedRuleWritesNothingAndCloses() {
         var edit = RuleEdit()
         edit.open(jira)
         edit.heard = " Джира "
-        #expect(edit.save(in: dictionary) == nil)
+        #expect(edit.save(in: dictionary) == false)
         #expect(edit.row == nil && edit.error == nil)
     }
 

@@ -81,12 +81,6 @@ public struct RuleEdit: Equatable, Sendable {
         case new
     }
 
-    public struct Change: Equatable, Sendable {
-        public let heard: String
-        public let written: String
-        public let replacing: String?
-    }
-
     public private(set) var row: Row?
     public var heard = ""
     public var written = ""
@@ -107,24 +101,29 @@ public struct RuleEdit: Equatable, Sendable {
         error = nil
     }
 
-    /// The change to write, checked on a copy of `dictionary`; nil when it is refused (the row keeps its error) or
-    /// changes nothing (the row closes). The caller closes the row once the write is done.
-    public mutating func save(in dictionary: DictionaryFile) -> Change? {
-        guard let row else { return nil }
-        let replacing: String? = if case .rule(let rule) = row { rule.heard } else { nil }
+    /// Whether to write the open row, checked on a copy of `dictionary`; false when it is refused (the row keeps its
+    /// error) or changes nothing (the row closes). The caller then writes it with `write(to:)` and closes the row.
+    public mutating func save(in dictionary: DictionaryFile) -> Bool {
+        guard row != nil else { return false }
         var copy = dictionary
         do {
-            try copy.setRule(heard: heard, written: written, replacing: replacing)
+            try write(to: &copy)
         } catch {
             self.error = error.localizedDescription
-            return nil
+            return false
         }
         guard copy != dictionary else {
             close()
-            return nil
+            return false
         }
         error = nil
-        return Change(heard: heard, written: written, replacing: replacing)
+        return true
+    }
+
+    /// The open row as a rule of `dictionary`: a new one, or the one it was opened on, changed.
+    public func write(to dictionary: inout DictionaryFile) throws {
+        let replacing: String? = if case .rule(let rule) = row { rule.heard } else { nil }
+        try dictionary.setRule(heard: heard, written: written, replacing: replacing)
     }
 
     /// After a change of the file: an open rule that is gone or changed there closes, as its edit no longer applies.

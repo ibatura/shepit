@@ -164,24 +164,24 @@ public enum DictionaryRules {
     }
 }
 
-/// What a meeting takes from dictation, made at Start (dictionary look design §5): the style prompt and the terms
-/// (English parts: the terms only) and the replace rules while `meetingDictionary` is on; never the user's drop
-/// phrases, which could cut another person's real words. `DictionaryRules.process` still drops the built-in ones.
+/// What a meeting takes from dictation, made at Start (dictionary look design §5): dictation's prompt and the replace
+/// rules while `meetingDictionary` is on; never the user's drop phrases, which could cut another person's real words.
+/// `DictionaryRules.process` still drops the built-in ones.
 public struct MeetingDictionary: Sendable {
-    let prompt: String
-    let englishPrompt: String
+    let on: Bool
     let file: DictionaryFile
 
-    public init(_ dictionary: DictionaryFile, style: String, on: Bool) {
-        prompt = on ? DictionaryRules.buildPrompt(style: style, terms: dictionary.terms) : ""
-        englishPrompt = on ? DictionaryRules.buildPrompt(style: "", terms: dictionary.terms) : ""
+    public init(_ dictionary: DictionaryFile, on: Bool) {
+        self.on = on
         file = DictionaryFile(terms: [], replace: on ? dictionary.replace : [:], dropPhrases: [])
     }
 
+    /// Dictation's request as it is while on; off, without a prompt for any part ("", as nil would fall back to `prompt`).
     public func apply(to request: TranscriptionRequest) -> TranscriptionRequest {
+        guard !on else { return request }
         var request = request
-        request.prompt = prompt
-        request.englishPrompt = englishPrompt
+        request.prompt = ""
+        request.englishPrompt = ""
         return request
     }
 
