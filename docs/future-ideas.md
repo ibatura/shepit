@@ -4,26 +4,29 @@ What comes next, and what was set aside and why. Reviewed with the author on 202
 
 ## Next
 
-In the author's order, sorted on their backlog page on 2026-12-03; items 14–16 and Telegram added on 2026-12-04. Every part follows `docs/process.md`.
+In the author's order, sorted on their backlog page on 2026-12-03; items 17–19 and Telegram added on 2026-12-04; items 2–4 added on 2026-12-08 and put first for now, as the author asked for the fix (to sort on the page). Every part follows `docs/process.md`.
 
 1. The Dictionary section's look, and whether the dictionary serves meetings ("The dictionary: a new look, and meetings too?" under "New ideas"; the author, 2026-12-03). Thought through with the author on 2026-12-04: one part on branch `dictionary-look`; direction A, three rounded groups; a switch in Settings → Meetings for the dictionary and style prompt, on by default; the author's own drop phrases no longer apply to meetings. Spec `docs/features/specs/2026-12-04-dictionary-look-design.md` (approved by the author on 2026-12-04). Built on branch `dictionary-look` (2026-12-07): headings that say where each group works ("Dictation and meetings" over Terms and Replace, "Dictation only" over Drop, an orange "Off for meetings" tag with the switch off), each group's engines and whether it works before or after recognition, a replace rule edited in its row with Save, the built-in drop phrases no longer shown (they still work); the switch "Use the dictionary and style prompt" in Settings → Meetings (`meetingDictionary`), and the author's drop phrases no longer reach meetings. Y1–Y8 passed. Plan `docs/features/plans/2026-12-04-dictionary-look.md`; left: "Dictionary look: left open" below.
-2. The open checks of import names with the author: I4, I5, and I6 once the 29 Oct meeting has names (the author, 2026-11-23: on a day with calls, after the settings review has started). I3 and I7, with Zoom's files, are put off for long (the author, 2026-11-22). Teams `.docx` is a later part; the Meet `.txt` is done (`v0.7.0`).
-3. Left from the small fixes: look at L3 again with the author (Cancel on the merge question).
-4. **Engines and models: whose model is whose** (small; under "New ideas").
-5. **A manual, or help inside Shepit**, also to give to an LLM (under "New ideas").
-6. **A first-run wizard** (under "New ideas").
-7. Dictations search: its reads and the small points under "Dictations look: left open".
-8. AppKit's reentrant table warning in Dictations ("Dictations look: left open"): AppKit says it will become an assert.
-9. **My comments in the transcript** (under "New ideas").
-10. **Finding people when there are many** (under "New ideas").
-11. **Entries cut mid-sentence** (under "New ideas"); close to the transcript format's Join lines (`v0.8.0`), which joins the two halves of one person's phrase in the window; the end of a phrase under another person stays here (the author, 2026-12-03).
-12. **Owner-only permissions for the data** (under "New ideas").
-13. Word shares count only entries paired with the store ("Meetings: left open").
-14. **A main language, and another for one meeting** (under "New ideas"; the author, 2026-12-04).
-15. **Shepit in English or Ukrainian** (under "New ideas"; the author, 2026-12-04).
-16. **Slack calls** (under "New ideas"; the author, 2026-12-04: medium priority).
+2. **Google Meet in other browsers** (under "New ideas"; the author, 2026-12-08). Takes in "Arc, Edge and Brave's helpers", which leaves "Later".
+3. **Giving a line to a new person keeps the transcript in place** (under "New ideas"; the author, 2026-12-08: to fix).
+4. **A person just given a line is highlighted** (under "New ideas"; the author, 2026-12-08); one branch with item 3.
+5. The open checks of import names with the author: I4, I5, and I6 once the 29 Oct meeting has names (the author, 2026-11-23: on a day with calls, after the settings review has started). I3 and I7, with Zoom's files, are put off for long (the author, 2026-11-22). Teams `.docx` is a later part; the Meet `.txt` is done (`v0.7.0`).
+6. Left from the small fixes: look at L3 again with the author (Cancel on the merge question).
+7. **Engines and models: whose model is whose** (small; under "New ideas").
+8. **A manual, or help inside Shepit**, also to give to an LLM (under "New ideas").
+9. **A first-run wizard** (under "New ideas").
+10. Dictations search: its reads and the small points under "Dictations look: left open".
+11. AppKit's reentrant table warning in Dictations ("Dictations look: left open"): AppKit says it will become an assert.
+12. **My comments in the transcript** (under "New ideas").
+13. **Finding people when there are many** (under "New ideas").
+14. **Entries cut mid-sentence** (under "New ideas"); close to the transcript format's Join lines (`v0.8.0`), which joins the two halves of one person's phrase in the window; the end of a phrase under another person stays here (the author, 2026-12-03).
+15. **Owner-only permissions for the data** (under "New ideas").
+16. Word shares count only entries paired with the store ("Meetings: left open").
+17. **A main language, and another for one meeting** (under "New ideas"; the author, 2026-12-04).
+18. **Shepit in English or Ukrainian** (under "New ideas"; the author, 2026-12-04).
+19. **Slack calls** (under "New ideas"; the author, 2026-12-04: medium priority).
 
-Later, in the author's order: a new name for Shepit, screen sharing in the note, the "how you speak" module, Arc, Edge and Brave's helpers, clearer call panel button colours, a name for a Zoom call, voice notes and labels, a build colleagues can install, auto language mixing Ukrainian and English, Telegram calls (low priority, the author 2026-12-04). Everything else on the page is not sorted yet.
+Later, in the author's order: a new name for Shepit, screen sharing in the note, the "how you speak" module, clearer call panel button colours, a name for a Zoom call, voice notes and labels, a build colleagues can install, auto language mixing Ukrainian and English, Telegram calls (low priority, the author 2026-12-04). Everything else on the page is not sorted yet.
 
 Done lately (the earlier Next items 3 and 4, and item 1 of 2026-12-03):
 - **The transcript's time, names that get corrected, and paragraphs** (the author, 2026-12-03: "I put this at one of the highest priorities"). Three ideas on the meeting note, to be thought through together before a spec: a setting for the time on each line (the clock, the time from the meeting's start, both, or none); Import names that also checks the names already set; and joining one person's consecutive lines into a paragraph. Full write-up: "The transcript: time, corrections and paragraphs" under "New ideas". Thought through with the author on 2026-12-03: one part on branch `transcript-format`, the time first; paragraphs only in the window (the note and the database stay as they are); Import names offers name corrections and merges of whole people. Spec `docs/features/specs/2026-12-03-transcript-format-design.md` (approved by the author on 2026-12-03). Built on branch `transcript-format` (2026-12-04): Time on each line (the clock, from the start, or both), Join lines in the window, and Import names that offers corrections and merges of named people; T7–T12 and I15–I17 passed, T1–T6 put off. Merged into `main` on 2026-12-04 as release `v0.8.0`. Plan `docs/features/plans/2026-12-03-transcript-format.md`; left: "Transcript format: left open" below.
@@ -68,7 +71,7 @@ Each gets its own spec and plan.
 Found by the reviews of the branch and not changed; none blocks the merge except the first, which needs a check on a call.
 
 - **Mute in Zoom and Meet (check before relying on it).** A call's end is the app releasing the microphone for 3 s. If Zoom or Meet releases it while the author is muted, the transcript stops mid-call. Teams keeps it (a 32-minute call, 2026-11-13). Check: start a transcript, mute for 30 s, see whether "Call ended" appears. Teams checked this way by the author on 2026-11-13 (a 63-second call, no stop while muted, the note has no pre-join name), Zoom on 2026-11-23 (a 73-second call, muted and unmuted, no stop). The author's second call that night was a Teams meeting (68 s, no stop either), and the store, the note and `stats.sqlite` all say Teams. Meet on 2026-11-23 in Chrome (Task 9 of the settings review): Chrome kept the microphone from the offer until the author left, muted or not.
-- Arc, Edge and Brave: their helper bundle IDs were never probed (`Shepit call-watch` during a Meet call shows them); the match is a case-sensitive prefix.
+- Arc, Edge and Brave: their helper bundle IDs were never probed (`Shepit call-watch` during a Meet call shows them); the match is a case-sensitive prefix. Now part of "Google Meet in other browsers" under "New ideas" (Next item 2, 2026-12-08).
 - A browser holding the microphone with no Meet tab is looked at every 10 s for as long as it holds it.
 - The Teams pre-join title is ignored in English only ("Meeting join").
 - Removing an empty call transcript leaves a folder that was created for it (`meetingFileName` with folders).
@@ -449,11 +452,11 @@ From the author, 2026-12-04, at the transcript format part's paragraphs gate (di
 
 From the author, 2026-12-04, after the same gate (dictated: Slack with medium priority, Telegram with low priority, not medium):
 
-- **Slack calls** (medium priority, the author 2026-12-04; Next item 16). Slack was already wanted in "Offer to record when a call starts"; this puts it in the order.
+- **Slack calls** (medium priority, the author 2026-12-04; Next item 19). Slack was already wanted in "Offer to record when a call starts"; this puts it in the order.
   - **Works today:** a transcript started by hand records the microphone and everything the Mac plays, so a huddle can be recorded. No panel, no name and no mute state; the note has no `app:` line.
   - **The app needs:** a `CallApp` case (its raw value is the `app:` line, the `callModes` key and the stored app; Settings, Statistics and the Calls section list `CallApp.allCases`, so they follow); a case in `CallSource.init(bundleID:)`; the app's name in `MeetingApps.callApps` so its windows are scanned; a title reading in `MeetingTitle.detect` (a huddle may have no title of its own, then the call is "Slack call", as Zoom's is); mute labels, if Slack's button reads as one to `MeetingTitle.micMuted(byLabel:)`. A settings file written before has no Slack in `callModes`, and a missing app reads as Off (`Settings.callMode(for:)`); a new file defaults to Offer. To decide: which of the two an existing file gets.
   - **To find out** (`Shepit call-watch` during a huddle and a call): the bundle ID of the process that holds the microphone (a helper's, as for Teams) and whether it holds it while muted; whether a huddle's window has a title and a name, and whether Slack's accessibility tree is built (Electron: `AXManualAccessibility`); the label of its mute button; whether a huddle opened in a channel counts as a call, and a microphone test does not.
-  - **Slack in a browser:** the microphone belongs to the browser's helper, and a browser counts only with a Meet tab (`CallSource.browser`, `.lookForMeet`). It needs a second kind of tab to look for, as Teams in a browser does. To find out: the tab title of a huddle. Related: "Arc, Edge and Brave's helpers" under "Call offer: left open".
+  - **Slack in a browser:** the microphone belongs to the browser's helper, and a browser counts only with a Meet tab (`CallSource.browser`, `.lookForMeet`). It needs a second kind of tab to look for, as Teams in a browser does. To find out: the tab title of a huddle. Related: "Google Meet in other browsers" below.
 - **Telegram calls** (low priority, the author 2026-12-04; "Later" under Next, not in the numbered list). Wanted already in "Offer to record when a call starts" ("FaceTime and Telegram if possible").
   - **Works today:** a transcript started by hand records the call, as above. No panel, no name, no mute state, no `app:` line.
   - **The app needs:** the same as Slack, for the Telegram desktop app: a `CallApp` case, a `CallSource` match and, if its call window has a title, a name. A call with one person has no meeting name, so the panel would say "Telegram call".
@@ -461,6 +464,23 @@ From the author, 2026-12-04, after the same gate (dictated: Slack with medium pr
 - **Hints on hover, one kind across Shepit, with a better look** (the author, 2026-12-04, after the Join lines hint showed: "the hovers across the whole program need redoing, made all of one kind, and their design improved").
   - **Today:** macOS's own tooltip, shown after 0.25 s (`NSInitialToolTipDelay` in `AppDelegate`). It comes two ways: SwiftUI's `.help` on buttons and icons, and `HintedCheckbox` (`Controls.swift`), an AppKit checkbox with its own tooltip, because `.help` never shows on a `Toggle`'s checkbox. Settings also have hints written under a control (`Hinted`), which aren't hovers.
   - **To think through:** one look for every hover hint (macOS's tooltip, or a small popover of Shepit's own); which controls need one and which don't; whether hints under settings stay as they are; that a hint stays readable by VoiceOver, as a tooltip is today.
+
+From the author, 2026-12-08 (dictated):
+
+- **Google Meet in other browsers** (Next item 2). A Meet call in a Chromium browser other than Google Chrome, with Chrome running too, brings no offer; Safari and Firefox likely bring none either. A transcript started by hand records the call today.
+  - **Why, from the code** (not yet seen on a call): a browser's call is found in two steps, each with its own fixed list.
+    - The process that holds the microphone must start with one of `CallSource.browsers`' bundle IDs: Chrome (its Beta and Canary too), Edge, Brave, Arc, Chromium. Any other browser's microphone (Safari, Firefox, Opera, Vivaldi, newer Chromium browsers) is not a call at all.
+    - The Meet tab is looked for only in apps whose name is exactly one of `MeetingTitle.browsers`: `MeetingApps.scan` reads tab titles only for them, and `.lookForMeet` and the name lookup keep only their windows. "Google Chrome Beta" or "Google Chrome Canary" pass the prefix match in `MeetingApps.apps()` but not this one, so their tabs are never read.
+    - With two browsers open, a Meet tab in either counts for the microphone of any: the look for Meet doesn't ask which browser holds it.
+  - **To find out** (`Shepit call-watch` during a Meet call in each browser): which browser the author used; the bundle ID of the process that holds the microphone (in Safari it may be a WebKit process rather than Safari itself) and whether it keeps it while muted; whether the tab titles and the Meet page's name are in the browser's accessibility tree (Safari's and Firefox's trees differ from Chromium's, and `AXManualAccessibility` is Chromium's and Electron's).
+  - **Then:** one list of browsers, each with its bundle ID and name, in place of the two (which also settles "there are still two browser lists" under "Call offer: left open"); the browser that holds the microphone is the one searched for a Meet tab.
+  - Takes in "Arc, Edge and Brave" under "Call offer: left open", and Meet in Safari and Firefox from the probes still to do under "Offer to record when a call starts".
+- **Giving a line to a new person keeps the transcript in place** (to fix; Next item 3). In a meeting, Give this line to → New person moves the transcript up or down, so the line just given is out of sight.
+  - **Likely why, from the code** (not yet confirmed on screen): People is above the transcript in the same `ScrollView` (`FinishedMeeting` in `MeetingsView.swift`), so a new person adds a row above the lines and pushes them all down by its height while the scroll offset stays. With Join lines on, the paragraphs are rebuilt as well (a run's id is its first row), and the `LazyVStack` may measure again rows it had only estimated. A re-read keeps the old page, so it isn't a flicker of the whole page.
+  - **To settle:** keep the given line where it was on screen (a scroll position by row, `scrollPosition(id:)` on macOS 14), or keep People from pushing the lines. Check the same for giving a line to someone already there, Delete line and naming a person, which change the page too.
+- **A person just given a line is highlighted** (Next item 4; one branch with item 3). After Give this line to → New person, the new person is highlighted, as a click on them in People does, so their line stands out; each new person is added to those highlighted, so two new people are two highlighted.
+  - **Today:** the highlighted people are a set (`highlighted` in `FinishedMeeting`), so several can be highlighted already; it lasts while the meeting is open. `giveToNewPerson` doesn't return the new person's key (`MeetingStore.newPerson` makes it).
+  - **To settle:** whether giving a line to someone already in the meeting highlights them too.
 
 ### The main window (decided 2026-11-11)
 
