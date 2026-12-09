@@ -4,7 +4,7 @@ What comes next, and what was set aside and why. Reviewed with the author on 202
 
 ## Next
 
-In the author's order, sorted on their backlog page on 2026-12-03; items 19–21 and Telegram added on 2026-12-04; items 2–5 added on 2026-12-08 and put first for now, as the author asked for the fixes, and item 6 on 2026-12-09 (to sort on the page). Every part follows `docs/process.md`.
+In the author's order, sorted on their backlog page on 2026-12-03; items 20–22 and Telegram added on 2026-12-04; items 2–5 added on 2026-12-08 and put first for now, as the author asked for the fixes, and items 6–7 on 2026-12-09 (to sort on the page). Every part follows `docs/process.md`.
 
 1. The Dictionary section's look, and whether the dictionary serves meetings ("The dictionary: a new look, and meetings too?" under "New ideas"; the author, 2026-12-03). Thought through with the author on 2026-12-04: one part on branch `dictionary-look`; direction A, three rounded groups; a switch in Settings → Meetings for the dictionary and style prompt, on by default; the author's own drop phrases no longer apply to meetings. Spec `docs/features/specs/2026-12-04-dictionary-look-design.md` (approved by the author on 2026-12-04). Built on branch `dictionary-look` (2026-12-07): headings that say where each group works ("Dictation and meetings" over Terms and Replace, "Dictation only" over Drop, an orange "Off for meetings" tag with the switch off), each group's engines and whether it works before or after recognition, a replace rule edited in its row with Save, the built-in drop phrases no longer shown (they still work); the switch "Use the dictionary and style prompt" in Settings → Meetings (`meetingDictionary`), and the author's drop phrases no longer reach meetings. Y1–Y8 passed. Plan `docs/features/plans/2026-12-04-dictionary-look.md`; left: "Dictionary look: left open" below.
 2. **Google Meet in other browsers**: Chrome Canary, Safari, Firefox and Opera, not Chrome Beta (under "New ideas"; the author, 2026-12-08: first). Takes in "Arc, Edge and Brave's helpers", which leaves "Later".
@@ -12,21 +12,22 @@ In the author's order, sorted on their backlog page on 2026-12-03; items 19–21
 4. **A person just given a line is highlighted** (under "New ideas"; the author, 2026-12-08); one branch with item 3.
 5. **Start from the 🎙 menu without the window** (under "New ideas"; the author, 2026-12-08).
 6. **Recognise voices again in a past meeting**, and what else a past meeting can be redone with (under "New ideas"; the author, 2026-12-09).
-7. The open checks of import names with the author: I4, I5, and I6 once the 29 Oct meeting has names (the author, 2026-11-23: on a day with calls, after the settings review has started). I3 and I7, with Zoom's files, are put off for long (the author, 2026-11-22). Teams `.docx` is a later part; the Meet `.txt` is done (`v0.7.0`).
-8. Left from the small fixes: look at L3 again with the author (Cancel on the merge question).
-9. **Engines and models: whose model is whose** (small; under "New ideas").
-10. **A manual, or help inside Shepit**, also to give to an LLM (under "New ideas").
-11. **A first-run wizard** (under "New ideas").
-12. Dictations search: its reads and the small points under "Dictations look: left open".
-13. AppKit's reentrant table warning in Dictations ("Dictations look: left open"): AppKit says it will become an assert.
-14. **My comments in the transcript** (under "New ideas").
-15. **Finding people when there are many** (under "New ideas").
-16. **Entries cut mid-sentence** (under "New ideas"); close to the transcript format's Join lines (`v0.8.0`), which joins the two halves of one person's phrase in the window; the end of a phrase under another person stays here (the author, 2026-12-03).
-17. **Owner-only permissions for the data** (under "New ideas").
-18. Word shares count only entries paired with the store ("Meetings: left open").
-19. **A main language, and another for one meeting** (under "New ideas"; the author, 2026-12-04).
-20. **Shepit in English or Ukrainian** (under "New ideas"; the author, 2026-12-04).
-21. **Slack calls** (under "New ideas"; the author, 2026-12-04: medium priority).
+7. **Recognising people better**: a print per call app, then other voice models, each step decided by the one before (under "New ideas"; the author, 2026-12-09).
+8. The open checks of import names with the author: I4, I5, and I6 once the 29 Oct meeting has names (the author, 2026-11-23: on a day with calls, after the settings review has started). I3 and I7, with Zoom's files, are put off for long (the author, 2026-11-22). Teams `.docx` is a later part; the Meet `.txt` is done (`v0.7.0`).
+9. Left from the small fixes: look at L3 again with the author (Cancel on the merge question).
+10. **Engines and models: whose model is whose** (small; under "New ideas").
+11. **A manual, or help inside Shepit**, also to give to an LLM (under "New ideas").
+12. **A first-run wizard** (under "New ideas").
+13. Dictations search: its reads and the small points under "Dictations look: left open".
+14. AppKit's reentrant table warning in Dictations ("Dictations look: left open"): AppKit says it will become an assert.
+15. **My comments in the transcript** (under "New ideas").
+16. **Finding people when there are many** (under "New ideas").
+17. **Entries cut mid-sentence** (under "New ideas"); close to the transcript format's Join lines (`v0.8.0`), which joins the two halves of one person's phrase in the window; the end of a phrase under another person stays here (the author, 2026-12-03).
+18. **Owner-only permissions for the data** (under "New ideas").
+19. Word shares count only entries paired with the store ("Meetings: left open").
+20. **A main language, and another for one meeting** (under "New ideas"; the author, 2026-12-04).
+21. **Shepit in English or Ukrainian** (under "New ideas"; the author, 2026-12-04).
+22. **Slack calls** (under "New ideas"; the author, 2026-12-04: medium priority).
 
 Later, in the author's order: a new name for Shepit, screen sharing in the note, the "how you speak" module, clearer call panel button colours, a name for a Zoom call, voice notes and labels, a build colleagues can install, auto language mixing Ukrainian and English, Telegram calls (low priority, the author 2026-12-04). Everything else on the page is not sorted yet.
 
@@ -135,7 +136,7 @@ Found by the reviews of the branch and not changed: the author had all eight pic
 
 - **Checks with real calls.** V2, V4–V7, V9 and V10 passed on 2026-11-20, V3 except the panel's count; V9 had nothing to merge (on speakers the author's voice didn't come back through the Teams call), so the merge of a recognised You is covered by tests only. The author left V1, V8 and the panel's count for everyday use.
 - ~~**How much of the microphone.**~~ Settled with the author (2026-11-19): 10 minutes stay. On the call of 15:59 the author spoke 68 s in 25 lines and every line got a sample; their microphone voice was 0.9 alike across two meetings. Before: `micVoiceSeconds` is 600 (10 minutes of your speech) for now: Stop gets slower by the speaker detection of that audio (8.5 s for 5 minutes and 16.3 s for 10 on synthetic speech). Until 2026-11-19 it was the meeting's first 10 minutes: on the call of that day the author first spoke 17 minutes in, and no sample of theirs was kept. Now mic.wav keeps the whole microphone and detection hears only the author's lines. After the author's next real meeting with Remember voices on: count the microphone samples (read-only, numbers only) and settle the minutes with the author.
-- ~~**Threshold, margin, mean or nearest.**~~ Settled with the author (2026-11-19), `voices-check` on 918 samples of 12 people, 4 of them in two meetings or more: a known person's voice was 0.78-0.95 like their print, no other print came closer than 0.55, and a voice with no print elsewhere was at most 0.55 like anyone. The threshold is 0.7 (0.8 missed a third of them), the margin 0.1 and 3 samples stay, and the mean stays: the nearest sample did no better than the mean at a lower threshold and needs every sample, so `Voices.Match` is gone. Your voice is now only your lines from the microphone: the 39 call lines given to you on 2026-11-18 were 0.14 alike your microphone and blurred your print (0.63-0.69 like your own meetings). Check again with `voices-check` as meetings add up (the author, from 2026-11-20). Before: recognition used the mean of a print, 0.8 and 0.1, and needs 3 samples. The author's store had 200 samples of 2 people and nobody in two meetings (2026-11-18), too few to settle them. Run `Shepit voices-check` after the meetings of the checks; then remove the losing match mode from `Voices.Match`, which only `voices-check` uses now (thermo-nuclear point 4).
+- ~~**Threshold, margin, mean or nearest.**~~ Settled with the author (2026-11-19), `voices-check` on 918 samples of 12 people, 4 of them in two meetings or more: a known person's voice was 0.78-0.95 like their print, no other print came closer than 0.55, and a voice with no print elsewhere was at most 0.55 like anyone. The threshold is 0.7 (0.8 missed a third of them), the margin 0.1 and 3 samples stay, and the mean stays: the nearest sample did no better than the mean at a lower threshold and needs every sample, so `Voices.Match` is gone. Your voice is now only your lines from the microphone: the 39 call lines given to you on 2026-11-18 were 0.14 alike your microphone and blurred your print (0.63-0.69 like your own meetings). Check again with `voices-check` as meetings add up (the author, from 2026-11-20); now step 1 of "Recognising people better" (Next item 7, 2026-12-09). Before: recognition used the mean of a print, 0.8 and 0.1, and needs 3 samples. The author's store had 200 samples of 2 people and nobody in two meetings (2026-11-18), too few to settle them. Run `Shepit voices-check` after the meetings of the checks; then remove the losing match mode from `Voices.Match`, which only `voices-check` uses now (thermo-nuclear point 4).
 - **Stop runs the two speaker detections one after the other** (call, then microphone). Running them side by side would shorten Stop, at the cost of memory; measure on a real meeting first (thermo-nuclear point 9, not picked).
 - **The SQLite journal.** `secure_delete` overwrites deleted samples in `meetings.sqlite` itself, but the rollback journal held copies of the pages until it was deleted, and its blocks stay on disk until reused; so do Time Machine's local snapshots. An app can't overwrite them; FileVault encrypts them. The README says so. The same holds for deleted dictations in `dictations.sqlite`. `journal_mode = MEMORY` would keep the copies off disk at the cost of a damaged file after a crash mid-write.
 - **One voice split into two `Person N`.** A print names at most one key per meeting, so when speaker detection splits a voice in two (the author's echo as Person 1 and Person 4), only the closer one is named.
@@ -454,7 +455,7 @@ From the author, 2026-12-04, at the transcript format part's paragraphs gate (di
 
 From the author, 2026-12-04, after the same gate (dictated: Slack with medium priority, Telegram with low priority, not medium):
 
-- **Slack calls** (medium priority, the author 2026-12-04; Next item 21). Slack was already wanted in "Offer to record when a call starts"; this puts it in the order.
+- **Slack calls** (medium priority, the author 2026-12-04; Next item 22). Slack was already wanted in "Offer to record when a call starts"; this puts it in the order.
   - **Works today:** a transcript started by hand records the microphone and everything the Mac plays, so a huddle can be recorded. No panel, no name and no mute state; the note has no `app:` line.
   - **The app needs:** a `CallApp` case (its raw value is the `app:` line, the `callModes` key and the stored app; Settings, Statistics and the Calls section list `CallApp.allCases`, so they follow); a case in `CallSource.init(bundleID:)`; the app's name in `MeetingApps.callApps` so its windows are scanned; a title reading in `MeetingTitle.detect` (a huddle may have no title of its own, then the call is "Slack call", as Zoom's is); mute labels, if Slack's button reads as one to `MeetingTitle.micMuted(byLabel:)`. A settings file written before has no Slack in `callModes`, and a missing app reads as Off (`Settings.callMode(for:)`); a new file defaults to Offer. To decide: which of the two an existing file gets.
   - **To find out** (`Shepit call-watch` during a huddle and a call): the bundle ID of the process that holds the microphone (a helper's, as for Teams) and whether it holds it while muted; whether a huddle's window has a title and a name, and whether Slack's accessibility tree is built (Electron: `AXManualAccessibility`); the label of its mute button; whether a huddle opened in a channel counts as a call, and a microphone test does not.
@@ -498,6 +499,18 @@ From the author, 2026-12-09 (dictated):
   - **To think through: what else a past meeting can be redone with.** The call's audio is deleted once the transcript is ready (`MeetingSession.cleanUpAudio`), so only what works from the note and `meetings.sqlite` can be redone.
     - From what is kept: recognise voices again, in one meeting or in every recent one at once; the dictionary's Replace rules on an old note (Terms are a prompt to recognition, so they can't be applied afterwards); dropping whisper's inventions on near-silence from an old note once the filler list grows ("Whisper's inventions on near-silence" above); Import names, which already works on any past meeting.
     - Only with the audio, which is not kept: recognising the speech again with another model or language, detecting speakers again, and voice samples for a meeting recorded with Remember voices off. That would mean keeping a call's audio for some days, against "audio is deleted on purpose" ("Finishing an interrupted session" under "Set aside"); the author's call.
+- **Recognising people better: a print per call app, then other voice models** (Next item 7). Three steps, each decided by the one before.
+  1. **Check.** Once a few weeks of Meet calls have samples, run `Shepit voices-check` (counts only): is a person who was in Teams calls and in Meet calls recognised in one app and missed in the other? The mean, 0.7 and 0.1 were settled on Teams calls only. Takes in "Check again with `voices-check`" under "Voices: left open".
+  2. **A print per call app**, if step 1 finds such misses. Teams, Zoom and Meet compress the audio differently, so one mean of a person's samples can fall between two sounds of their voice, as the author's own voice did when call lines and microphone lines were mixed (2026-11-19). A person's samples are kept apart by their meeting's app, and a voice is compared with the print of its own app, or with each and the nearest counts. The nearest of all samples was tried on 2026-11-19 and did no better than the mean; prints by app were not tried.
+     - To think through: a person with fewer than 3 samples in one app; the margin when one person has several prints (their own prints are not rivals); more prints give a stranger more chances to come close; the author's microphone print stays apart, as now.
+  3. **Other voice models**, if step 2 doesn't help, or alongside it.
+     - Candidates: CAM++ (3D-Speaker, 192 numbers), already in FluidAudio (`CampPlusEmbedder.embed(audio:)`, CoreML); ECAPA-TDNN (SpeechBrain) and TitaNet (NeMo), 192 numbers each, which need a CoreML conversion; the larger WeSpeaker variants.
+     - Side by side with WeSpeaker (two samples per line; a name when both agree, or when either is sure) or in its place.
+     - Prints of two models don't compare: their sizes and their numbers differ. Each sample needs its model in the store, and prints are per model. A model put in place of WeSpeaker starts its prints from nothing: the call audio is deleted, so old meetings can't be done again.
+     - The threshold and margin are WeSpeaker's; another model gets its own from `voices-check`.
+     - WeSpeaker's samples come free with speaker detection; another model is a pass of its own over each person's speech at Stop, which makes Stop longer (to measure).
+     - Speaker detection itself (who spoke when) stays on WeSpeaker: its clustering (PLDA, VBx) is built for WeSpeaker's numbers.
+     - A fair comparison: keep both models' samples for the same lines for some weeks, then `voices-check` on each. No audio is kept for it.
 
 ### The main window (decided 2026-11-11)
 
