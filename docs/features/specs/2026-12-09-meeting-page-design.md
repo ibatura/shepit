@@ -1,7 +1,7 @@
 # Meeting page: steady edits, voices again, private data: design
 
 - **Date:** 2026-12-09
-- **Status:** first draft, with the questions of round 1 (§11).
+- **Status:** complete, for the author's approval (round 1 answered on 2026-12-09).
 - **Place in the build order:** "Next" item 0 in `docs/future-ideas.md` (the author, 2026-12-09: the first to fix). It gathers, under "New ideas": "Giving a line to a new person keeps the transcript in place", "A person just given a line is highlighted", "Recognise voices again in a past meeting" and "Owner-only permissions for the data"; under "Meetings: left open": word shares that count only entries paired with the store, and the note reads still on the main thread; under "Query plans: left open": People's list and one meeting's reads on the main thread.
 - **Builds on:**
   - the Meetings design, `2026-11-14-meetings-design.md` §6 and §8: the meeting page and its changes;
@@ -28,7 +28,12 @@ Before the spec (2026-12-08, on the backlog page):
 - **Only a new person is highlighted.** Each new person is added to those highlighted, so two new people are two highlighted. Giving a line to someone already in the meeting changes no highlight.
 - **Recognise voices again** goes in a meeting's ⋯ menu, runs recognition on that meeting with every print there is now, and says how many people it named (2026-12-09).
 
-Round 1: §11, to be asked.
+Round 1 (2026-12-09), every answer the one recommended:
+
+- **While Remember voices is off**, Recognise voices again is greyed out and says why in its name: "Recognise voices again (Remember voices is off)" (recommended). People already says no voice is recognised while it is off.
+- **Only Recognise voices again, for one meeting** (recommended). What else a past meeting can be redone with goes to "New ideas" as items of its own: recognising voices again in every recent meeting at once; the dictionary's Replace rules on an old note; dropping whisper's inventions from an old note; and, only with the audio, speech recognised again with another model or language, speakers detected again and voice samples for a meeting recorded with Remember voices off, which would mean keeping a call's audio for some days, the author's call for later.
+- **A note Shepit makes is `0600`** wherever the meetings folder is (recommended): a note is call content. Notes made before keep their permissions, and so do the folders the author picked. `~/.config/dictation` stays as it is.
+- **Version 0.10.0** (recommended): a new menu item and owner-only data, more than fixes.
 
 ## 3. Goals, non-goals, anti-goals
 
@@ -40,10 +45,10 @@ Round 1: §11, to be asked.
   - a meeting's word shares count every line the store has, also one whose header was edited in Obsidian;
   - Rename and Add notes… read their notes off the main thread first; one meeting's reads and People's list are read off the main thread.
 - **Non-goals:**
-  - recognising voices again in every recent meeting at once, and redoing anything else on a past meeting (§11, question 2);
+  - recognising voices again in every recent meeting at once, and redoing anything else on a past meeting (§2, round 1: "New ideas");
   - a different way to recognise (the threshold, the margin, prints per call app): "Recognising people better", Next item 11;
   - Who talked how much in People, which already counts the store's words;
-  - `~/.config/dictation` (settings and dictionary), set aside as "Tighter file permissions" (`docs/future-ideas.md`, Security and housekeeping), unless the author takes it in (§11, question 3);
+  - `~/.config/dictation` (settings and dictionary), set aside as "Tighter file permissions" (`docs/future-ideas.md`, Security and housekeeping; the author, 2026-12-09: it stays);
   - the session's temporary audio, which is in the user's own temporary folder (`/var/folders/…/T/dictation`, `0700` by macOS).
 - **Anti-goals:**
   - no change to a name set by hand, and no person named whom the author declined for that person in May also be in;
@@ -88,7 +93,7 @@ People sits above the transcript in the same `ScrollView` (`FinishedMeeting` in 
 ### 6.1 The menu item
 
 - In a meeting's ⋯ menu and in its row's right-click menu (one `MeetingMenu`), after Copy path: **Recognise voices again**.
-- While Remember voices is off: §11, question 1.
+- While Remember voices is off it is greyed out and named "Recognise voices again (Remember voices is off)" (§2).
 - It runs what a ready transcript gets (`MeetingStore.recognise`), with every print there is now, read off the main thread without this meeting's samples (`MeetingStore.prints(in:except:)`).
 - Only people with no person yet are compared, as today: a name set by hand, and a person already recognised, stay.
 - A person the author declined for someone in May also be in (`declined`) isn't named that person. Today `recognise` doesn't look at `declined`; a new meeting has none, so the ready panel doesn't change.
@@ -120,7 +125,7 @@ Only a meeting recorded with Remember voices on has samples; an unnamed person's
 - **The data folder** `~/.local/share/dictation`: made with `0700`, and set to `0700` at every launch if it is looser. It is Shepit's own folder, so tightening it is safe. A folder Shepit makes under it (`failed`, the meetings folder by default) gets `0700` too.
 - **The databases:** `0600` whenever `SQLiteFile` opens one, a new one or one that exists, wherever `databasesFolder` is. SQLite gives its `-journal` the database's permissions. A `databasesFolder` Shepit makes gets `0700`; one that exists keeps its own.
 - **Shepit's other files under the data folder:** `meeting-names.json`, the failed audio and `active-meeting` are written `0600`. An atomic rewrite keeps a file's permissions (checked, 2026-12-09), so it is enough to set them when the file is made.
-- **Meeting notes:** §11, question 3.
+- **Meeting notes:** a note Shepit makes (`NoteWriter`, also one made again mid-call) is written `0600`, wherever the meetings folder is (§2). A note made before keeps its permissions, and an atomic rewrite keeps a note's own. A meetings folder Shepit makes gets `0700`; one that exists keeps its own.
 - **Not changed:** the models (downloaded, public), the folders the author picked, `~/.config/dictation` (§3).
 
 ## 8. Word shares
@@ -142,7 +147,7 @@ Only a meeting recorded with Remember voices on has samples; an unnamed person's
   - `MeetingPage.page`: shares by stored line (§8);
   - `MeetingStore.recognise` returns what it named (key → the name shown) and skips `declined`; a `Recognition` that says why nobody was named (§6.2); `AppHost.recognisePeople` keeps returning the count for the ready panel;
   - `MeetingStore.pageReads(in:meeting:)` and `MeetingStore.list(in:)` (People's list), static and `async`, on a connection of their own, as `prints(in:except:)`;
-  - `OwnerOnly`: `folder(_:)` makes a folder `0700` or tightens it, `file(_:)` sets `0600`; called by `SQLiteFile.open`, `MeetingNames.save`, `FailedAudio.keep` and `MeetingSession` (`active-meeting`, and the note if §11 question 3 says so).
+  - `OwnerOnly`: `folder(_:)` makes a folder `0700` or tightens it, `file(_:)` sets `0600`; called by `SQLiteFile.open`, `MeetingNames.save`, `FailedAudio.keep`, `MeetingSession` (`active-meeting`) and `NoteWriter` (the note).
 - **The app:**
   - `FinishedMeeting`: the anchor and the scroll back (§4.3), runs identified by place, the new person highlighted;
   - `MeetingsModel`: `giveToNewPerson` returns the key, `recogniseAgain(_:)`, `load()` reads the store with the note, `rename` and `addNotes` read first;
@@ -150,22 +155,15 @@ Only a meeting recorded with Remember voices on has samples; an unnamed person's
   - `PeopleModel.reload()` reads off the main thread;
   - `AppHost.start`: the data folder `0700`.
 
-## 11. Questions for round 1
-
-1. **Recognise voices again while Remember voices is off.** (a) The item is shown greyed out, named "Recognise voices again (Remember voices is off)" (recommended: People says no voice is recognised while it is off); (b) it works anyway with the voices kept; (c) it is shown and says Remember voices is off when chosen.
-2. **What else a past meeting can be redone with** (from the backlog entry). The call's audio is deleted once the transcript is ready, so only what works from the note and the store can be redone: recognising voices again in every recent meeting at once; the dictionary's Replace rules on an old note; dropping whisper's inventions from an old note. With the audio, which is not kept: speech recognised again with another model or language, speakers detected again, voice samples for a meeting recorded with Remember voices off. (a) Only Recognise voices again for one meeting in this part; the others go to "New ideas" as items of their own, keeping a call's audio for some days among them as the author's call (recommended); (b) also every recent meeting at once; (c) also Replace rules on an old note.
-3. **Meeting notes.** (a) A note Shepit makes is `0600` wherever the meetings folder is; notes made before keep theirs, and so do folders the author picked (recommended: a note is call content); (b) notes stay as macOS makes them: only the data folder and its files change. And `~/.config/dictation`: left as it is (recommended, set aside before), or `0700` with its files `0600` too.
-4. **The version.** (a) 0.10.0: a new menu item and owner-only data (recommended); (b) 0.9.1: fixes only.
-
-## 12. Tests and manual checks
+## 11. Tests and manual checks
 
 - **Tests (ShepitCore, first):**
   - shares: an entry whose time was edited counts by its stored words; one whose text was edited counts by its text; an entry with no stored line counts for nobody;
   - recognition: what it named, a declined pair skipped, each reason for nobody;
   - the reads of their own: the same page and list as the main connection;
-  - owner-only: a new database is `0600`, an existing `0644` one becomes `0600` on open, and so does its journal; a folder made `0700`, a loose one tightened; `meeting-names.json`, the failed audio and `active-meeting` written `0600`.
+  - owner-only: a new database is `0600`, an existing `0644` one becomes `0600` on open, and so does its journal; a folder made `0700`, a loose one tightened; `meeting-names.json`, the failed audio, `active-meeting` and a new note written `0600`.
 - **Tests (the app):** `giveToNewPerson` returns the key and nil when the change fails; `recogniseAgain` says what it named or why not; the page and People's list still read after a change; Rename and Add notes… as before.
-- **Manual checks** (numbers E1–E9 in `docs/manual-test-checklist.md`):
+- **Manual checks** (numbers E1–E10 in `docs/manual-test-checklist.md`):
   - E1: Give → New person in the middle of a long meeting, Join lines off: the line stays where it was and the new person is highlighted;
   - E2: the same with Join lines on, a line that joins a paragraph above and one below;
   - E3: Give to someone already in the meeting: the line stays, no highlight changes;
@@ -174,9 +172,10 @@ Only a meeting recorded with Remember voices on has samples; an unnamed person's
   - E6: naming a person, Merge into and Reset people with the transcript scrolled: the top line stays;
   - E7: Recognise voices again on an older meeting after naming a voice in a newer one: it names them and says who;
   - E8: Recognise voices again with nothing to name: it says why;
-  - E9: after the install, `~/.local/share/dictation` is `0700` and the databases `0600` (`ls -l`, names and permissions only).
+  - E9: after the install, `~/.local/share/dictation` is `0700`, the databases `0600`, and the next meeting's note `0600` (`ls -l`, names and permissions only);
+  - E10: Rename, and Add notes… of several notes, as before.
 
-## 13. My calls (not confirmed one by one)
+## 12. My calls (not confirmed one by one)
 
 - **The anchor for changes from People** is the top line of the transcript on screen (§4.2): the author decided only Give; Delete line and naming were to be checked.
 - **A paragraph that takes the given line** keeps its first line in place (§4.2).
@@ -187,11 +186,11 @@ Only a meeting recorded with Remember voices on has samples; an unnamed person's
 - **Tightening the data folder at every launch**, not only when it is made (§7.2).
 - **People's chosen person stays on the main thread** (§9): `presences` is an index search, under a millisecond.
 
-## 14. The state today
+## 13. The state today
 
 - `FinishedMeeting` (`MeetingsView.swift`): People and the transcript in one `ScrollView`; runs identified by the index of their first row; `highlighted` is a `@State` set.
 - `MeetingsModel.giveToNewPerson` returns nothing; `load()` reads `people`, `lines` and `knownNames` on the main thread and the note off it; `rename` and `addNotes` read their notes on the main thread.
 - `MeetingStore.recognise` returns a count and is called only by `AppHost.recognisePeople`, when a transcript is ready and Remember voices is on.
 - `MeetingPage.page` counts the words of paired entries only.
 - `PeopleModel.reload()` reads `meetings()` and `summaries()` on the main thread.
-- `SQLiteFile.open`, `MeetingNames.save`, `FailedAudio.keep`, `MeetingSession` and `AppHost.start` make their files and folders with macOS's defaults (`0644`, `0755`).
+- `SQLiteFile.open`, `MeetingNames.save`, `FailedAudio.keep`, `MeetingSession`, `NoteWriter` and `AppHost.start` make their files and folders with macOS's defaults (`0644`, `0755`).
