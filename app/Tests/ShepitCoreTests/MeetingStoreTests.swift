@@ -35,6 +35,18 @@ struct MeetingStoreTests {
         ])
     }
 
+    /// Spec §9 (meeting page design): reads on a connection of their own, off the main thread.
+    @Test func aReadOnAConnectionOfItsOwnSeesTheStoreAndMakesNoFile() async throws {
+        let (store, dir) = store()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let missing = dir.appending(path: "none.sqlite")
+        #expect(try await MeetingStore.read(in: missing) { try $0.meetings() }.isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: missing.path))
+        let id = try addSample(store)
+        let (people, lines) = try await MeetingStore.read(in: store.file) { (try $0.people(id), try $0.lines(id)) }
+        #expect(try people == store.people(id) && lines == store.lines(id))
+    }
+
     @Test func aPathAlreadyListedIsNotAddedAgain() throws {
         let (store, dir) = store()
         defer { try? FileManager.default.removeItem(at: dir) }

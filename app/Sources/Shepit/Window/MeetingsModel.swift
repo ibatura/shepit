@@ -74,7 +74,8 @@ final class MeetingsModel {
     @ObservationIgnored private let defaults: UserDefaults
     /// The meeting added last: Name people on the "Transcript ready" panel opens it.
     @ObservationIgnored private var lastAdded: Int?
-    @ObservationIgnored private var reading: Task<Void, Never>?
+    /// The read of the chosen meeting under way.
+    @ObservationIgnored private(set) var reading: Task<Void, Never>?
 
     /// `settings`: the meetings folder, `meetingFileName` and your name, as they are now.
     init(store: MeetingStore, settings: @escaping () -> ShepitCore.Settings, defaults: UserDefaults = .standard) {
@@ -136,21 +137,23 @@ final class MeetingsModel {
             return
         }
         if open?.meeting.id != id { open = Open(meeting: meeting, content: .reading) } // a re-read keeps the old page: no flicker
-        let people = (try? store.people(id)) ?? [], lines = (try? store.lines(id)) ?? []
-        let suggestions = (try? store.knownNames()) ?? []
         let url = URL(fileURLWithPath: meeting.path)
-        // A note in iCloud Drive that macOS has offloaded is downloaded on read: not on the main thread.
+        // Off the main thread (meeting page design §9): a note in iCloud Drive that macOS has offloaded is downloaded on
+        // read, and the store is read on a connection of its own, at the same moment as the note.
         reading = Task {
-            let text = await Task.detached { try? String(contentsOf: url, encoding: .utf8) }.value
+            let read = try? await MeetingStore.read(in: store.file) { store in
+                (text: try? String(contentsOf: url, encoding: .utf8), people: (try? store.people(id)) ?? [],
+                 lines: (try? store.lines(id)) ?? [], names: (try? store.knownNames()) ?? [])
+            }
             guard !Task.isCancelled, selection == .meeting(id) else { return }
-            guard let text else {
+            guard let read, let text = read.text else {
                 missing.insert(id)
                 open = Open(meeting: meeting, content: .missing)
                 return
             }
-            let page = MeetingPage.page(people: people, lines: lines, you: meeting.you, entries: MeetingNote.parse(text).entries,
-                                        start: meeting.start)
-            open = Open(meeting: meeting, content: .page(page), suggestions: suggestions)
+            let page = MeetingPage.page(people: read.people, lines: read.lines, you: meeting.you,
+                                        entries: MeetingNote.parse(text).entries, start: meeting.start)
+            open = Open(meeting: meeting, content: .page(page), suggestions: read.names)
         }
     }
 
@@ -186,8 +189,15 @@ final class MeetingsModel {
         await change(meeting) { try store.give(meeting, line: line, to: person) }
     }
 
-    func giveToNewPerson(_ meeting: Int, line: MeetingNote.Place) async {
-        await change(meeting) { try store.give(meeting, line: line, to: try store.newPerson(meeting)) }
+    /// The new person's key, to highlight them (meeting page design §5); nil when the change failed.
+    func giveToNewPerson(_ meeting: Int, line: MeetingNote.Place) async -> String? {
+        var key: String?
+        let made = await change(meeting) {
+            let new = try store.newPerson(meeting)
+            try store.give(meeting, line: line, to: new)
+            key = new
+        }
+        return made ? key : nil
     }
 
     /// Delete line, and the answer to Delete all their lines… (the author, 2026-11-19).
@@ -306,14 +316,14 @@ final class MeetingsModel {
         reload()
     }
 
-    private func change(_ id: Int, _ body: () throws -> Void) async {
+    @discardableResult private func change(_ id: Int, _ body: () throws -> Void) async -> Bool {
         await edit(id) { try store.change([$0], body) }
     }
 
     /// The note is read off the main thread first, as People does: a note in iCloud Drive that macOS has offloaded is
-    /// downloaded on read, and the change reads and writes it on the main thread.
-    private func edit(_ id: Int, _ body: (MeetingStore.Meeting) throws -> Void) async {
-        guard let meeting = meetings.first(where: { $0.id == id }), !missing.contains(id) else { return }
+    /// downloaded on read, and the change reads and writes it on the main thread. True when `body` ran without an error.
+    @discardableResult private func edit(_ id: Int, _ body: (MeetingStore.Meeting) throws -> Void) async -> Bool {
+        guard let meeting = meetings.first(where: { $0.id == id }), !missing.contains(id) else { return false }
         let url = URL(fileURLWithPath: meeting.path)
         await Task.detached { _ = try? Data(contentsOf: url) }.value
         // Moved or deleted since it was opened: nothing changes (the store's change would skip the note and change only
@@ -322,14 +332,16 @@ final class MeetingsModel {
             missing.insert(id)
             failed("Can't change", meeting.path, CocoaError(.fileNoSuchFile))
             load()
-            return
+            return false
         }
+        defer { load() }
         do {
             try body(meeting)
+            return true
         } catch {
             failed("Can't change", meeting.path, error)
+            return false
         }
-        load()
     }
 
     private func failed(_ what: String, _ path: String, _ error: Error) {

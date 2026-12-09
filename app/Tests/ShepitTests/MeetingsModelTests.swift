@@ -121,6 +121,44 @@ struct MeetingsModelTests {
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: notes.path)
     }
 
+    // Meeting page design §5, §9.
+
+    @Test func aNewPersonGetsTheLineAndTheirKeyComesBack() async throws {
+        let (model, store, id, file, dir) = try rig()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        #expect(await model.giveToNewPerson(id, line: .init(timestamp: "2026-07-31 10:00:05", order: 0)) == "Person 3")
+        #expect(try store.lines(id).map(\.current) == ["Ivan", "Person 1", "Person 3", "Person 1"])
+        #expect(try headers(file)[2] == "[Person 3] 2026-07-31 10:00:05")
+    }
+
+    @Test func aNewPersonThatCouldNotBeMadeGivesNoKey() async throws {
+        let (model, store, id, file, dir) = try rig()
+        let notes = dir.appending(path: "notes"), locked = notes.appending(path: "n.md")
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: notes.path)
+            try? FileManager.default.removeItem(at: dir)
+        }
+        try FileManager.default.createDirectory(at: notes, withIntermediateDirectories: true)
+        try FileManager.default.moveItem(at: file, to: locked)
+        try store.relink(id, path: locked.path)
+        model.reload()
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: notes.path) // no temp file, no rename
+        #expect(await model.giveToNewPerson(id, line: .init(timestamp: "2026-07-31 10:00:05", order: 0)) == nil)
+        #expect(try store.people(id).map(\.key) == ["Ivan", "Person 1", "Person 2"])
+        #expect(model.notice?.title == "Can't change n.md")
+    }
+
+    @Test func aMeetingIsReadWithItsNoteOffTheMainThread() async throws {
+        let (model, store, id, _, dir) = try rig()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try store.setName(id, person: "Person 1", to: "Olena")
+        model.selection = .meeting(id)
+        await model.reading?.value
+        guard case .page(let page) = model.open?.content else { Issue.record("no page"); return }
+        #expect(page.people.map(\.name) == ["Ivan", "Olena", "Person 2"])
+        #expect(model.open?.suggestions == ["Ivan", "Olena"])
+    }
+
     // Import names design §6–7.
     /// The sheet for a file that lines up with the rig's meeting (Person 1 and Person 2, no clear match).
     private func imported(_ model: MeetingsModel, _ id: Int, in dir: URL) async throws -> NameImport.Sheet {

@@ -371,7 +371,11 @@ private struct FinishedMeeting: View {
                 Button(person.name) { giving = nil; Task { await model.give(meeting.id, line: place, to: person.key) } }
             }
             Divider().padding(.vertical, 4)
-            Button("New person") { giving = nil; Task { await model.giveToNewPerson(meeting.id, line: place) } }
+            Button("New person") {
+                giving = nil
+                // Highlighted as a click on them in People does (meeting page design §5).
+                Task { if let key = await model.giveToNewPerson(meeting.id, line: place) { highlighted.insert(key) } }
+            }
             Divider().padding(.vertical, 4)
             Button("Delete line", role: .destructive) { giving = nil; Task { await model.delete(meeting.id, lines: [place]) } }
         }

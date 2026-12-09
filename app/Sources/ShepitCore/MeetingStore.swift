@@ -78,6 +78,12 @@ public final class MeetingStore {
         sqlite = SQLiteFile(file: file, schema: Self.schema, upgrades: Self.upgrades, functions: ["name_key": Names.key])
     }
 
+    /// `body`'s reads on a connection of their own, off the main thread (meeting page design §9). A missing file stays
+    /// missing: reads find nothing in it.
+    public static func read<T: Sendable>(in file: URL, _ body: @Sendable @escaping (MeetingStore) throws -> T) async throws -> T {
+        try await Task.detached { try body(MeetingStore(file: file)) }.value
+    }
+
     /// Adds a meeting with a person per distinct label (in order of first line) and a line per labelled entry, with its
     /// words, and its talk time and voice sample when the session knows them (voices design §4, §7).
     /// nil when a meeting with this path is already listed.

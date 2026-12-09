@@ -182,3 +182,4 @@ README.md, docs/architecture.md, docs/future-ideas.md, app/Resources/Info.plist,
 
 - 2026-12-09: the spec approved by the author; this plan written; E1–E10 written in `docs/manual-test-checklist.md`.
 - 2026-12-10: the plan reviewed by the critic and the improver ("What the plan review found"); the spec sharpened to match.
+- 2026-12-10, Task 1 done. `MeetingStore.read(in:_:)`; `MeetingsModel.load()` reads the note and `people`, `lines` and `knownNames` in one read off the main thread, on a connection of its own; `edit` and `change` return whether the change ran; `giveToNewPerson` returns the new key and New person highlights it. `make test` green (770 tests). The task reviewer found nothing to fix; left: no test that a cancelled read writes nothing (the guard is the one `load()` had), nor of `giveToNewPerson`'s nil for a note gone since it was opened (`edit`'s branch is tested by another change).
