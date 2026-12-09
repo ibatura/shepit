@@ -279,7 +279,7 @@ Benchmark details: `docs/features/specs/2026-10-18-native-app/02-engines.md` §7
 | `meetingHotkey` | none | same format as `hotkey`, or `null` | Starts a meeting transcript, or stops the running one. Leave it out for no shortcut |
 | `engines` | whisper.cpp `large-v3-turbo` for every task | `{"dictation": {"engine": …, "model": …}, "preview": …, "meetings": …}`; engines `whispercpp`, `whisperkit`, `parakeet`, `apple` | Engine and model per task (Settings → Engines and models). Old files with `model` / `previewModel` still work |
 | `language` | `"uk"` | `"uk"`, `"en"`, `"auto"` | Keep `"uk"` for Ukrainian with English terms. `"auto"` may translate your speech into one language |
-| `stylePrompt` | a Ukrainian sentence with English terms | any text | Example text the engine imitates. Keep English terms in Latin script — this is what makes it write `pull request` instead of «пул реквест» |
+| `stylePrompt` | a Ukrainian sentence with English terms | any text | Example text the engine imitates. Keep English terms in Latin script — this is what makes it write `pull request` instead of «пул реквест». Meetings use it too while `meetingDictionary` is on |
 | `microphone` | `""` | `""` or a device name | `""` follows the system default input. If the named device isn't connected, the default is used and the panel says so |
 | `refocusOriginalApp` | `true` | `true`, `false` | Paste into the app you started in, even if you switched apps while speaking |
 | `restoreClipboard` | `true` | `true`, `false` | Put your previous clipboard back after pasting |
@@ -303,6 +303,7 @@ Benchmark details: `docs/features/specs/2026-10-18-native-app/02-engines.md` §7
 | `meetingMyName` | `""` | any text | Label for your microphone; `""` = your macOS account name |
 | `meetingBlocksDictation` | `false` | `true`, `false` | The dictation hotkey does nothing while a meeting is recording |
 | `meetingLanguage` | `"auto"` | `"uk"`, `"en"`, `"auto"` | Language of meeting phrases; `auto` picks Ukrainian or English for each part of a phrase, cut at short pauses (whisper.cpp), so a speaker can switch language mid-phrase; English parts get only the dictionary terms as a hint, not the Ukrainian style sentence. A switch with no pause at all stays in one language |
+| `meetingDictionary` | `true` | `true`, `false` | Meetings use the style prompt and terms as hints, and the replace rules, as dictation does (see [Dictionary](#dictionary)). Your drop phrases are for dictation only. Read at Start |
 | `meetingLineTime` | `"clock"` | `"clock"`, `"start"`, `"both"` | The time in each line's header of new notes: the clock (`2026-10-26 14:05:12`), the time from Start (`00:00:12`), or both (`2026-10-26 14:05:12 · 00:00:12`). Read at Start; ⚠ lines keep the clock |
 | `callModes` | `{"Teams": "offer", "Zoom": "offer", "Meet": "offer"}` | `"Teams"`, `"Zoom"`, `"Meet"` to `"auto"`, `"offer"` or `"off"` | What a call in each app does (see [The call panel](#the-call-panel)); an app left out is Off |
 | `callRules` | `[]` | a list of `{"app": "Teams", "match": "contains", "text": "Daily scrum", "then": "auto"}`; `match`: `"contains"`, `"is"`; `then`: `"auto"`, `"offer"`, `"off"` | Rules by meeting name, in order; the first that matches the call's name decides. Case doesn't matter; an empty text matches nothing |
@@ -338,13 +339,28 @@ The panel takes its material, font and colours from macOS, and follows Reduce tr
 
 ## Dictionary
 
-`~/.config/dictation/dictionary.json`, also editable in the window's **Dictionary** section: terms and drop phrases are chips (**+ add**, × on hover to remove, drag a term to change the order; terms past the prompt limit are dimmed), replace rules are edited in place (saved on Enter or when you leave the row), and **Add word** opens the ⌃⌥D dialog.
+`~/.config/dictation/dictionary.json`, also editable in the window's **Dictionary** section. Its headings say where each group works: **Dictation and meetings** over terms and replace rules, **Dictation only** over drop phrases; with `meetingDictionary` off there is one heading, **Dictation only**, tagged **Off for meetings**. The arrow after the first heading opens Settings → Meetings, where the switch is. Each group names the engines that use it and says whether it works before or after recognition; hover the line for more.
+
+- **Terms and drop phrases** are chips: **+ add**, × on hover to remove, drag a term to change the order; terms past the prompt limit are dimmed.
+- **A replace rule** is edited in its row: click it (or its pencil), change what was heard or what to write, then **Save** (Enter) or **Cancel** (Esc). **Add rule** opens an empty row, and the trash deletes a rule at once.
+- **Add word** opens the ⌃⌥D dialog.
+
+**Where it applies:**
+
+| | Dictation | Meetings |
+|---|---|---|
+| Style prompt and terms (before recognition) | yes | while `meetingDictionary` is on |
+| Replace rules (after recognition) | yes | while `meetingDictionary` is on, also on other people's words |
+| Your drop phrases | yes | no: they could cut someone's real words |
+| Built-in drop phrases (not shown in the window) | yes | yes |
+
+A meeting takes the dictionary and the switch at Start; a change applies from the next meeting.
 
 **Quick way:** select a word that came out wrong, in any app (e.g. «кубернетіс»), press **⌃⌥D**, type how it should be written (`Kubernetes`) and press Enter. This adds the rule `"кубернетіс": "Kubernetes"` to `replace` and `Kubernetes` to `terms`. With nothing selected, type `wrong = right` (e.g. `джира = Jira`) or just a word for `terms`.
 
 | Field | What it does |
 |---|---|
-| `terms` | **Before recognition — a hint.** Words exactly as they should be written; the engine tries to spell them this way in any form. Only engines that take a prompt use it (whisper.cpp, WhisperKit), and only about 200 tokens are read, so put the most important first |
+| `terms` | **Before recognition — a hint.** Words exactly as they should be written; the engine tries to spell them this way in any form. Whisper uses it (whisper.cpp and WhisperKit), reading the style prompt and then the terms up to about 200 tokens, so put the most important first. Apple Speech is given the terms too, but they changed nothing in its tests; Parakeet takes none |
 | `replace` | **After recognition — a guaranteed fix.** `"what was heard": "what it should be"`, with any engine. Ignores case, matches whole words, longer phrases win. Each wrong variant needs its own rule |
 | `dropPhrases` | Phrases the engine invents on silence, removed when they're the last sentence. Common ones («Дякую за перегляд!», "Thanks for watching") are built in |
 

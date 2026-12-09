@@ -172,7 +172,7 @@ struct DictationSection: View {
             }
         }
         Section("Text") {
-            Hinted(hint: "Example text the engine imitates. Keep English terms in Latin script here — this is what makes it write pull request instead of «пул реквест»") {
+            Hinted(hint: "Example text the engine imitates. Keep English terms in Latin script here — this is what makes it write pull request instead of «пул реквест». Also used in meetings while Use the dictionary and style prompt is on (Settings → Meetings)") {
                 VStack(alignment: .leading) {
                     Text("Style prompt")
                     SettingField(saved: model.settings.stylePrompt, drafts: model.drafts, keep: "stylePrompt", axis: .vertical) {

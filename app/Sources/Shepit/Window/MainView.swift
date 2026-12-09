@@ -69,7 +69,7 @@ struct MainView: View {
         case .dictations:
             DictationsView(model: sections.dictations, settings: model, actions: actions) { navigation.openSettings(.historyPrivacy) }
         case .dictionary:
-            DictionarySection(model: model, actions: actions)
+            DictionarySection(model: model, actions: actions) { navigation.openSettings(.meetings) }
         case .people:
             PeopleView(model: sections.people, settings: model) {
                 navigation.section = .meetings

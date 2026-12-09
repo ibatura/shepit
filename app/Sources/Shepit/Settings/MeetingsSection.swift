@@ -30,6 +30,9 @@ struct MeetingsSection: View {
             Hinted(hint: "Language of the meeting. Auto-detect handles calls that switch between Ukrainian and English") {
                 ChoicePicker(title: "Language", choices: ShepitCore.Settings.languages, selection: model.binding("meetingLanguage", \.meetingLanguage))
             }
+            Hinted(hint: "The style prompt and terms as hints, and replace rules, from the next meeting. Your drop phrases are for dictation only") {
+                Toggle("Use the dictionary and style prompt", isOn: model.binding("meetingDictionary", \.meetingDictionary))
+            }
             Hinted(hint: "The time in each line's header of new notes. From the start counts from Start") {
                 ChoicePicker(title: "Time on each line", choices: ShepitCore.Settings.lineTimes,
                              selection: model.binding("meetingLineTime", \.meetingLineTime))

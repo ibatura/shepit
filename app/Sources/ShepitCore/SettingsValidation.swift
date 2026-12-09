@@ -120,6 +120,7 @@ private let settingFields: [(String, Field<Settings>)] = [
     }),
     ("meetingAskTitle", boolean(\.meetingAskTitle)),
     ("meetingBlocksDictation", boolean(\.meetingBlocksDictation)),
+    ("meetingDictionary", boolean(\.meetingDictionary)),
     ("meetingMyName", string(\.meetingMyName)),
     ("meetingLanguage", oneOf(\.meetingLanguage, Settings.languages.map(\.value))),
     ("meetingLineTime", oneOf(\.meetingLineTime, Settings.lineTimes.map(\.value))),

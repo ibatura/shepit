@@ -157,4 +157,51 @@ struct DictionaryTests {
             #"dictionary.json: "replace" must map strings to strings"#
         ])
     }
+
+    // MeetingDictionary (dictionary look design §5)
+
+    private let dictionary = DictionaryFile(terms: ["Kubernetes", "Jira"], replace: ["кубернетіс": "Kubernetes"], dropPhrases: ["Дякую"])
+
+    private func request(_ meeting: MeetingDictionary) -> TranscriptionRequest {
+        meeting.apply(to: TranscriptionRequest(samples: [], language: .auto, prompt: "style, terms", wantSegments: true, englishPrompt: "terms"))
+    }
+
+    private func finish(_ meeting: MeetingDictionary, _ segments: [String]) -> Transcript {
+        meeting.finish(Transcript(text: segments.joined(separator: " "),
+                                  segments: segments.map { Segment(text: $0, start: 0, end: 1) }, detectedLanguage: nil))
+    }
+
+    @Test func aMeetingWithTheSwitchOnGetsDictationsPromptForEachPart() {
+        let request = request(MeetingDictionary(dictionary, on: true))
+        #expect(request.prompt(for: "uk") == "style, terms")
+        #expect(request.prompt(for: "en") == "terms")
+    }
+
+    @Test func aMeetingWithTheSwitchOffGetsNoPromptForAnyPart() {
+        let request = request(MeetingDictionary(dictionary, on: false))
+        #expect(request.prompt == "")
+        #expect(request.englishPrompt == "") // nil would fall back to `prompt` (TranscriptionRequest.prompt(for:))
+    }
+
+    @Test func replaceRulesFireInAMeetingOnlyWithTheSwitchOn() {
+        let segments = ["Деплой у кубернетіс.", "Добре."]
+        let on = finish(MeetingDictionary(dictionary, on: true), segments)
+        #expect(on.segments.map(\.text) == ["Деплой у Kubernetes.", "Добре."])
+        #expect(on.text == "Деплой у Kubernetes. Добре.")
+        let off = finish(MeetingDictionary(dictionary, on: false), segments)
+        #expect(off.segments.map(\.text) == segments)
+        #expect(off.text == "Деплой у кубернетіс. Добре.")
+    }
+
+    @Test func aMeetingDropsTheBuiltInPhrasesWithTheSwitchOnOrOff() {
+        for on in [true, false] {
+            #expect(finish(MeetingDictionary(dictionary, on: on), ["Добре. Дякую за перегляд!"]).segments.map(\.text) == ["Добре."])
+        }
+    }
+
+    @Test func theUsersDropPhrasesApplyToDictationButNotToMeetings() {
+        let text = "Добре. Дякую за допомогу."
+        #expect(finish(MeetingDictionary(dictionary, on: true), [text]).segments.map(\.text) == [text])
+        #expect(DictionaryRules.process(text, dictionary).text == "Добре.")
+    }
 }

@@ -48,6 +48,7 @@ A SwiftPM package in `app/`:
 | Dictation panel's look | 2026-12-02 | v0.5.0 | `2026-12-01-dictation-look` |
 | Dictations section's look | 2026-12-03 | v0.6.0 | `2026-12-03-dictations-look` |
 | Import names from Google Meet | 2026-12-03 | v0.7.0 | `2026-12-03-meet-import-names` |
+| Dictionary look | 2026-12-07 | v0.9.0 | `2026-12-04-dictionary-look` |
 
 ### Meeting transcripts and names
 
@@ -83,7 +84,10 @@ A SwiftPM package in `app/`:
 - `DictationStore` (ShepitCore) keeps the entries and reports every change (an entry added or deleted, or a reset after a prune or Clear history…) to `AppHost.refreshHistory`, which refreshes Home and Recent and passes it to `MainWindow.dictationsChanged`: the Dictations section on screen takes it without a read; otherwise it is marked stale and reads again when it is shown. `DictationPage` builds the section's lines (each day's title and counts, then its rows, first and last marked for the rounded group), periods and texts.
 - Search: `DictationSearch` (ShepitCore) finds the typed text on UTF-16, with ’ ʼ and ' as one, and `DictationSearch.Results` holds what a search found with its current find, kept in step as dictations come and go; `DictationStore.search` reads the period off the main thread on a connection of its own. `DictationsModel` cancels a search when another starts and throws away its read, and passes a new or deleted dictation to the results without a read.
 - `DictionaryStore.change` edits `dictionary.json` as the file is now, with the edits on `DictionaryFile`.
-- In the app, `DictationsModel` / `DictationsView` and `DictionarySection` in `Window/`.
+- `DictionaryPage` (ShepitCore) is the Dictionary section as data. Its `parts` are the headings by `meetingDictionary`: "Dictation and meetings" over Terms and Replace and "Dictation only" over Drop, or one "Dictation only" tagged "Off for meetings". Each `Group` has its title, count, engines, line and hint; `rules` are sorted by what is heard. The built-in drop phrases still work but aren't shown.
+- `RuleEdit` is the open replace rule row: one at a time, its two fields and its own error. `save(in:)` checks the row on a copy of the dictionary, and `write(to:)` makes it a rule there and in the file; `follow` closes the row when the file changes or removes its rule.
+- `MeetingDictionary` (`Dictionary.swift`) is what a meeting takes from dictation, made at Start in `AppHost.meetingServices`. While `meetingDictionary` is on: dictation's request as `AppHost.request` makes it (the style prompt and the terms; English parts get the terms only) and the replace rules; off, `apply` takes the prompt out for every part. Never the user's drop phrases, which could cut another person's real words; `finish` still runs `DictionaryRules.process` on every segment, so the built-in ones are cut either way.
+- In the app, `DictationsModel` / `DictationsView` and `DictionarySection` in `Window/`. `DictionarySection` draws `DictionaryPage`; the arrow after the first heading opens Settings → Meetings, where `MeetingsSection` has the switch.
 
 ### Statistics
 

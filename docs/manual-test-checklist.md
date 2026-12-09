@@ -134,7 +134,7 @@ Design: `docs/features/specs/2026-11-16-dictations-dictionary-design.md`.
 | D4 | Right-click → Delete… on one entry; Cancel, then Delete | It asks first; Cancel keeps it; after Delete the entry is gone from Dictations, Home and Recent ||
 | D5 | Clear history…; `historyDays` 1 and a relaunch; `saveHistory` off and a dictation | Clear asks first and empties the list; the relaunch drops entries older than a day; with history off nothing is written and the section says "History is off" ||
 | D6 | Terms: + add, × on hover, drag a chip onto another | `dictionary.json` has the term at the end, without the removed one, and in the new order; terms past the limit are dimmed ||
-| D7 | Replace: change a rule and press Enter; change one and click away; give a rule the heard phrase another has; − on a rule; add one in the last row | Both changes are saved; the duplicate is refused (the reason in the banner) and the row shows the old rule; the removed rule is gone; the new one is sorted in ||
+| D7 | Replace: change a rule and press Enter; change one and click away; give a rule the heard phrase another has; − on a rule; add one in the last row | Both changes are saved; the duplicate is refused (the reason in the banner) and the row shows the old rule; the removed rule is gone; the new one is sorted in | Superseded by Y2 (2026-12-04): a rule is edited in its row, with Save |
 | D8 | Drop phrases: + add and ×; Add word in the window; ⌃⌥D on a selected word in another app | The file follows; Add word opens the dialog with nothing selected; the section shows the new term and rule at once ||
 | D9 | Edit `dictionary.json` by hand with the window open on Dictionary | The section shows the edit within a few seconds ||
 
@@ -340,6 +340,23 @@ T1–T6 are put off: see "Transcript format: the time" in "Need to test later".
 | T12 | The live transcript while recording | One row per line, as before | ✅ 2026-12-04: "everything works, all good", the author on 029d7c1 |
 | T13 | Highlight a person, tick Only highlighted people, then click the person again | The checkbox unticks and every line shows; Join lines and Only highlighted people sit left of Reset people, the transcript's caption alone on its row | ✅ 2026-12-04: "everything is fine", the author on a31dc1b |
 | T14 | Hover over Join lines, then over Only highlighted people (also while it is greyed) | Each shows its hint after a quarter of a second: what it does | ✅ 2026-12-04: "it shows", the author on 154aefc; all hovers to be made one kind ("New ideas") |
+
+## Main window: Dictionary section's look
+
+Date: 2026-12-04
+
+Design: `docs/features/specs/2026-12-04-dictionary-look-design.md` §4–§6 and §8. Y1–Y5, Y7 and Y8 are first seen on a debug build with a test home of made-up words (plan Task 3), then Y1–Y6 on the installed app with the author's own dictionary (Task 4).
+
+| # | Scenario | Expected | Result |
+|---|---|---|---|
+| Y1 | The Dictionary section in light and in dark, next to drawing A | "Dictation and meetings" over Terms and Replace, "Dictation only" over Drop; three rounded groups, each with its title, count, engines tag and a grey line; the arrow after the first heading; Add word in the accent colour | ✅ 2026-12-06: "all good", the author on the debug build with the test home, after the headings and engine tags taken from their remarks; the installed app with the author's own dictionary: "yes" 2026-12-07 |
+| Y2 | A rule: a click on it and on its pencil; Save and Enter; Cancel and Esc; the heard phrase of another rule; another row, then another section, with a row open; ⌘W and back with a row open; Add rule; the trash | A saved rule is in the file and sorted in; Cancel and Esc change nothing; the duplicate is refused, its reason under the row, which stays open; another row or section drops the edit; after ⌘W the row is still open as it was; the trash removes the rule at once | ✅ 2026-12-06: "it works", the author on the debug build with the test home (`dictionary.json` written); the installed app with the author's own dictionary: "yes" 2026-12-07 |
+| Y3 | Terms: + add, ×, × with Full Keyboard Access, a drag; a long style prompt in Settings → Dictation | The file follows; × shows on keyboard focus; terms past the limit are dimmed | ✅ 2026-12-06: "all passed", the author on the debug build with the test home; a 180-token style prompt dimmed the last 10 of 20 terms; the installed app with the author's own dictionary: "yes" 2026-12-07 |
+| Y4 | Drop: + add and × | The file follows; the built-in phrases aren't shown | ✅ 2026-12-06: "all passed", the author on the debug build with the test home; the installed app with the author's own dictionary: "yes" 2026-12-07 |
+| Y5 | The arrow; Use the dictionary and style prompt in Settings → Meetings, off and on | The arrow opens Settings → Meetings; off, one heading, "Dictation only" with an orange "Off for meetings" tag, over all three groups, and Replace's hint no longer names meetings; `settings.json` gains only `meetingDictionary` | ✅ 2026-12-06: the author on the debug build with the test home; the switch wrote `meetingDictionary` and nothing else; "Off for meetings" made an orange tag at their remark (160f583); the installed app with the author's own dictionary: "yes" 2026-12-07 |
+| Y6 | A transcript started from Home with no call: a word a replace rule catches, and a sentence ending with a drop phrase added for the check; once on, once off | On, the rule fires; off, it doesn't; the drop phrase stays both times. Counts or a word only (call content is confidential) | ✅ 2026-12-07 on the installed app (whisper.cpp large-v3): on, "commit" started a sentence in lower case, the rule's own spelling, and "Kubernetes" came only then; off, Whisper wrote the English words in Latin itself ("Commit", and "Deploy", which no rule has), so no rule had anything to catch, and `MeetingDictionary`'s tests cover off; the drop phrase stayed in both meetings of 2026-12-06 |
+| Y7 | Test home: a `settings.json` without `meetingDictionary` | Shepit starts, and the switch is on | ✅ 2026-12-06: the debug build started on a `settings.json` without the key, and the section showed "Dictation and meetings", which it shows only with the switch on |
+| Y8 | Test home: a broken `dictionary.json` | The section is read-only, and the error shows at the top of the window | ✅ 2026-12-06: "all passed", the author on the debug build with a cut-off `dictionary.json`; the file was left as it was (same checksum) |
 
 ## Need to test later
 

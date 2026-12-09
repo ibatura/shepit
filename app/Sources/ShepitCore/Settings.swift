@@ -116,6 +116,8 @@ public struct Settings: Equatable, Sendable {
     public var meetingFileName: String
     public var meetingAskTitle: Bool
     public var meetingBlocksDictation: Bool
+    /// Meetings take dictation's style prompt, terms and replace rules (`MeetingDictionary`).
+    public var meetingDictionary: Bool
     public var meetingMyName: String
     public var meetingLanguage: String
     /// The time on each line of new notes: "clock", "both", "start" (`MeetingNote.LineTime`).
@@ -178,6 +180,7 @@ public struct Settings: Equatable, Sendable {
         meetingFileName: String = "{date} {time} {title}",
         meetingAskTitle: Bool = true,
         meetingBlocksDictation: Bool = false,
+        meetingDictionary: Bool = true,
         meetingMyName: String = "",
         meetingLanguage: String = "auto",
         meetingLineTime: String = "clock",
@@ -219,6 +222,7 @@ public struct Settings: Equatable, Sendable {
         self.meetingFileName = meetingFileName
         self.meetingAskTitle = meetingAskTitle
         self.meetingBlocksDictation = meetingBlocksDictation
+        self.meetingDictionary = meetingDictionary
         self.meetingMyName = meetingMyName
         self.meetingLanguage = meetingLanguage
         self.meetingLineTime = meetingLineTime

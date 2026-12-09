@@ -226,13 +226,14 @@ struct SettingsTests {
         #expect(settings?.meetingLanguage == "auto")
         #expect(settings?.meetingLineTime == "clock")
         #expect(settings?.meetingBlocksDictation == false)
+        #expect(settings?.meetingDictionary == true)
     }
 
     @Test func meetingValuesAreAccepted() {
         let (settings, errors) = validateSettings([
             "meetingsFolder": "/Users/me/Vault/Meetings", "meetingFileName": "{year}/{date} {title}",
             "meetingAskTitle": false, "meetingMyName": "Ivan Batura", "meetingLanguage": "uk",
-            "meetingBlocksDictation": true, "meetingLineTime": "both",
+            "meetingBlocksDictation": true, "meetingLineTime": "both", "meetingDictionary": false,
         ])
         #expect(errors.isEmpty)
         #expect(settings?.meetingsFolder == "/Users/me/Vault/Meetings")
@@ -242,6 +243,7 @@ struct SettingsTests {
         #expect(settings?.meetingLanguage == "uk")
         #expect(settings?.meetingLineTime == "both")
         #expect(settings?.meetingBlocksDictation == true)
+        #expect(settings?.meetingDictionary == false)
         #expect(validateSettings(["meetingsFolder": "~/Notes"]).1.isEmpty)
     }
 
@@ -249,12 +251,13 @@ struct SettingsTests {
         let (settings, errors) = validateSettings([
             "meetingsFolder": "Notes/Meetings", "meetingFileName": "{date}: {room}",
             "meetingAskTitle": "yes", "meetingMyName": 3, "meetingLanguage": "de",
-            "meetingBlocksDictation": 1, "meetingLineTime": "none",
+            "meetingBlocksDictation": 1, "meetingLineTime": "none", "meetingDictionary": "yes",
         ])
         #expect(settings == nil)
         #expect(errors == [
             #"settings.json: "meetingAskTitle" must be a boolean"#,
             #"settings.json: "meetingBlocksDictation" must be a boolean"#,
+            #"settings.json: "meetingDictionary" must be a boolean"#,
             #"settings.json: "meetingFileName" has unknown placeholder {room}; allowed: {date} {time} {year} {month} {day} {hour} {minute} {weekday} {title} {app}"#,
             #"settings.json: "meetingLanguage" must be one of: uk, en, auto"#,
             #"settings.json: "meetingLineTime" must be one of: clock, start, both"#,
@@ -460,6 +463,8 @@ struct SettingsTests {
         #expect(settings?.typingSpeedWpm == 40)
         #expect(settings?.collectStats == true)
         #expect(settings?.meetingHotkey == Hotkey(mods: ["ctrl", "alt"], key: "m"))
+        #expect(raw["meetingDictionary"] as? Bool == true)
+        #expect(settings?.meetingDictionary == true)
         #expect(settings.map { s in CallApp.allCases.map { s.callMode(for: $0) } } == [.offer, .offer, .offer])
         #expect(settings?.callChoice(app: .teams, name: "Daily Scrum — team") == .auto)
     }
