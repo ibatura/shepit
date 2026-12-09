@@ -358,6 +358,25 @@ Design: `docs/features/specs/2026-12-04-dictionary-look-design.md` §4–§6 and
 | Y7 | Test home: a `settings.json` without `meetingDictionary` | Shepit starts, and the switch is on | ✅ 2026-12-06: the debug build started on a `settings.json` without the key, and the section showed "Dictation and meetings", which it shows only with the switch on |
 | Y8 | Test home: a broken `dictionary.json` | The section is read-only, and the error shows at the top of the window | ✅ 2026-12-06: "all passed", the author on the debug build with a cut-off `dictionary.json`; the file was left as it was (same checksum) |
 
+## Main window: Meeting page
+
+Date: 2026-12-09
+
+Design: `docs/features/specs/2026-12-09-meeting-page-design.md` §4–§9. E1–E6 and E10 are first seen on a debug build with a test home of a made-up meeting (plan Task 2), then E1–E10 on the installed app with the author's own meetings (Task 7). Real meetings: counts and the names the alert gives only.
+
+| # | Scenario | Expected | Result |
+|---|---|---|---|
+| E1 | Join lines off, a long meeting scrolled to its middle: click a line, Give this line to → New person | The line stays where it was on screen; the new person is highlighted, in People and in their line | |
+| E2 | Join lines on: give a single line to the person of the paragraph above it, and another to the person of the lines below it | The paragraph above doesn't move and takes the line at its end; the line that starts a paragraph stays where it was | |
+| E3 | Give a line to someone already in the meeting | The line stays where it was; no highlight changes | |
+| E4 | A second New person | Both new people are highlighted | |
+| E5 | Delete line in the middle, then the last line | The line after takes the deleted line's place; after the last, the line before stays where it was | |
+| E6 | The transcript scrolled down: type a name for a person, Merge into, Reset people… | The line at the top of the transcript stays where it was | |
+| E7 | Name a voice in a recent meeting, then ⋯ → Recognise voices again in an older one where it spoke (Remember voices on, within 30 days) | It names them, in People and the note's headers, and says "Recognised N people" with who | |
+| E8 | Recognise voices again where everyone has a name; then with Remember voices off | "Nobody recognised" and why; off, the item is greyed and says Remember voices is off | |
+| E9 | After the install and a meeting | `~/.local/share/dictation` is `drwx------`, the databases and the meeting's note `-rw-------` (`ls -l`, names and permissions only) | |
+| E10 | Rename a meeting; Add notes… of a note and of one already listed | The note and its file are renamed; one added, one skipped, as before | |
+
 ## Need to test later
 
 Checks the author put off, each with its reason. Each keeps its number from its section above.
