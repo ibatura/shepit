@@ -1,7 +1,7 @@
 # Meeting page: steady edits, voices again, private data: design
 
 - **Date:** 2026-12-09
-- **Status:** complete, for the author's approval (round 1 answered on 2026-12-09).
+- **Status:** approved by the author on 2026-12-09 (round 1 answered the same day; the calls in §12 accepted with it).
 - **Place in the build order:** "Next" item 0 in `docs/future-ideas.md` (the author, 2026-12-09: the first to fix). It gathers, under "New ideas": "Giving a line to a new person keeps the transcript in place", "A person just given a line is highlighted", "Recognise voices again in a past meeting" and "Owner-only permissions for the data"; under "Meetings: left open": word shares that count only entries paired with the store, and the note reads still on the main thread; under "Query plans: left open": People's list and one meeting's reads on the main thread.
 - **Builds on:**
   - the Meetings design, `2026-11-14-meetings-design.md` §6 and §8: the meeting page and its changes;
