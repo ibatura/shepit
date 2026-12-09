@@ -1,7 +1,7 @@
 # Meeting page: steady edits, voices again, private data: design
 
 - **Date:** 2026-12-09
-- **Status:** approved by the author on 2026-12-09 (round 1 answered the same day; the calls in §12 accepted with it).
+- **Status:** approved by the author on 2026-12-09 (round 1 answered the same day; the calls in §12 accepted with it). The plan review (2026-12-10) sharpened §4.2, §4.3, §6.1, §6.2, §7.2, §9 and §10; what it changed is in the plan's "What the plan review found".
 - **Place in the build order:** "Next" item 0 in `docs/future-ideas.md` (the author, 2026-12-09: the first to fix). It gathers, under "New ideas": "Giving a line to a new person keeps the transcript in place", "A person just given a line is highlighted", "Recognise voices again in a past meeting" and "Owner-only permissions for the data"; under "Meetings: left open": word shares that count only entries paired with the store, and the note reads still on the main thread; under "Query plans: left open": People's list and one meeting's reads on the main thread.
 - **Builds on:**
   - the Meetings design, `2026-11-14-meetings-design.md` §6 and §8: the meeting page and its changes;
@@ -69,16 +69,16 @@ People sits above the transcript in the same `ScrollView` (`FinishedMeeting` in 
 ### 4.2 The rule
 
 - **Give this line to** (a new person or someone in the meeting): the line stays where it was on screen. When it joins a paragraph, the paragraph's first line stays where that line was, so a line that joins the paragraph above it adds its words at its end and the paragraph doesn't move.
-- **Delete line:** the line after it takes its place on screen; after the last line, the line before keeps its own.
-- **Changes from People** (a name typed, Merge into, Delete all their lines…, Reset people…, Import names…): the transcript line at the top of the screen stays where it was, when the transcript is on screen. When People is at the top of the screen, the page stays as it is and what is below it moves with it, as any list that grows does.
+- **Delete line:** the line after it (the next one shown, with Only highlighted people) takes its place on screen; after the last line, the line before keeps its own.
+- **Changes from People** (a name typed, Merge into, Delete all their lines…, Reset people…, Import names…): the transcript line at the top of the screen stays where it was, when the transcript fills the top of the screen. When People or the meeting's name is on screen, the page stays as it is and what is below it moves with it, as any list that grows does, so People doesn't move under the author while they type.
 - **Recognise voices again:** as a change from People.
 - A failed change shows its message and keeps the page as it was.
 
 ### 4.3 How
 
 - While the page is shown, the rows of the transcript that are drawn report their top on screen (`onGeometryChange`, in the scroll view's coordinate space) into a holder that doesn't redraw the page. Only drawn rows report, so a long meeting costs nothing more.
-- A change records its anchor before it runs: the clicked line (Give, Delete line) or the first transcript line whose top is on screen, and where its run's first line is.
-- When the new page is drawn, the run that now holds the anchor is scrolled to with `ScrollViewReader.scrollTo(_:anchor:)`, its anchor point computed from the old top, the visible height and the run's height. If the run's height changed (a joined paragraph), its first report after the change corrects it with a second `scrollTo`.
+- A change records its anchor when it starts, while the old page is still drawn (`MeetingsModel` counts the changes it starts): the clicked line (Give, Delete line), or else the first transcript line whose top is on screen while the transcript fills the top of the screen. A failed change drops its anchor.
+- When the new page is drawn, the run that now holds the anchor is scrolled to with `ScrollViewReader.scrollTo(_:anchor:)`, its anchor point computed from the old top, the visible height and the run's height. One `scrollTo`; a second, correcting one only if the gate shows that a joined paragraph's new height misses.
 - The runs are identified by the place of their first line (`MeetingNote.Place`), not by their index, so a delete above doesn't give a run another run's identity.
 - Both work on macOS 14.2, the lowest Shepit supports.
 
@@ -95,7 +95,7 @@ People sits above the transcript in the same `ScrollView` (`FinishedMeeting` in 
 - In a meeting's ⋯ menu and in its row's right-click menu (one `MeetingMenu`), after Copy path: **Recognise voices again**.
 - While Remember voices is off it is greyed out and named "Recognise voices again (Remember voices is off)" (§2).
 - It runs what a ready transcript gets (`MeetingStore.recognise`), with every print there is now, read off the main thread without this meeting's samples (`MeetingStore.prints(in:except:)`).
-- Only people with no person yet are compared, as today: a name set by hand, and a person already recognised, stay.
+- Only people with no person yet are compared, as today: a name set by hand, and a person already recognised, stay. Nobody is named as a person who is already in the meeting (one voice split in two by speaker detection would otherwise show the same name twice), except you, whom a match merges into your label as today.
 - A person the author declined for someone in May also be in (`declined`) isn't named that person. Today `recognise` doesn't look at `declined`; a new meeting has none, so the ready panel doesn't change.
 - The note's headers and the store change together (`change`), and the meeting is read again (§4.2).
 
@@ -108,7 +108,7 @@ An alert, as the section's other notices:
   - "Everyone here has a name." (no unnamed person with lines);
   - "No voices are kept for the people without a name." with why that can be: "Remember voices was off during this meeting, or their voices were forgotten 30 days after it.";
   - "Each voice needs 3 samples: the people without a name have fewer.";
-  - "No saved voice is close enough to theirs." (with every reason above false).
+  - "No saved voice is a sure match for theirs." (with every reason above false; also when the only match was declined, or is someone already in the meeting).
 
 ### 6.3 Its limits, as the README will say them
 
@@ -124,8 +124,8 @@ Only a meeting recorded with Remember voices on has samples; an unnamed person's
 
 - **The data folder** `~/.local/share/dictation`: made with `0700`, and set to `0700` at every launch if it is looser. It is Shepit's own folder, so tightening it is safe. A folder Shepit makes under it (`failed`, the meetings folder by default) gets `0700` too.
 - **The databases:** `0600` whenever `SQLiteFile` opens one, a new one or one that exists, wherever `databasesFolder` is. SQLite gives its `-journal` the database's permissions. A `databasesFolder` Shepit makes gets `0700`; one that exists keeps its own.
-- **Shepit's other files under the data folder:** `meeting-names.json`, the failed audio and `active-meeting` are written `0600`. An atomic rewrite keeps a file's permissions (checked, 2026-12-09), so it is enough to set them when the file is made.
-- **Meeting notes:** a note Shepit makes (`NoteWriter`, also one made again mid-call) is written `0600`, wherever the meetings folder is (§2). A note made before keeps its permissions, and an atomic rewrite keeps a note's own. A meetings folder Shepit makes gets `0700`; one that exists keeps its own.
+- **Shepit's other files under the data folder:** `meeting-names.json`, the failed audio and `active-meeting` are set to `0600` after every write, so one made before this version is tightened at its next write. An atomic rewrite keeps a file's permissions (checked, 2026-12-09).
+- **Meeting notes:** a note Shepit makes (`NoteWriter`, also one made again mid-call) is written `0600`, wherever the meetings folder is (§2). A note made before keeps its permissions, and an atomic rewrite keeps a note's own. A meetings folder Shepit makes (when the first note is written, or by Open meetings folder) gets `0700`; one that exists keeps its own.
 - **Not changed:** the models (downloaded, public), the folders the author picked, `~/.config/dictation` (§3).
 
 ## 8. Word shares
@@ -136,6 +136,7 @@ Only a meeting recorded with Remember voices on has samples; an unnamed person's
 ## 9. Reads off the main thread
 
 - **Rename and Add notes…** read their notes off the main thread first, as Give, Delete and People's changes do since the review of 2026-11-19 (`MeetingsModel.edit`): a note in iCloud Drive that macOS offloaded is downloaded by that read. The change itself still reads and writes the note on the main thread, in its transaction. Rename becomes `async`.
+- **Copy** reads its note off the main thread too.
 - **Locate note…** reads no note on the main thread: it only checks that the file exists, and the page reads the note off the main thread. It stays as it is.
 - **One meeting's reads** (`people`, `lines`, `knownNames`) move into `MeetingsModel.load()`'s read off the main thread, on a connection of their own, with the note. The note and the store are then read at the same moment.
 - **People's list** (`meetings()` and `summaries`, 33 ms after a year) is read off the main thread, on a connection of its own; a newer read wins over an older one that ends later. The chosen person's talk and meetings (`presences`, an index search) and the arrows' `listed(person:)` stay on the main thread.
@@ -145,12 +146,12 @@ Only a meeting recorded with Remember voices on has samples; an unnamed person's
 
 - **`ShepitCore`:**
   - `MeetingPage.page`: shares by stored line (§8);
-  - `MeetingStore.recognise` returns what it named (key → the name shown) and skips `declined`; a `Recognition` that says why nobody was named (§6.2); `AppHost.recognisePeople` keeps returning the count for the ready panel;
-  - `MeetingStore.pageReads(in:meeting:)` and `MeetingStore.list(in:)` (People's list), static and `async`, on a connection of their own, as `prints(in:except:)`;
-  - `OwnerOnly`: `folder(_:)` makes a folder `0700` or tightens it, `file(_:)` sets `0600`; called by `SQLiteFile.open`, `MeetingNames.save`, `FailedAudio.keep`, `MeetingSession` (`active-meeting`) and `NoteWriter` (the note).
+  - `MeetingStore.recognise` returns what it named (key → the name shown) and skips `declined` and people already in the meeting; a `Recognition` that says why nobody was named (§6.2); `AppHost.recognisePeople` keeps returning the count for the ready panel;
+  - `MeetingStore.read(in:_:)`, static and `async`: any reads on a connection of its own, off the main thread, as `prints(in:except:)` does; one meeting's reads and People's list use it;
+  - `OwnerOnly`: `folder(_:)` makes a folder `0700` or tightens it, `file(_:)` sets `0600`; called by `SQLiteFile.open`, `MeetingNames.save`, `FailedAudio.keep`, `MeetingSession` (`active-meeting`), `NoteWriter` (the note) and Open meetings folder.
 - **The app:**
   - `FinishedMeeting`: the anchor and the scroll back (§4.3), runs identified by place, the new person highlighted;
-  - `MeetingsModel`: `giveToNewPerson` returns the key, `recogniseAgain(_:)`, `load()` reads the store with the note, `rename` and `addNotes` read first;
+  - `MeetingsModel`: `giveToNewPerson` returns the key, `recogniseAgain(_:)`, `load()` reads the store with the note, `rename`, `addNotes` and Copy read first;
   - `MeetingMenu`: the menu item;
   - `PeopleModel.reload()` reads off the main thread;
   - `AppHost.start`: the data folder `0700`.
@@ -169,10 +170,10 @@ Only a meeting recorded with Remember voices on has samples; an unnamed person's
   - E3: Give to someone already in the meeting: the line stays, no highlight changes;
   - E4: a second New person: both new people highlighted;
   - E5: Delete line: the next line takes its place;
-  - E6: naming a person, Merge into and Reset people with the transcript scrolled: the top line stays;
+  - E6: naming a person, Merge into and Reset people with the transcript scrolled: the top line stays; with People on screen, People doesn't move;
   - E7: Recognise voices again on an older meeting after naming a voice in a newer one: it names them and says who;
   - E8: Recognise voices again with nothing to name: it says why;
-  - E9: after the install, `~/.local/share/dictation` is `0700`, the databases `0600`, and the next meeting's note `0600` (`ls -l`, names and permissions only);
+  - E9: after the install, `~/.local/share/dictation` is `0700`, the databases `0600`, and the next meeting's note `0600` (`stat -f %Sp` on named files, so no note's name is printed);
   - E10: Rename, and Add notes… of several notes, as before.
 
 ## 12. My calls (not confirmed one by one)

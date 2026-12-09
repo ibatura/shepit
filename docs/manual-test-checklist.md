@@ -371,10 +371,10 @@ Design: `docs/features/specs/2026-12-09-meeting-page-design.md` §4–§9. E1–
 | E3 | Give a line to someone already in the meeting | The line stays where it was; no highlight changes | |
 | E4 | A second New person | Both new people are highlighted | |
 | E5 | Delete line in the middle, then the last line | The line after takes the deleted line's place; after the last, the line before stays where it was | |
-| E6 | The transcript scrolled down: type a name for a person, Merge into, Reset people… | The line at the top of the transcript stays where it was | |
+| E6 | The transcript scrolled down: type a name for a person, Merge into, Reset people…; then the same with People on screen | Scrolled: the line at the top of the transcript stays where it was. With People on screen: People doesn't move | |
 | E7 | Name a voice in a recent meeting, then ⋯ → Recognise voices again in an older one where it spoke (Remember voices on, within 30 days) | It names them, in People and the note's headers, and says "Recognised N people" with who | |
 | E8 | Recognise voices again where everyone has a name; then with Remember voices off | "Nobody recognised" and why; off, the item is greyed and says Remember voices is off | |
-| E9 | After the install and a meeting | `~/.local/share/dictation` is `drwx------`, the databases and the meeting's note `-rw-------` (`ls -l`, names and permissions only) | |
+| E9 | After the install and a meeting | `~/.local/share/dictation` is `drwx------`, the databases and the meeting's note `-rw-------` (`stat -f %Sp` on named files, so no note's name is printed) | |
 | E10 | Rename a meeting; Add notes… of a note and of one already listed | The note and its file are renamed; one added, one skipped, as before | |
 
 ## Need to test later
