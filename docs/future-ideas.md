@@ -4,28 +4,29 @@ What comes next, and what was set aside and why. Reviewed with the author on 202
 
 ## Next
 
-In the author's order, sorted on their backlog page on 2026-12-03; items 18–20 and Telegram added on 2026-12-04; items 2–5 added on 2026-12-08 and put first for now, as the author asked for the fixes (to sort on the page). Every part follows `docs/process.md`.
+In the author's order, sorted on their backlog page on 2026-12-03; items 19–21 and Telegram added on 2026-12-04; items 2–5 added on 2026-12-08 and put first for now, as the author asked for the fixes, and item 6 on 2026-12-09 (to sort on the page). Every part follows `docs/process.md`.
 
 1. The Dictionary section's look, and whether the dictionary serves meetings ("The dictionary: a new look, and meetings too?" under "New ideas"; the author, 2026-12-03). Thought through with the author on 2026-12-04: one part on branch `dictionary-look`; direction A, three rounded groups; a switch in Settings → Meetings for the dictionary and style prompt, on by default; the author's own drop phrases no longer apply to meetings. Spec `docs/features/specs/2026-12-04-dictionary-look-design.md` (approved by the author on 2026-12-04). Built on branch `dictionary-look` (2026-12-07): headings that say where each group works ("Dictation and meetings" over Terms and Replace, "Dictation only" over Drop, an orange "Off for meetings" tag with the switch off), each group's engines and whether it works before or after recognition, a replace rule edited in its row with Save, the built-in drop phrases no longer shown (they still work); the switch "Use the dictionary and style prompt" in Settings → Meetings (`meetingDictionary`), and the author's drop phrases no longer reach meetings. Y1–Y8 passed. Plan `docs/features/plans/2026-12-04-dictionary-look.md`; left: "Dictionary look: left open" below.
 2. **Google Meet in other browsers**: Chrome Canary, Safari, Firefox and Opera, not Chrome Beta (under "New ideas"; the author, 2026-12-08: first). Takes in "Arc, Edge and Brave's helpers", which leaves "Later".
 3. **Giving a line to a new person keeps the transcript in place** (under "New ideas"; the author, 2026-12-08: to fix).
 4. **A person just given a line is highlighted** (under "New ideas"; the author, 2026-12-08); one branch with item 3.
 5. **Start from the 🎙 menu without the window** (under "New ideas"; the author, 2026-12-08).
-6. The open checks of import names with the author: I4, I5, and I6 once the 29 Oct meeting has names (the author, 2026-11-23: on a day with calls, after the settings review has started). I3 and I7, with Zoom's files, are put off for long (the author, 2026-11-22). Teams `.docx` is a later part; the Meet `.txt` is done (`v0.7.0`).
-7. Left from the small fixes: look at L3 again with the author (Cancel on the merge question).
-8. **Engines and models: whose model is whose** (small; under "New ideas").
-9. **A manual, or help inside Shepit**, also to give to an LLM (under "New ideas").
-10. **A first-run wizard** (under "New ideas").
-11. Dictations search: its reads and the small points under "Dictations look: left open".
-12. AppKit's reentrant table warning in Dictations ("Dictations look: left open"): AppKit says it will become an assert.
-13. **My comments in the transcript** (under "New ideas").
-14. **Finding people when there are many** (under "New ideas").
-15. **Entries cut mid-sentence** (under "New ideas"); close to the transcript format's Join lines (`v0.8.0`), which joins the two halves of one person's phrase in the window; the end of a phrase under another person stays here (the author, 2026-12-03).
-16. **Owner-only permissions for the data** (under "New ideas").
-17. Word shares count only entries paired with the store ("Meetings: left open").
-18. **A main language, and another for one meeting** (under "New ideas"; the author, 2026-12-04).
-19. **Shepit in English or Ukrainian** (under "New ideas"; the author, 2026-12-04).
-20. **Slack calls** (under "New ideas"; the author, 2026-12-04: medium priority).
+6. **Recognise voices again in a past meeting**, and what else a past meeting can be redone with (under "New ideas"; the author, 2026-12-09).
+7. The open checks of import names with the author: I4, I5, and I6 once the 29 Oct meeting has names (the author, 2026-11-23: on a day with calls, after the settings review has started). I3 and I7, with Zoom's files, are put off for long (the author, 2026-11-22). Teams `.docx` is a later part; the Meet `.txt` is done (`v0.7.0`).
+8. Left from the small fixes: look at L3 again with the author (Cancel on the merge question).
+9. **Engines and models: whose model is whose** (small; under "New ideas").
+10. **A manual, or help inside Shepit**, also to give to an LLM (under "New ideas").
+11. **A first-run wizard** (under "New ideas").
+12. Dictations search: its reads and the small points under "Dictations look: left open".
+13. AppKit's reentrant table warning in Dictations ("Dictations look: left open"): AppKit says it will become an assert.
+14. **My comments in the transcript** (under "New ideas").
+15. **Finding people when there are many** (under "New ideas").
+16. **Entries cut mid-sentence** (under "New ideas"); close to the transcript format's Join lines (`v0.8.0`), which joins the two halves of one person's phrase in the window; the end of a phrase under another person stays here (the author, 2026-12-03).
+17. **Owner-only permissions for the data** (under "New ideas").
+18. Word shares count only entries paired with the store ("Meetings: left open").
+19. **A main language, and another for one meeting** (under "New ideas"; the author, 2026-12-04).
+20. **Shepit in English or Ukrainian** (under "New ideas"; the author, 2026-12-04).
+21. **Slack calls** (under "New ideas"; the author, 2026-12-04: medium priority).
 
 Later, in the author's order: a new name for Shepit, screen sharing in the note, the "how you speak" module, clearer call panel button colours, a name for a Zoom call, voice notes and labels, a build colleagues can install, auto language mixing Ukrainian and English, Telegram calls (low priority, the author 2026-12-04). Everything else on the page is not sorted yet.
 
@@ -453,7 +454,7 @@ From the author, 2026-12-04, at the transcript format part's paragraphs gate (di
 
 From the author, 2026-12-04, after the same gate (dictated: Slack with medium priority, Telegram with low priority, not medium):
 
-- **Slack calls** (medium priority, the author 2026-12-04; Next item 20). Slack was already wanted in "Offer to record when a call starts"; this puts it in the order.
+- **Slack calls** (medium priority, the author 2026-12-04; Next item 21). Slack was already wanted in "Offer to record when a call starts"; this puts it in the order.
   - **Works today:** a transcript started by hand records the microphone and everything the Mac plays, so a huddle can be recorded. No panel, no name and no mute state; the note has no `app:` line.
   - **The app needs:** a `CallApp` case (its raw value is the `app:` line, the `callModes` key and the stored app; Settings, Statistics and the Calls section list `CallApp.allCases`, so they follow); a case in `CallSource.init(bundleID:)`; the app's name in `MeetingApps.callApps` so its windows are scanned; a title reading in `MeetingTitle.detect` (a huddle may have no title of its own, then the call is "Slack call", as Zoom's is); mute labels, if Slack's button reads as one to `MeetingTitle.micMuted(byLabel:)`. A settings file written before has no Slack in `callModes`, and a missing app reads as Off (`Settings.callMode(for:)`); a new file defaults to Offer. To decide: which of the two an existing file gets.
   - **To find out** (`Shepit call-watch` during a huddle and a call): the bundle ID of the process that holds the microphone (a helper's, as for Teams) and whether it holds it while muted; whether a huddle's window has a title and a name, and whether Slack's accessibility tree is built (Electron: `AXManualAccessibility`); the label of its mute button; whether a huddle opened in a channel counts as a call, and a microphone test does not.
@@ -487,6 +488,16 @@ From the author, 2026-12-08 (dictated):
   - **Today:** the menu's Start meeting transcript, Home's Start transcript while no call is seen, and the meeting hotkey all run `startMeeting()` (`AppHost+Meetings.swift`). With `meetingAskTitle` on (the default) and `{title}` in the file name, it calls `NSApp.activate()` and asks in an `NSAlert` ("Meeting name", with the name found or last time's name filled in and recent names under ▾), then gives the front back to the app that had it. Home's Start for a call it sees (`.startCall`) already starts without asking, through the call offer.
   - **The name by itself:** as the call offer's `.lookForName` does it: last time's name of a repeating meeting at once, then the name the app shows, looked for up to 5 times a second apart. With `meetingAskTitle` off, Start today takes only the name its first look finds: no repeating meeting's name, no later look.
   - **To settle:** whether the meeting hotkey works as the menu (no window) or as the window; whether the window asks in the same dialog or a sheet on the window; what becomes of `meetingAskTitle`; how a name found after the start reaches the note and its file name; what the menu's Start does when no call is seen and nothing names it.
+
+From the author, 2026-12-09 (dictated):
+
+- **Recognise voices again in a past meeting** (Next item 6). The author named a voice in their latest meeting and wants it found in the meetings before it. The idea: a meeting's ⋯ menu gets Recognise voices again, which runs recognition on that meeting with every print there is now and says how many people it named.
+  - **Can it be done:** yes, and it is small. `MeetingStore.recognise(_:prints:)` already names a meeting's unnamed people by the prints of the other meetings; `AppHost.recognisePeople` runs it when a transcript is ready. The menu item would run the same for the meeting that is open.
+  - **Its limits:** only a meeting recorded with Remember voices on has samples; an unnamed Person N's samples are forgotten after 30 days (`forgetUnnamedVoices`), so an older meeting's unnamed people can't be recognised; a voice and a print each need 3 samples; recognition names only unnamed people and never changes a name set by hand.
+  - **Already there, from the person's side:** People → a person → "May also be in N meetings", Show… lists the recent meetings whose Person N this person's print would name, and Name them names the checked ones. That covers the author's case today; the menu item is the other way round: every print, for one meeting.
+  - **To think through: what else a past meeting can be redone with.** The call's audio is deleted once the transcript is ready (`MeetingSession.cleanUpAudio`), so only what works from the note and `meetings.sqlite` can be redone.
+    - From what is kept: recognise voices again, in one meeting or in every recent one at once; the dictionary's Replace rules on an old note (Terms are a prompt to recognition, so they can't be applied afterwards); dropping whisper's inventions on near-silence from an old note once the filler list grows ("Whisper's inventions on near-silence" above); Import names, which already works on any past meeting.
+    - Only with the audio, which is not kept: recognising the speech again with another model or language, detecting speakers again, and voice samples for a meeting recorded with Remember voices off. That would mean keeping a call's audio for some days, against "audio is deleted on purpose" ("Finishing an interrupted session" under "Set aside"); the author's call.
 
 ### The main window (decided 2026-11-11)
 
