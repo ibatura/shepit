@@ -1,7 +1,7 @@
 # Slack huddles and calls: design
 
 - **Date:** 2026-12-11
-- **Status:** first draft. Round 1 (§2) is asked; §4–§6 wait for the probes on a real huddle and call (§11).
+- **Status:** first draft. Round 1 (§2) answered on 2026-12-11; §4–§6 wait for the probes on a real huddle and call (§11), put off by the author to 2026-12-12.
 - **Place in the build order:** "Next" item 1 in `docs/future-ideas.md` ("Slack calls" under "New ideas"; the author, 2026-12-04: medium priority; 2026-12-09: item 1).
 - **Builds on:**
   - the call offer design, `2026-11-12-call-offer-design.md` §4–§5: the microphone watch, `CallOffer`, the panel, the end of a call;
@@ -25,18 +25,12 @@ Before the spec:
 - **Slack calls, medium priority** (2026-12-04), Next item 1 (2026-12-09).
 - What the app needs and what to find out is in "Slack calls" under "New ideas" (2026-12-04).
 
-Round 1 (asked 2026-12-11; answers to be written here):
+Round 1 (2026-12-11), every answer the one recommended:
 
-1. **A settings file written before this version** has no Slack in `callModes`, and a missing app reads as Off (`Settings.callMode(for:)`), while a new file gives every app Offer.
-   - **A. Offer, as a new file** (recommended): Slack huddles bring the panel right after the update, and Settings shows Slack as Offer. An app the file doesn't name reads as Offer; Off only when the file says Off. A file from before 0.4.0 that lists its apps in `callApps` keeps the rest Off, as today.
-   - B. Off: nothing changes until the author sets Slack in Settings → Meetings → Calls.
-2. **Slack in a browser** (app.slack.com in Chrome and the others).
-   - **A. Later, with Next item 7** (recommended): item 7 makes one list of browsers and changes how tabs are looked at; Slack's tab is one more kind of tab there. This branch stays with the Slack app.
-   - B. In this branch: a second kind of tab to look for, as Meet's, on today's two browser lists.
-3. **What counts as a call.**
-   - **A. A huddle, in a channel or a DM, once Slack shows its huddle controls** (recommended): Slack holding the microphone for 3 s is checked for the huddle's mute button, as a browser is checked for a Meet tab. A microphone test in Slack's settings and a recorded voice or video clip hold the microphone too, and bring nothing.
-   - B. Slack holding the microphone for 3 s, as Teams and Zoom: simpler, but a clip or a microphone test brings an offer (with Auto, a transcript that is removed as empty).
-4. **Version:** **0.11.0** (recommended): a new call app is more than a fix.
+1. **A settings file written before this version gets Offer for Slack, as a new file** (recommended). Today such a file has no Slack in `callModes`, and a missing app reads as Off (`Settings.callMode(for:)`). So Slack huddles bring the panel right after the update, and Settings shows Slack as Offer: an app the file doesn't name reads as Offer, and Off only when the file says Off. A file from before 0.4.0 that lists its apps in `callApps` keeps the rest Off, as today.
+2. **Slack in a browser comes later, with Next item 7** (recommended): item 7 makes one list of browsers and changes how tabs are looked at, and Slack's tab is one more kind of tab there. This branch stays with the Slack app.
+3. **A call is a huddle, in a channel or a DM, once Slack shows its huddle controls** (recommended): Slack holding the microphone for 3 s is checked for the huddle's mute button, as a browser is checked for a Meet tab. A microphone test in Slack's settings and a recorded voice or video clip hold the microphone too, and bring nothing. The author: try this first; if it turns out hard, fall back to Slack holding the microphone for 3 s, as Teams and Zoom (a clip or a microphone test then brings an offer, and with Auto a transcript that is removed as empty).
+4. **Version 0.11.0** (recommended): a new call app is more than a fix.
 
 ## 3. Goals, non-goals, anti-goals
 
@@ -46,7 +40,7 @@ Round 1 (asked 2026-12-11; answers to be written here):
   - the mute state of the huddle's microphone, as for Teams;
   - `app: Slack` in the note, Slack in Statistics' meetings by app; Start in the 🎙 menu and on Home picks up a running huddle.
 - **Non-goals:**
-  - Slack in a browser, if round 1 says later (§2.2);
+  - Slack in a browser: later, with Next item 7 (§2.2);
   - Telegram calls ("Later" under Next);
   - names from calendars ("Set aside");
   - Slack's own huddle notes or recordings.
@@ -63,7 +57,7 @@ Which process holds the microphone, as `CallWatch` sees it, is the first probe (
 
 ### 4.2 A huddle, not a clip
 
-With round 1's A (§2.3), Slack is checked as a browser is for Meet: after 3 s of holding the microphone, a look for Slack's huddle mute button; found, it is a Slack call; not found, the look is repeated every 10 s while Slack holds the microphone (`CallOffer`'s `checkingMeet`, made general: the look is for the source's kind of call).
+As the author chose (§2.3), Slack is checked as a browser is for Meet: after 3 s of holding the microphone, a look for Slack's huddle mute button; found, it is a Slack call; not found, the look is repeated every 10 s while Slack holds the microphone (`CallOffer`'s `checkingMeet`, made general: the look is for the source's kind of call). If this turns out hard, Slack holding the microphone for 3 s is the call, as for Teams (§2.3).
 
 ### 4.3 The end of a call
 
@@ -82,12 +76,12 @@ The window title is the channel or DM on screen, which need not be the huddle's:
 ## 7. Settings
 
 - `CallApp.slack`, raw value and title "Slack": the `callModes` key, the rules' app, the `app:` line and the stored app. Settings → Meetings → Calls, the rule editor, Home's hint and Statistics list `CallApp.allCases`, so they follow.
-- A file without Slack: round 1 (§2.1).
+- A file without Slack in `callModes` reads Slack as Offer (§2.1).
 - `callApps` (before 0.4.0) accepts "Slack" with the others.
 
 ## 8. Slack in a browser
 
-Round 1 (§2.2). If later, it goes to "Google Meet in other browsers" (Next item 7) as one more kind of tab, with its probe: a huddle's tab title, and which helper holds the microphone.
+Later (§2.2): it goes to "Google Meet in other browsers" (Next item 7) as one more kind of tab, with its probe: a huddle's tab title, and which helper holds the microphone.
 
 ## 9. Structure
 
@@ -97,7 +91,7 @@ Round 1 (§2.2). If later, it goes to "Google Meet in other browsers" (Next item
 ## 10. Tests and manual checks
 
 - **Tests:** `CallSource` for Slack's IDs; `micMuted` for Slack's labels and "Mute conversation"; the huddle's name from the texts found by the probe; `CallOffer` for a Slack hold with and without a huddle; a settings file without Slack (§2.1); Settings' list of apps.
-- **Manual checks** (letter H, in `docs/manual-test-checklist.md`): a huddle in a DM and in a channel brings the offer with its name; Auto and a rule by name for Slack; muted for 30 s, no "Call ended", and the note leaves out the muted time; a microphone test and a clip bring nothing (with §2.3 A); a Teams call with Slack running reads Teams' own mute button; the note says `app: Slack`, Statistics count it under Slack.
+- **Manual checks** (letter H, in `docs/manual-test-checklist.md`): a huddle in a DM and in a channel brings the offer with its name; Auto and a rule by name for Slack; muted for 30 s, no "Call ended", and the note leaves out the muted time; a microphone test and a clip bring nothing; a Teams call with Slack running reads Teams' own mute button; the note says `app: Slack`, Statistics count it under Slack.
 
 ## 11. Probes
 
