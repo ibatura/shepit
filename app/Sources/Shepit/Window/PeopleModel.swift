@@ -89,7 +89,7 @@ final class PeopleModel {
             do {
                 read = try await MeetingStore.read(in: file) { (try $0.meetings(), try $0.summaries()) }
             } catch {
-                NSLog("Shepit people: %@", String(describing: error))
+                NSLog("Shepit people: %@", loggable(error))
                 read = nil
             }
             guard !Task.isCancelled else { return }
@@ -111,7 +111,7 @@ final class PeopleModel {
             do {
                 presences = try store.presences(of: person.id, in: period.range(now: Date()))
             } catch {
-                NSLog("Shepit people: %@", String(describing: error))
+                NSLog("Shepit people: %@", loggable(error))
             }
         }
         talk = presences.map(PeoplePage.talk) ?? []
@@ -136,7 +136,7 @@ final class PeopleModel {
                 found = read.found
                 if let read = read.prints { prints = (version, read) }
             } catch {
-                NSLog("Shepit suggestions: %@", String(describing: error))
+                NSLog("Shepit suggestions: %@", loggable(error))
             }
             suggesting = nil
             guard chosen?.id == person.id, store.version == version, settings().rememberVoices else { return suggest() }

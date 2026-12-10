@@ -62,7 +62,7 @@ final class StatisticsModel {
             let previous = try period.previous(now: now).map(read)
             pages = Pages(rows, previous: previous, unit: period.bucket(now: now), wpm: typingSpeed())
         } catch {
-            NSLog("Shepit statistics: %@", String(describing: error))
+            NSLog("Shepit statistics: %@", loggable(error))
         }
     }
 

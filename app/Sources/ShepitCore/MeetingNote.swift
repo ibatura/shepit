@@ -239,15 +239,13 @@ public final class NoteWriter: @unchecked Sendable {
     /// The note and a meetings folder it makes are the owner's only (meeting page design §7).
     public func create() throws {
         try OwnerOnly.folder(file.deletingLastPathComponent())
-        try Data(frontMatter.utf8).write(to: file)
-        OwnerOnly.file(file)
+        try OwnerOnly.create(file, Data(frontMatter.utf8))
     }
 
     public func append(_ text: String) throws {
         guard FileManager.default.fileExists(atPath: file.path) else {
             try OwnerOnly.folder(file.deletingLastPathComponent())
-            try Data((frontMatter + text).utf8).write(to: file)
-            OwnerOnly.file(file)
+            try OwnerOnly.create(file, Data((frontMatter + text).utf8))
             return
         }
         let handle = try FileHandle(forUpdating: file)

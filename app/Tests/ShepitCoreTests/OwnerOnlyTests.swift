@@ -53,6 +53,24 @@ struct OwnerOnlyTests {
         #expect(permissions(root.appending(path: "missing")) == nil)
     }
 
+    @Test func aFileMadeTheOwnersOnlyFromItsFirstByte() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let file = root.appending(path: "n.md")
+        try OwnerOnly.create(file, Data("new".utf8))
+        #expect(permissions(file) == 0o600)
+        #expect(try String(contentsOf: file, encoding: .utf8) == "new")
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
+        try OwnerOnly.create(file, Data("again".utf8)) // one that was there: replaced and set
+        #expect(permissions(file) == 0o600)
+        #expect(try String(contentsOf: file, encoding: .utf8) == "again")
+        let elsewhere = root.appending(path: "elsewhere.md"), link = root.appending(path: "link.md")
+        try Data("theirs".utf8).write(to: elsewhere)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: elsewhere)
+        #expect(throws: (any Error).self) { try OwnerOnly.create(link, Data("x".utf8)) } // a link: refused, not followed
+        #expect(try String(contentsOf: elsewhere, encoding: .utf8) == "theirs")
+    }
+
     @Test func aNoteShepitWritesIsTheOwnersOnlyAlsoWhenMadeAgainMidCall() throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let note = root.appending(path: "meetings/m.md")

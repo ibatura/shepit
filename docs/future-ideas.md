@@ -258,7 +258,8 @@ Found by the reviews of the branch and not changed: the author had all five poin
 - **A declined pair is dropped after a print went to the closest key**: when two keys of one meeting both match a person and the closer one was declined for them, the other isn't named in its place. Rare, and on the safe side.
 - **Recognise voices again's label** follows Remember voices when the menu is drawn again, not the moment it changes in Settings; a stale item does nothing.
 - **People's list is empty for a moment** on its first appearance, until its read ends.
-- **A new file is `0644` for the moment** between its write and the `chmod`, inside a `0700` folder Shepit made, except a note re-created in a looser meetings folder the author picked. A symlinked data folder's target is set `0700` at each launch.
+- **A new file under the data folder is `0644` for the moment** between its write and the `chmod` (`meeting-names.json`, failed audio, `active-meeting`), inside the `0700` data folder; a note is made `0600` from its first byte. A symlinked data folder's target is set `0700` at each launch.
+- **People's list a moment old after Merge into** when another read of the list started meanwhile (the window became active): it corrects itself when that read ends.
 - **Recognise voices again from a row's right-click** on a meeting that isn't open reads the open meeting's page again, harmlessly.
 
 ### New ideas (the author, 2026-11-15; not ordered yet)

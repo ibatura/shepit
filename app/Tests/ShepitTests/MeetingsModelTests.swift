@@ -53,6 +53,18 @@ struct MeetingsModelTests {
         #expect(model.meetings.first { $0.id == id }?.title == "Planning")
     }
 
+    @Test func renameOfANoteGoneSaysSo() async throws {
+        let (model, store, id, file, dir) = try rig()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let meeting = try #require(try store.meeting(id))
+        try FileManager.default.removeItem(at: file)
+        model.selection = .meeting(id) // reads it, and finds it gone
+        await model.reading?.value
+        #expect(!(await model.rename(meeting, typed: "Planning")))
+        #expect(model.notice?.title == "Can't rename n.md")
+        #expect(try store.meeting(id)?.title == nil)
+    }
+
     @Test func addNotesAddsNewNotesAndSkipsOneAlreadyListed() async throws {
         let (model, _, _, file, dir) = try rig()
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -215,12 +227,14 @@ struct MeetingsModelTests {
         await model.reading?.value
         #expect(model.edits == 0 && model.reads == 1)
         await model.give(id, line: .init(timestamp: "2026-07-31 10:00:05", order: 0), to: "Person 1")
-        #expect(model.edits == 1 && model.reads == 1) // the page not read yet
+        #expect(model.edits == 1 && model.reads == 1 && model.changed) // the page not read yet
         await model.reading?.value
         #expect(model.reads == 2)
         try FileManager.default.removeItem(at: file)
         await model.name(id, person: "Person 2", typed: "Olena")
-        #expect(model.edits == 2 && model.reads == 3 && model.missing.contains(id))
+        #expect(model.edits == 2 && model.reads == 3 && model.missing.contains(id) && !model.changed)
+        await model.give(id, line: .init(timestamp: "2026-07-31 10:00:05", order: 0), to: "Person 2") // can't start: missing
+        #expect(model.edits == 3 && model.reads == 4 && !model.changed)
     }
 
     // Import names design §6–7.

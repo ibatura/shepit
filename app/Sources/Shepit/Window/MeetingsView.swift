@@ -313,12 +313,12 @@ private struct FinishedMeeting: View {
         layout.clicked = nil
     }
 
-    /// A page was read: the run that holds the anchor's line goes back to where it was. A failed change (its message
-    /// shown) reads the page too, as it was, which drops its anchor without a scroll.
+    /// A page was read: the run that holds the anchor's line goes back to where it was. A failed change reads the page too,
+    /// as it was, which drops its anchor without a scroll.
     private func keepPlace(_ proxy: ScrollViewProxy) {
         guard let anchor = layout.anchor else { return }
         layout.anchor = nil
-        guard model.notice == nil, case .page(let page) = open.content,
+        guard model.changed, case .page(let page) = open.content,
               let kept = MeetingPage.kept(place: anchor.place, top: anchor.top, rows: page.rows, runs: runs(page), tops: layout.tops),
               layout.viewport > 0
         else { return }

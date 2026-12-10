@@ -252,7 +252,10 @@ struct MeetingPageTests {
         #expect(MeetingPage.kept(place: place(2), top: 60, rows: rows, runs: [0..<1, 1..<3], tops: tops)! == (1..<3, 60))
         // Joined the paragraph above: that paragraph doesn't move.
         #expect(MeetingPage.kept(place: place(2), top: 60, rows: rows, runs: [0..<2, 2..<3], tops: tops)! == (0..<2, 10))
-        // Its first line wasn't drawn: the line's own top, as near as it gets.
+        // Its first line was off the screen: the next run drawn keeps its top, so the line stays about where it was.
+        #expect(MeetingPage.kept(place: place(2), top: 60, rows: rows, runs: [0..<2, 2..<3], tops: [place(2): 60, place(3): 90])!
+                == (2..<3, 90))
+        // Nothing after it drawn either: the line's own top, as near as it gets.
         #expect(MeetingPage.kept(place: place(2), top: 60, rows: rows, runs: [0..<2], tops: [:])! == (0..<2, 60))
         // Hidden by Only highlighted people, or gone.
         #expect(MeetingPage.kept(place: place(2), top: 60, rows: rows, runs: [0..<1, 2..<3], tops: tops) == nil)

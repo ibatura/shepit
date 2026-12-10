@@ -189,7 +189,7 @@ final class DictationsModel {
                 guard !Task.isCancelled else { return }
                 searchTask = nil
                 results = nil // not another search's or another period's results
-                NSLog("Shepit dictations search: %@", String(describing: error))
+                NSLog("Shepit dictations search: %@", loggable(error))
             }
         }
     }
@@ -198,7 +198,7 @@ final class DictationsModel {
         do {
             try body()
         } catch {
-            NSLog("Shepit dictations: %@", String(describing: error))
+            NSLog("Shepit dictations: %@", loggable(error))
         }
     }
 }

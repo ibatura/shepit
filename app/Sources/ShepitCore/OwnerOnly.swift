@@ -16,6 +16,18 @@ public enum OwnerOnly {
         try? manager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
     }
 
+    /// Writes `data` as `file`, the owner's only from its first byte: made with mode 0600, where a write and then
+    /// `file(_:)` would leave it readable for a moment (a note, maybe in a looser folder the author picked). A file there
+    /// is replaced and set 0600; a link in its place is refused, not followed.
+    public static func create(_ file: URL, _ data: Data) throws {
+        let descriptor = open(file.path, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0o600)
+        guard descriptor >= 0 else { throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno)) }
+        let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+        fchmod(descriptor, 0o600) // one that was there keeps its mode through open
+        try handle.write(contentsOf: data)
+        try handle.close()
+    }
+
     /// Sets `file` to 0600 after a write. Nothing for a missing file; a failure is ignored, as the write went through.
     public static func file(_ file: URL) {
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)

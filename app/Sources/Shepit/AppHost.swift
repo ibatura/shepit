@@ -500,7 +500,7 @@ final class AppHost: ControllerHost {
             try write(stats)
             mainWindow.reload(.statistics)
         } catch {
-            NSLog("Shepit statistics: %@", String(describing: error))
+            NSLog("Shepit statistics: %@", loggable(error))
         }
     }
 }

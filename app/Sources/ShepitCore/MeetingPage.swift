@@ -158,12 +158,19 @@ public enum MeetingPage {
     }
 
     /// After a change: the run of `runs` (as shown) that holds the line at `place`, and the top it goes to. A paragraph
-    /// the line joined keeps its first line's old top, so the paragraph above doesn't move; otherwise the run starts at
-    /// `top`. nil when no run shown holds the line.
+    /// the line joined keeps its first line's old top, so the paragraph above doesn't move. When that first line was off
+    /// the screen, the next run drawn keeps its old top instead, so the line, now near the paragraph's end, stays about
+    /// where it was. Otherwise the run starts at `top`. nil when no run shown holds the line.
     public static func kept(place: MeetingNote.Place, top: Double, rows: [Row], runs: [Range<Int>],
                             tops: [MeetingNote.Place: Double]) -> (run: Range<Int>, top: Double)? {
-        guard let index = rows.firstIndex(where: { $0.place == place }), let run = runs.first(where: { $0.contains(index) }) else { return nil }
-        if let first = rows[run.lowerBound].place, first != place, let old = tops[first] { return (run, old) }
+        guard let at = runs.firstIndex(where: { $0.contains { rows[$0].place == place } }) else { return nil }
+        let run = runs[at]
+        if let first = rows[run.lowerBound].place, first != place {
+            if let old = tops[first] { return (run, old) }
+            for next in runs[(at + 1)...] {
+                if let first = rows[next.lowerBound].place, let old = tops[first] { return (next, old) }
+            }
+        }
         return (run, top)
     }
 

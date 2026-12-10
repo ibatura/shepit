@@ -61,6 +61,9 @@ final class MeetingsModel {
     /// is still drawn, and keeps its place when the next page is read (meeting page design §4.3).
     private(set) var edits = 0
     private(set) var reads = 0
+    /// Whether the last change ran: the page keeps its place after one that did, and after a failed one, whose page is
+    /// read as it was, drops its anchor. Not the notice, which a change that ran also shows (Recognise voices again).
+    @ObservationIgnored private(set) var changed = false
     /// Join lines: one person's lines read as paragraphs (transcript format design §5); the window remembers it.
     var joinLines: Bool {
         didSet { defaults.set(joinLines, forKey: "meetingJoinLines") }
@@ -96,7 +99,7 @@ final class MeetingsModel {
         do {
             meetings = try store.meetings()
         } catch {
-            NSLog("Shepit meetings list: %@", String(describing: error))
+            NSLog("Shepit meetings list: %@", loggable(error))
         }
         missing = Set(meetings.filter { !FileManager.default.fileExists(atPath: $0.path) }.map(\.id))
         load()
@@ -205,7 +208,7 @@ final class MeetingsModel {
         }
         var result: MeetingStore.Recognition?
         guard await edit(id, { result = try store.recognise($0, prints: prints) }), let result else { return }
-        await reading?.value // the page read and its place kept before the alert: no scroll while a notice shows
+        await reading?.value // the alert over the page with the new names
         let text = MeetingPage.recognised(result)
         notice = Notice(title: text.title, message: text.message)
     }
@@ -241,7 +244,10 @@ final class MeetingsModel {
         guard title != meeting.title else { return true }
         await warm([URL(fileURLWithPath: meeting.path)])
         // As it is now: renamed again, moved or removed while its note was read.
-        guard let meeting = meetings.first(where: { $0.id == meeting.id }), !missing.contains(meeting.id) else { return false }
+        guard let meeting = meetings.first(where: { $0.id == meeting.id }), !missing.contains(meeting.id) else {
+            failed("Can't rename", meeting.path, CocoaError(.fileNoSuchFile))
+            return false
+        }
         guard title != meeting.title else { return true }
         do {
             try store.rename(meeting, to: title, template: settings().meetingFileName,
@@ -364,23 +370,30 @@ final class MeetingsModel {
     /// The note is read off the main thread first, as People does: a note in iCloud Drive that macOS has offloaded is
     /// downloaded on read, and the change reads and writes it on the main thread. True when `body` ran without an error.
     @discardableResult private func edit(_ id: Int, _ body: (MeetingStore.Meeting) throws -> Void) async -> Bool {
-        guard let meeting = meetings.first(where: { $0.id == id }), !missing.contains(id) else { return false }
         edits += 1
+        guard let meeting = meetings.first(where: { $0.id == id }), !missing.contains(id) else {
+            changed = false
+            reads += 1 // a change that can't start ends here too: the page drops its anchor
+            return false
+        }
         await warm([URL(fileURLWithPath: meeting.path)])
         // Moved or deleted since it was opened: nothing changes (the store's change would skip the note and change only
         // the database), and the meeting shows "note not found".
         guard FileManager.default.fileExists(atPath: meeting.path) else {
             missing.insert(id)
             failed("Can't change", meeting.path, CocoaError(.fileNoSuchFile))
+            changed = false
             load()
             return false
         }
         defer { load() }
         do {
             try body(meeting)
+            changed = true
             return true
         } catch {
             failed("Can't change", meeting.path, error)
+            changed = false
             return false
         }
     }
