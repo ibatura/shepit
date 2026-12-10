@@ -408,7 +408,7 @@ The author's meetings of the last 30 days have every person named, and the rest 
 |---|---|---|---|
 | E7 | A meeting with a person nobody named, whose voice is named in another meeting: ⋯ → Recognise voices again | "Recognised N people" with who; the names in People and the note's headers | |
 | E8 | Settings → Remember voices off; a meeting's ⋯ menu; then on again | The item is greyed and reads "Recognise voices again (Remember voices is off)" | |
-| E9 | After a dictation and a meeting with the new version | `dictations.sqlite` and the new meeting's note `-rw-------` (`stat -f %Sp` on named files) | |
+| E9 | After a dictation and a meeting with the new version | `dictations.sqlite` and the new meeting's note `-rw-------` (`stat -f %Sp` on named files) | 2026-12-10: `dictations.sqlite` `-rw-------` ✓. No meeting recorded since the install; the notes changed on the page keep their own `-rw-r--r--`, as §7 says. The new note waits for the next meeting |
 
 ### Over weeks
 
