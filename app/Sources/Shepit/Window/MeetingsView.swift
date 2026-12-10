@@ -275,7 +275,7 @@ private struct FinishedMeeting: View {
     }
 
     /// The scroll view's own space: a run's frame in it is where it is on screen.
-    private static let space = "meeting page"
+    nonisolated private static let space = "meeting page"
 
     /// The runs as the page draws them: with Join lines off every row is a run of its own; with Only highlighted people,
     /// only theirs. People who have left the meeting (deleted, merged, reset) still in `highlighted` don't count.
