@@ -17,6 +17,34 @@ struct SQLiteFileTests {
         try SQLiteFile(file: file, schema: []).rows(sql) { $0.int(0) }
     }
 
+    // Owner-only (meeting page design §7)
+
+    @Test func aNewFileAndTheFolderItMakesAreTheOwnersOnly() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try open([]).run("INSERT INTO t (a) VALUES (1)")
+        #expect(permissions(folder) == 0o700)
+        #expect(permissions(file) == 0o600)
+    }
+
+    @Test func anOlderFileBecomesTheOwnersOnlyWhenOpened() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try open([]).run("INSERT INTO t (a) VALUES (1)")
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
+        #expect(try open([]).rows("SELECT a FROM t") { $0.int(0) } == [1])
+        #expect(permissions(file) == 0o600)
+    }
+
+    @Test func theJournalHasTheFilesPermissions() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let sqlite = open([])
+        let journal = URL(fileURLWithPath: file.path + "-journal")
+        let mode = try sqlite.transaction {
+            try sqlite.run("INSERT INTO t (a) VALUES (1)")
+            return permissions(journal)
+        }
+        #expect(mode == 0o600)
+    }
+
     @Test func aNewFileRunsTheSchemaAndEveryUpgrade() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         try open(["ALTER TABLE t ADD COLUMN b INTEGER", "ALTER TABLE t ADD COLUMN c INTEGER"]).run("INSERT INTO t (a, b, c) VALUES (1, 2, 3)")

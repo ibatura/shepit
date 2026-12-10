@@ -80,7 +80,7 @@ final class AppHost: ControllerHost {
 
     func start() {
         try? FileManager.default.createDirectory(at: Paths.configDir, withIntermediateDirectories: true)
-        try? FileManager.default.createDirectory(at: Paths.dataDir, withIntermediateDirectories: true)
+        try? OwnerOnly.folder(Paths.dataDir, tighten: true) // Shepit's own: the owner's only (meeting page design §7)
         // Teams and Chrome build their accessibility tree only when asked, and slowly: ask early (MeetingApps).
         DispatchQueue.global(qos: .utility).async { MeetingApps.keepAccessibilityBuilt() }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: nil) { _ in

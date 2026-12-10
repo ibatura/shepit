@@ -315,7 +315,7 @@ extension AppHost {
     func openMeetingsFolder() {
         let folder = settings.meetingsFolderURL(home: Paths.home)
         do {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try OwnerOnly.folder(folder)
         } catch {
             showAlert("Can't create \(folder.path): \(error.localizedDescription)")
             return

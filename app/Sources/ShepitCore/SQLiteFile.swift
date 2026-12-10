@@ -121,13 +121,14 @@ final class SQLiteFile {
     }
 
     private func open() throws -> OpaquePointer {
-        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try OwnerOnly.folder(file.deletingLastPathComponent())
         var handle: OpaquePointer?
         guard sqlite3_open(file.path, &handle) == SQLITE_OK, let handle else {
             let message = handle.map { String(cString: sqlite3_errmsg($0)) } ?? "cannot open"
             sqlite3_close(handle)
             throw Failure(description: "\(file.lastPathComponent): \(message)")
         }
+        OwnerOnly.file(file) // before the schema writes it; its -journal takes the same permissions (meeting page design §7)
         sqlite3_busy_timeout(handle, 5000) // another connection (a read off the main thread) may hold the file a moment
         do {
             for (name, body) in functions { try register(handle, name, body) }

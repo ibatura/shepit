@@ -189,6 +189,7 @@ struct MeetingSessionTests {
         #expect(size == 44 + 4 * 16_000 * 2) // all call audio so far, as 16-bit
         let active = r.config.stateDir.appending(path: MeetingSession.activeMeetingFile)
         #expect(try String(contentsOf: active, encoding: .utf8) == r.config.noteFile.path + "\n")
+        #expect(permissions(active) == 0o600 && permissions(r.config.noteFile) == 0o600) // meeting page design §7
         await r.session.stop()
         #expect(!FileManager.default.fileExists(atPath: r.config.sessionDir.path))
         #expect(!FileManager.default.fileExists(atPath: active.path))

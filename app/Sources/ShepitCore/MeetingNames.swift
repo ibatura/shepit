@@ -32,8 +32,9 @@ public enum MeetingNames {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try OwnerOnly.folder(file.deletingLastPathComponent())
         try encoder.encode(entries).write(to: file, options: .atomic)
+        OwnerOnly.file(file)
     }
 
     /// `entries` with this meeting added; the oldest dropped past `kept`.

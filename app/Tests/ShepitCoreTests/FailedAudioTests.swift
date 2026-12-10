@@ -33,6 +33,7 @@ struct FailedAudioTests {
         let kept = try #require(try FailedAudio.keep([0.1, -0.1], in: dir, hours: 24, now: now))
         #expect(kept.lastPathComponent == "2026-10-05_09-03-07.wav")
         #expect(try Data(contentsOf: kept).count == 44 + 4)
+        #expect(permissions(kept) == 0o600 && permissions(dir) == 0o700) // meeting page design §7
         #expect(try FailedAudio.keep([0.1], in: dir, hours: 0, now: .now) == nil)
     }
 

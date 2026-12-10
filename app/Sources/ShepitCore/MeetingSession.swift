@@ -228,8 +228,10 @@ public final class MeetingSession {
             try FileManager.default.createDirectory(at: config.sessionDir, withIntermediateDirectories: true)
             callWAV = try WAVFileWriter(file: config.sessionDir.appending(path: "call.wav"))
             if config.rememberVoices { micWAV = try? WAVFileWriter(file: config.sessionDir.appending(path: "mic.wav")) }
-            try FileManager.default.createDirectory(at: config.stateDir, withIntermediateDirectories: true)
-            try Data((config.noteFile.path + "\n").utf8).write(to: config.stateDir.appending(path: Self.activeMeetingFile), options: .atomic)
+            try OwnerOnly.folder(config.stateDir)
+            let active = config.stateDir.appending(path: Self.activeMeetingFile)
+            try Data((config.noteFile.path + "\n").utf8).write(to: active, options: .atomic)
+            OwnerOnly.file(active)
             startedAt = now()
             lastSpeech = startedAt
             for stream in [MeetingStream.mine, .call] {
