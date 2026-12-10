@@ -19,6 +19,8 @@ A SwiftPM package in `app/`:
 - Every query reads part of a table through an index, or reads it all on purpose and says so (query plans design, 2026-11-24). A new or changed query gets `EXPLAIN QUERY PLAN` in its task's review.
 - `dictionary.json`, `meeting-names.json` (remembered names of repeating meetings), the meeting notes in their folder.
 - `CallApp.rawValue` is what files keep; `CallApp.title` is the name on screen ("Google Meet").
+- **Owner-only** (`OwnerOnly`, meeting page design §7): `AppHost.start` makes the data folder 0700 and tightens a looser one; `SQLiteFile` sets each database 0600 right after `sqlite3_open` (its `-journal` takes the same); `meeting-names.json`, the failed audio, `active-meeting` and the notes `NoteWriter` makes are set 0600 after each write, and the folders made for them 0700. A folder the author picked and a file made before keep theirs; an atomic rewrite keeps a file's permissions.
+- **A read off the main thread** opens a connection of its own with `MeetingStore.read(in:_:)` (a meeting's page, People's list), as the prints and May also be in do.
 
 ## Debug commands
 
@@ -49,6 +51,7 @@ A SwiftPM package in `app/`:
 | Dictations section's look | 2026-12-03 | v0.6.0 | `2026-12-03-dictations-look` |
 | Import names from Google Meet | 2026-12-03 | v0.7.0 | `2026-12-03-meet-import-names` |
 | Dictionary look | 2026-12-07 | v0.9.0 | `2026-12-04-dictionary-look` |
+| Meeting page and private data | 2026-12-10 | v0.10.0 | `2026-12-09-meeting-page` |
 
 ### Meeting transcripts and names
 
@@ -76,7 +79,10 @@ A SwiftPM package in `app/`:
 - `MeetingStore` (ShepitCore) changes the store and the note's headers together (`change`, `rename`, `remove`, `add(note:)`, `delete`). It is in three files: the meetings list and notes (`MeetingStore.swift`), persons and People's reads (`+People`), voices (`+Voices`).
 - `MeetingPage` turns them into list rows, people and transcript rows. The list's groups are Today, Yesterday, This week, Last week, then months; each group's `kind` tells the view how to draw its title.
   - `Page.paragraphs` groups the rows for Join lines: one stored person, a pause of at most 3 s, at most 60 s a paragraph. ⚠, unpaired, empty, unrecognised, multi-line and `[Співрозмовники]` entries stand alone. It is only how the window draws them; `copied` gives Copy's text with them, and without them when given no lines. A paragraph's lines aren't given one by one: the view shows a hint to untick Join lines (remembered in the window's `UserDefaults`, `meetingJoinLines`).
+- A person's share counts every stored line once: by its entry's words when the two pair, else by the words the store kept (an entry whose time was edited in Obsidian); an entry with no stored line counts for nobody.
 - In the app, `MeetingsModel` is the section's state and `MeetingsView` draws it. The running transcript is `AppSnapshot.meeting` (`LiveMeeting`); `AppHost.addToMeetings` lists a finished one.
+- **Reads off the main thread** (meeting page design §9): `load()` reads the note with the meeting's people, lines and known names on a connection of its own. `edit`, `rename` and `add(notes:)` first read their notes with `warm` (`Window/Warm.swift`), since a note iCloud Drive offloaded is downloaded when read; the change itself reads and writes the note on the main thread, in its transaction. Copy reads its note off the main thread.
+- **Keeping the place** (meeting page design §4): `MeetingsModel.edits` counts the changes started and `reads` the pages read. `FinishedMeeting` keeps each drawn run's frame in a `TranscriptLayout` it doesn't observe. On `edits` it takes the anchor while the old page is drawn: the line Give acts on, Delete line's next line (`MeetingPage.anchor(deleting:…)`), or the top line while the transcript fills the top (`topAnchor`). On `reads` it scrolls once to a zero-height mark at the top of the run that holds it (`kept(…)`), with anchor point `top / viewport`, so the run's new height (a joined paragraph's) doesn't matter. A failed change, its notice shown, doesn't scroll.
 
 ### Dictations and Dictionary
 
@@ -100,6 +106,7 @@ A SwiftPM package in `app/`:
 - With Remember voices on (People; off by default) every transcript line keeps a voice sample in `meetings.sqlite`: 256 numbers from speaker detection, no audio. The author's first 10 minutes of speech on the microphone give their own.
 - A person's print is the mean of the samples of the lines they have now, so naming, merging, giving a line and reset change it with nothing else to update.
 - When a transcript is ready, an unnamed Person N is named by a print (threshold 0.7, margin 0.1, at least 3 samples) and marked "recognised by voice".
+- **Recognise voices again** (meeting page design §6), in `MeetingMenu`: `MeetingsModel.recogniseAgain` reads the prints off the main thread, then `MeetingStore.recognise` names and returns a `Recognition`: who, in the meeting's order, or why nobody (`everyoneNamed`, `noVoices`, `tooFewSamples`, `noSureMatch`). It leaves out the meeting's `declined` pairs (May also be in's unchecked ones) and persons another key of the meeting already has, except You; the ready transcript runs the same, with its count. `MeetingPage.recognised` is the alert's text, shown once the page is read again.
 - Samples go with their meeting, with Delete voice and Delete all voices, and after 30 days for a person with no name; `secure_delete` is on.
 - The temporary view `line_voices`, made on every open, is each sample with its line's person now; every voice read goes through it.
 - `Voices` (ShepitCore) makes prints, recognises and suggests; `PeoplePage` builds the section's list, a person, their talk and meetings.
@@ -107,7 +114,7 @@ A SwiftPM package in `app/`:
 - So are the two other reads of every sample:
   - May also be in (`suggestions(in:for:prints:)`), one read at a time, with the prints in the same step when `PeopleModel`'s are older than the store. A read that ends after the choice, the store or Remember voices changed reads again.
   - Forgetting old unnamed voices (`forgetUnnamedVoices(in:before:)`), at launch and after each meeting is listed. It deletes only samples that belong to nobody named, so the prints don't change.
-- In the app, `PeopleModel` / `PeopleView`; `EditableTitle` (Controls) is a person's and a meeting's name, saved with Save or Enter.
+- In the app, `PeopleModel` / `PeopleView`; `EditableTitle` (Controls) is a person's and a meeting's name, saved with Save or Enter. `PeopleModel.reload()` reads the list (`meetings()`, `summaries`) on a connection of its own and returns its task; a newer read cancels the one before, and `apply` waits for its own. The chosen person's talk and `listed(person:)` stay on the main thread.
 - **Settled:** the microphone's 10 minutes and recognition (mean, 0.7, margin 0.1; your voice only from the microphone) with `Shepit voices-check`. On 2026-11-20 it gave 11 recognised, 0 wrong, 2 missed at 0.7, so 0.7 stays until more people are in several meetings. A Teams `.vtt` of one call agreed with Shepit's speakers on 79–98% of each one's time. These numbers stay fixed, not settings (settings review, 2026-11-23).
 
 ### Import names
