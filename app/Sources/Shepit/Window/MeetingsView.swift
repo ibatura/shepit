@@ -502,7 +502,8 @@ private final class TranscriptLayout {
 }
 
 /// A person's name: a combo box of the names Shepit knows. While typing, its list opens with the names that match.
-/// Saved on Enter, when it loses focus, or when a name is picked from the list.
+/// Saved on Enter, when it loses focus, or when a name is picked from the list. Enter and a pick also leave the field, so
+/// it no longer looks edited once the name is saved (the author, 2026-12-10).
 struct NameField: NSViewRepresentable {
     let text: String
     let placeholder: String
@@ -565,7 +566,22 @@ struct NameField: NSViewRepresentable {
         }
 
         func controlTextDidEndEditing(_ notification: Notification) {
-            if let box = notification.object as? NSComboBox { commit(box.stringValue) }
+            guard let box = notification.object as? NSComboBox, !leaving else { return }
+            commit(box.stringValue)
+            if notification.userInfo?["NSTextMovement"] as? Int == NSTextMovement.return.rawValue { leave(box) }
+        }
+
+        /// Set while the field is left after a save: ending that edit saves nothing again.
+        private var leaving = false
+
+        /// After Enter the field would select its text and stay edited: leave it once the save has run.
+        private func leave(_ box: NSComboBox) {
+            DispatchQueue.main.async {
+                guard box.currentEditor() != nil else { return }
+                self.leaving = true
+                box.window?.makeFirstResponder(nil)
+                self.leaving = false
+            }
         }
 
         /// A name picked with a click or Enter; moving through the list with the arrows doesn't save, and Escape backs out.
@@ -583,6 +599,7 @@ struct NameField: NSViewRepresentable {
             guard box.indexOfSelectedItem >= 0, let name = box.objectValueOfSelectedItem as? String else { return }
             box.stringValue = name
             commit(name)
+            leave(box)
         }
     }
 }
