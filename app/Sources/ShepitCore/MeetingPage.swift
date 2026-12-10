@@ -135,43 +135,54 @@ public enum MeetingPage {
     // A run is what the window draws as one: a line, or with Join lines a paragraph. Tops are on screen, 0 at its top;
     // `tops` are the old tops of the runs that were drawn, by their first line's place.
 
+    /// A line, and where on screen the top of its run is to be once the page is read again.
+    public struct Anchor: Equatable, Sendable {
+        public var place: MeetingNote.Place
+        public var top: Double
+
+        public init(place: MeetingNote.Place, top: Double) {
+            self.place = place
+            self.top = top
+        }
+    }
+
     /// A change from People keeps the first run whose top is on screen, but only while the transcript fills the top of
     /// the screen (a run starts above it). nil while People or the meeting's name is on screen: the page then stays as it is.
-    public static func topAnchor(_ runs: [(place: MeetingNote.Place?, top: Double)]) -> (place: MeetingNote.Place, top: Double)? {
+    public static func topAnchor(_ runs: [(place: MeetingNote.Place?, top: Double)]) -> Anchor? {
         guard runs.contains(where: { $0.top < 0 }) else { return nil }
-        return runs.compactMap { run in run.place.map { (place: $0, top: run.top) } }.filter { $0.top >= 0 }.min { $0.top < $1.top }
+        return runs.compactMap { run in run.place.map { Anchor(place: $0, top: run.top) } }.filter { $0.top >= 0 }.min { $0.top < $1.top }
     }
 
     /// Delete line: the next line shown takes the deleted line's `top`, with its place as it will be once the deleted
     /// one is gone (a later line of the same second moves up an order); after the last, the line before keeps its own
     /// top, when it was drawn. `runs`: as shown.
     public static func anchor(deleting index: Int, top: Double, rows: [Row], runs: [Range<Int>],
-                              tops: [MeetingNote.Place: Double]) -> (place: MeetingNote.Place, top: Double)? {
+                              tops: [MeetingNote.Place: Double]) -> Anchor? {
         guard let deleted = rows[index].place, let at = runs.firstIndex(where: { $0.contains(index) }) else { return nil }
         if var next = runs[(at + 1)...].lazy.compactMap({ rows[$0.lowerBound].place }).first {
             if next.timestamp == deleted.timestamp && next.order > deleted.order { next.order -= 1 }
-            return (next, top)
+            return Anchor(place: next, top: top)
         }
         guard let before = runs[..<at].reversed().lazy.compactMap({ rows[$0.lowerBound].place }).first,
               let old = tops[before] else { return nil }
-        return (before, old)
+        return Anchor(place: before, top: old)
     }
 
-    /// After a change: the run of `runs` (as shown) that holds the line at `place`, and the top it goes to. A paragraph
+    /// After a change: the run of `runs` (as shown) that holds the anchor's line, and the top it goes to. A paragraph
     /// the line joined keeps its first line's old top, so the paragraph above doesn't move. When that first line was off
     /// the screen, the next run drawn keeps its old top instead, so the line, now near the paragraph's end, stays about
-    /// where it was. Otherwise the run starts at `top`. nil when no run shown holds the line.
-    public static func kept(place: MeetingNote.Place, top: Double, rows: [Row], runs: [Range<Int>],
+    /// where it was. Otherwise the run starts at the anchor's top. nil when no run shown holds the line.
+    public static func kept(_ anchor: Anchor, rows: [Row], runs: [Range<Int>],
                             tops: [MeetingNote.Place: Double]) -> (run: Range<Int>, top: Double)? {
-        guard let at = runs.firstIndex(where: { $0.contains { rows[$0].place == place } }) else { return nil }
+        guard let at = runs.firstIndex(where: { $0.contains { rows[$0].place == anchor.place } }) else { return nil }
         let run = runs[at]
-        if let first = rows[run.lowerBound].place, first != place {
+        if let first = rows[run.lowerBound].place, first != anchor.place {
             if let old = tops[first] { return (run, old) }
             for next in runs[(at + 1)...] {
                 if let first = rows[next.lowerBound].place, let old = tops[first] { return (next, old) }
             }
         }
-        return (run, top)
+        return (run, anchor.top)
     }
 
     /// Copy: the note without its front matter, each paragraph's texts after its first line's, joined by a space, under its

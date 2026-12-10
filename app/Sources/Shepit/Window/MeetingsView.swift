@@ -192,23 +192,9 @@ private struct FinishedMeeting: View {
     /// Where the drawn runs are, for a change to keep its place (meeting page design §4).
     @State private var layout = TranscriptLayout()
 
-    /// A run's identity: its first line's place, so a line deleted above doesn't give a run another run's identity; a
-    /// row with no place (⚠, unpaired) stands alone and goes by its index.
-    enum RunID: Hashable {
-        case line(MeetingNote.Place), row(Int)
-
-        var place: MeetingNote.Place? { if case .line(let place) = self { place } else { nil } }
-    }
-
     private struct Run: Identifiable {
         let id: RunID
         let rows: Range<Int>
-    }
-
-    /// A zero-height mark at a run's top: `scrollTo` puts it at a point of the screen whatever height the run has now. A
-    /// run's own frame would need its new height, which a joined paragraph doesn't have until it is laid out.
-    private struct RunTop: Hashable {
-        let run: RunID
     }
 
     private var meeting: MeetingStore.Meeting { open.meeting }
@@ -218,7 +204,7 @@ private struct FinishedMeeting: View {
     var body: some View {
         ScrollViewReader { proxy in
             scroll
-                .onChange(of: model.edits) { takeAnchor() }
+                .onChange(of: model.edits) { layout.changeStarted() }
                 .onChange(of: model.reads) { keepPlace(proxy) }
         }
         .sheet(item: Binding(get: { model.importing }, set: { model.importing = $0 })) { importing in
@@ -268,7 +254,7 @@ private struct FinishedMeeting: View {
                     people(page)
                     Caption("Transcript · click a line to give it to someone else or delete it")
                     LazyVStack(alignment: .leading, spacing: 4) {
-                        ForEach(runs(page).map { Run(id: id(of: $0, in: page), rows: $0) }) { run in
+                        ForEach(runs(page).map { Run(id: RunID($0, in: page.rows), rows: $0) }) { run in
                             Group {
                                 if run.rows.count == 1 { transcriptRow(page.rows[run.rows.lowerBound], index: run.rows.lowerBound, page: page) }
                                 else { paragraph(run.rows, page: page) }
@@ -300,36 +286,11 @@ private struct FinishedMeeting: View {
         return runs.filter { !only || page.rows[$0.lowerBound].person.map(shown.contains) == true }
     }
 
-    private func id(of run: Range<Int>, in page: MeetingPage.Page) -> RunID {
-        page.rows[run.lowerBound].place.map(RunID.line) ?? .row(run.lowerBound)
-    }
-
-    // MARK: Keeping the place (meeting page design §4)
-
-    /// A change started, the old page still drawn: the line Give or Delete line acts on, or else the top line while the
-    /// transcript fills the top of the screen.
-    private func takeAnchor() {
-        layout.anchor = layout.clicked ?? MeetingPage.topAnchor(layout.frames.map { (place: $0.key.place, top: Double($0.value.minY)) })
-        layout.clicked = nil
-    }
-
-    /// A page was read: the run that holds the anchor's line goes back to where it was. A failed change reads the page too,
-    /// as it was, which drops its anchor without a scroll.
+    /// A page was read: the run that holds the anchor's line goes back to where it was (meeting page design §4).
     private func keepPlace(_ proxy: ScrollViewProxy) {
-        guard let anchor = layout.anchor else { return }
-        layout.anchor = nil
-        guard model.changed, case .page(let page) = open.content,
-              let kept = MeetingPage.kept(place: anchor.place, top: anchor.top, rows: page.rows, runs: runs(page), tops: layout.tops),
-              layout.viewport > 0
-        else { return }
-        // The mark's point at y lands on the screen's point at y: y = top / viewport puts it `top` below the screen's top
-        // (outside 0…1 when that is off the screen).
-        proxy.scrollTo(RunTop(run: id(of: kept.run, in: page)), anchor: UnitPoint(x: 0, y: kept.top / layout.viewport))
-    }
-
-    /// Give this line to: the line clicked, where it is now.
-    private func clicked(_ place: MeetingNote.Place) {
-        layout.clicked = layout.frames[.line(place)].map { (place, Double($0.minY)) }
+        let page: MeetingPage.Page? = if case .page(let page) = open.content { page } else { nil }
+        guard let place = layout.pageRead(page, runs: page.map(runs) ?? [], changed: model.changed) else { return }
+        proxy.scrollTo(place.mark, anchor: UnitPoint(x: 0, y: place.y))
     }
 
     private func people(_ page: MeetingPage.Page) -> some View {
@@ -452,24 +413,21 @@ private struct FinishedMeeting: View {
             ForEach(page.people.filter { $0.key != row.person }, id: \.key) { person in
                 Button(person.name) {
                     giving = nil
-                    clicked(place)
+                    layout.hold(place)
                     Task { await model.give(meeting.id, line: place, to: person.key) }
                 }
             }
             Divider().padding(.vertical, 4)
             Button("New person") {
                 giving = nil
-                clicked(place)
+                layout.hold(place)
                 // Highlighted as a click on them in People does (meeting page design §5).
                 Task { if let key = await model.giveToNewPerson(meeting.id, line: place) { highlighted.insert(key) } }
             }
             Divider().padding(.vertical, 4)
             Button("Delete line", role: .destructive) {
                 giving = nil
-                // The line after it takes its place.
-                layout.clicked = layout.frames[.line(place)].flatMap {
-                    MeetingPage.anchor(deleting: index, top: Double($0.minY), rows: page.rows, runs: runs(page), tops: layout.tops)
-                }
+                layout.hold(deleting: index, rows: page.rows, runs: runs(page))
                 Task { await model.delete(meeting.id, lines: [place]) }
             }
         }
@@ -485,18 +443,69 @@ private struct FinishedMeeting: View {
     }
 }
 
-/// Where the drawn runs of a meeting's transcript are on screen (meeting page design §4.3). Kept in `@State` and not
-/// observed: frames change with every scroll, and nothing is drawn from them.
+// MARK: Keeping the place (meeting page design §4)
+
+/// A run's identity: its first line's place, so a line deleted above doesn't give a run another run's identity; a row
+/// with no place (⚠, unpaired) stands alone and goes by its index.
+private enum RunID: Hashable {
+    case line(MeetingNote.Place), row(Int)
+
+    init(_ run: Range<Int>, in rows: [MeetingPage.Row]) {
+        self = rows[run.lowerBound].place.map(RunID.line) ?? .row(run.lowerBound)
+    }
+
+    var place: MeetingNote.Place? { if case .line(let place) = self { place } else { nil } }
+}
+
+/// A zero-height mark at a run's top: `scrollTo` puts it at a point of the screen whatever height the run has now. A
+/// run's own frame would need its new height, which a joined paragraph doesn't have until it is laid out.
+private struct RunTop: Hashable {
+    let run: RunID
+}
+
+/// Where the drawn runs of a meeting's transcript are on screen, and the anchor a change keeps (§4.3). Kept in `@State`
+/// and not observed: frames change with every scroll, and nothing is drawn from them.
 @MainActor
 private final class TranscriptLayout {
-    var frames: [FinishedMeeting.RunID: CGRect] = [:]
+    var frames: [RunID: CGRect] = [:]
     var viewport: CGFloat = 0
-    /// The line Give or Delete line acts on, until its change starts; then the anchor of the change under way.
-    var clicked: (place: MeetingNote.Place, top: Double)?
-    var anchor: (place: MeetingNote.Place, top: Double)?
+    /// The anchor Give or Delete line holds until its change starts.
+    private var held: MeetingPage.Anchor?
+    /// The anchor of the change under way, until its page is read.
+    private var anchor: MeetingPage.Anchor?
+
+    /// Give this line to: the line, where it is now.
+    func hold(_ place: MeetingNote.Place) {
+        held = frames[.line(place)].map { MeetingPage.Anchor(place: place, top: Double($0.minY)) }
+    }
+
+    /// Delete line: the line after it takes its place. `runs`: as shown.
+    func hold(deleting index: Int, rows: [MeetingPage.Row], runs: [Range<Int>]) {
+        held = rows[index].place.flatMap { frames[.line($0)] }.flatMap {
+            MeetingPage.anchor(deleting: index, top: Double($0.minY), rows: rows, runs: runs, tops: tops)
+        }
+    }
+
+    /// A change started, the old page still drawn: what Give or Delete line holds, or else the top line while the
+    /// transcript fills the top of the screen.
+    func changeStarted() {
+        anchor = held ?? MeetingPage.topAnchor(frames.map { (place: $0.key.place, top: Double($0.value.minY)) })
+        held = nil
+    }
+
+    /// A page was read: the mark to scroll to and its anchor point, nil to leave the page as it is. The anchor goes
+    /// either way; a change that didn't run (`changed` false) reads the page as it was and keeps nothing.
+    func pageRead(_ page: MeetingPage.Page?, runs: [Range<Int>], changed: Bool) -> (mark: RunTop, y: Double)? {
+        defer { anchor = nil }
+        guard let anchor, changed, let page, viewport > 0,
+              let kept = MeetingPage.kept(anchor, rows: page.rows, runs: runs, tops: tops) else { return nil }
+        // The mark's point at y lands on the screen's point at y: y = top / viewport puts it `top` below the screen's top
+        // (outside 0…1 when that is off the screen).
+        return (RunTop(run: RunID(kept.run, in: page.rows)), kept.top / viewport)
+    }
 
     /// The drawn runs' tops, by their first line's place.
-    var tops: [MeetingNote.Place: Double] {
+    private var tops: [MeetingNote.Place: Double] {
         Dictionary(frames.compactMap { id, frame in id.place.map { ($0, Double(frame.minY)) } }, uniquingKeysWith: min)
     }
 }
@@ -566,22 +575,15 @@ struct NameField: NSViewRepresentable {
         }
 
         func controlTextDidEndEditing(_ notification: Notification) {
-            guard let box = notification.object as? NSComboBox, !leaving else { return }
+            guard let box = notification.object as? NSComboBox else { return }
             commit(box.stringValue)
             if notification.userInfo?["NSTextMovement"] as? Int == NSTextMovement.return.rawValue { leave(box) }
         }
 
-        /// Set while the field is left after a save: ending that edit saves nothing again.
-        private var leaving = false
-
-        /// After Enter the field would select its text and stay edited: leave it once the save has run.
+        /// After Enter the field would select its text and stay edited: leave it once the save has run. Aborting saves
+        /// nothing again and keeps the name shown.
         private func leave(_ box: NSComboBox) {
-            DispatchQueue.main.async {
-                guard box.currentEditor() != nil else { return }
-                self.leaving = true
-                box.window?.makeFirstResponder(nil)
-                self.leaving = false
-            }
+            DispatchQueue.main.async { box.abortEditing() }
         }
 
         /// A name picked with a click or Enter; moving through the list with the arrows doesn't save, and Escape backs out.

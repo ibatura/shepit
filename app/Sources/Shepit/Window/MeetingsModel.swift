@@ -206,8 +206,7 @@ final class MeetingsModel {
             failed("Can't recognise voices in", meeting.path, error)
             return
         }
-        var result: MeetingStore.Recognition?
-        guard await edit(id, { result = try store.recognise($0, prints: prints) }), let result else { return }
+        guard let result = await edit(id, { try store.recognise($0, prints: prints) }) else { return }
         await reading?.value // the alert over the page with the new names
         let text = MeetingPage.recognised(result)
         notice = Notice(title: text.title, message: text.message)
@@ -223,13 +222,11 @@ final class MeetingsModel {
 
     /// The new person's key, to highlight them (meeting page design §5); nil when the change failed.
     func giveToNewPerson(_ meeting: Int, line: MeetingNote.Place) async -> String? {
-        var key: String?
-        let made = await change(meeting) {
+        await change(meeting) {
             let new = try store.newPerson(meeting)
             try store.give(meeting, line: line, to: new)
-            key = new
+            return new
         }
-        return made ? key : nil
     }
 
     /// Delete line, and the answer to Delete all their lines… (the author, 2026-11-19).
@@ -363,39 +360,35 @@ final class MeetingsModel {
         reload()
     }
 
-    @discardableResult private func change(_ id: Int, _ body: () throws -> Void) async -> Bool {
+    @discardableResult private func change<T>(_ id: Int, _ body: () throws -> T) async -> T? {
         await edit(id) { try store.change([$0], body) }
     }
 
     /// The note is read off the main thread first, as People does: a note in iCloud Drive that macOS has offloaded is
-    /// downloaded on read, and the change reads and writes it on the main thread. True when `body` ran without an error.
-    @discardableResult private func edit(_ id: Int, _ body: (MeetingStore.Meeting) throws -> Void) async -> Bool {
+    /// downloaded on read, and the change reads and writes it on the main thread. What `body` returned; nil when it
+    /// didn't run. Every change, also one that can't start, ends in a read of the page (meeting page design §4.3).
+    @discardableResult private func edit<T>(_ id: Int, _ body: (MeetingStore.Meeting) throws -> T) async -> T? {
         edits += 1
-        guard let meeting = meetings.first(where: { $0.id == id }), !missing.contains(id) else {
-            changed = false
-            reads += 1 // a change that can't start ends here too: the page drops its anchor
-            return false
+        var value: T?
+        defer {
+            changed = value != nil
+            load()
         }
+        guard let meeting = meetings.first(where: { $0.id == id }), !missing.contains(id) else { return nil }
         await warm([URL(fileURLWithPath: meeting.path)])
         // Moved or deleted since it was opened: nothing changes (the store's change would skip the note and change only
         // the database), and the meeting shows "note not found".
         guard FileManager.default.fileExists(atPath: meeting.path) else {
             missing.insert(id)
             failed("Can't change", meeting.path, CocoaError(.fileNoSuchFile))
-            changed = false
-            load()
-            return false
+            return nil
         }
-        defer { load() }
         do {
-            try body(meeting)
-            changed = true
-            return true
+            value = try body(meeting)
         } catch {
             failed("Can't change", meeting.path, error)
-            changed = false
-            return false
         }
+        return value
     }
 
     private func failed(_ what: String, _ path: String, _ error: Error) {
