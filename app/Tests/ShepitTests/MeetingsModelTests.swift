@@ -159,6 +159,23 @@ struct MeetingsModelTests {
         #expect(model.open?.suggestions == ["Ivan", "Olena"])
     }
 
+    /// The page takes its anchor when a change starts and keeps its place when the next page is read (meeting page
+    /// design §4.3): every change ends in a read, also one that failed or found its note gone.
+    @Test func everyChangeStartsAndEndsInARead() async throws {
+        let (model, _, id, file, dir) = try rig()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        model.selection = .meeting(id)
+        await model.reading?.value
+        #expect(model.edits == 0 && model.reads == 1)
+        await model.give(id, line: .init(timestamp: "2026-07-31 10:00:05", order: 0), to: "Person 1")
+        #expect(model.edits == 1 && model.reads == 1) // the page not read yet
+        await model.reading?.value
+        #expect(model.reads == 2)
+        try FileManager.default.removeItem(at: file)
+        await model.name(id, person: "Person 2", typed: "Olena")
+        #expect(model.edits == 2 && model.reads == 3 && model.missing.contains(id))
+    }
+
     // Import names design §6–7.
     /// The sheet for a file that lines up with the rig's meeting (Person 1 and Person 2, no clear match).
     private func imported(_ model: MeetingsModel, _ id: Int, in dir: URL) async throws -> NameImport.Sheet {

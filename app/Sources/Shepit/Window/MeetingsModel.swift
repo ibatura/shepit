@@ -57,6 +57,10 @@ final class MeetingsModel {
     private(set) var importBusy = false
     /// Counts Cancels of a merge question: a name field that is still being edited then drops what was typed.
     private(set) var cancels = 0
+    /// Counts the changes started and the pages read: the page takes its anchor when a change starts, while the old page
+    /// is still drawn, and keeps its place when the next page is read (meeting page design §4.3).
+    private(set) var edits = 0
+    private(set) var reads = 0
     /// Join lines: one person's lines read as paragraphs (transcript format design §5); the window remembers it.
     var joinLines: Bool {
         didSet { defaults.set(joinLines, forKey: "meetingJoinLines") }
@@ -134,6 +138,7 @@ final class MeetingsModel {
         }
         guard !missing.contains(id) else {
             open = Open(meeting: meeting, content: .missing)
+            reads += 1 // a change to a note gone since it was opened ends here: its anchor goes
             return
         }
         if open?.meeting.id != id { open = Open(meeting: meeting, content: .reading) } // a re-read keeps the old page: no flicker
@@ -146,6 +151,7 @@ final class MeetingsModel {
                  lines: (try? store.lines(id)) ?? [], names: (try? store.knownNames()) ?? [])
             }
             guard !Task.isCancelled, selection == .meeting(id) else { return }
+            defer { reads += 1 }
             guard let read, let text = read.text else {
                 missing.insert(id)
                 open = Open(meeting: meeting, content: .missing)
@@ -324,6 +330,7 @@ final class MeetingsModel {
     /// downloaded on read, and the change reads and writes it on the main thread. True when `body` ran without an error.
     @discardableResult private func edit(_ id: Int, _ body: (MeetingStore.Meeting) throws -> Void) async -> Bool {
         guard let meeting = meetings.first(where: { $0.id == id }), !missing.contains(id) else { return false }
+        edits += 1
         let url = URL(fileURLWithPath: meeting.path)
         await Task.detached { _ = try? Data(contentsOf: url) }.value
         // Moved or deleted since it was opened: nothing changes (the store's change would skip the note and change only

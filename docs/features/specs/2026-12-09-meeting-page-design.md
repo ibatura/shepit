@@ -78,7 +78,7 @@ People sits above the transcript in the same `ScrollView` (`FinishedMeeting` in 
 
 - While the page is shown, the rows of the transcript that are drawn report their top on screen (`onGeometryChange`, in the scroll view's coordinate space) into a holder that doesn't redraw the page. Only drawn rows report, so a long meeting costs nothing more.
 - A change records its anchor when it starts, while the old page is still drawn (`MeetingsModel` counts the changes it starts): the clicked line (Give, Delete line), or else the first transcript line whose top is on screen while the transcript fills the top of the screen. A failed change drops its anchor.
-- When the new page is drawn, the run that now holds the anchor is scrolled to with `ScrollViewReader.scrollTo(_:anchor:)`, its anchor point computed from the old top, the visible height and the run's height. One `scrollTo`; a second, correcting one only if the gate shows that a joined paragraph's new height misses.
+- When the new page is drawn, the run that now holds the anchor is scrolled to with `ScrollViewReader.scrollTo(_:anchor:)`, to a zero-height mark at the run's top, its anchor point computed from the old top and the visible height, so the run's new height (a joined paragraph's) doesn't matter. One `scrollTo`.
 - The runs are identified by the place of their first line (`MeetingNote.Place`), not by their index, so a delete above doesn't give a run another run's identity.
 - Both work on macOS 14.2, the lowest Shepit supports.
 

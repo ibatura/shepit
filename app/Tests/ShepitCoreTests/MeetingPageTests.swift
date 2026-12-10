@@ -212,6 +212,52 @@ struct MeetingPageTests {
         #expect(MeetingPage.name("  ") == nil)
     }
 
+    // Keeping the place (meeting page design §4.2)
+
+    private func place(_ second: Int, _ order: Int = 0) -> MeetingNote.Place { .init(timestamp: stamp(second), order: order) }
+
+    /// Rows at seconds 1–6, the third and fifth in second 3 and 5 after another line of theirs, and a ⚠ row last.
+    private var rows: [MeetingPage.Row] {
+        [place(1), place(2), place(3), place(3, 1), place(5), place(6)].map {
+            MeetingPage.Row(name: "A", time: "", text: "w", place: $0, person: "A")
+        } + [MeetingPage.Row(name: nil, time: "", text: "⚠", place: nil, person: nil)]
+    }
+
+    @Test func aChangeFromPeopleKeepsTheTopLineOnlyWhileTheTranscriptFillsTheTop() {
+        #expect(MeetingPage.topAnchor([(place(1), -40), (place(2), 12), (nil, 30), (place(3), 50)])! == (place(2), 12))
+        #expect(MeetingPage.topAnchor([(nil, -10), (place(3), 0)])! == (place(3), 0))
+        #expect(MeetingPage.topAnchor([(place(1), 200), (place(2), 260)]) == nil) // People or the name above them on screen
+        #expect(MeetingPage.topAnchor([(place(1), -300)]) == nil) // one paragraph fills the screen
+        #expect(MeetingPage.topAnchor([(place(1), -40), (nil, 10)]) == nil)
+    }
+
+    @Test func aGivenLineKeepsItsTopAndAParagraphItJoinsKeepsItsFirstLine() {
+        let tops = [place(1): 10.0, place(2): 60, place(3): 90]
+        // On its own after the change, or the first of the lines it joined below: its own top.
+        #expect(MeetingPage.kept(place: place(2), top: 60, rows: rows, runs: [0..<1, 1..<2, 2..<3], tops: tops)! == (1..<2, 60))
+        #expect(MeetingPage.kept(place: place(2), top: 60, rows: rows, runs: [0..<1, 1..<3], tops: tops)! == (1..<3, 60))
+        // Joined the paragraph above: that paragraph doesn't move.
+        #expect(MeetingPage.kept(place: place(2), top: 60, rows: rows, runs: [0..<2, 2..<3], tops: tops)! == (0..<2, 10))
+        // Its first line wasn't drawn: the line's own top, as near as it gets.
+        #expect(MeetingPage.kept(place: place(2), top: 60, rows: rows, runs: [0..<2], tops: [:])! == (0..<2, 60))
+        // Hidden by Only highlighted people, or gone.
+        #expect(MeetingPage.kept(place: place(2), top: 60, rows: rows, runs: [0..<1, 2..<3], tops: tops) == nil)
+        #expect(MeetingPage.kept(place: place(9), top: 60, rows: rows, runs: [0..<1], tops: tops) == nil)
+    }
+
+    @Test func aDeletedLinesPlaceGoesToTheNextLineShownAsItWillBe() {
+        let runs = rows.indices.map { $0..<$0 + 1 }
+        #expect(MeetingPage.anchor(deleting: 1, top: 60, rows: rows, runs: runs, tops: [:])! == (place(3), 60))
+        // The next line is later in the same second: one order up once the deleted one is gone.
+        #expect(MeetingPage.anchor(deleting: 2, top: 60, rows: rows, runs: runs, tops: [:])! == (place(3, 0), 60))
+        // The next shown: Only highlighted people hides the row after it.
+        #expect(MeetingPage.anchor(deleting: 1, top: 60, rows: rows, runs: [0..<1, 1..<2, 4..<5], tops: [:])! == (place(5), 60))
+        // The last line with a place (a ⚠ row after it): the line before keeps its own top, when it was drawn.
+        #expect(MeetingPage.anchor(deleting: 5, top: 60, rows: rows, runs: runs, tops: [place(5): 20])! == (place(5), 20))
+        #expect(MeetingPage.anchor(deleting: 5, top: 60, rows: rows, runs: runs, tops: [:]) == nil)
+        #expect(MeetingPage.anchor(deleting: 6, top: 60, rows: rows, runs: runs, tops: [:]) == nil) // a ⚠ row can't be deleted
+    }
+
     // The list
 
     private let calendar: Calendar = {

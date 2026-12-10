@@ -110,6 +110,43 @@ public enum MeetingPage {
         return ranges
     }
 
+    // MARK: Keeping the place (meeting page design §4.2)
+
+    // A run is what the window draws as one: a line, or with Join lines a paragraph. Tops are on screen, 0 at its top;
+    // `tops` are the old tops of the runs that were drawn, by their first line's place.
+
+    /// A change from People keeps the first run whose top is on screen, but only while the transcript fills the top of
+    /// the screen (a run starts above it). nil while People or the meeting's name is on screen: the page then stays as it is.
+    public static func topAnchor(_ runs: [(place: MeetingNote.Place?, top: Double)]) -> (place: MeetingNote.Place, top: Double)? {
+        guard runs.contains(where: { $0.top < 0 }) else { return nil }
+        return runs.compactMap { run in run.place.map { (place: $0, top: run.top) } }.filter { $0.top >= 0 }.min { $0.top < $1.top }
+    }
+
+    /// Delete line: the next line shown takes the deleted line's `top`, with its place as it will be once the deleted
+    /// one is gone (a later line of the same second moves up an order); after the last, the line before keeps its own
+    /// top, when it was drawn. `runs`: as shown.
+    public static func anchor(deleting index: Int, top: Double, rows: [Row], runs: [Range<Int>],
+                              tops: [MeetingNote.Place: Double]) -> (place: MeetingNote.Place, top: Double)? {
+        guard let deleted = rows[index].place, let at = runs.firstIndex(where: { $0.contains(index) }) else { return nil }
+        if var next = runs[(at + 1)...].lazy.compactMap({ rows[$0.lowerBound].place }).first {
+            if next.timestamp == deleted.timestamp && next.order > deleted.order { next.order -= 1 }
+            return (next, top)
+        }
+        guard let before = runs[..<at].reversed().lazy.compactMap({ rows[$0.lowerBound].place }).first,
+              let old = tops[before] else { return nil }
+        return (before, old)
+    }
+
+    /// After a change: the run of `runs` (as shown) that holds the line at `place`, and the top it goes to. A paragraph
+    /// the line joined keeps its first line's old top, so the paragraph above doesn't move; otherwise the run starts at
+    /// `top`. nil when no run shown holds the line.
+    public static func kept(place: MeetingNote.Place, top: Double, rows: [Row], runs: [Range<Int>],
+                            tops: [MeetingNote.Place: Double]) -> (run: Range<Int>, top: Double)? {
+        guard let index = rows.firstIndex(where: { $0.place == place }), let run = runs.first(where: { $0.contains(index) }) else { return nil }
+        if let first = rows[run.lowerBound].place, first != place, let old = tops[first] { return (run, old) }
+        return (run, top)
+    }
+
     /// Copy: the note without its front matter, each paragraph's texts after its first line's, joined by a space, under its
     /// first header. Everything else stays as it is; with no `lines` nothing is joined.
     public static func copied(_ note: String, lines: [Line], start: Date? = nil) -> String {

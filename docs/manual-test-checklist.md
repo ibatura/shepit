@@ -362,16 +362,16 @@ Design: `docs/features/specs/2026-12-04-dictionary-look-design.md` §4–§6 and
 
 Date: 2026-12-09
 
-Design: `docs/features/specs/2026-12-09-meeting-page-design.md` §4–§9. E1–E6 and E10 are first seen on a debug build with a test home of a made-up meeting (plan Task 2), then E1–E10 on the installed app with the author's own meetings (Task 7). Real meetings: counts and the names the alert gives only.
+Design: `docs/features/specs/2026-12-09-meeting-page-design.md` §4–§9. E1–E6 and E10 are first seen on a debug build with a test home of a made-up meeting (plan Task 2), then E1–E10 on the installed app with the author's own meetings (Task 6). Real meetings: counts and the names the alert gives only.
 
 | # | Scenario | Expected | Result |
 |---|---|---|---|
-| E1 | Join lines off, a long meeting scrolled to its middle: click a line, Give this line to → New person | The line stays where it was on screen; the new person is highlighted, in People and in their line | |
-| E2 | Join lines on: give a single line to the person of the paragraph above it, and another to the person of the lines below it | The paragraph above doesn't move and takes the line at its end; the line that starts a paragraph stays where it was | |
-| E3 | Give a line to someone already in the meeting | The line stays where it was; no highlight changes | |
-| E4 | A second New person | Both new people are highlighted | |
-| E5 | Delete line in the middle, then the last line | The line after takes the deleted line's place; after the last, the line before stays where it was | |
-| E6 | The transcript scrolled down: type a name for a person, Merge into, Reset people…; then the same with People on screen | Scrolled: the line at the top of the transcript stays where it was. With People on screen: People doesn't move | |
+| E1 | Join lines off, a long meeting scrolled to its middle: click a line, Give this line to → New person | The line stays where it was on screen; the new person is highlighted, in People and in their line | Debug build, test home, 2026-12-10: passed |
+| E2 | Join lines on: give a single line to the person of the paragraph above it, and another to the person of the lines below it | The paragraph above doesn't move and takes the line at its end; the line that starts a paragraph stays where it was | Debug build, 2026-12-10: first the paragraph above jumped up, the more the longer it was (scrolled to with its old height); fixed with a zero-height mark at each run's top; then passed, also with a long paragraph and with its top above the screen |
+| E3 | Give a line to someone already in the meeting | The line stays where it was; no highlight changes | Debug build, 2026-12-10: passed |
+| E4 | A second New person | Both new people are highlighted | Debug build, 2026-12-10: passed |
+| E5 | Delete line in the middle, then the last line | The line after takes the deleted line's place; after the last, the line before stays where it was | Debug build, 2026-12-10: passed |
+| E6 | The transcript scrolled down: type a name for a person, Merge into, Reset people…; then the same with People on screen | Scrolled: the line at the top of the transcript stays where it was. With People on screen: People doesn't move | Debug build, 2026-12-10: passed (scrolled: a name typed, the page scrolled down, Enter; the top line stayed. People on screen: a name, Merge into and Reset people…; People didn't move). The first try of the scrolled case hung the debug build once, before the name was saved: SwiftUI's lazy stack re-placing the transcript without end; not seen again, in a second try or in scripted replays. Watch for it on the installed app |
 | E7 | Name a voice in a recent meeting, then ⋯ → Recognise voices again in an older one where it spoke (Remember voices on, within 30 days) | It names them, in People and the note's headers, and says "Recognised N people" with who | |
 | E8 | Recognise voices again where everyone has a name; then with Remember voices off | "Nobody recognised" and why; off, the item is greyed and says Remember voices is off | |
 | E9 | After the install and a meeting | `~/.local/share/dictation` is `drwx------`, the databases and the meeting's note `-rw-------` (`stat -f %Sp` on named files, so no note's name is printed) | |
