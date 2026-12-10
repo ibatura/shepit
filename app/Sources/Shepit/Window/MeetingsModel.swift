@@ -164,8 +164,10 @@ final class MeetingsModel {
     }
 
     /// Copy: the note without its front matter, its lines joined as the window shows them while Join lines is on.
-    func copyText(_ meeting: MeetingStore.Meeting) -> String? {
-        guard let text = try? String(contentsOf: URL(fileURLWithPath: meeting.path), encoding: .utf8),
+    /// The note is read off the main thread (meeting page design §9).
+    func copyText(_ meeting: MeetingStore.Meeting) async -> String? {
+        let url = URL(fileURLWithPath: meeting.path)
+        guard let text = await Task.detached(operation: { try? String(contentsOf: url, encoding: .utf8) }).value,
               let lines = joinLines ? (try? store.lines(meeting.id)) : [] else { return nil }
         return MeetingPage.copied(text, lines: lines, start: meeting.start)
     }
@@ -233,8 +235,13 @@ final class MeetingsModel {
     }
 
     /// The meeting's name (§8): the store, the note's title and file name, `meeting-names.json`. False when it failed.
-    @discardableResult func rename(_ meeting: MeetingStore.Meeting, typed: String) -> Bool {
+    /// The note is read off the main thread first, as `edit` does (meeting page design §9).
+    @discardableResult func rename(_ meeting: MeetingStore.Meeting, typed: String) async -> Bool {
         let title = MeetingPage.name(typed)
+        guard title != meeting.title else { return true }
+        await warm([URL(fileURLWithPath: meeting.path)])
+        // As it is now: renamed again, moved or removed while its note was read.
+        guard let meeting = meetings.first(where: { $0.id == meeting.id }), !missing.contains(meeting.id) else { return false }
         guard title != meeting.title else { return true }
         do {
             try store.rename(meeting, to: title, template: settings().meetingFileName,
@@ -288,6 +295,13 @@ final class MeetingsModel {
         let settings = settings()
         guard let notes = choose(message: "Choose meeting notes to add to the list", prompt: "Add", several: true,
                                  in: settings.meetingsFolderURL(home: Paths.home)) else { return }
+        Task { await add(notes: notes) }
+    }
+
+    /// Add notes…'s files, read off the main thread first (meeting page design §9).
+    func add(notes: [URL]) async {
+        await warm(notes)
+        let settings = settings()
         // The note being recorded is listed when it is finished. Already listed (nil), not a transcript or unreadable (throws): skipped.
         let added = notes.filter { $0.path != live?.note && (try? store.add(note: $0, you: settings.myName())) != nil }.count
         let skipped = notes.count - added
@@ -352,8 +366,7 @@ final class MeetingsModel {
     @discardableResult private func edit(_ id: Int, _ body: (MeetingStore.Meeting) throws -> Void) async -> Bool {
         guard let meeting = meetings.first(where: { $0.id == id }), !missing.contains(id) else { return false }
         edits += 1
-        let url = URL(fileURLWithPath: meeting.path)
-        await Task.detached { _ = try? Data(contentsOf: url) }.value
+        await warm([URL(fileURLWithPath: meeting.path)])
         // Moved or deleted since it was opened: nothing changes (the store's change would skip the note and change only
         // the database), and the meeting shows "note not found".
         guard FileManager.default.fileExists(atPath: meeting.path) else {

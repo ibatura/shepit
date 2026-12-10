@@ -23,7 +23,7 @@ struct PeopleModelTests {
     }
 
     /// A meeting whose every line has a sample; Person 1 is named Olena.
-    private func rig(_ defaults: UserDefaults) throws -> (PeopleModel, MeetingStore, URL) {
+    private func rig(_ defaults: UserDefaults) async throws -> (PeopleModel, MeetingStore, URL) {
         let dir = FileManager.default.temporaryDirectory.appending(path: "people-model-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let file = dir.appending(path: "n.md")
@@ -33,7 +33,7 @@ struct PeopleModelTests {
         let id = try #require(try store.add(note: file, you: "Ivan", samples: Dictionary(uniqueKeysWithValues: places.enumerated().map { ($1, voice($0)) })))
         try store.setName(id, person: "Person 1", to: "Olena")
         let model = PeopleModel(store: store, settings: { .defaults }, defaults: defaults)
-        model.reload()
+        await model.reload().value
         return (model, store, dir)
     }
 
@@ -41,9 +41,9 @@ struct PeopleModelTests {
         try #require(UserDefaults(suiteName: "people-model-\(UUID().uuidString)"))
     }
 
-    @Test func listsPeopleAndRemembersTheChoice() throws {
+    @Test func listsPeopleAndRemembersTheChoice() async throws {
         let defaults = try defaults()
-        let (model, store, dir) = try rig(defaults)
+        let (model, store, dir) = try await rig(defaults)
         defer { try? FileManager.default.removeItem(at: dir) }
         #expect(model.people.map(\.isYou) == [true, false])
         #expect(model.people[1].name == "Olena")
@@ -51,12 +51,12 @@ struct PeopleModelTests {
         model.selection = model.people[1].id
         #expect(model.chosen?.name == "Olena")
         let again = PeopleModel(store: store, settings: { .defaults }, defaults: defaults)
-        again.reload()
+        await again.reload().value
         #expect(again.chosen?.name == "Olena")
     }
 
     @Test func deleteVoiceAsksFirst() async throws {
-        let (model, store, dir) = try rig(try defaults())
+        let (model, store, dir) = try await rig(try defaults())
         defer { try? FileManager.default.removeItem(at: dir) }
         let olena = model.people[1]
         #expect(olena.voiceMeetings == 1)
@@ -71,7 +71,7 @@ struct PeopleModelTests {
     }
 
     @Test func deleteAllVoicesAsksFirst() async throws {
-        let (model, store, dir) = try rig(try defaults())
+        let (model, store, dir) = try await rig(try defaults())
         defer { try? FileManager.default.removeItem(at: dir) }
         await model.answer(.deleteAll, yes: false)
         #expect(try store.voiceRows().count == 2)
@@ -83,11 +83,11 @@ struct PeopleModelTests {
     }
 
     @Test func renameAsksWhenAnotherPersonHasTheName() async throws {
-        let (model, store, dir) = try rig(try defaults())
+        let (model, store, dir) = try await rig(try defaults())
         defer { try? FileManager.default.removeItem(at: dir) }
         let meeting = try #require(try store.meetings().first)
         try store.change([meeting]) { try store.setName(meeting.id, person: "Person 2", to: "Marko") }
-        model.reload()
+        await model.reload().value
         let olena = try #require(model.people.first { $0.name == "Olena" }), marko = try #require(model.people.first { $0.name == "Marko" })
         for typed in ["", " Olena ", "Person 4"] { await model.rename(olena, typed: typed) } // nothing to save
         #expect(model.question == nil)
@@ -103,13 +103,13 @@ struct PeopleModelTests {
     }
 
     @Test func renameAsksAlsoForTheNameOfSomeoneWithNoLinesLeft() async throws {
-        let (model, store, dir) = try rig(try defaults())
+        let (model, store, dir) = try await rig(try defaults())
         defer { try? FileManager.default.removeItem(at: dir) }
         let meeting = try #require(try store.meetings().first)
         try store.change([meeting]) { try store.setName(meeting.id, person: "Person 2", to: "Marko") }
         let marko = try #require(try store.people(meeting.id)[2].person)
         try store.give(meeting.id, line: .init(timestamp: "2026-07-31 10:00:05", order: 0), to: "Person 1") // Marko's only line
-        model.reload()
+        await model.reload().value
         #expect(!model.people.contains { $0.id == marko }) // not listed
         await model.rename(try #require(model.people.first { $0.name == "Olena" }), typed: "MARKO")
         guard case .taken(_, "MARKO", let other) = model.question else { Issue.record("no question"); return }
@@ -117,11 +117,11 @@ struct PeopleModelTests {
     }
 
     @Test func mergeChoosesTheOtherPerson() async throws {
-        let (model, store, dir) = try rig(try defaults())
+        let (model, store, dir) = try await rig(try defaults())
         defer { try? FileManager.default.removeItem(at: dir) }
         let meeting = try #require(try store.meetings().first)
         try store.change([meeting]) { try store.setName(meeting.id, person: "Person 2", to: "Marko") }
-        model.reload()
+        await model.reload().value
         model.selection = model.people[1].id
         await model.merge(model.people[1], into: model.people[2])
         #expect(model.people.map(\.name) == [Settings.defaults.myName(), "Marko"])
@@ -151,16 +151,16 @@ struct PeopleModelTests {
         defer { try? FileManager.default.removeItem(at: dir) }
         var settings = Settings.defaults
         let model = PeopleModel(store: store, settings: { settings }, defaults: try defaults())
-        model.reload()
+        await model.reload().value
         let olenaID = try #require(model.people.first { $0.name == "Olena" }).id
         model.selection = olenaID
         #expect(model.suggestions.isEmpty) // Remember voices is off
         settings.rememberVoices = true
-        model.reload()
+        await model.reload().value
         #expect(model.suggestions.isEmpty) // until they are read, off the main thread
         await model.suggesting?.value
         #expect(model.suggestions.map(\.key) == ["Person 1"])
-        model.reload()
+        await model.reload().value
         #expect(model.suggestions.map(\.key) == ["Person 1"]) // a plain reload keeps them until the new read
         await model.suggesting?.value
         model.selection = nil
@@ -183,7 +183,7 @@ struct PeopleModelTests {
         var settings = Settings.defaults
         settings.rememberVoices = true
         let model = PeopleModel(store: store, settings: { settings }, defaults: try defaults())
-        model.reload()
+        await model.reload().value
         let olenaID = try #require(model.people.first { $0.name == "Olena" }).id
         model.selection = olenaID
         let read = model.suggesting
@@ -197,9 +197,9 @@ struct PeopleModelTests {
         #expect(model.suggestions.isEmpty && model.suggesting == nil)
     }
 
-    @Test func talkAndMeetingsFollowThePeriodWhichIsRemembered() throws {
+    @Test func talkAndMeetingsFollowThePeriodWhichIsRemembered() async throws {
         let defaults = try defaults()
-        let (model, store, dir) = try rig(defaults)
+        let (model, store, dir) = try await rig(defaults)
         defer { try? FileManager.default.removeItem(at: dir) }
         #expect(model.talk.isEmpty && model.meetingRows.isEmpty) // nobody chosen
         model.selection = model.people[1].id

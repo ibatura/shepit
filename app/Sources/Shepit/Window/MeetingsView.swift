@@ -233,7 +233,8 @@ private struct FinishedMeeting: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 EditableTitle(text: meeting.title ?? "", placeholder: MeetingPage.title(nil, meeting.app)) {
-                    model.rename(meeting, typed: $0)
+                    let typed = $0
+                    Task { await model.rename(meeting, typed: typed) }
                 }
                 HStack(spacing: 6) {
                     ForEach(MeetingPage.facts(meeting), id: \.self) { fact in
@@ -477,8 +478,10 @@ private struct FinishedMeeting: View {
     }
 
     private func copy() {
-        guard let text = model.copyText(meeting) else { return }
-        actions.perform(.copyText(text))
+        Task {
+            guard let text = await model.copyText(meeting) else { return }
+            actions.perform(.copyText(text))
+        }
     }
 }
 

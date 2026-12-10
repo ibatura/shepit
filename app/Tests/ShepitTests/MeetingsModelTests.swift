@@ -39,6 +39,34 @@ struct MeetingsModelTests {
         try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n").filter { $0.hasPrefix("[") }
     }
 
+    // Reads off the main thread (meeting page design §9)
+
+    @Test func renameRenamesTheNoteAndItsFile() async throws {
+        let (model, store, id, file, dir) = try rig()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let meeting = try #require(try store.meeting(id))
+        #expect(await model.rename(meeting, typed: " Planning "))
+        let renamed = try #require(try store.meeting(id))
+        #expect(renamed.title == "Planning")
+        #expect(renamed.path != file.path && FileManager.default.fileExists(atPath: renamed.path))
+        #expect(!FileManager.default.fileExists(atPath: file.path))
+        #expect(model.meetings.first { $0.id == id }?.title == "Planning")
+    }
+
+    @Test func addNotesAddsNewNotesAndSkipsOneAlreadyListed() async throws {
+        let (model, _, _, file, dir) = try rig()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let others = try ["a", "b"].map { name in
+            let other = dir.appending(path: "\(name).md")
+            try Data(note.utf8).write(to: other)
+            return other
+        }
+        await model.add(notes: others + [file])
+        #expect(model.meetings.count == 3)
+        #expect(model.notice == .init(title: "2 notes added",
+                                      message: "1 skipped: already in the list, being recorded, not a transcript, or can't be read."))
+    }
+
     // Recognise voices again (meeting page design §6)
 
     @Test func recogniseAgainSaysWhyNobodyAndDoesNothingWhileRememberVoicesIsOff() async throws {
@@ -69,12 +97,12 @@ struct MeetingsModelTests {
         #expect(!MeetingsModel(store: store, settings: { .defaults }, defaults: defaults).joinLines)
     }
 
-    @Test func copyJoinsLinesWhileJoinLinesIsOn() throws {
+    @Test func copyJoinsLinesWhileJoinLinesIsOn() async throws {
         let (model, store, id, _, dir) = try rig()
         defer { try? FileManager.default.removeItem(at: dir) }
         let meeting = try #require(try store.meeting(id))
         try store.give(id, line: .init(timestamp: "2026-07-31 10:00:05", order: 0), to: "Person 1")
-        #expect(model.copyText(meeting) == """
+        #expect(await model.copyText(meeting) == """
         [Ivan] 2026-07-31 10:00:01
         hi
         [Person 1] 2026-07-31 10:00:03
@@ -82,9 +110,9 @@ struct MeetingsModelTests {
 
         """)
         model.joinLines = false
-        #expect(model.copyText(meeting) == note.replacingOccurrences(of: "---\ndate: 2026-07-31\ntime: \"10:00\"\n---\n", with: ""))
+        #expect(await model.copyText(meeting) == note.replacingOccurrences(of: "---\ndate: 2026-07-31\ntime: \"10:00\"\n---\n", with: ""))
         try FileManager.default.removeItem(at: URL(fileURLWithPath: meeting.path))
-        #expect(model.copyText(meeting) == nil)
+        #expect(await model.copyText(meeting) == nil)
     }
 
     @Test func aNameAnotherPersonHasAsksToMergeFirst() async throws {
