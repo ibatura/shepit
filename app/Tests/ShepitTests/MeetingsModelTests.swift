@@ -39,6 +39,25 @@ struct MeetingsModelTests {
         try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n").filter { $0.hasPrefix("[") }
     }
 
+    // Recognise voices again (meeting page design §6)
+
+    @Test func recogniseAgainSaysWhyNobodyAndDoesNothingWhileRememberVoicesIsOff() async throws {
+        let (off, store, id, _, dir) = try rig()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try store.setName(id, person: "Person 1", to: "Olena")
+        try store.setName(id, person: "Person 2", to: "Taras")
+        #expect(!off.remembersVoices)
+        await off.recogniseAgain(id)
+        #expect(off.notice == nil && off.edits == 0)
+        let remembering = { var settings = ShepitCore.Settings.defaults; settings.rememberVoices = true; return settings }()
+        let on = MeetingsModel(store: store, settings: { remembering },
+                               defaults: try #require(UserDefaults(suiteName: "meetings-model-\(UUID().uuidString)")))
+        on.reload()
+        #expect(on.remembersVoices)
+        await on.recogniseAgain(id)
+        #expect(on.notice == .init(title: "Nobody recognised", message: "Everyone here has a name."))
+    }
+
     // Paragraphs (transcript format design §5)
 
     @Test func joinLinesIsOnAtFirstAndRemembered() throws {

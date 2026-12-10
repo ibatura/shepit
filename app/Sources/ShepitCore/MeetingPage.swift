@@ -64,6 +64,10 @@ public enum MeetingPage {
         for (entry, line) in zip(entries, paired) where entry.text != MeetingQueue.failedText {
             if let line { words[line.current, default: 0] += entry.text.split(whereSeparator: \.isWhitespace).count }
         }
+        // Every stored line counts once (meeting page design §8): one no entry pairs with (its time edited or its entry
+        // deleted in Obsidian) by the words the store kept.
+        let pairedPlaces = Set(paired.compactMap { $0?.place })
+        for line in lines where !pairedPlaces.contains(line.place) { words[line.current, default: 0] += line.words ?? 0 }
         let total = max(1, words.values.reduce(0, +))
         var order: [String] = []
         for line in lines where !order.contains(line.current) { order.append(line.current) }
@@ -79,6 +83,22 @@ public enum MeetingPage {
         }
         return Page(people: rows, rows: transcript, canReset: lines.contains { $0.original != $0.current },
                     paragraphs: paragraphs(entries, paired, start: start))
+    }
+
+    /// Recognise voices again's alert (meeting page design §6.2): who it named, or the first reason nobody was.
+    public static func recognised(_ result: MeetingStore.Recognition) -> (title: String, message: String) {
+        guard result.named.isEmpty else {
+            let count = result.named.count
+            return (count == 1 ? "Recognised 1 person" : "Recognised \(count) people",
+                    result.named.map { $0.isYou ? "\($0.key) is you." : "\($0.key) is \($0.name)." }.joined(separator: " "))
+        }
+        let why = switch result.why ?? .noSureMatch {
+        case .everyoneNamed: "Everyone here has a name."
+        case .noVoices: "No voices are kept for the people without a name. Remember voices was off during this meeting, or their voices were forgotten 30 days after it."
+        case .tooFewSamples: "Each voice needs \(Voices.enough) samples: the people without a name have fewer."
+        case .noSureMatch: "No saved voice is a sure match for theirs."
+        }
+        return ("Nobody recognised", why)
     }
 
     // MARK: Paragraphs (transcript format design §5)

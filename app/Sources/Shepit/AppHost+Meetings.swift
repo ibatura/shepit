@@ -57,7 +57,7 @@ extension AppHost {
         do {
             let prints = try await MeetingStore.prints(in: meetingStore.file, except: id) // every sample: off the main thread
             guard let meeting = try meetingStore.meeting(id) else { return 0 }
-            let count = try meetingStore.recognise(meeting, prints: prints)
+            let count = try meetingStore.recognise(meeting, prints: prints).named.count
             if count > 0 {
                 mainWindow.reload(.meetings)
                 mainWindow.reload(.people)

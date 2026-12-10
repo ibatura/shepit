@@ -148,6 +148,12 @@ private struct MeetingMenu: View {
         Button("Reveal in Finder") { NSWorkspace.shared.activateFileViewerSelecting([note]) }.disabled(missing)
         Button("Copy path") { actions.perform(.copyText(meeting.path)) }
         Divider()
+        let remembers = model.remembersVoices
+        Button(remembers ? "Recognise voices again" : "Recognise voices again (Remember voices is off)") {
+            Task { await model.recogniseAgain(meeting.id) }
+        }
+        .disabled(!remembers || missing)
+        Divider()
         Button("Remove note from list…") { model.question = .remove(meeting) }
         Button("Move file to Trash…") { model.question = .trash(meeting) }.disabled(missing)
     }

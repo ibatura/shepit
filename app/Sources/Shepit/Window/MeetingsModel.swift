@@ -187,6 +187,27 @@ final class MeetingsModel {
         await change(meeting) { try store.setName(meeting, person: person, to: name) }
     }
 
+    /// Remember voices: Recognise voices again works only while it is on (meeting page design §6.1).
+    var remembersVoices: Bool { settings().rememberVoices }
+
+    /// Recognise voices again (meeting page design §6): the meeting's people nobody named yet, by every print there is now,
+    /// read off the main thread; then who was named, or why nobody. Nothing while Remember voices is off.
+    func recogniseAgain(_ id: Int) async {
+        guard remembersVoices, let meeting = meetings.first(where: { $0.id == id }) else { return }
+        let prints: [Int: Voices.Print]
+        do {
+            prints = try await MeetingStore.prints(in: store.file, except: id)
+        } catch {
+            failed("Can't recognise voices in", meeting.path, error)
+            return
+        }
+        var result: MeetingStore.Recognition?
+        guard await edit(id, { result = try store.recognise($0, prints: prints) }), let result else { return }
+        await reading?.value // the page read and its place kept before the alert: no scroll while a notice shows
+        let text = MeetingPage.recognised(result)
+        notice = Notice(title: text.title, message: text.message)
+    }
+
     func merge(_ meeting: Int, person: String, into: String) async {
         await change(meeting) { try store.merge(meeting, person: person, into: into) }
     }

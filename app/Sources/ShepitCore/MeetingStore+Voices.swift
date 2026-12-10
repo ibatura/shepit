@@ -43,14 +43,59 @@ extension MeetingStore {
         try await Task.detached { try MeetingStore(file: file).prints(except: meeting) }.value
     }
 
+    /// What `recognise` did (meeting page design §6.2): who it named, in the meeting's order, or why nobody.
+    public struct Recognition: Equatable, Sendable {
+        public struct Named: Equatable, Sendable {
+            public var key: String
+            /// The person's name; for a merge into you, your label.
+            public var name: String
+            public var isYou: Bool
+        }
+
+        /// Why nobody was named, the first that holds.
+        public enum Why: Equatable, Sendable {
+            /// No unnamed person has lines.
+            case everyoneNamed
+            /// The unnamed people have no samples kept.
+            case noVoices
+            /// Each has fewer than `Voices.enough`.
+            case tooFewSamples
+            /// Samples enough, but no print is a sure match, or the only match was declined or is already in the meeting.
+            case noSureMatch
+        }
+
+        public var named: [Named]
+        /// nil when someone was named.
+        public var why: Why?
+    }
+
     /// Names the people of `meeting` a print recognises, as the window names them (the note's headers and the store
-    /// together), marked as recognised; a match with You merges that person into "you". Returns how many. `prints`:
+    /// together), marked as recognised; a match with You merges that person into "you". Nobody is named a person the
+    /// author declined for them in “May also be in”, or a person another key of the meeting already has (one voice split
+    /// in two by speaker detection would show the same name twice), except You (meeting page design §6.1). `prints`:
     /// read beforehand, off the main thread (`prints(in:except:)`), or here.
-    public func recognise(_ meeting: Meeting, prints: [Int: Voices.Print]? = nil) throws -> Int {
-        let links = Voices.recognise(try unnamedVoices(meeting.id), prints: try prints ?? self.prints(except: meeting.id))
+    @discardableResult
+    public func recognise(_ meeting: Meeting, prints: [Int: Voices.Print]? = nil) throws -> Recognition {
+        let unnamed = try unnamedVoices(meeting.id)
+        let links = Voices.recognise(unnamed, prints: try prints ?? self.prints(except: meeting.id))
         let you = try youID()
-        let applied = links.filter { $0.value != you || meeting.you != nil }
-        guard !applied.isEmpty else { return 0 }
+        let people = try self.people(meeting.id)
+        let taken = Set(people.compactMap(\.person)).subtracting([you])
+        struct Pair: Hashable { let key: String, person: Int }
+        let declined = Set(try sqlite.rows("SELECT key, person FROM declined WHERE meeting = ?", [meeting.id]) { row in
+            Pair(key: row.text(0) ?? "", person: row.int(1))
+        })
+        let applied = links.filter { key, person in
+            (person != you || meeting.you != nil) && !taken.contains(person) && !declined.contains(Pair(key: key, person: person))
+        }
+        guard !applied.isEmpty else {
+            let keys = Set(try lines(meeting.id).map(\.current))
+            let why: Recognition.Why = if !people.contains(where: { $0.person == nil && keys.contains($0.key) }) { .everyoneNamed }
+                else if unnamed.isEmpty { .noVoices }
+                else if unnamed.values.allSatisfy({ $0.count < Voices.enough }) { .tooFewSamples }
+                else { .noSureMatch }
+            return Recognition(named: [], why: why)
+        }
         try change([meeting]) {
             for (key, person) in applied {
                 if person == you, let label = meeting.you {
@@ -61,7 +106,12 @@ extension MeetingStore {
                 }
             }
         }
-        return applied.count
+        let now = try self.people(meeting.id)
+        return Recognition(named: people.compactMap { person in
+            guard let link = applied[person.key] else { return nil }
+            return link == you ? .init(key: person.key, name: meeting.you ?? "", isYou: true)
+                : .init(key: person.key, name: now.first { $0.key == person.key }?.name ?? person.key, isYou: false)
+        }, why: nil)
     }
 
     /// May also be in (voices design §6): the samples of each unnamed person (by key) of each meeting `person` isn't in,

@@ -52,6 +52,20 @@ struct MeetingPageTests {
         #expect(page.canReset)
     }
 
+    /// Meeting page design §8: an entry whose text was edited counts its text; one whose time was edited no longer pairs, so
+    /// its stored line counts the words the store kept and the entry counts for nobody; a stored line without its words
+    /// and without its entry counts nothing.
+    @Test func everyStoredLineCountsOnceInTheShares() {
+        let note = [entry("Me", 1, "a b c"), entry("Person 1", 20, "time edited in Obsidian")]
+        let lines = [Line(place: .init(timestamp: stamp(1), order: 0), original: "Me", current: "Me", words: 9),
+                     Line(place: .init(timestamp: stamp(2), order: 0), original: "Person 1", current: "Person 1", words: 4),
+                     Line(place: .init(timestamp: stamp(5), order: 0), original: "Person 2", current: "Person 2")]
+        let page = MeetingPage.page(people: people, lines: lines, you: "Me", entries: note)
+        #expect(page.people.map(\.key) == ["Me", "Person 1", "Person 2"])
+        let shares: [Double] = [3.0 / 7, 4.0 / 7, 0]
+        #expect(page.people.map(\.share) == shares)
+    }
+
     @Test func transcriptRowsShowTheStoredPersonOrTheNotesLabel() {
         let note = [entry("Me", 1, "hi"), entry("Edited by hand", 3, "yes"), entry("Person 9", 7, "added"), entry(nil, 0, "⚠ stop")]
         let lines = [line(1, 0, "Me", "Person 1"), line(3, 0, "Person 2")]
@@ -256,6 +270,24 @@ struct MeetingPageTests {
         #expect(MeetingPage.anchor(deleting: 5, top: 60, rows: rows, runs: runs, tops: [place(5): 20])! == (place(5), 20))
         #expect(MeetingPage.anchor(deleting: 5, top: 60, rows: rows, runs: runs, tops: [:]) == nil)
         #expect(MeetingPage.anchor(deleting: 6, top: 60, rows: rows, runs: runs, tops: [:]) == nil) // a ⚠ row can't be deleted
+    }
+
+    // Recognise voices again (meeting page design §6.2)
+
+    @Test func recognisedSaysWhoOrWhyNobody() {
+        typealias Recognition = MeetingStore.Recognition
+        func said(_ result: Recognition) -> [String] {
+            let text = MeetingPage.recognised(result)
+            return [text.title, text.message]
+        }
+        let olena = Recognition.Named(key: "Person 3", name: "Olena", isYou: false)
+        let you = Recognition.Named(key: "Person 2", name: "Me", isYou: true)
+        #expect(said(.init(named: [olena], why: nil)) == ["Recognised 1 person", "Person 3 is Olena."])
+        #expect(said(.init(named: [you, olena], why: nil)) == ["Recognised 2 people", "Person 2 is you. Person 3 is Olena."])
+        #expect(said(.init(named: [], why: .everyoneNamed)) == ["Nobody recognised", "Everyone here has a name."])
+        #expect(said(.init(named: [], why: .noVoices)) == ["Nobody recognised", "No voices are kept for the people without a name. Remember voices was off during this meeting, or their voices were forgotten 30 days after it."])
+        #expect(said(.init(named: [], why: .tooFewSamples)) == ["Nobody recognised", "Each voice needs 3 samples: the people without a name have fewer."])
+        #expect(said(.init(named: [], why: .noSureMatch)) == ["Nobody recognised", "No saved voice is a sure match for theirs."])
     }
 
     // The list
