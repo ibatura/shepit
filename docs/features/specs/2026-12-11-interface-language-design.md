@@ -1,7 +1,7 @@
 # Shepit in English or Ukrainian: design
 
 - **Date:** 2026-12-11
-- **Status:** first draft: the inventory (§4) and what was checked about the build (§5); round 1 (§6) asked.
+- **Status:** first draft: the inventory (§4) and what was checked about the build (§5); round 1 (§6): the note's words answered, the rest open.
 - **Place in the build order:** "Next" item 2 in `docs/future-ideas.md`, "Shepit in English or Ukrainian" under "New ideas".
 - **Builds on:**
   - the window shell design, `2026-11-13-window-shell-design.md` §6: Settings, Appearance among them;
@@ -13,27 +13,34 @@
 
 Shepit's interface is English with a few Ukrainian words in it: the call side is `[Співрозмовники]` in a meeting, a ⚠ line says "Запис перервано о 14:31:00", and a line that couldn't be recognised says "⚠ не вдалося розпізнати". Nothing says why those are Ukrainian and the rest isn't. The author (2026-12-11, dictated): the interface is a jumble; make it consistent, and let the user switch the interface language.
 
-This part makes every word Shepit shows come from one language, English or Ukrainian, chosen by the user, and keeps every note written before readable.
+This part makes every word Shepit shows come from one language, English or Ukrainian, chosen by the user. The note's own words are a file's, not the interface's: they become English in every note, whatever the interface, and every note written before keeps reading.
 
 ## 2. Decided by the author
 
 Before the spec (2026-12-11): two interface languages, English and Ukrainian, and the user switches between them.
 
-Round 1: asked (§6).
+Round 1 (2026-12-11, dictated), on a note's own words (Q1 in §6):
+
+- **The interface language and a note's language are separate.** The task changes only the interface. A note's text is in the meeting's speech language (Ukrainian, English or Auto-detect), and the interface language doesn't touch it: a Ukrainian interface can write an English note and the other way round.
+- **Shepit's own words in a note are always English.** A note is a file, and what is in a file isn't changed by the interface. So the call label, the ⚠ lines, the unrecognised line and `Person N` are written in English whatever the interface; only `Співрозмовники` needs a new, English name (§6, Q5). A note written before keeps its Ukrainian words and reads as it does today.
+- **The interface itself is in two languages.**
+
+Q2–Q5 are still open (§6).
 
 ## 3. Goals, non-goals, anti-goals
 
 - **Goals:**
   - every word Shepit shows is in the interface language: the 🎙 menu, the app menu, the window and Settings, the call panel, the dictation panel and its notices, alerts, hints, dates and plurals, and the three permission prompts macOS shows for Shepit;
   - the user chooses the language (§6, Q2 and Q3);
-  - a note written before keeps reading as it does today: its call label, its ⚠ lines and its `Person N`.
+  - a new note's own words are English in both interface languages: the call label (renamed from `Співрозмовники`), the three ⚠ lines, the unrecognised line and "Me" for "Я";
+  - a note written before keeps reading as it does today: `[Співрозмовники]` stays the call side (never a person, left out of paragraphs and Import names), "⚠ не вдалося розпізнати" stays an unrecognised line, and `Співрозмовники` keys in `meetings.sqlite` keep working.
 - **Non-goals:**
-  - the speech languages (Dictation's and Meetings' Language, uk / en / auto), which are recognition settings and stay as they are;
+  - the speech languages (Dictation's and Meetings' Language, uk / en / auto), which are recognition settings and stay as they are; a note's text follows them, never the interface;
   - the default style prompt (a Ukrainian sentence the engine imitates), the built-in drop phrases, the fillers and the Ukrainian mute-button labels Shepit reads in Teams and Meet: they are speech or other apps' words, not Shepit's interface;
   - the debug commands (`call-watch`, `overlay-test`, `bench`, `voices-check`…), the logs, `settings.json`'s keys, and the README and docs, which stay English;
   - errors macOS or an engine writes (`localizedDescription`), which come in macOS's language.
 - **Anti-goals:**
-  - no note, database or file changed to the new language: what is written stays as written;
+  - no note, database or file depends on the interface language, and none written before is changed: what is written stays as written;
   - no word of the interface language in a speech setting, and no speech language in the interface choice;
   - nothing sent over the network, no translation service.
 
@@ -97,11 +104,9 @@ Checked on 2026-12-11 with a test package and a test app bundle in a scratch fol
 
 ## 6. Round 1: asked on 2026-12-11
 
-Q1. **A note's own words** (the call label, the ⚠ lines, "⚠ couldn't recognise", `Person N`, "Я"):
-  - a. **the interface language when the transcript starts** (recommended): an English Shepit writes `[Others]`, "⚠ Recording stopped at 14:31:00" and `Person 1`; a Ukrainian one writes `[Співрозмовники]`, "⚠ Запис перервано о 14:31:00" and a Ukrainian `Person 1` (the word to agree in round 2). Shepit reads both languages' words in any note, so old notes and a switch between meetings both work;
-  - b. always English;
-  - c. as today, whatever the interface: `[Співрозмовники]`, Ukrainian ⚠ lines, English `Person N`;
-  - d. the meeting's speech language (it can be Auto-detect, and a call can be in both).
+Q1. **A note's own words** (the call label, the ⚠ lines, "⚠ не вдалося розпізнати", `Person N`, "Я"): answered by the author on 2026-12-11 in their own words, not one of the options offered (the interface language at Start, recommended; always English; as today; the meeting's speech language). **Always English, whatever the interface**: a note is a file, and the interface language doesn't reach it (§2).
+
+Still open:
 
 Q2. **Where the choice lives, and its default:**
   - a. **Shepit's own setting**, `interfaceLanguage` in `settings.json`, in Settings → Appearance: Same as macOS (the default), English, Українська (recommended). Same as macOS also lets macOS's per-app language decide. This Mac's language list starts with English, so nothing changes until the author chooses;
@@ -118,6 +123,12 @@ Q4. **The Ukrainian strings:**
   - b. Claude translates them all; the author checks them only in the app;
   - c. the author writes them.
 
+Q5. **The call label's English name** in new notes, in place of `Співрозмовники` (the call side before speakers are told apart, or when speaker detection found nobody):
+  - a. **`Others`** (recommended): short, reads naturally in a transcript (`[Others] 10:00:03`), and is clearly not a person;
+  - b. `Call`;
+  - c. `Participants`;
+  - d. `Remote`.
+
 ## 7. My calls (not confirmed one by one)
 
 - The speech pickers are named "Dictation language" and "Meeting language" everywhere (Settings says "Language" in both today; the 🎙 menu already says so), and the new one "Interface language", so the two kinds of language never share a name.
@@ -125,3 +136,5 @@ Q4. **The Ukrainian strings:**
 - The settings errors (`settings.json: "x" must be a boolean`) are translated, with the key and the values left as they are.
 - The example words in two English hints («пул реквест», "джира") stay Ukrainian in both languages: they are examples of Ukrainian speech. Preview's sample dictation stays Ukrainian too.
 - Key names that are words ("Space", "Escape") are translated; the symbols (⌥, ⌘) stay.
+- A new note's ⚠ lines read "⚠ Recording interrupted at 14:31:00", "⚠ The microphone stopped recording at 14:31:00" and "⚠ Call audio stopped recording at 14:31:00"; an unrecognised line is "⚠ not recognised"; the microphone's last-resort label is "Me". Shepit reads the old Ukrainian forms too, wherever it reads these today.
+- The window shows a note's labels as the note writes them, in both interface languages: `[Others]` and `Person 1` in a new note, `[Співрозмовники]` in an old one. They are the file's words, like a person's name. (The other way, the window would show `Person 1` and the call label in the interface language while the note keeps English.)
