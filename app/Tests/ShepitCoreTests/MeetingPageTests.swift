@@ -52,6 +52,20 @@ struct MeetingPageTests {
         #expect(page.canReset)
     }
 
+    /// Meeting page design §8: an entry whose text was edited counts its text; one whose time was edited no longer pairs, so
+    /// its stored line counts the words the store kept and the entry counts for nobody; a stored line without its words
+    /// and without its entry counts nothing.
+    @Test func everyStoredLineCountsOnceInTheShares() {
+        let note = [entry("Me", 1, "a b c"), entry("Person 1", 20, "time edited in Obsidian")]
+        let lines = [Line(place: .init(timestamp: stamp(1), order: 0), original: "Me", current: "Me", words: 9),
+                     Line(place: .init(timestamp: stamp(2), order: 0), original: "Person 1", current: "Person 1", words: 4),
+                     Line(place: .init(timestamp: stamp(5), order: 0), original: "Person 2", current: "Person 2")]
+        let page = MeetingPage.page(people: people, lines: lines, you: "Me", entries: note)
+        #expect(page.people.map(\.key) == ["Me", "Person 1", "Person 2"])
+        let shares: [Double] = [3.0 / 7, 4.0 / 7, 0]
+        #expect(page.people.map(\.share) == shares)
+    }
+
     @Test func transcriptRowsShowTheStoredPersonOrTheNotesLabel() {
         let note = [entry("Me", 1, "hi"), entry("Edited by hand", 3, "yes"), entry("Person 9", 7, "added"), entry(nil, 0, "⚠ stop")]
         let lines = [line(1, 0, "Me", "Person 1"), line(3, 0, "Person 2")]
@@ -210,6 +224,73 @@ struct MeetingPageTests {
     @Test func namesAreOneLineAndEmptyMeansNone() {
         #expect(MeetingPage.name(" Olena\n K. ") == "Olena K.")
         #expect(MeetingPage.name("  ") == nil)
+    }
+
+    // Keeping the place (meeting page design §4.2)
+
+    private func place(_ second: Int, _ order: Int = 0) -> MeetingNote.Place { .init(timestamp: stamp(second), order: order) }
+
+    /// Rows at seconds 1–6, the third and fifth in second 3 and 5 after another line of theirs, and a ⚠ row last.
+    private var rows: [MeetingPage.Row] {
+        [place(1), place(2), place(3), place(3, 1), place(5), place(6)].map {
+            MeetingPage.Row(name: "A", time: "", text: "w", place: $0, person: "A")
+        } + [MeetingPage.Row(name: nil, time: "", text: "⚠", place: nil, person: nil)]
+    }
+
+    @Test func aChangeFromPeopleKeepsTheTopLineOnlyWhileTheTranscriptFillsTheTop() {
+        #expect(MeetingPage.topAnchor([(place(1), -40), (place(2), 12), (nil, 30), (place(3), 50)]) == .init(place: place(2), top: 12))
+        #expect(MeetingPage.topAnchor([(nil, -10), (place(3), 0)]) == .init(place: place(3), top: 0))
+        #expect(MeetingPage.topAnchor([(place(1), 200), (place(2), 260)]) == nil) // People or the name above them on screen
+        #expect(MeetingPage.topAnchor([(place(1), -300)]) == nil) // one paragraph fills the screen
+        #expect(MeetingPage.topAnchor([(place(1), -40), (nil, 10)]) == nil)
+    }
+
+    @Test func aGivenLineKeepsItsTopAndAParagraphItJoinsKeepsItsFirstLine() {
+        let tops = [place(1): 10.0, place(2): 60, place(3): 90]
+        // On its own after the change, or the first of the lines it joined below: its own top.
+        #expect(MeetingPage.kept(.init(place: place(2), top: 60), rows: rows, runs: [0..<1, 1..<2, 2..<3], tops: tops)! == (1..<2, 60))
+        #expect(MeetingPage.kept(.init(place: place(2), top: 60), rows: rows, runs: [0..<1, 1..<3], tops: tops)! == (1..<3, 60))
+        // Joined the paragraph above: that paragraph doesn't move.
+        #expect(MeetingPage.kept(.init(place: place(2), top: 60), rows: rows, runs: [0..<2, 2..<3], tops: tops)! == (0..<2, 10))
+        // Its first line was off the screen: the next run drawn keeps its top, so the line stays about where it was.
+        #expect(MeetingPage.kept(.init(place: place(2), top: 60), rows: rows, runs: [0..<2, 2..<3], tops: [place(2): 60, place(3): 90])!
+                == (2..<3, 90))
+        // Nothing after it drawn either: the line's own top, as near as it gets.
+        #expect(MeetingPage.kept(.init(place: place(2), top: 60), rows: rows, runs: [0..<2], tops: [:])! == (0..<2, 60))
+        // Hidden by Only highlighted people, or gone.
+        #expect(MeetingPage.kept(.init(place: place(2), top: 60), rows: rows, runs: [0..<1, 2..<3], tops: tops) == nil)
+        #expect(MeetingPage.kept(.init(place: place(9), top: 60), rows: rows, runs: [0..<1], tops: tops) == nil)
+    }
+
+    @Test func aDeletedLinesPlaceGoesToTheNextLineShownAsItWillBe() {
+        let runs = rows.indices.map { $0..<$0 + 1 }
+        #expect(MeetingPage.anchor(deleting: 1, top: 60, rows: rows, runs: runs, tops: [:]) == .init(place: place(3), top: 60))
+        // The next line is later in the same second: one order up once the deleted one is gone.
+        #expect(MeetingPage.anchor(deleting: 2, top: 60, rows: rows, runs: runs, tops: [:]) == .init(place: place(3, 0), top: 60))
+        // The next shown: Only highlighted people hides the row after it.
+        #expect(MeetingPage.anchor(deleting: 1, top: 60, rows: rows, runs: [0..<1, 1..<2, 4..<5], tops: [:]) == .init(place: place(5), top: 60))
+        // The last line with a place (a ⚠ row after it): the line before keeps its own top, when it was drawn.
+        #expect(MeetingPage.anchor(deleting: 5, top: 60, rows: rows, runs: runs, tops: [place(5): 20]) == .init(place: place(5), top: 20))
+        #expect(MeetingPage.anchor(deleting: 5, top: 60, rows: rows, runs: runs, tops: [:]) == nil)
+        #expect(MeetingPage.anchor(deleting: 6, top: 60, rows: rows, runs: runs, tops: [:]) == nil) // a ⚠ row can't be deleted
+    }
+
+    // Recognise voices again (meeting page design §6.2)
+
+    @Test func recognisedSaysWhoOrWhyNobody() {
+        typealias Recognition = MeetingStore.Recognition
+        func said(_ result: Recognition) -> [String] {
+            let text = MeetingPage.recognised(result)
+            return [text.title, text.message]
+        }
+        let olena = Recognition.Named(key: "Person 3", name: "Olena", isYou: false)
+        let you = Recognition.Named(key: "Person 2", name: "Me", isYou: true)
+        #expect(said(.init(named: [olena], why: nil)) == ["Recognised 1 person", "Person 3 is Olena."])
+        #expect(said(.init(named: [you, olena], why: nil)) == ["Recognised 2 people", "Person 2 is you. Person 3 is Olena."])
+        #expect(said(.init(named: [], why: .everyoneNamed)) == ["Nobody recognised", "Everyone here has a name."])
+        #expect(said(.init(named: [], why: .noVoices)) == ["Nobody recognised", "No voices are kept for the people without a name. Remember voices was off during this meeting, or their voices were forgotten 30 days after it."])
+        #expect(said(.init(named: [], why: .tooFewSamples)) == ["Nobody recognised", "Each voice needs 3 samples: the people without a name have fewer."])
+        #expect(said(.init(named: [], why: .noSureMatch)) == ["Nobody recognised", "No saved voice is a sure match for theirs."])
     }
 
     // The list

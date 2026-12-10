@@ -64,6 +64,10 @@ public enum MeetingPage {
         for (entry, line) in zip(entries, paired) where entry.text != MeetingQueue.failedText {
             if let line { words[line.current, default: 0] += entry.text.split(whereSeparator: \.isWhitespace).count }
         }
+        // Every stored line counts once (meeting page design §8): one no entry pairs with (its time edited or its entry
+        // deleted in Obsidian) by the words the store kept.
+        let pairedPlaces = Set(paired.compactMap { $0?.place })
+        for line in lines where !pairedPlaces.contains(line.place) { words[line.current, default: 0] += line.words ?? 0 }
         let total = max(1, words.values.reduce(0, +))
         var order: [String] = []
         for line in lines where !order.contains(line.current) { order.append(line.current) }
@@ -79,6 +83,22 @@ public enum MeetingPage {
         }
         return Page(people: rows, rows: transcript, canReset: lines.contains { $0.original != $0.current },
                     paragraphs: paragraphs(entries, paired, start: start))
+    }
+
+    /// Recognise voices again's alert (meeting page design §6.2): who it named, or the first reason nobody was.
+    public static func recognised(_ result: MeetingStore.Recognition) -> (title: String, message: String) {
+        guard result.named.isEmpty else {
+            let count = result.named.count
+            return (count == 1 ? "Recognised 1 person" : "Recognised \(count) people",
+                    result.named.map { $0.isYou ? "\($0.key) is you." : "\($0.key) is \($0.name)." }.joined(separator: " "))
+        }
+        let why = switch result.why ?? .noSureMatch {
+        case .everyoneNamed: "Everyone here has a name."
+        case .noVoices: "No voices are kept for the people without a name. Remember voices was off during this meeting, or their voices were forgotten 30 days after it."
+        case .tooFewSamples: "Each voice needs \(Voices.enough) samples: the people without a name have fewer."
+        case .noSureMatch: "No saved voice is a sure match for theirs."
+        }
+        return ("Nobody recognised", why)
     }
 
     // MARK: Paragraphs (transcript format design §5)
@@ -108,6 +128,61 @@ public enum MeetingPage {
             }
         }
         return ranges
+    }
+
+    // MARK: Keeping the place (meeting page design §4.2)
+
+    // A run is what the window draws as one: a line, or with Join lines a paragraph. Tops are on screen, 0 at its top;
+    // `tops` are the old tops of the runs that were drawn, by their first line's place.
+
+    /// A line, and where on screen the top of its run is to be once the page is read again.
+    public struct Anchor: Equatable, Sendable {
+        public var place: MeetingNote.Place
+        public var top: Double
+
+        public init(place: MeetingNote.Place, top: Double) {
+            self.place = place
+            self.top = top
+        }
+    }
+
+    /// A change from People keeps the first run whose top is on screen, but only while the transcript fills the top of
+    /// the screen (a run starts above it). nil while People or the meeting's name is on screen: the page then stays as it is.
+    public static func topAnchor(_ runs: [(place: MeetingNote.Place?, top: Double)]) -> Anchor? {
+        guard runs.contains(where: { $0.top < 0 }) else { return nil }
+        return runs.compactMap { run in run.place.map { Anchor(place: $0, top: run.top) } }.filter { $0.top >= 0 }.min { $0.top < $1.top }
+    }
+
+    /// Delete line: the next line shown takes the deleted line's `top`, with its place as it will be once the deleted
+    /// one is gone (a later line of the same second moves up an order); after the last, the line before keeps its own
+    /// top, when it was drawn. `runs`: as shown.
+    public static func anchor(deleting index: Int, top: Double, rows: [Row], runs: [Range<Int>],
+                              tops: [MeetingNote.Place: Double]) -> Anchor? {
+        guard let deleted = rows[index].place, let at = runs.firstIndex(where: { $0.contains(index) }) else { return nil }
+        if var next = runs[(at + 1)...].lazy.compactMap({ rows[$0.lowerBound].place }).first {
+            if next.timestamp == deleted.timestamp && next.order > deleted.order { next.order -= 1 }
+            return Anchor(place: next, top: top)
+        }
+        guard let before = runs[..<at].reversed().lazy.compactMap({ rows[$0.lowerBound].place }).first,
+              let old = tops[before] else { return nil }
+        return Anchor(place: before, top: old)
+    }
+
+    /// After a change: the run of `runs` (as shown) that holds the anchor's line, and the top it goes to. A paragraph
+    /// the line joined keeps its first line's old top, so the paragraph above doesn't move. When that first line was off
+    /// the screen, the next run drawn keeps its old top instead, so the line, now near the paragraph's end, stays about
+    /// where it was. Otherwise the run starts at the anchor's top. nil when no run shown holds the line.
+    public static func kept(_ anchor: Anchor, rows: [Row], runs: [Range<Int>],
+                            tops: [MeetingNote.Place: Double]) -> (run: Range<Int>, top: Double)? {
+        guard let at = runs.firstIndex(where: { $0.contains { rows[$0].place == anchor.place } }) else { return nil }
+        let run = runs[at]
+        if let first = rows[run.lowerBound].place, first != anchor.place {
+            if let old = tops[first] { return (run, old) }
+            for next in runs[(at + 1)...] {
+                if let first = rows[next.lowerBound].place, let old = tops[first] { return (next, old) }
+            }
+        }
+        return (run, anchor.top)
     }
 
     /// Copy: the note without its front matter, each paragraph's texts after its first line's, joined by a space, under its

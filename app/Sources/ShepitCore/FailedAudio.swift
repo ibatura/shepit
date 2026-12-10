@@ -34,10 +34,11 @@ public enum FailedAudio {
     /// Writes the samples as `<date>.wav` in `dir` and removes old files. `hours == 0` keeps nothing.
     public static func keep(_ samples: [Float], in dir: URL, hours: Int, now: Date) throws -> URL? {
         guard hours > 0 else { return nil }
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try OwnerOnly.folder(dir)
         let file = dir.appending(path: "\(DateFormatter.english("yyyy-MM-dd_HH-mm-ss", .current).string(from: now)).wav")
         // .atomic writes a temp file and renames it, so a symlink at `file` is replaced, not written through.
         try WAV.data(samples: samples).write(to: file, options: .atomic)
+        OwnerOnly.file(file)
         cleanup(dir, olderThanHours: hours, now: now)
         return file
     }

@@ -39,6 +39,65 @@ struct MeetingsModelTests {
         try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n").filter { $0.hasPrefix("[") }
     }
 
+    // Reads off the main thread (meeting page design §9)
+
+    @Test func renameRenamesTheNoteAndItsFile() async throws {
+        let (model, store, id, file, dir) = try rig()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let meeting = try #require(try store.meeting(id))
+        #expect(await model.rename(meeting, typed: " Planning "))
+        let renamed = try #require(try store.meeting(id))
+        #expect(renamed.title == "Planning")
+        #expect(renamed.path != file.path && FileManager.default.fileExists(atPath: renamed.path))
+        #expect(!FileManager.default.fileExists(atPath: file.path))
+        #expect(model.meetings.first { $0.id == id }?.title == "Planning")
+    }
+
+    @Test func renameOfANoteGoneSaysSo() async throws {
+        let (model, store, id, file, dir) = try rig()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let meeting = try #require(try store.meeting(id))
+        try FileManager.default.removeItem(at: file)
+        model.selection = .meeting(id) // reads it, and finds it gone
+        await model.reading?.value
+        #expect(!(await model.rename(meeting, typed: "Planning")))
+        #expect(model.notice?.title == "Can't rename n.md")
+        #expect(try store.meeting(id)?.title == nil)
+    }
+
+    @Test func addNotesAddsNewNotesAndSkipsOneAlreadyListed() async throws {
+        let (model, _, _, file, dir) = try rig()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let others = try ["a", "b"].map { name in
+            let other = dir.appending(path: "\(name).md")
+            try Data(note.utf8).write(to: other)
+            return other
+        }
+        await model.add(notes: others + [file])
+        #expect(model.meetings.count == 3)
+        #expect(model.notice == .init(title: "2 notes added",
+                                      message: "1 skipped: already in the list, being recorded, not a transcript, or can't be read."))
+    }
+
+    // Recognise voices again (meeting page design §6)
+
+    @Test func recogniseAgainSaysWhyNobodyAndDoesNothingWhileRememberVoicesIsOff() async throws {
+        let (off, store, id, _, dir) = try rig()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try store.setName(id, person: "Person 1", to: "Olena")
+        try store.setName(id, person: "Person 2", to: "Taras")
+        #expect(!off.remembersVoices)
+        await off.recogniseAgain(id)
+        #expect(off.notice == nil && off.edits == 0)
+        let remembering = { var settings = ShepitCore.Settings.defaults; settings.rememberVoices = true; return settings }()
+        let on = MeetingsModel(store: store, settings: { remembering },
+                               defaults: try #require(UserDefaults(suiteName: "meetings-model-\(UUID().uuidString)")))
+        on.reload()
+        #expect(on.remembersVoices)
+        await on.recogniseAgain(id)
+        #expect(on.notice == .init(title: "Nobody recognised", message: "Everyone here has a name."))
+    }
+
     // Paragraphs (transcript format design §5)
 
     @Test func joinLinesIsOnAtFirstAndRemembered() throws {
@@ -50,12 +109,12 @@ struct MeetingsModelTests {
         #expect(!MeetingsModel(store: store, settings: { .defaults }, defaults: defaults).joinLines)
     }
 
-    @Test func copyJoinsLinesWhileJoinLinesIsOn() throws {
+    @Test func copyJoinsLinesWhileJoinLinesIsOn() async throws {
         let (model, store, id, _, dir) = try rig()
         defer { try? FileManager.default.removeItem(at: dir) }
         let meeting = try #require(try store.meeting(id))
         try store.give(id, line: .init(timestamp: "2026-07-31 10:00:05", order: 0), to: "Person 1")
-        #expect(model.copyText(meeting) == """
+        #expect(await model.copyText(meeting) == """
         [Ivan] 2026-07-31 10:00:01
         hi
         [Person 1] 2026-07-31 10:00:03
@@ -63,9 +122,9 @@ struct MeetingsModelTests {
 
         """)
         model.joinLines = false
-        #expect(model.copyText(meeting) == note.replacingOccurrences(of: "---\ndate: 2026-07-31\ntime: \"10:00\"\n---\n", with: ""))
+        #expect(await model.copyText(meeting) == note.replacingOccurrences(of: "---\ndate: 2026-07-31\ntime: \"10:00\"\n---\n", with: ""))
         try FileManager.default.removeItem(at: URL(fileURLWithPath: meeting.path))
-        #expect(model.copyText(meeting) == nil)
+        #expect(await model.copyText(meeting) == nil)
     }
 
     @Test func aNameAnotherPersonHasAsksToMergeFirst() async throws {
@@ -119,6 +178,63 @@ struct MeetingsModelTests {
         #expect(try store.people(id).first { $0.key == "Person 1" }?.name == nil)
         #expect(try headers(locked)[1] == "[Person 1] 2026-07-31 10:00:03")
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: notes.path)
+    }
+
+    // Meeting page design §5, §9.
+
+    @Test func aNewPersonGetsTheLineAndTheirKeyComesBack() async throws {
+        let (model, store, id, file, dir) = try rig()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        #expect(await model.giveToNewPerson(id, line: .init(timestamp: "2026-07-31 10:00:05", order: 0)) == "Person 3")
+        #expect(try store.lines(id).map(\.current) == ["Ivan", "Person 1", "Person 3", "Person 1"])
+        #expect(try headers(file)[2] == "[Person 3] 2026-07-31 10:00:05")
+    }
+
+    @Test func aNewPersonThatCouldNotBeMadeGivesNoKey() async throws {
+        let (model, store, id, file, dir) = try rig()
+        let notes = dir.appending(path: "notes"), locked = notes.appending(path: "n.md")
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: notes.path)
+            try? FileManager.default.removeItem(at: dir)
+        }
+        try FileManager.default.createDirectory(at: notes, withIntermediateDirectories: true)
+        try FileManager.default.moveItem(at: file, to: locked)
+        try store.relink(id, path: locked.path)
+        model.reload()
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: notes.path) // no temp file, no rename
+        #expect(await model.giveToNewPerson(id, line: .init(timestamp: "2026-07-31 10:00:05", order: 0)) == nil)
+        #expect(try store.people(id).map(\.key) == ["Ivan", "Person 1", "Person 2"])
+        #expect(model.notice?.title == "Can't change n.md")
+    }
+
+    @Test func aMeetingIsReadWithItsNoteOffTheMainThread() async throws {
+        let (model, store, id, _, dir) = try rig()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try store.setName(id, person: "Person 1", to: "Olena")
+        model.selection = .meeting(id)
+        await model.reading?.value
+        guard case .page(let page) = model.open?.content else { Issue.record("no page"); return }
+        #expect(page.people.map(\.name) == ["Ivan", "Olena", "Person 2"])
+        #expect(model.open?.suggestions == ["Ivan", "Olena"])
+    }
+
+    /// The page takes its anchor when a change starts and keeps its place when the next page is read (meeting page
+    /// design §4.3): every change ends in a read, also one that failed or found its note gone.
+    @Test func everyChangeStartsAndEndsInARead() async throws {
+        let (model, _, id, file, dir) = try rig()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        model.selection = .meeting(id)
+        await model.reading?.value
+        #expect(model.edits == 0 && model.reads == 1)
+        await model.give(id, line: .init(timestamp: "2026-07-31 10:00:05", order: 0), to: "Person 1")
+        #expect(model.edits == 1 && model.reads == 1 && model.changed) // the page not read yet
+        await model.reading?.value
+        #expect(model.reads == 2)
+        try FileManager.default.removeItem(at: file)
+        await model.name(id, person: "Person 2", typed: "Olena")
+        #expect(model.edits == 2 && model.reads == 3 && model.missing.contains(id) && !model.changed)
+        await model.give(id, line: .init(timestamp: "2026-07-31 10:00:05", order: 0), to: "Person 2") // can't start: missing
+        #expect(model.edits == 3 && model.reads == 4 && !model.changed)
     }
 
     // Import names design §6–7.

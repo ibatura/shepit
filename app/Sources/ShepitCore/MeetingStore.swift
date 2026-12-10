@@ -78,6 +78,12 @@ public final class MeetingStore {
         sqlite = SQLiteFile(file: file, schema: Self.schema, upgrades: Self.upgrades, functions: ["name_key": Names.key])
     }
 
+    /// `body`'s reads on a connection of their own, off the main thread (meeting page design §9). A missing file stays
+    /// missing: reads find nothing in it.
+    public static func read<T: Sendable>(in file: URL, _ body: @Sendable @escaping (MeetingStore) throws -> T) async throws -> T {
+        try await Task.detached { try body(MeetingStore(file: file)) }.value
+    }
+
     /// Adds a meeting with a person per distinct label (in order of first line) and a line per labelled entry, with its
     /// words, and its talk time and voice sample when the session knows them (voices design §4, §7).
     /// nil when a meeting with this path is already listed.
@@ -286,11 +292,13 @@ public final class MeetingStore {
 
     /// A change to the people or lines of `meetings` made by `body` (Meetings design §8): the store and the notes' headers
     /// together, or none of them. Each note is read right before it is written, so edits made in Obsidian meanwhile stay;
-    /// only the headers whose shown name changed are rewritten. A missing note changes only the store.
-    public func change(_ meetings: [Meeting], _ body: () throws -> Void) throws {
+    /// only the headers whose shown name changed are rewritten. A missing note changes only the store. Returns what `body`
+    /// returns.
+    @discardableResult
+    public func change<T>(_ meetings: [Meeting], _ body: () throws -> T) throws -> T {
         try transaction {
             let before = try meetings.map { (people: try people($0.id), lines: try lines($0.id)) }
-            try body()
+            let value = try body()
             var written: [(note: URL, text: String)] = []
             do {
                 for (meeting, before) in zip(meetings, before) {
@@ -315,6 +323,7 @@ public final class MeetingStore {
                 guard notPutBack.isEmpty else { throw NotesNotPutBack(reason: error.localizedDescription, paths: notPutBack) }
                 throw error
             }
+            return value
         }
     }
 

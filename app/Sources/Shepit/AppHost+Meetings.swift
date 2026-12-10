@@ -42,7 +42,7 @@ extension AppHost {
             }
             return try meetingStore.meeting(path: note.path)?.id
         } catch {
-            NSLog("Shepit meetings list: %@", String(describing: error))
+            NSLog("Shepit meetings list: %@", loggable(error))
             mainWindow.sections.meetings.added(nil) // Name people must not open the meeting before this one
             panel.message("Transcript not added to the meetings list",
                           detail: "\(note.lastPathComponent): \(error.localizedDescription). Add notes… in Meetings adds it.", symbol: .warning)
@@ -57,14 +57,14 @@ extension AppHost {
         do {
             let prints = try await MeetingStore.prints(in: meetingStore.file, except: id) // every sample: off the main thread
             guard let meeting = try meetingStore.meeting(id) else { return 0 }
-            let count = try meetingStore.recognise(meeting, prints: prints)
+            let count = try meetingStore.recognise(meeting, prints: prints).named.count
             if count > 0 {
                 mainWindow.reload(.meetings)
                 mainWindow.reload(.people)
             }
             return count
         } catch {
-            NSLog("Shepit voices: %@", String(describing: error))
+            NSLog("Shepit voices: %@", loggable(error))
             return 0
         }
     }
@@ -77,7 +77,7 @@ extension AppHost {
             do {
                 try await MeetingStore.forgetUnnamedVoices(in: file, before: before)
             } catch {
-                NSLog("Shepit voices: %@", String(describing: error))
+                NSLog("Shepit voices: %@", loggable(error))
             }
         }
     }
@@ -160,7 +160,7 @@ extension AppHost {
                 try MeetingNames.save(MeetingNames.adding(names, title: title, app: app?.rawValue, start: start), to: namesFile)
                 meetingNamesBefore = names
             } catch {
-                NSLog("Shepit meeting names: %@", String(describing: error))
+                NSLog("Shepit meeting names: %@", loggable(error))
             }
         }
         let folder = settings.meetingsFolderURL(home: Paths.home)
@@ -247,7 +247,7 @@ extension AppHost {
             do {
                 try MeetingNames.save(names, to: Paths.dataDir.appending(path: MeetingNames.fileName))
             } catch {
-                NSLog("Shepit meeting names: %@", String(describing: error))
+                NSLog("Shepit meeting names: %@", loggable(error))
             }
         }
         meetingNamesBefore = nil
@@ -315,7 +315,7 @@ extension AppHost {
     func openMeetingsFolder() {
         let folder = settings.meetingsFolderURL(home: Paths.home)
         do {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try OwnerOnly.folder(folder)
         } catch {
             showAlert("Can't create \(folder.path): \(error.localizedDescription)")
             return

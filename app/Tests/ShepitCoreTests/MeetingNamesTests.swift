@@ -64,6 +64,10 @@ struct MeetingNamesTests {
         let entries = [entry("Weekly sync", at(6, 17, 0), "Meet")]
         try MeetingNames.save(entries, to: file)
         #expect(MeetingNames.load(file) == entries)
+        #expect(permissions(file) == 0o600) // meeting page design §7, also a file saved before as 0644
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
+        try MeetingNames.save(entries, to: file)
+        #expect(permissions(file) == 0o600)
         #expect(MeetingNames.load(file.appending(path: "missing")).isEmpty)
     }
 }

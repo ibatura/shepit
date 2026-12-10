@@ -57,6 +57,13 @@ final class MeetingsModel {
     private(set) var importBusy = false
     /// Counts Cancels of a merge question: a name field that is still being edited then drops what was typed.
     private(set) var cancels = 0
+    /// Counts the changes started and the pages read: the page takes its anchor when a change starts, while the old page
+    /// is still drawn, and keeps its place when the next page is read (meeting page design §4.3).
+    private(set) var edits = 0
+    private(set) var reads = 0
+    /// Whether the last change ran: the page keeps its place after one that did, and after a failed one, whose page is
+    /// read as it was, drops its anchor. Not the notice, which a change that ran also shows (Recognise voices again).
+    @ObservationIgnored private(set) var changed = false
     /// Join lines: one person's lines read as paragraphs (transcript format design §5); the window remembers it.
     var joinLines: Bool {
         didSet { defaults.set(joinLines, forKey: "meetingJoinLines") }
@@ -74,7 +81,8 @@ final class MeetingsModel {
     @ObservationIgnored private let defaults: UserDefaults
     /// The meeting added last: Name people on the "Transcript ready" panel opens it.
     @ObservationIgnored private var lastAdded: Int?
-    @ObservationIgnored private var reading: Task<Void, Never>?
+    /// The read of the chosen meeting under way.
+    @ObservationIgnored private(set) var reading: Task<Void, Never>?
 
     /// `settings`: the meetings folder, `meetingFileName` and your name, as they are now.
     init(store: MeetingStore, settings: @escaping () -> ShepitCore.Settings, defaults: UserDefaults = .standard) {
@@ -91,7 +99,7 @@ final class MeetingsModel {
         do {
             meetings = try store.meetings()
         } catch {
-            NSLog("Shepit meetings list: %@", String(describing: error))
+            NSLog("Shepit meetings list: %@", loggable(error))
         }
         missing = Set(meetings.filter { !FileManager.default.fileExists(atPath: $0.path) }.map(\.id))
         load()
@@ -133,30 +141,36 @@ final class MeetingsModel {
         }
         guard !missing.contains(id) else {
             open = Open(meeting: meeting, content: .missing)
+            reads += 1 // a change to a note gone since it was opened ends here: its anchor goes
             return
         }
         if open?.meeting.id != id { open = Open(meeting: meeting, content: .reading) } // a re-read keeps the old page: no flicker
-        let people = (try? store.people(id)) ?? [], lines = (try? store.lines(id)) ?? []
-        let suggestions = (try? store.knownNames()) ?? []
         let url = URL(fileURLWithPath: meeting.path)
-        // A note in iCloud Drive that macOS has offloaded is downloaded on read: not on the main thread.
+        // Off the main thread (meeting page design §9): a note in iCloud Drive that macOS has offloaded is downloaded on
+        // read, and the store is read on a connection of its own, at the same moment as the note.
         reading = Task {
-            let text = await Task.detached { try? String(contentsOf: url, encoding: .utf8) }.value
+            let read = try? await MeetingStore.read(in: store.file) { store in
+                (text: try? String(contentsOf: url, encoding: .utf8), people: (try? store.people(id)) ?? [],
+                 lines: (try? store.lines(id)) ?? [], names: (try? store.knownNames()) ?? [])
+            }
             guard !Task.isCancelled, selection == .meeting(id) else { return }
-            guard let text else {
+            defer { reads += 1 }
+            guard let read, let text = read.text else {
                 missing.insert(id)
                 open = Open(meeting: meeting, content: .missing)
                 return
             }
-            let page = MeetingPage.page(people: people, lines: lines, you: meeting.you, entries: MeetingNote.parse(text).entries,
-                                        start: meeting.start)
-            open = Open(meeting: meeting, content: .page(page), suggestions: suggestions)
+            let page = MeetingPage.page(people: read.people, lines: read.lines, you: meeting.you,
+                                        entries: MeetingNote.parse(text).entries, start: meeting.start)
+            open = Open(meeting: meeting, content: .page(page), suggestions: read.names)
         }
     }
 
     /// Copy: the note without its front matter, its lines joined as the window shows them while Join lines is on.
-    func copyText(_ meeting: MeetingStore.Meeting) -> String? {
-        guard let text = try? String(contentsOf: URL(fileURLWithPath: meeting.path), encoding: .utf8),
+    /// The note is read off the main thread (meeting page design §9).
+    func copyText(_ meeting: MeetingStore.Meeting) async -> String? {
+        let url = URL(fileURLWithPath: meeting.path)
+        guard let text = await Task.detached(operation: { try? String(contentsOf: url, encoding: .utf8) }).value,
               let lines = joinLines ? (try? store.lines(meeting.id)) : [] else { return nil }
         return MeetingPage.copied(text, lines: lines, start: meeting.start)
     }
@@ -178,6 +192,26 @@ final class MeetingsModel {
         await change(meeting) { try store.setName(meeting, person: person, to: name) }
     }
 
+    /// Remember voices: Recognise voices again works only while it is on (meeting page design §6.1).
+    var remembersVoices: Bool { settings().rememberVoices }
+
+    /// Recognise voices again (meeting page design §6): the meeting's people nobody named yet, by every print there is now,
+    /// read off the main thread; then who was named, or why nobody. Nothing while Remember voices is off.
+    func recogniseAgain(_ id: Int) async {
+        guard remembersVoices, let meeting = meetings.first(where: { $0.id == id }) else { return }
+        let prints: [Int: Voices.Print]
+        do {
+            prints = try await MeetingStore.prints(in: store.file, except: id)
+        } catch {
+            failed("Can't recognise voices in", meeting.path, error)
+            return
+        }
+        guard let result = await edit(id, { try store.recognise($0, prints: prints) }) else { return }
+        await reading?.value // the alert over the page with the new names
+        let text = MeetingPage.recognised(result)
+        notice = Notice(title: text.title, message: text.message)
+    }
+
     func merge(_ meeting: Int, person: String, into: String) async {
         await change(meeting) { try store.merge(meeting, person: person, into: into) }
     }
@@ -186,8 +220,13 @@ final class MeetingsModel {
         await change(meeting) { try store.give(meeting, line: line, to: person) }
     }
 
-    func giveToNewPerson(_ meeting: Int, line: MeetingNote.Place) async {
-        await change(meeting) { try store.give(meeting, line: line, to: try store.newPerson(meeting)) }
+    /// The new person's key, to highlight them (meeting page design §5); nil when the change failed.
+    func giveToNewPerson(_ meeting: Int, line: MeetingNote.Place) async -> String? {
+        await change(meeting) {
+            let new = try store.newPerson(meeting)
+            try store.give(meeting, line: line, to: new)
+            return new
+        }
     }
 
     /// Delete line, and the answer to Delete all their lines… (the author, 2026-11-19).
@@ -196,8 +235,16 @@ final class MeetingsModel {
     }
 
     /// The meeting's name (§8): the store, the note's title and file name, `meeting-names.json`. False when it failed.
-    @discardableResult func rename(_ meeting: MeetingStore.Meeting, typed: String) -> Bool {
+    /// The note is read off the main thread first, as `edit` does (meeting page design §9).
+    @discardableResult func rename(_ meeting: MeetingStore.Meeting, typed: String) async -> Bool {
         let title = MeetingPage.name(typed)
+        guard title != meeting.title else { return true }
+        await warm([URL(fileURLWithPath: meeting.path)])
+        // As it is now: renamed again, moved or removed while its note was read.
+        guard let meeting = meetings.first(where: { $0.id == meeting.id }), !missing.contains(meeting.id) else {
+            failed("Can't rename", meeting.path, CocoaError(.fileNoSuchFile))
+            return false
+        }
         guard title != meeting.title else { return true }
         do {
             try store.rename(meeting, to: title, template: settings().meetingFileName,
@@ -251,6 +298,13 @@ final class MeetingsModel {
         let settings = settings()
         guard let notes = choose(message: "Choose meeting notes to add to the list", prompt: "Add", several: true,
                                  in: settings.meetingsFolderURL(home: Paths.home)) else { return }
+        Task { await add(notes: notes) }
+    }
+
+    /// Add notes…'s files, read off the main thread first (meeting page design §9).
+    func add(notes: [URL]) async {
+        await warm(notes)
+        let settings = settings()
         // The note being recorded is listed when it is finished. Already listed (nil), not a transcript or unreadable (throws): skipped.
         let added = notes.filter { $0.path != live?.note && (try? store.add(note: $0, you: settings.myName())) != nil }.count
         let skipped = notes.count - added
@@ -306,30 +360,35 @@ final class MeetingsModel {
         reload()
     }
 
-    private func change(_ id: Int, _ body: () throws -> Void) async {
+    @discardableResult private func change<T>(_ id: Int, _ body: () throws -> T) async -> T? {
         await edit(id) { try store.change([$0], body) }
     }
 
     /// The note is read off the main thread first, as People does: a note in iCloud Drive that macOS has offloaded is
-    /// downloaded on read, and the change reads and writes it on the main thread.
-    private func edit(_ id: Int, _ body: (MeetingStore.Meeting) throws -> Void) async {
-        guard let meeting = meetings.first(where: { $0.id == id }), !missing.contains(id) else { return }
-        let url = URL(fileURLWithPath: meeting.path)
-        await Task.detached { _ = try? Data(contentsOf: url) }.value
+    /// downloaded on read, and the change reads and writes it on the main thread. What `body` returned; nil when it
+    /// didn't run. Every change, also one that can't start, ends in a read of the page (meeting page design §4.3).
+    @discardableResult private func edit<T>(_ id: Int, _ body: (MeetingStore.Meeting) throws -> T) async -> T? {
+        edits += 1
+        var value: T?
+        defer {
+            changed = value != nil
+            load()
+        }
+        guard let meeting = meetings.first(where: { $0.id == id }), !missing.contains(id) else { return nil }
+        await warm([URL(fileURLWithPath: meeting.path)])
         // Moved or deleted since it was opened: nothing changes (the store's change would skip the note and change only
         // the database), and the meeting shows "note not found".
         guard FileManager.default.fileExists(atPath: meeting.path) else {
             missing.insert(id)
             failed("Can't change", meeting.path, CocoaError(.fileNoSuchFile))
-            load()
-            return
+            return nil
         }
         do {
-            try body(meeting)
+            value = try body(meeting)
         } catch {
             failed("Can't change", meeting.path, error)
         }
-        load()
+        return value
     }
 
     private func failed(_ what: String, _ path: String, _ error: Error) {

@@ -64,6 +64,8 @@ final class PeopleModel {
     /// Everyone's voice prints and the store's version they were read at; read with a suggestion that needs them, since
     /// they need every sample kept, and again only once the store has changed.
     @ObservationIgnored private var prints: (version: Int, prints: [Int: Voices.Print])?
+    /// The read of the list under way.
+    @ObservationIgnored private var listing: Task<Void, Never>?
     /// The read of `suggestions` under way.
     @ObservationIgnored private(set) var suggesting: Task<Void, Never>?
 
@@ -77,15 +79,29 @@ final class PeopleModel {
         period = defaults.period(section: "people")
     }
 
-    func reload() {
-        do {
-            meetings = try store.meetings()
-            people = PeoplePage.people(try store.summaries(), you: settings().myName(), now: Date())
-        } catch {
-            NSLog("Shepit people: %@", String(describing: error))
+    /// The list read again off the main thread, on a connection of its own (meeting page design §9): a newer read wins over
+    /// an older one that ends later, which writes nothing. The chosen person's talk and May also be in follow it.
+    @discardableResult func reload() -> Task<Void, Never> {
+        listing?.cancel()
+        let file = store.file
+        let read = Task {
+            let read: (meetings: [MeetingStore.Meeting], summaries: [MeetingStore.Summary])?
+            do {
+                read = try await MeetingStore.read(in: file) { (try $0.meetings(), try $0.summaries()) }
+            } catch {
+                NSLog("Shepit people: %@", loggable(error))
+                read = nil
+            }
+            guard !Task.isCancelled else { return }
+            if let read {
+                meetings = read.meetings
+                people = PeoplePage.people(read.summaries, you: settings().myName(), now: Date())
+            }
+            tally()
+            suggest()
         }
-        tally()
-        suggest()
+        listing = read
+        return read
     }
 
     /// The chosen person's lines are read for `period` only: You is in every meeting.
@@ -95,7 +111,7 @@ final class PeopleModel {
             do {
                 presences = try store.presences(of: person.id, in: period.range(now: Date()))
             } catch {
-                NSLog("Shepit people: %@", String(describing: error))
+                NSLog("Shepit people: %@", loggable(error))
             }
         }
         talk = presences.map(PeoplePage.talk) ?? []
@@ -120,7 +136,7 @@ final class PeopleModel {
                 found = read.found
                 if let read = read.prints { prints = (version, read) }
             } catch {
-                NSLog("Shepit suggestions: %@", String(describing: error))
+                NSLog("Shepit suggestions: %@", loggable(error))
             }
             suggesting = nil
             guard chosen?.id == person.id, store.version == version, settings().rememberVoices else { return suggest() }
@@ -187,18 +203,16 @@ final class PeopleModel {
     /// the main thread first: a note in iCloud Drive is downloaded when read, and the change reads and writes each one
     /// on the main thread, in one transaction.
     @discardableResult private func apply(_ failed: String, notes: [MeetingStore.Meeting] = [], _ change: () throws -> Void) async -> Bool {
-        let urls = notes.map { URL(fileURLWithPath: $0.path) }
-        await Task.detached { for url in urls { _ = try? Data(contentsOf: url) } }.value
-        defer {
-            suggestions = [] // the change may have named or deleted them; read again
-            reload()
-        }
+        await warm(notes.map { URL(fileURLWithPath: $0.path) })
+        var done = true
         do {
             try change()
-            return true
         } catch {
             notice = .init(title: failed, message: error.localizedDescription)
-            return false
+            done = false
         }
+        suggestions = [] // the change may have named or deleted them; read again
+        await reload().value
+        return done
     }
 }

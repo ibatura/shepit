@@ -148,6 +148,12 @@ private struct MeetingMenu: View {
         Button("Reveal in Finder") { NSWorkspace.shared.activateFileViewerSelecting([note]) }.disabled(missing)
         Button("Copy path") { actions.perform(.copyText(meeting.path)) }
         Divider()
+        let remembers = model.remembersVoices
+        Button(remembers ? "Recognise voices again" : "Recognise voices again (Remember voices is off)") {
+            Task { await model.recogniseAgain(meeting.id) }
+        }
+        .disabled(!remembers || missing)
+        Divider()
         Button("Remove note from list…") { model.question = .remove(meeting) }
         Button("Move file to Trash…") { model.question = .trash(meeting) }.disabled(missing)
     }
@@ -183,16 +189,38 @@ private struct FinishedMeeting: View {
     @State private var highlighted: Set<String> = []
     /// Only highlighted people: the other lines are hidden while someone is highlighted.
     @State private var onlyHighlighted = false
+    /// Where the drawn runs are, for a change to keep its place (meeting page design §4).
+    @State private var layout = TranscriptLayout()
+
+    private struct Run: Identifiable {
+        let id: RunID
+        let rows: Range<Int>
+    }
 
     private var meeting: MeetingStore.Meeting { open.meeting }
     private var missing: Bool { open.content == .missing }
     private var note: URL { URL(fileURLWithPath: meeting.path) }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            scroll
+                .onChange(of: model.edits) { layout.changeStarted() }
+                .onChange(of: model.reads) { keepPlace(proxy) }
+        }
+        .sheet(item: Binding(get: { model.importing }, set: { model.importing = $0 })) { importing in
+            let people: [MeetingPage.PersonRow] = if case .page(let page) = open.content { page.people } else { [] }
+            ImportNamesSheet(sheet: importing.sheet, people: people, suggestions: open.suggestions) { sheet in
+                Task { await model.applyNames(importing.meeting, sheet) }
+            }
+        }
+    }
+
+    private var scroll: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 EditableTitle(text: meeting.title ?? "", placeholder: MeetingPage.title(nil, meeting.app)) {
-                    model.rename(meeting, typed: $0)
+                    let typed = $0
+                    Task { await model.rename(meeting, typed: typed) }
                 }
                 HStack(spacing: 6) {
                     ForEach(MeetingPage.facts(meeting), id: \.self) { fact in
@@ -225,15 +253,15 @@ private struct FinishedMeeting: View {
                 case .page(let page):
                     people(page)
                     Caption("Transcript · click a line to give it to someone else or delete it")
-                    // People who have left the meeting (deleted, merged, reset) still in `highlighted` don't count.
-                    let shown = highlighted.intersection(page.people.map(\.key))
-                    let only = onlyHighlighted && !shown.isEmpty
-                    // With Join lines off, every row is a run of its own.
-                    let runs = model.joinLines ? page.paragraphs : page.rows.indices.map { $0..<$0 + 1 }
                     LazyVStack(alignment: .leading, spacing: 4) {
-                        ForEach(runs.filter { !only || page.rows[$0.lowerBound].person.map(shown.contains) == true }, id: \.lowerBound) { run in
-                            if run.count == 1 { transcriptRow(page.rows[run.lowerBound], index: run.lowerBound, page: page) }
-                            else { paragraph(run, page: page) }
+                        ForEach(runs(page).map { Run(id: RunID($0, in: page.rows), rows: $0) }) { run in
+                            Group {
+                                if run.rows.count == 1 { transcriptRow(page.rows[run.rows.lowerBound], index: run.rows.lowerBound, page: page) }
+                                else { paragraph(run.rows, page: page) }
+                            }
+                            .background(alignment: .topLeading) { Color.clear.frame(width: 0, height: 0).id(RunTop(run: run.id)) }
+                            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { layout.frames[run.id] = $0 }
+                            .onDisappear { layout.frames[run.id] = nil }
                         }
                     }
                 case .reading:
@@ -242,12 +270,27 @@ private struct FinishedMeeting: View {
             }
             .padding(20)
         }
-        .sheet(item: Binding(get: { model.importing }, set: { model.importing = $0 })) { importing in
-            let people: [MeetingPage.PersonRow] = if case .page(let page) = open.content { page.people } else { [] }
-            ImportNamesSheet(sheet: importing.sheet, people: people, suggestions: open.suggestions) { sheet in
-                Task { await model.applyNames(importing.meeting, sheet) }
-            }
-        }
+        .coordinateSpace(.named(Self.space))
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { layout.viewport = $0 }
+    }
+
+    /// The scroll view's own space: a run's frame in it is where it is on screen.
+    nonisolated private static let space = "meeting page"
+
+    /// The runs as the page draws them: with Join lines off every row is a run of its own; with Only highlighted people,
+    /// only theirs. People who have left the meeting (deleted, merged, reset) still in `highlighted` don't count.
+    private func runs(_ page: MeetingPage.Page) -> [Range<Int>] {
+        let shown = highlighted.intersection(page.people.map(\.key))
+        let only = onlyHighlighted && !shown.isEmpty
+        let runs = model.joinLines ? page.paragraphs : page.rows.indices.map { $0..<$0 + 1 }
+        return runs.filter { !only || page.rows[$0.lowerBound].person.map(shown.contains) == true }
+    }
+
+    /// A page was read: the run that holds the anchor's line goes back to where it was (meeting page design §4).
+    private func keepPlace(_ proxy: ScrollViewProxy) {
+        let page: MeetingPage.Page? = if case .page(let page) = open.content { page } else { nil }
+        guard let place = layout.pageRead(page, runs: page.map(runs) ?? [], changed: model.changed) else { return }
+        proxy.scrollTo(place.mark, anchor: UnitPoint(x: 0, y: place.y))
     }
 
     private func people(_ page: MeetingPage.Page) -> some View {
@@ -333,7 +376,7 @@ private struct FinishedMeeting: View {
                 .contentShape(Rectangle())
                 .onTapGesture { giving = index }
                 .popover(isPresented: Binding(get: { giving == index }, set: { if !$0 { giving = nil } }), arrowEdge: .trailing) {
-                    givePopover(row, place: place, page: page)
+                    givePopover(row, index: index, place: place, page: page)
                 }
         } else {
             entry
@@ -364,29 +407,112 @@ private struct FinishedMeeting: View {
         }
     }
 
-    private func givePopover(_ row: MeetingPage.Row, place: MeetingNote.Place, page: MeetingPage.Page) -> some View {
+    private func givePopover(_ row: MeetingPage.Row, index: Int, place: MeetingNote.Place, page: MeetingPage.Page) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text("Give this line to").font(.caption).foregroundStyle(.secondary).padding(.bottom, 4)
             ForEach(page.people.filter { $0.key != row.person }, id: \.key) { person in
-                Button(person.name) { giving = nil; Task { await model.give(meeting.id, line: place, to: person.key) } }
+                Button(person.name) {
+                    giving = nil
+                    layout.hold(place)
+                    Task { await model.give(meeting.id, line: place, to: person.key) }
+                }
             }
             Divider().padding(.vertical, 4)
-            Button("New person") { giving = nil; Task { await model.giveToNewPerson(meeting.id, line: place) } }
+            Button("New person") {
+                giving = nil
+                layout.hold(place)
+                // Highlighted as a click on them in People does (meeting page design §5).
+                Task { if let key = await model.giveToNewPerson(meeting.id, line: place) { highlighted.insert(key) } }
+            }
             Divider().padding(.vertical, 4)
-            Button("Delete line", role: .destructive) { giving = nil; Task { await model.delete(meeting.id, lines: [place]) } }
+            Button("Delete line", role: .destructive) {
+                giving = nil
+                layout.hold(deleting: index, rows: page.rows, runs: runs(page))
+                Task { await model.delete(meeting.id, lines: [place]) }
+            }
         }
         .buttonStyle(.borderless)
         .padding(12)
     }
 
     private func copy() {
-        guard let text = model.copyText(meeting) else { return }
-        actions.perform(.copyText(text))
+        Task {
+            guard let text = await model.copyText(meeting) else { return }
+            actions.perform(.copyText(text))
+        }
+    }
+}
+
+// MARK: Keeping the place (meeting page design §4)
+
+/// A run's identity: its first line's place, so a line deleted above doesn't give a run another run's identity; a row
+/// with no place (⚠, unpaired) stands alone and goes by its index.
+private enum RunID: Hashable {
+    case line(MeetingNote.Place), row(Int)
+
+    init(_ run: Range<Int>, in rows: [MeetingPage.Row]) {
+        self = rows[run.lowerBound].place.map(RunID.line) ?? .row(run.lowerBound)
+    }
+
+    var place: MeetingNote.Place? { if case .line(let place) = self { place } else { nil } }
+}
+
+/// A zero-height mark at a run's top: `scrollTo` puts it at a point of the screen whatever height the run has now. A
+/// run's own frame would need its new height, which a joined paragraph doesn't have until it is laid out.
+private struct RunTop: Hashable {
+    let run: RunID
+}
+
+/// Where the drawn runs of a meeting's transcript are on screen, and the anchor a change keeps (§4.3). Kept in `@State`
+/// and not observed: frames change with every scroll, and nothing is drawn from them.
+@MainActor
+private final class TranscriptLayout {
+    var frames: [RunID: CGRect] = [:]
+    var viewport: CGFloat = 0
+    /// The anchor Give or Delete line holds until its change starts.
+    private var held: MeetingPage.Anchor?
+    /// The anchor of the change under way, until its page is read.
+    private var anchor: MeetingPage.Anchor?
+
+    /// Give this line to: the line, where it is now.
+    func hold(_ place: MeetingNote.Place) {
+        held = frames[.line(place)].map { MeetingPage.Anchor(place: place, top: Double($0.minY)) }
+    }
+
+    /// Delete line: the line after it takes its place. `runs`: as shown.
+    func hold(deleting index: Int, rows: [MeetingPage.Row], runs: [Range<Int>]) {
+        held = rows[index].place.flatMap { frames[.line($0)] }.flatMap {
+            MeetingPage.anchor(deleting: index, top: Double($0.minY), rows: rows, runs: runs, tops: tops)
+        }
+    }
+
+    /// A change started, the old page still drawn: what Give or Delete line holds, or else the top line while the
+    /// transcript fills the top of the screen.
+    func changeStarted() {
+        anchor = held ?? MeetingPage.topAnchor(frames.map { (place: $0.key.place, top: Double($0.value.minY)) })
+        held = nil
+    }
+
+    /// A page was read: the mark to scroll to and its anchor point, nil to leave the page as it is. The anchor goes
+    /// either way; a change that didn't run (`changed` false) reads the page as it was and keeps nothing.
+    func pageRead(_ page: MeetingPage.Page?, runs: [Range<Int>], changed: Bool) -> (mark: RunTop, y: Double)? {
+        defer { anchor = nil }
+        guard let anchor, changed, let page, viewport > 0,
+              let kept = MeetingPage.kept(anchor, rows: page.rows, runs: runs, tops: tops) else { return nil }
+        // The mark's point at y lands on the screen's point at y: y = top / viewport puts it `top` below the screen's top
+        // (outside 0…1 when that is off the screen).
+        return (RunTop(run: RunID(kept.run, in: page.rows)), kept.top / viewport)
+    }
+
+    /// The drawn runs' tops, by their first line's place.
+    private var tops: [MeetingNote.Place: Double] {
+        Dictionary(frames.compactMap { id, frame in id.place.map { ($0, Double(frame.minY)) } }, uniquingKeysWith: min)
     }
 }
 
 /// A person's name: a combo box of the names Shepit knows. While typing, its list opens with the names that match.
-/// Saved on Enter, when it loses focus, or when a name is picked from the list.
+/// Saved on Enter, when it loses focus, or when a name is picked from the list. Enter and a pick also leave the field, so
+/// it no longer looks edited once the name is saved (the author, 2026-12-10).
 struct NameField: NSViewRepresentable {
     let text: String
     let placeholder: String
@@ -449,7 +575,15 @@ struct NameField: NSViewRepresentable {
         }
 
         func controlTextDidEndEditing(_ notification: Notification) {
-            if let box = notification.object as? NSComboBox { commit(box.stringValue) }
+            guard let box = notification.object as? NSComboBox else { return }
+            commit(box.stringValue)
+            if notification.userInfo?["NSTextMovement"] as? Int == NSTextMovement.return.rawValue { leave(box) }
+        }
+
+        /// After Enter the field would select its text and stay edited: leave it once the save has run. Aborting saves
+        /// nothing again and keeps the name shown.
+        private func leave(_ box: NSComboBox) {
+            DispatchQueue.main.async { box.abortEditing() }
         }
 
         /// A name picked with a click or Enter; moving through the list with the arrows doesn't save, and Escape backs out.
@@ -467,6 +601,7 @@ struct NameField: NSViewRepresentable {
             guard box.indexOfSelectedItem >= 0, let name = box.objectValueOfSelectedItem as? String else { return }
             box.stringValue = name
             commit(name)
+            leave(box)
         }
     }
 }

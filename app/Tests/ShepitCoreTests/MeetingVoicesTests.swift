@@ -72,16 +72,78 @@ struct MeetingVoicesTests {
         let new = try meeting(store, dir, "new", start: start.addingTimeInterval(86_400),
                               labels: ["Me"] + three + ["Person 3", "Person 3", "Person 3"],
                               voices: ["Person 1": 1, "Person 2": 2, "Person 3": 3])
-        #expect(try store.recognise(new) == 1)
+        #expect(try store.recognise(new).named == [.init(key: "Person 1", name: "Olena", isYou: false)])
         let people = try store.people(new.id)
         #expect(people.first { $0.key == "Person 1" }.map { ($0.name, $0.recognised) } ?? (nil, false) == ("Olena", true))
         #expect(people.first { $0.key == "Person 2" }?.person == nil)
         #expect(people.first { $0.key == "Person 3" }?.person == nil) // nobody like that
         #expect(try headers(new) == ["Me", "Olena", "Olena", "Olena", "Person 2", "Person 2", "Person 2", "Person 3", "Person 3", "Person 3"])
-        #expect(try store.recognise(new) == 0) // only people with no person yet
+        #expect(try store.recognise(new) == .init(named: [], why: .noSureMatch)) // only people with no person yet
         // A name changed by the author drops the mark.
         try store.setName(new.id, person: "Person 1", to: "Olena K.")
         #expect(try store.people(new.id).first { $0.key == "Person 1" }?.recognised == false)
+    }
+
+    // Recognise voices again (meeting page design §6)
+
+    /// An old meeting where you, Olena (voice 2) and Taras (voice 3) spoke.
+    private func known(_ store: MeetingStore, _ dir: URL) throws -> (olena: Int, taras: Int) {
+        let old = try meeting(store, dir, "old", start: start, labels: ["Me", "Me", "Me"] + Array(repeating: "Person 1", count: 3)
+                              + Array(repeating: "Person 2", count: 3), voices: ["Me": 1, "Person 1": 2, "Person 2": 3])
+        try store.setName(old.id, person: "Person 1", to: "Olena")
+        try store.setName(old.id, person: "Person 2", to: "Taras")
+        let people = try store.people(old.id)
+        return (try #require(people[1].person), try #require(people[2].person))
+    }
+
+    private func three(_ labels: String...) -> [String] { labels.flatMap { Array(repeating: $0, count: 3) } }
+
+    @Test func recognitionSaysWhoItNamedInTheMeetingsOrder() throws {
+        let (store, dir) = setUp()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        _ = try known(store, dir)
+        let new = try meeting(store, dir, "new", start: start.addingTimeInterval(86_400), labels: ["Me"] + three("Person 1", "Person 2", "Person 3"),
+                              voices: ["Person 1": 3, "Person 2": 1, "Person 3": 2])
+        #expect(try store.recognise(new) == .init(named: [.init(key: "Person 1", name: "Taras", isYou: false),
+                                                          .init(key: "Person 2", name: "Me", isYou: true),
+                                                          .init(key: "Person 3", name: "Olena", isYou: false)], why: nil))
+        #expect(try headers(new) == ["Me"] + three("Taras", "Me", "Olena")) // Person 2 merged into you
+    }
+
+    @Test func aDeclinedPersonIsNotNamedAgain() throws {
+        let (store, dir) = setUp()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let (olena, _) = try known(store, dir)
+        let new = try meeting(store, dir, "new", start: start.addingTimeInterval(86_400), labels: ["Me"] + three("Person 1"), voices: ["Person 1": 2])
+        try store.nameSuggested(olena, named: [:], declined: [new.id: "Person 1"])
+        #expect(try store.recognise(new) == .init(named: [], why: .noSureMatch))
+        #expect(try store.people(new.id).first { $0.key == "Person 1" }?.person == nil)
+    }
+
+    @Test func nobodyIsNamedAsSomeoneAlreadyInTheMeeting() throws {
+        let (store, dir) = setUp()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        _ = try known(store, dir)
+        let new = try meeting(store, dir, "new", start: start.addingTimeInterval(86_400), labels: ["Me"] + three("Person 1", "Person 4"),
+                              voices: ["Person 1": 3, "Person 4": 2])
+        try store.setName(new.id, person: "Person 1", to: "Olena") // by hand, though the voice is Taras's
+        #expect(try store.recognise(new) == .init(named: [], why: .noSureMatch)) // Person 4 sounds like Olena, already here
+        #expect(try store.people(new.id).first { $0.key == "Person 4" }?.person == nil)
+    }
+
+    @Test func recognitionSaysWhyNobodyWasNamed() throws {
+        let (store, dir) = setUp()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        _ = try known(store, dir)
+        func why(_ name: String, _ labels: [String], _ voices: [String: Int], named: [String] = []) throws -> MeetingStore.Recognition.Why? {
+            let m = try meeting(store, dir, name, start: start.addingTimeInterval(86_400), labels: labels, voices: voices)
+            for key in named { try store.setName(m.id, person: key, to: "Olena") }
+            return try store.recognise(m).why
+        }
+        #expect(try why("named", ["Me"] + three("Person 1"), ["Person 1": 6], named: ["Person 1"]) == .everyoneNamed)
+        #expect(try why("silent", ["Me"] + three("Person 1"), [:]) == .noVoices)
+        #expect(try why("short", ["Me", "Person 1", "Person 1"], ["Person 1": 2]) == .tooFewSamples)
+        #expect(try why("stranger", ["Me"] + three("Person 1"), ["Person 1": 5]) == .noSureMatch)
     }
 
     /// Your microphone given to someone in the room, or a call line given to you, blurs a print (the author, 2026-11-19).
