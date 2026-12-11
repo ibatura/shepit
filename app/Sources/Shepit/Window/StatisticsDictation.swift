@@ -91,9 +91,9 @@ struct StatisticsDictation: View {
                     }
                 }
                 GridRow {
-                    Text("")
+                    Text(verbatim: "")
                     ForEach(0..<24, id: \.self) { hour in
-                        Text(hour % 6 == 0 ? "\(hour)" : "").font(.caption2).foregroundStyle(.secondary)
+                        Text(verbatim: hour % 6 == 0 ? "\(hour)" : "").font(.caption2).foregroundStyle(.secondary)
                     }
                 }
             }

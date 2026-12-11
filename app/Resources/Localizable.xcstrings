@@ -1,0 +1,685 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ %lld:00 — %lld dictation%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$lld:00 — %3$lld dictation%4$@"
+          }
+        }
+      }
+    },
+    "%@ may also be in" : {
+
+    },
+    "%@ models" : {
+
+    },
+    "%@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%lld" : {
+
+    },
+    "%lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "%lld%% of their time" : {
+
+    },
+    "+ add" : {
+
+    },
+    "Accent colour" : {
+
+    },
+    "Add notes…" : {
+
+    },
+    "Add rule" : {
+
+    },
+    "Add word" : {
+
+    },
+    "All dictations" : {
+
+    },
+    "All meetings" : {
+
+    },
+    "Also in the file: %@" : {
+
+    },
+    "Another person here is called %@." : {
+
+    },
+    "App" : {
+
+    },
+    "Applies from the next meeting; a meeting already running keeps what it started with" : {
+
+    },
+    "Apply names" : {
+
+    },
+    "Ask for the meeting name" : {
+
+    },
+    "Asks macOS to install the speech assets for the dictation language" : {
+
+    },
+    "Back" : {
+
+    },
+    "Block dictation during a meeting" : {
+
+    },
+    "Bottom" : {
+
+    },
+    "By app" : {
+
+    },
+    "Call offers" : {
+
+    },
+    "Calls" : {
+
+    },
+    "Cancel" : {
+
+    },
+    "Card" : {
+
+    },
+    "Center" : {
+
+    },
+    "Choose a meeting" : {
+
+    },
+    "Choose a person" : {
+
+    },
+    "Choose…" : {
+
+    },
+    "Clear" : {
+
+    },
+    "Clear history…" : {
+
+    },
+    "Clear search" : {
+
+    },
+    "Clear statistics…" : {
+
+    },
+    "Collapse the sidebar to its icons" : {
+
+    },
+    "Collect statistics" : {
+
+    },
+    "Copy" : {
+
+    },
+    "Copy path" : {
+
+    },
+    "Could not delete the dictation" : {
+
+    },
+    "Count" : {
+
+    },
+    "Custom…" : {
+
+    },
+    "Databases" : {
+
+    },
+    "Delays" : {
+
+    },
+    "Delete" : {
+
+    },
+    "Delete %@?" : {
+
+    },
+    "Delete all their lines…" : {
+
+    },
+    "Delete all voices…" : {
+
+    },
+    "Delete line" : {
+
+    },
+    "Delete this dictation?" : {
+
+    },
+    "Delete this rule" : {
+
+    },
+    "Delete voice…" : {
+
+    },
+    "Delete…" : {
+
+    },
+    "Detecting speakers…" : {
+
+    },
+    "Dictation" : {
+
+    },
+    "Dictations" : {
+
+    },
+    "Dictionary" : {
+
+    },
+    "Download" : {
+
+    },
+    "Download and verify this model" : {
+
+    },
+    "Edit this rule" : {
+
+    },
+    "Engine" : {
+
+    },
+    "Every dictation is kept here, with the app it went to." : {
+
+    },
+    "Every transcript is added here. For notes made before this version, use Add notes…" : {
+
+    },
+    "Failures" : {
+
+    },
+    "File name" : {
+
+    },
+    "Files" : {
+
+    },
+    "Finishing (%lld left)" : {
+
+    },
+    "Fix the file to change these settings here." : {
+
+    },
+    "Folder" : {
+
+    },
+    "Forward" : {
+
+    },
+    "Give this line to" : {
+
+    },
+    "History is off" : {
+
+    },
+    "Import names" : {
+
+    },
+    "Import names…" : {
+
+    },
+    "In use — choose another engine for those tasks first" : {
+
+    },
+    "Install language" : {
+
+    },
+    "Installed" : {
+
+    },
+    "It can be downloaded again later." : {
+
+    },
+    "Keep both" : {
+
+    },
+    "Languages" : {
+
+    },
+    "Launch at login" : {
+
+    },
+    "Length" : {
+
+    },
+    "Live draft" : {
+
+    },
+    "Locate note…" : {
+
+    },
+    "Match" : {
+
+    },
+    "Median wait after stop" : {
+
+    },
+    "Meeting" : {
+
+    },
+    "Merge into" : {
+
+    },
+    "Microphone" : {
+
+    },
+    "Minimal" : {
+
+    },
+    "Model" : {
+
+    },
+    "Move down: checked later" : {
+
+    },
+    "Move file to Trash…" : {
+
+    },
+    "Move up: checked earlier" : {
+
+    },
+    "Name the people from the transcript Teams or Zoom (.vtt) or Meet Caption Saver (.txt) saved of this call" : {
+
+    },
+    "Name them" : {
+
+    },
+    "Named %@ here; the file says %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Named %1$@ here; the file says %2$@."
+          }
+        }
+      }
+    },
+    "Needs attention" : {
+
+    },
+    "New" : {
+
+    },
+    "New person" : {
+
+    },
+    "Next" : {
+
+    },
+    "Next (⌘G)" : {
+
+    },
+    "No dictations in this period" : {
+
+    },
+    "No dictations or meetings in this period" : {
+
+    },
+    "No dictations with “%@”" : {
+
+    },
+    "No dictations yet" : {
+
+    },
+    "No engine reported a language in this period" : {
+
+    },
+    "No meetings in this period" : {
+
+    },
+    "No meetings yet" : {
+
+    },
+    "No people yet" : {
+
+    },
+    "Not downloaded: %@" : {
+
+    },
+    "Not enough dictations: a point needs 3 of one engine in a %@." : {
+
+    },
+    "Not used: can be deleted" : {
+
+    },
+    "Notes" : {
+
+    },
+    "Nothing in %@." : {
+
+    },
+    "Nothing in all history." : {
+
+    },
+    "Nothing new is recorded. What was recorded before is shown below." : {
+
+    },
+    "OK" : {
+
+    },
+    "Older ones are under a longer period above." : {
+
+    },
+    "One download at a time" : {
+
+    },
+    "Open History and privacy" : {
+
+    },
+    "Open Settings → Meetings" : {
+
+    },
+    "Open data folder" : {
+
+    },
+    "Open dictionary file" : {
+
+    },
+    "Open meetings folder" : {
+
+    },
+    "Open note" : {
+
+    },
+    "Open settings file" : {
+
+    },
+    "Panel" : {
+
+    },
+    "Paste into the original app" : {
+
+    },
+    "Pasted into" : {
+
+    },
+    "People you name in Meetings are listed here." : {
+
+    },
+    "Per 10 s of audio" : {
+
+    },
+    "Period" : {
+
+    },
+    "Position" : {
+
+    },
+    "Preview" : {
+
+    },
+    "Previous" : {
+
+    },
+    "Previous (⇧⌘G)" : {
+
+    },
+    "Reads settings.json again after you edit it by hand" : {
+
+    },
+    "Recent dictations" : {
+
+    },
+    "Recent meetings" : {
+
+    },
+    "Recognise voices again" : {
+
+    },
+    "Recognise voices again (Remember voices is off)" : {
+
+    },
+    "Recognition" : {
+
+    },
+    "Reload settings" : {
+
+    },
+    "Remember voices" : {
+
+    },
+    "Remember voices and the saved voice prints are in People, in the sidebar." : {
+
+    },
+    "Remove" : {
+
+    },
+    "Remove %@" : {
+
+    },
+    "Remove note from list…" : {
+
+    },
+    "Remove this model from disk" : {
+
+    },
+    "Remove this rule" : {
+
+    },
+    "Rename" : {
+
+    },
+    "Reset people…" : {
+
+    },
+    "Restore clipboard" : {
+
+    },
+    "Reveal in Finder" : {
+
+    },
+    "Row" : {
+
+    },
+    "Rules by meeting name" : {
+
+    },
+    "Save" : {
+
+    },
+    "Save history" : {
+
+    },
+    "Search" : {
+
+    },
+    "Search (⌘F)" : {
+
+    },
+    "Search all history" : {
+
+    },
+    "Search dictations" : {
+
+    },
+    "Seconds" : {
+
+    },
+    "Show" : {
+
+    },
+    "Show panel" : {
+
+    },
+    "Show the sidebar" : {
+
+    },
+    "Show…" : {
+
+    },
+    "Sidebar" : {
+
+    },
+    "Sounds" : {
+
+    },
+    "Source" : {
+
+    },
+    "Speaker detection" : {
+
+    },
+    "Speech recognition models" : {
+
+    },
+    "Speed" : {
+
+    },
+    "Speed over time" : {
+
+    },
+    "Statistics" : {
+
+    },
+    "Statistics are off" : {
+
+    },
+    "Status" : {
+
+    },
+    "Stop" : {
+
+    },
+    "Style" : {
+
+    },
+    "Style prompt" : {
+
+    },
+    "System default" : {
+
+    },
+    "Text" : {
+
+    },
+    "The checked people are named %@ in their meetings; the unchecked ones aren't suggested again." : {
+
+    },
+    "The first rule that matches the call's name decides; a call that matches none gets its app's choice. The arrows move a rule up or down." : {
+
+    },
+    "The last %lld are shown here" : {
+
+    },
+    "The note was moved, renamed or deleted:" : {
+
+    },
+    "The same engine and model can serve several tasks; it's loaded once." : {
+
+    },
+    "Then" : {
+
+    },
+    "These %lld lines are joined. To give one of them to someone else or delete it, untick Join lines." : {
+
+    },
+    "This cannot be undone." : {
+
+    },
+    "Time" : {
+
+    },
+    "Timer" : {
+
+    },
+    "Top" : {
+
+    },
+    "Transcript" : {
+
+    },
+    "Turn on Save history to keep dictations here." : {
+
+    },
+    "Use the dictionary and style prompt" : {
+
+    },
+    "View" : {
+
+    },
+    "Voice and speaker detection" : {
+
+    },
+    "Voice saved" : {
+
+    },
+    "Voices" : {
+
+    },
+    "When you dictate" : {
+
+    },
+    "Words" : {
+
+    },
+    "Words per %@" : {
+
+    },
+    "You. Your name in notes is set in Settings → Meetings." : {
+
+    },
+    "Your name" : {
+
+    },
+    "heard" : {
+
+    },
+    "matches the file" : {
+
+    },
+    "recognised by voice" : {
+
+    },
+    "then" : {
+
+    },
+    "written" : {
+
+    },
+    "· %@" : {
+
+    },
+    "⚠ %@" : {
+
+    },
+    "⚠ Google Meet calls are found by the browser's tab titles: turn on Shepit in System Settings → Privacy & Security → Accessibility." : {
+
+    },
+    "⚠ The file name %@" : {
+
+    }
+  },
+  "version" : "1.0"
+}

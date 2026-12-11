@@ -77,7 +77,7 @@ struct ImportNamesSheet: View {
                 if let share = row.wrappedValue.share {
                     Text("\(Int((share * 100).rounded()))% of their time").foregroundStyle(.secondary).monospacedDigit().fixedSize()
                 }
-                Toggle("", isOn: row.ticked).toggleStyle(.checkbox).labelsHidden()
+                Toggle(isOn: row.ticked) {}.toggleStyle(.checkbox).labelsHidden()
             }
         }
         .padding(.horizontal, 10)

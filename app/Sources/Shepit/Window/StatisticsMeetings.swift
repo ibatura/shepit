@@ -34,7 +34,7 @@ struct StatisticsMeetings: View {
         Section {
             Grid(alignment: .leading, horizontalSpacing: 20, verticalSpacing: 6) {
                 GridRow {
-                    Text("")
+                    Text(verbatim: "")
                     ForEach(offers.columns, id: \.self) { Text($0).gridColumnAlignment(.trailing) }
                 }
                 .font(.caption).foregroundStyle(.secondary)
