@@ -1,7 +1,7 @@
 # Slack huddles and calls: design
 
 - **Date:** 2026-12-11
-- **Status:** complete, for the author's approval. Round 1 (§2) answered on 2026-12-11; the probes (§11) run with the author on two real DM huddles the same day. A huddle in a channel and the huddle window closed during a huddle are left for the manual checks (§10).
+- **Status:** approved by the author on 2026-12-11, with the calls in §12. Round 1 (§2) answered on 2026-12-11; the probes (§11) run with the author on two real DM huddles the same day. A huddle in a channel and the huddle window closed during a huddle are left for the manual checks (§10).
 - **Place in the build order:** "Next" item 1 in `docs/future-ideas.md` ("Slack calls" under "New ideas"; the author, 2026-12-04: medium priority; 2026-12-09: item 1).
 - **Builds on:**
   - the call offer design, `2026-11-12-call-offer-design.md` §4–§5: the microphone watch, `CallOffer`, the panel, the end of a call;
