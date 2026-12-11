@@ -224,7 +224,8 @@ extension AppHost {
         meetingTimer = TimerBox(repeating: 1) { [weak session] in session?.tick() }
         let recorder = recorder
         meetingMuted = nil
-        meetingMute = MuteWatch(muteButton) { [weak self, weak session] muted in
+        // The call panel knows the app; a Start by hand only guessed it from window titles, so its later looks walk every app.
+        meetingMute = MuteWatch(muteButton, app: fromCall ? app : nil) { [weak self, weak session] muted in
             session?.micMuted(muted, at: recorder.streamPosition)
             self?.meetingMuted = muted
         }
