@@ -149,3 +149,4 @@ README.md, examples/settings.json, docs/architecture.md, docs/future-ideas.md, a
 
 - 2026-12-11: the spec approved by the author; this plan written; H1–H10 written in `docs/manual-test-checklist.md`.
 - 2026-12-11: the plan reviewed by the critic and the improver ("What the plan review found"); the spec's §4.1, §5 and §6 sharpened to match.
+- 2026-12-11: the plan approved by the author. One rules file per call app is left for Next item 7 (`docs/future-ideas.md`), not this branch.
