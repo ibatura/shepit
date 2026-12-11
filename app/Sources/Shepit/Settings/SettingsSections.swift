@@ -9,7 +9,7 @@ struct GeneralSection: View {
 
     var body: some View {
         Section {
-            Hinted(hint: loginProblem ?? "Start Shepit when you log in") {
+            Hinted(verbatim: loginProblem ?? String(localized: "Start Shepit when you log in")) {
                 Toggle("Launch at login", isOn: Binding(get: { model.settings.launchAtLogin }, set: { on in
                     model.set("launchAtLogin", on)
                     loginProblem = actions.setLaunchAtLogin(on)
@@ -40,27 +40,27 @@ struct HotkeysSection: View {
                 ChoicePicker(title: "Mode", choices: ShepitCore.Settings.modes, selection: model.binding("mode", \.mode))
                     .pickerStyle(.segmented)
             }
-            Hinted(hint: clash("hotkey", model.settings.hotkey) ?? "The dictation hotkey") {
+            Hinted(verbatim: clash("hotkey", model.settings.hotkey) ?? String(localized: "The dictation hotkey")) {
                 ShortcutField(title: "Dictation hotkey", hotkey: model.settings.hotkey, allowsModifiers: true, actions: actions,
                               refuse: { model.settings.hotkeyClash($0, for: "hotkey") }) {
                     model.set("hotkey", hotkey: $0)
                 }
             }
-            Hinted(hint: clash("cancelKey", Hotkey(mods: [], key: model.settings.cancelKey))
-                ?? "Cancels a recording. Only active while recording, so it works normally otherwise") {
+            Hinted(verbatim: clash("cancelKey", Hotkey(mods: [], key: model.settings.cancelKey))
+                ?? String(localized: "Cancels a recording. Only active while recording, so it works normally otherwise")) {
                 ShortcutField(title: "Cancel key", hotkey: Hotkey(mods: [], key: model.settings.cancelKey), allowsModifiers: false, actions: actions,
                               refuse: { model.settings.hotkeyClash($0, for: "cancelKey") }) {
                     model.set("cancelKey", $0.key)
                 }
             }
-            Hinted(hint: clash("addWordHotkey", model.settings.addWordHotkey) ?? "Adds the selected word to the dictionary") {
+            Hinted(verbatim: clash("addWordHotkey", model.settings.addWordHotkey) ?? String(localized: "Adds the selected word to the dictionary")) {
                 ShortcutField(title: "Add-word hotkey", hotkey: model.settings.addWordHotkey, allowsModifiers: true, actions: actions,
                               refuse: { model.settings.hotkeyClash($0, for: "addWordHotkey") }) {
                     model.set("addWordHotkey", hotkey: $0)
                 }
             }
-            Hinted(hint: clash("meetingHotkey", model.settings.meetingHotkey)
-                ?? "Starts a meeting transcript, or stops the running one. No shortcut until you record one") {
+            Hinted(verbatim: clash("meetingHotkey", model.settings.meetingHotkey)
+                ?? String(localized: "Starts a meeting transcript, or stops the running one. No shortcut until you record one")) {
                 ShortcutField(title: "Meeting transcript hotkey", hotkey: model.settings.meetingHotkey, allowsModifiers: true, actions: actions,
                               refuse: { model.settings.hotkeyClash($0, for: "meetingHotkey") }, onRemove: { model.remove("meetingHotkey") }) {
                     model.set("meetingHotkey", hotkey: $0)
@@ -80,7 +80,7 @@ struct HotkeysSection: View {
 
 /// Click, then press the keys. The global hotkeys are off meanwhile, so pressing the current one records it.
 struct ShortcutField: View {
-    let title: String
+    let title: LocalizedStringResource
     /// nil: no shortcut set.
     let hotkey: Hotkey?
     let allowsModifiers: Bool
@@ -94,15 +94,17 @@ struct ShortcutField: View {
     @State private var problem: String?
 
     var body: some View {
-        LabeledContent(title) {
+        LabeledContent {
             HStack {
                 if let problem { Text(problem).foregroundStyle(.orange).font(.caption) }
-                Button(monitor == nil ? label : "Press keys… (click to stop)") {
+                Button(monitor == nil ? label : String(localized: "Press keys… (click to stop)")) {
                     monitor == nil ? start() : stop()
                 }
                 .frame(minWidth: 150)
                 if let onRemove, hotkey != nil, monitor == nil { Button("Remove", action: onRemove) }
             }
+        } label: {
+            Text(title)
         }
         .onDisappear(perform: stop)
         // The window is kept when it closes, so the field doesn't disappear: closing must end the recording as well,
@@ -111,7 +113,7 @@ struct ShortcutField: View {
     }
 
     private var label: String {
-        guard let hotkey else { return "Record shortcut" }
+        guard let hotkey else { return String(localized: "Record shortcut") }
         let symbols = ["ctrl": "⌃", "alt": "⌥", "shift": "⇧", "cmd": "⌘"]
         return hotkey.mods.compactMap { symbols[$0] }.joined() + hotkey.key.capitalized
     }
@@ -121,14 +123,14 @@ struct ShortcutField: View {
         actions.suspendHotkeys()
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             guard let key = KeyNames.name(forKeyCode: UInt32(event.keyCode)) else {
-                problem = "That key can't be used"
+                problem = String(localized: "That key can't be used")
                 return nil
             }
             let flags = event.modifierFlags
             let mods = [(NSEvent.ModifierFlags.control, "ctrl"), (.option, "alt"), (.shift, "shift"), (.command, "cmd")]
                 .filter { flags.contains($0.0) }.map(\.1)
             if allowsModifiers, mods.isEmpty, !KeyNames.isFunctionKey(key) {
-                problem = "Add ⌃, ⌥, ⇧ or ⌘"
+                problem = String(localized: "Add ⌃, ⌥, ⇧ or ⌘")
                 return nil
             }
             let recorded = Hotkey(mods: allowsModifiers ? mods : [], key: key)
@@ -157,7 +159,7 @@ struct DictationSection: View {
     var body: some View {
         Section("Dictation") {
             Hinted(hint: "Keep Ukrainian for Ukrainian with English terms. Auto-detect may translate your speech into one language") {
-                ChoicePicker(title: "Language", choices: ShepitCore.Settings.languages, selection: model.binding("language", \.language))
+                ChoicePicker(title: "Dictation language", choices: ShepitCore.Settings.languages, selection: model.binding("language", \.language))
             }
             Hinted(hint: "System default follows the macOS input. If the chosen device isn't connected, the default is used and the panel says so") {
                 Picker("Microphone", selection: Binding(get: { model.settings.microphone }, set: { model.set("microphone", $0) })) {
@@ -168,7 +170,7 @@ struct DictationSection: View {
             Hinted(hint: "Recording stops and is transcribed automatically after this long") {
                 // In seconds, not minutes (the author, 2026-11-23).
                 NumberMenu(title: "Max recording length", values: [30, 60, 90, 120, 180, 300, 600, 900, 1800, 3600],
-                           selection: model.binding("maxRecordingSeconds", \.maxRecordingSeconds)) { StatusText.count($0, "second") }
+                           selection: model.binding("maxRecordingSeconds", \.maxRecordingSeconds)) { StatusText.secondCount($0) }
             }
         }
         Section("Text") {
@@ -203,15 +205,15 @@ struct HistoryPrivacySection: View {
                 }
                 Hinted(hint: "History entries older than this are deleted") {
                     NumberMenu(title: "Keep history", values: [0, 7, 30, 90, 180, 365, 730],
-                               selection: model.binding("historyDays", \.historyDays)) { $0 == 0 ? "Forever" : StatusText.days($0) }
+                               selection: model.binding("historyDays", \.historyDays)) { $0 == 0 ? String(localized: "Forever") : StatusText.days($0) }
                 }
                 Hinted(hint: "How many recent dictations the Recent dictations submenu shows") {
                     NumberMenu(title: "Recent menu items", values: [0, 5, 10, 15, 20],
-                               selection: model.binding("historyMenuItems", \.historyMenuItems)) { $0 == 0 ? "None: the submenu is hidden" : "\($0)" }
+                               selection: model.binding("historyMenuItems", \.historyMenuItems)) { $0 == 0 ? String(localized: "None: the submenu is hidden") : "\($0)" }
                 }
                 Hinted(hint: "How long the audio of a failed transcription is kept so you can retry") {
                     NumberMenu(title: "Keep failed audio", values: [0, 1, 6, 24, 72, 168],
-                               selection: model.binding("failedAudioHours", \.failedAudioHours)) { $0 == 0 ? "Delete at once" : StatusText.hours($0) }
+                               selection: model.binding("failedAudioHours", \.failedAudioHours)) { $0 == 0 ? String(localized: "Delete at once") : StatusText.hours($0) }
                 }
             }
             .disabled(model.isReadOnly)
@@ -224,7 +226,7 @@ struct HistoryPrivacySection: View {
                 }
                 Hinted(hint: "Your typing speed, for “time saved” in Statistics") {
                     NumberMenu(title: "Typing speed", values: [20, 30, 40, 50, 60, 70, 80, 100],
-                               selection: model.binding("typingSpeedWpm", \.typingSpeedWpm)) { "\($0) words per minute" }
+                               selection: model.binding("typingSpeedWpm", \.typingSpeedWpm)) { String(localized: "\($0) words per minute") }
                 }
             }
             .disabled(model.isReadOnly)

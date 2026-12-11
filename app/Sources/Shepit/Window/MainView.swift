@@ -39,7 +39,7 @@ struct MainView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
-            .navigationTitle(navigation.section.rawValue)
+            .navigationTitle(navigation.section.title)
             .toolbar {
                 ToolbarItemGroup(placement: .navigation) { WindowButtons(navigation: navigation) { collapse(!navigation.sidebarCollapsed) } }
             }
@@ -99,9 +99,9 @@ private struct SectionList: View {
     }
 
     @ViewBuilder private func row(_ section: WindowSection) -> some View {
-        let label = Label(section.rawValue, systemImage: section.symbol)
+        let label = Label(section.title, systemImage: section.symbol)
         if iconsOnly {
-            label.labelStyle(.iconOnly).help(section.rawValue).tag(section)
+            label.labelStyle(.iconOnly).help(section.title).tag(section)
         } else {
             label.tag(section)
         }

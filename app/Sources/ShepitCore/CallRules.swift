@@ -7,18 +7,18 @@ public enum CallMode: String, CaseIterable, Sendable {
 
     public var title: String {
         switch self {
-        case .auto: "Auto"
-        case .offer: "Offer"
-        case .off: "Off"
+        case .auto: String(localized: "Auto")
+        case .offer: String(localized: "Offer")
+        case .off: String(localized: "Off")
         }
     }
 
     /// What the choice does, under it in Settings.
     public func about(autoStartSeconds: Int) -> String {
         switch self {
-        case .auto: "Starts a transcript on its own after \(autoStartSeconds) s"
-        case .offer: "Shows a panel with the call's name and a Start button"
-        case .off: "Does nothing"
+        case .auto: String(localized: "Starts a transcript on its own after \(autoStartSeconds) s", comment: "not a count: s is seconds")
+        case .offer: String(localized: "Shows a panel with the call's name and a Start button")
+        case .off: String(localized: "Does nothing")
         }
     }
 }
@@ -27,6 +27,9 @@ public enum CallMode: String, CaseIterable, Sendable {
 public struct CallRule: Hashable, Sendable {
     public enum Match: String, CaseIterable, Sendable {
         case contains, `is`
+
+        /// Its name in Settings; the raw value is what settings.json keeps.
+        public var title: String { self == .contains ? String(localized: "contains") : String(localized: "is") }
     }
 
     public var app: CallApp

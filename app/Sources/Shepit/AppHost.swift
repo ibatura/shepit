@@ -262,8 +262,9 @@ final class AppHost: ControllerHost {
         guard await engine.capabilities.check(language) != nil else { return nil }
         let name = choice.title
         return language == .auto
-            ? "⚠ \(name) can't detect the language — choose Ukrainian or English in General"
-            : "⚠ \(name) can't be set to \(language == .uk ? "Ukrainian" : "English") — it detects the language itself"
+            ? String(localized: "⚠ \(name) can't detect the language — choose Ukrainian or English as the Dictation language")
+            : language == .uk ? String(localized: "⚠ \(name) can't be set to Ukrainian — it detects the language itself")
+            : String(localized: "⚠ \(name) can't be set to English — it detects the language itself")
     }
 
     /// The login item follows `launchAtLogin` (default on) — set up on the first start after install.
@@ -277,16 +278,16 @@ final class AppHost: ControllerHost {
         do {
             if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
         } catch {
-            return "Could not change the login item: \(error.localizedDescription)"
+            return String(localized: "Could not change the login item: \(error.localizedDescription)")
         }
-        return SMAppService.mainApp.status == .requiresApproval ? "Allow Shepit in System Settings → General → Login Items" : nil
+        return SMAppService.mainApp.status == .requiresApproval ? String(localized: "Allow Shepit in System Settings → General → Login Items") : nil
     }
 
     private func clearStatistics() {
-        askToClear("Clear statistics?", "Deletes all recorded usage statistics on this Mac. This cannot be undone.") { [unowned self] in
+        askToClear(String(localized: "Clear statistics?"), String(localized: "Deletes all recorded usage statistics on this Mac. This cannot be undone.")) { [unowned self] in
             do {
                 try stats.clear()
-                panel.message("Statistics cleared", symbol: .cleared)
+                panel.message(String(localized: "Statistics cleared"), symbol: .cleared)
             } catch {
                 showAlert(error.localizedDescription)
             }
@@ -300,8 +301,8 @@ final class AppHost: ControllerHost {
         alert.messageText = title
         alert.informativeText = message
         alert.alertStyle = .warning
-        alert.addButton(withTitle: "Clear")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: String(localized: "Clear"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         guard let window = NSApp.keyWindow else {
             NSApp.activate()
             if alert.runModal() == .alertFirstButtonReturn { clear() }
@@ -359,14 +360,14 @@ final class AppHost: ControllerHost {
     }
 
     private func clearHistory() {
-        askToClear("Clear dictation history?", "Deletes every kept dictation and the kept audio of failed attempts. This cannot be undone.") { [unowned self] in
+        askToClear(String(localized: "Clear dictation history?"), String(localized: "Deletes every kept dictation and the kept audio of failed attempts. This cannot be undone.")) { [unowned self] in
             do {
                 try dictations.clear()
             } catch {
-                return panel.message("Could not clear history: \(error.localizedDescription)", symbol: .warning)
+                return panel.message(String(localized: "Could not clear history: \(error.localizedDescription)"), symbol: .warning)
             }
             FailedAudio.cleanup(Paths.failedDir, olderThanHours: 0, now: Date().addingTimeInterval(1))
-            panel.message("History cleared", symbol: .cleared)
+            panel.message(String(localized: "History cleared"), symbol: .cleared)
         }
     }
 

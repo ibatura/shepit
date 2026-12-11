@@ -48,22 +48,22 @@ final class HotkeyCenter {
         cancelKey = nil
         var errors: [String] = []
         if !register(.dictation, settings.hotkey) {
-            errors.append(#"cannot bind hotkey \#(KeyNames.label(settings.hotkey)) — change "hotkey" in settings.json"#)
+            errors.append(String(localized: #"cannot bind hotkey \#(KeyNames.label(settings.hotkey)) — change "hotkey" in settings.json"#))
         }
         if let code = KeyNames.keyCode(settings.cancelKey) {
             cancelKey = (code, 0) // registered only while recording
         } else {
-            errors.append(#"invalid cancelKey "\#(settings.cancelKey)" in settings.json"#)
+            errors.append(String(localized: #"invalid cancelKey "\#(settings.cancelKey)" in settings.json"#))
         }
         if !register(.addWord, settings.addWordHotkey) {
-            errors.append("cannot bind addWordHotkey \(KeyNames.label(settings.addWordHotkey)) — change it in settings.json")
+            errors.append(String(localized: "cannot bind addWordHotkey \(KeyNames.label(settings.addWordHotkey)) — change it in settings.json"))
         }
         if let meeting = settings.meetingHotkey {
             // The same keys as another hotkey would shadow it, so the meeting hotkey is the one left out.
             if let clash = settings.hotkeyClash(meeting, for: "meetingHotkey") {
-                errors.append("meetingHotkey \(KeyNames.label(meeting)): \(clash) — change it in Settings → Hotkeys")
+                errors.append(String(localized: "meetingHotkey \(KeyNames.label(meeting)): \(clash) — change it in Settings → Hotkeys"))
             } else if !register(.meeting, meeting) {
-                errors.append("cannot bind meetingHotkey \(KeyNames.label(meeting)) — change it in Settings → Hotkeys")
+                errors.append(String(localized: "cannot bind meetingHotkey \(KeyNames.label(meeting)) — change it in Settings → Hotkeys"))
             }
         }
         state = errors.isEmpty ? .active : .failed(errors)

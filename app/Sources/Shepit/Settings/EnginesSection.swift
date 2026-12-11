@@ -9,15 +9,15 @@ struct EnginesSection: View {
     let actions: WindowActions
 
     private let tasks: [(EngineTask, String)] = [
-        (.dictation, "The text that gets pasted"),
-        (.preview, "The draft text in the panel while you speak"),
-        (.meetings, "Meeting transcripts"),
+        (.dictation, String(localized: "The text that gets pasted")),
+        (.preview, String(localized: "The draft text in the panel while you speak")),
+        (.meetings, String(localized: "Meeting transcripts")),
     ]
 
     /// The meetings' other jobs: one model each for now, shown as chosen all the same (the author, 2026-11-23).
     private let detection: [(MeetingModel, String)] = [
-        (.vad, "Where someone speaks in a meeting's audio"),
-        (.diarization, "Which voice in a call is whose"),
+        (.vad, String(localized: "Where someone speaks in a meeting's audio")),
+        (.diarization, String(localized: "Which voice in a call is whose")),
     ]
 
     var body: some View {
@@ -34,20 +34,20 @@ struct EnginesSection: View {
         Section {
             Hinted(hint: "Frees the speech models' memory; they load again on the next dictation") {
                 NumberMenu(title: "Unload models when idle", values: [0, 5, 15, 30, 60, 120, 240, 480],
-                           selection: model.binding("idleUnloadMinutes", \.idleUnloadMinutes)) { $0 == 0 ? "Never" : "After " + StatusText.seconds($0 * 60) }
+                           selection: model.binding("idleUnloadMinutes", \.idleUnloadMinutes)) { $0 == 0 ? String(localized: "Never") : String(localized: "After \(StatusText.seconds($0 * 60))") }
             }
         }
         Section("Speech recognition models") {
             ForEach(allChoices, id: \.self) { choice in
                 let usedBy = tasks.filter { model.settings.engines[$0.0] == choice }.map(\.0.title)
                 ModelRow(item: .engine(choice), about: Self.about(choice),
-                         use: usedBy.isEmpty ? nil : "Used for: \(usedBy.joined(separator: ", "))",
+                         use: usedBy.isEmpty ? nil : String(localized: "Used for: \(usedBy.joined(separator: ", "))"),
                          downloads: actions.downloads, language: model.settings.language)
             }
         }
         ForEach(detection, id: \.0) { meetingModel, _ in
             Section("\(meetingModel.job) models") {
-                ModelRow(item: .meeting(meetingModel), about: Self.about(meetingModel), use: "Used for: \(meetingModel.job)",
+                ModelRow(item: .meeting(meetingModel), about: Self.about(meetingModel), use: String(localized: "Used for: \(meetingModel.job)"),
                          downloads: actions.downloads, language: model.settings.language)
             }
         }
@@ -60,18 +60,18 @@ struct EnginesSection: View {
     /// What each model is good at ("What each engine is for", the author, 2026-11-16), as README's engine table says.
     private static func about(_ choice: EngineChoice) -> String {
         switch (choice.engine, choice.model) {
-        case (.whispercpp, "large-v3-turbo"): "Most accurate on Ukrainian with the style prompt, and fast. About 1.8 GB of memory"
-        case (.whispercpp, _): "A bit slower than turbo, about as accurate. About 3.5 GB of memory"
-        case (.whisperkit, _): "The same Whisper model on Core ML. The first load compiles it: a few minutes, once"
-        case (.parakeet, _): "Very fast, but writes English terms in Cyrillic and takes no style prompt"
-        case (.apple, _): "Built into macOS 26. Ukrainian only through the older dictation recognizer: the weakest results"
+        case (.whispercpp, "large-v3-turbo"): String(localized: "Most accurate on Ukrainian with the style prompt, and fast. About 1.8 GB of memory")
+        case (.whispercpp, _): String(localized: "A bit slower than turbo, about as accurate. About 3.5 GB of memory")
+        case (.whisperkit, _): String(localized: "The same Whisper model on Core ML. The first load compiles it: a few minutes, once")
+        case (.parakeet, _): String(localized: "Very fast, but writes English terms in Cyrillic and takes no style prompt")
+        case (.apple, _): String(localized: "Built into macOS 26. Ukrainian only through the older dictation recognizer: the weakest results")
         }
     }
 
     private static func about(_ meetingModel: MeetingModel) -> String {
         switch meetingModel {
-        case .vad: "Small and fast, on Core ML. A meeting can't start without it"
-        case .diarization: "On Core ML. Without it every call voice stays “Participants”"
+        case .vad: String(localized: "Small and fast, on Core ML. A meeting can't start without it")
+        case .diarization: String(localized: "On Core ML. Without it every call voice stays “Participants”")
         }
     }
 }
@@ -103,7 +103,7 @@ private struct TaskEngineRow: View {
                 }
             }
         } label: {
-            TitleAndAbout(title: task.title, about: languageNote ?? (ModelCatalog.isDownloaded(current) ? hint : "⚠ Not downloaded — \(hint.lowercased())"))
+            TitleAndAbout(title: task.title, about: languageNote ?? (ModelCatalog.isDownloaded(current) ? hint : String(localized: "⚠ Not downloaded — \(hint.lowercased())")))
         }
         .task(id: "\(current.engine.rawValue)/\(current.model)/\(model.settings.language)") {
             languageNote = await actions.languageNote(current, model.settings.language)
@@ -131,7 +131,7 @@ private struct DetectionRow: View {
         LabeledContent {
             Picker("Model", selection: .constant(meetingModel)) { Text(meetingModel.title).tag(meetingModel) }.labelsHidden()
         } label: {
-            TitleAndAbout(title: meetingModel.job, about: meetingModel.isDownloaded() ? hint : "⚠ Not downloaded — \(hint.lowercased())")
+            TitleAndAbout(title: meetingModel.job, about: meetingModel.isDownloaded() ? hint : String(localized: "⚠ Not downloaded — \(hint.lowercased())"))
         }
     }
 }
@@ -207,10 +207,11 @@ private struct ModelRow: View {
     private var engineInUse: Bool { if case .engine = item { use != nil } else { false } }
 
     private var state: String {
-        if isApple { return item.isDownloaded ? "System-managed" : "Needs macOS 26" }
-        guard item.isDownloaded else { return "Not downloaded" }
-        guard case .engine(let choice) = item else { return "Downloaded" }
-        let size = ModelCatalog.sizeOnDisk(choice).map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) }
-        return "Downloaded" + (size.map { " · \($0)" } ?? "")
+        if isApple { return item.isDownloaded ? String(localized: "System-managed") : String(localized: "Needs macOS 26") }
+        guard item.isDownloaded else { return String(localized: "Not downloaded") }
+        guard case .engine(let choice) = item,
+              let size = ModelCatalog.sizeOnDisk(choice).map({ ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) })
+        else { return String(localized: "Downloaded") }
+        return String(localized: "Downloaded · \(size)")
     }
 }

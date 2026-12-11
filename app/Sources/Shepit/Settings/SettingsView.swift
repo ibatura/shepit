@@ -12,7 +12,7 @@ struct SettingsView: View {
     var body: some View {
         HStack(spacing: 0) {
             List(SettingsModel.Section.allCases, selection: Binding(get: { section }, set: { section = $0 ?? section })) { section in
-                Label(section.rawValue, systemImage: section.symbol).tag(section)
+                Label(section.title, systemImage: section.symbol).tag(section)
             }
             .frame(width: 210)
             Divider()

@@ -26,6 +26,19 @@ final class SettingsModel {
 
         var id: String { rawValue }
 
+        /// Its name in the window; the raw value is what the window remembers.
+        var title: String {
+            switch self {
+            case .general: String(localized: "General")
+            case .hotkeys: String(localized: "Hotkeys")
+            case .dictation: String(localized: "Dictation")
+            case .meetings: String(localized: "Meetings")
+            case .engines: String(localized: "Engines and models")
+            case .historyPrivacy: String(localized: "History and privacy")
+            case .appearance: String(localized: "Appearance")
+            }
+        }
+
         var symbol: String {
             switch self {
             case .general: "gearshape"
@@ -41,13 +54,13 @@ final class SettingsModel {
         /// What the page is for, shown at its top.
         var line: String {
             switch self {
-            case .general: "Shepit itself: starting at login, sounds, and its files."
-            case .hotkeys: "The keys that start dictation and meetings."
-            case .dictation: "How you dictate: language, microphone, pasting, and the panel shown while you speak."
-            case .meetings: "Meeting transcripts: when they start, where the notes go, how they are transcribed."
-            case .engines: "Which engine does each job, and every model on this Mac."
-            case .historyPrivacy: "What Shepit keeps on this Mac, for how long, and how to clear it."
-            case .appearance: "How Shepit looks and which language it speaks."
+            case .general: String(localized: "Shepit itself: starting at login, sounds, and its files.")
+            case .hotkeys: String(localized: "The keys that start dictation and meetings.")
+            case .dictation: String(localized: "How you dictate: language, microphone, pasting, and the panel shown while you speak.")
+            case .meetings: String(localized: "Meeting transcripts: when they start, where the notes go, how they are transcribed.")
+            case .engines: String(localized: "Which engine does each job, and every model on this Mac.")
+            case .historyPrivacy: String(localized: "What Shepit keeps on this Mac, for how long, and how to clear it.")
+            case .appearance: String(localized: "How Shepit looks and which language it speaks.")
             }
         }
 

@@ -122,6 +122,6 @@ final class WindowNavigation {
     /// "Back to People: Olena K.", "Forward to Home"; just "Back" with nowhere to go (design §6).
     private func hint(_ word: String, _ place: WindowPlace?) -> String {
         guard let place, let name = describe(place) else { return word }
-        return "\(word) to \(place.section.rawValue)" + (name.isEmpty ? "" : ": \(name)")
+        return "\(word) to \(place.section.title)" + (name.isEmpty ? "" : ": \(name)")
     }
 }

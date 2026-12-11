@@ -178,7 +178,7 @@ Round 1 (2026-12-11, dictated):
 
 - A button or a menu item is a verb in the infinitive, as macOS writes them: «Зберегти», «Скасувати», «Почати транскрипт».
 - The user is «ви», in lower case.
-- macOS's own places are named as macOS names them in Ukrainian (Універсальний доступ, Приватність і безпека, Системні параметри), checked on this Mac.
+- macOS's own places are named as macOS names them in Ukrainian (Доступність, Приватність і безпека, Системні параметри, Автозапуск), checked on this Mac.
 - Quotes «», the apostrophe ʼ (as macOS's own dates: «пʼятниця»), the ellipsis …; arrows (→) stay.
 - Short units as Ukrainian writes them: «хв», «с», «год».
 - Counts as §5.3 says: the noun's form by the number («1 зустріч», «3 зустрічі», «5 зустрічей»), a sentence translated whole, a grouped number in the colon form («слів: 1 234»).

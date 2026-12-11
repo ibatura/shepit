@@ -15,6 +15,19 @@ enum WindowSection: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// Its name in the window; the raw value is what the window remembers.
+    var title: String {
+        switch self {
+        case .home: String(localized: "Home")
+        case .meetings: String(localized: "Meetings")
+        case .dictations: String(localized: "Dictations")
+        case .dictionary: String(localized: "Dictionary")
+        case .people: String(localized: "People")
+        case .statistics: String(localized: "Statistics")
+        case .settings: String(localized: "Settings")
+        }
+    }
+
     var symbol: String {
         switch self {
         case .home: "house"

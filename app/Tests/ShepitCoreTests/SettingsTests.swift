@@ -365,6 +365,9 @@ struct SettingsTests {
         #expect(ShepitCore.Settings.interfaceLanguages.map(\.value) == InterfaceLanguage.allCases.map(\.rawValue))
         for color in AccentColor.allCases { #expect(validateSettings(["accentColor": color.rawValue]).0?.accentColor == color) }
         #expect(AccentColor.allCases.map(\.rawValue) == ["system", "blue", "purple", "pink", "red", "orange", "yellow", "green", "graphite"])
+        // The shown names, apart from what settings.json keeps (interface language design §5.2).
+        #expect(AccentColor.allCases.map(\.title) == ["Same as macOS"] + AccentColor.allCases.dropFirst().map(\.rawValue.capitalized))
+        #expect(CallRule.Match.allCases.map(\.title) == CallRule.Match.allCases.map(\.rawValue))
         let hotkey: [String: Any] = ["mods": ["ctrl", "alt"], "key": "m"]
         #expect(validateSettings(["meetingHotkey": hotkey]).0?.meetingHotkey == Hotkey(mods: ["ctrl", "alt"], key: "m"))
         let (settings, errors) = validateSettings(["meetingHotkey": NSNull()])

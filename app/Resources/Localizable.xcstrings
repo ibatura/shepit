@@ -1,6 +1,16 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    " · in Chrome, Edge, Brave or Arc" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · у Chrome, Edge, Brave або Arc"
+          }
+        }
+      }
+    },
     "%@ %lld:00 — %lld dictation%@" : {
       "localizations" : {
         "en" : {
@@ -15,7 +25,14 @@
 
     },
     "%@ models" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: моделі"
+          }
+        }
+      }
     },
     "%@ · %@" : {
       "localizations" : {
@@ -27,8 +44,120 @@
         }
       }
     },
+    "%@ — not downloaded" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ — не завантажено"
+          }
+        }
+      }
+    },
     "%lld" : {
 
+    },
+    "%lld days" : {
+      "localizations" : {
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld дні"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld днів"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld день"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld дні"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld hours" : {
+      "localizations" : {
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld години"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld годин"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld година"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld години"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld minutes" : {
+      "localizations" : {
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld хвилини"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld хвилин"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld хвилина"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld хвилини"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld of %lld" : {
       "localizations" : {
@@ -40,11 +169,227 @@
         }
       }
     },
+    "%lld seconds" : {
+      "localizations" : {
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld секунди"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld секунд"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld секунда"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld секунди"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld weeks" : {
+      "localizations" : {
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld тижні"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld тижнів"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld тиждень"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld тижні"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld words per minute" : {
+      "localizations" : {
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld слова за хвилину"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld слів за хвилину"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld слово за хвилину"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld слова за хвилину"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld years" : {
+      "localizations" : {
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld роки"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld років"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld рік"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld роки"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld%% of their time" : {
 
     },
     "+ add" : {
 
+    },
+    "1 day" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 день"
+          }
+        }
+      }
+    },
+    "1 hour" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 година"
+          }
+        }
+      }
+    },
+    "1 minute" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 хвилина"
+          }
+        }
+      }
+    },
+    "1 second" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 секунда"
+          }
+        }
+      }
+    },
+    "1 week" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 тиждень"
+          }
+        }
+      }
+    },
+    "1 year" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 рік"
+          }
+        }
+      }
+    },
+    "A bit slower than turbo, about as accurate. About 3.5 GB of memory" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Трохи повільніша за turbo, приблизно так само точна. Близько 3,5 ГБ памʼяті"
+          }
+        }
+      }
+    },
+    "A transcript of a call stops by itself unless you press Keep recording" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Транскрипт дзвінка зупиняється сам, якщо ви не натиснете «Записувати далі»"
+          }
+        }
+      }
     },
     "Accent colour" : {
       "localizations" : {
@@ -60,16 +405,73 @@
 
     },
     "Add rule" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Додати правило"
+          }
+        }
+      }
     },
     "Add word" : {
 
+    },
+    "Add ⌃, ⌥, ⇧ or ⌘" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Додайте ⌃, ⌥, ⇧ або ⌘"
+          }
+        }
+      }
+    },
+    "Add-word hotkey" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Гаряча клавіша додавання слова"
+          }
+        }
+      }
+    },
+    "Adds the selected word to the dictionary" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Додає виділене слово до словника"
+          }
+        }
+      }
+    },
+    "After %@" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ без дії"
+          }
+        }
+      }
     },
     "All dictations" : {
 
     },
     "All meetings" : {
 
+    },
+    "Allow Shepit in System Settings → General → Login Items" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дозвольте Shepit у Системних параметрах → Загальні → Автозапуск"
+          }
+        }
+      }
     },
     "Also in the file: %@" : {
 
@@ -78,7 +480,34 @@
 
     },
     "App" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Застосунок"
+          }
+        }
+      }
+    },
+    "Appearance" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вигляд"
+          }
+        }
+      }
+    },
+    "Apple Speech needs macOS 26" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Speech потребує macOS 26"
+          }
+        }
+      }
     },
     "Applies from the next meeting; a meeting already running keeps what it started with" : {
 
@@ -87,19 +516,107 @@
 
     },
     "Ask for the meeting name" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Питати назву зустрічі"
+          }
+        }
+      }
     },
     "Asks macOS to install the speech assets for the dictation language" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Просить macOS встановити ресурси розпізнавання мовлення для мови диктування"
+          }
+        }
+      }
+    },
+    "At Start, ask for the meeting name, prefilled with the one found in Teams, Zoom or Google Meet. Only when the file name uses {title}" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коли ви натискаєте «Почати», питати назву зустрічі; поле заповнено назвою, знайденою в Teams, Zoom чи Google Meet. Лише коли назва файлу містить {title}"
+          }
+        }
+      }
+    },
+    "Auto" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Автоматично"
+          }
+        }
+      }
+    },
+    "Auto-detect" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Автовизначення"
+          }
+        }
+      }
+    },
+    "Auto: start after" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Автоматично: почати через"
+          }
+        }
+      }
     },
     "Back" : {
 
     },
     "Block dictation during a meeting" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Блокувати диктування під час зустрічі"
+          }
+        }
+      }
+    },
+    "Blue" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Синій"
+          }
+        }
+      }
     },
     "Bottom" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Унизу"
+          }
+        }
+      }
+    },
+    "Built into macOS 26. Ukrainian only through the older dictation recognizer: the weakest results" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вбудована в macOS 26. Українська лише через старіший розпізнавач диктування: найслабші результати"
+          }
+        }
+      }
     },
     "By app" : {
 
@@ -108,16 +625,74 @@
 
     },
     "Calls" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дзвінки"
+          }
+        }
+      }
     },
     "Cancel" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скасувати"
+          }
+        }
+      }
+    },
+    "Cancel key" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Клавіша скасування"
+          }
+        }
+      }
+    },
+    "Cancels a recording. Only active while recording, so it works normally otherwise" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скасовує запис. Діє лише під час запису, тож в інший час клавіша працює як звичайно"
+          }
+        }
+      }
     },
     "Card" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Картка"
+          }
+        }
+      }
+    },
+    "Card shows the title, the time and the live draft; Minimal only the meter and the time" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Картка» показує назву, час і чернетку наживо; «Мінімальна» — лише індикатор і час"
+          }
+        }
+      }
     },
     "Center" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Посередині"
+          }
+        }
+      }
     },
     "Choose a meeting" : {
 
@@ -125,32 +700,137 @@
     "Choose a person" : {
 
     },
+    "Choose the engine in Engines and models" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Виберіть рушій у розділі «Рушії та моделі»"
+          }
+        }
+      }
+    },
     "Choose…" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вибрати…"
+          }
+        }
+      }
     },
     "Clear" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистити"
+          }
+        }
+      }
+    },
+    "Clear dictation history?" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистити історію диктувань?"
+          }
+        }
+      }
     },
     "Clear history…" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистити історію…"
+          }
+        }
+      }
     },
     "Clear search" : {
 
     },
+    "Clear statistics?" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистити статистику?"
+          }
+        }
+      }
+    },
     "Clear statistics…" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистити статистику…"
+          }
+        }
+      }
+    },
+    "Clock (14:05:12)" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "За годинником (14:05:12)"
+          }
+        }
+      }
+    },
+    "Clock and from the start (14:05:12 · 00:00:12)" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "За годинником і від початку (14:05:12 · 00:00:12)"
+          }
+        }
+      }
     },
     "Collapse the sidebar to its icons" : {
 
     },
     "Collect statistics" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Збирати статистику"
+          }
+        }
+      }
     },
     "Copy" : {
 
     },
     "Copy path" : {
 
+    },
+    "Could not change the login item: %@" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося змінити автозапуск: %@"
+          }
+        }
+      }
+    },
+    "Could not clear history: %@" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося очистити історію: %@"
+          }
+        }
+      }
     },
     "Could not delete the dictation" : {
 
@@ -161,23 +841,71 @@
     "Custom…" : {
 
     },
+    "Dark" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Темна"
+          }
+        }
+      }
+    },
     "Databases" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бази даних"
+          }
+        }
+      }
     },
     "Delays" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Затримки"
+          }
+        }
+      }
     },
     "Delete" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видалити"
+          }
+        }
+      }
     },
     "Delete %@?" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видалити %@?"
+          }
+        }
+      }
     },
     "Delete all their lines…" : {
 
     },
     "Delete all voices…" : {
 
+    },
+    "Delete at once" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видаляти одразу"
+          }
+        }
+      }
     },
     "Delete line" : {
 
@@ -191,32 +919,181 @@
     "Delete voice…" : {
 
     },
+    "Deletes all recorded usage statistics on this Mac. This cannot be undone." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видаляє всю записану статистику використання на цьому Mac. Цього не можна скасувати."
+          }
+        }
+      }
+    },
+    "Deletes every kept dictation and the kept audio of failed attempts. This cannot be undone." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видаляє всі збережені диктування й збережений звук невдалих спроб. Цього не можна скасувати."
+          }
+        }
+      }
+    },
     "Delete…" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видалити…"
+          }
+        }
+      }
     },
     "Detecting speakers…" : {
 
     },
     "Dictation" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Диктування"
+          }
+        }
+      }
+    },
+    "Dictation hotkey" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Гаряча клавіша диктування"
+          }
+        }
+      }
+    },
+    "Dictation language" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мова диктування"
+          }
+        }
+      }
     },
     "Dictations" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Диктування"
+          }
+        }
+      }
     },
     "Dictionary" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Словник"
+          }
+        }
+      }
+    },
+    "Does nothing" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нічого не робить"
+          }
+        }
+      }
     },
     "Download" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завантажити"
+          }
+        }
+      }
     },
     "Download and verify this model" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завантажити й перевірити цю модель"
+          }
+        }
+      }
+    },
+    "Download the models in Engines and models" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завантажте моделі в розділі «Рушії та моделі»"
+          }
+        }
+      }
+    },
+    "Downloaded" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завантажено"
+          }
+        }
+      }
+    },
+    "Downloaded · %@" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завантажено · %@"
+          }
+        }
+      }
     },
     "Edit this rule" : {
 
     },
     "Engine" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Рушій"
+          }
+        }
+      }
+    },
+    "Engines and models" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Рушії та моделі"
+          }
+        }
+      }
+    },
+    "English" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Англійська"
+          }
+        }
+      }
     },
     "Every dictation is kept here, with the app it went to." : {
 
@@ -224,14 +1101,48 @@
     "Every transcript is added here. For notes made before this version, use Add notes…" : {
 
     },
+    "Example text the engine imitates. Keep English terms in Latin script here — this is what makes it write pull request instead of «пул реквест». Also used in meetings while Use the dictionary and style prompt is on (Settings → Meetings)" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приклад тексту, який наслідує рушій. Англійські терміни пишіть тут латиницею — саме через це він пише pull request, а не «пул реквест». Також використовується в зустрічах, коли ввімкнено «Використовувати словник і зразок стилю» (Параметри → Зустрічі)"
+          }
+        }
+      }
+    },
+    "Example: %@" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приклад: %@"
+          }
+        }
+      }
+    },
     "Failures" : {
 
     },
     "File name" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Назва файлу"
+          }
+        }
+      }
     },
     "Files" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файли"
+          }
+        }
+      }
     },
     "Finishing (%lld left)" : {
 
@@ -240,16 +1151,193 @@
 
     },
     "Folder" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тека"
+          }
+        }
+      }
+    },
+    "Forever" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Назавжди"
+          }
+        }
+      }
     },
     "Forward" : {
 
     },
+    "Frees the speech models' memory; they load again on the next dictation" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Звільняє памʼять моделей мовлення; під час наступного диктування вони знову завантажаться в памʼять"
+          }
+        }
+      }
+    },
+    "From the start (00:00:12)" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Від початку (00:00:12)"
+          }
+        }
+      }
+    },
+    "General" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загальні"
+          }
+        }
+      }
+    },
     "Give this line to" : {
 
     },
+    "Graphite" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Графітовий"
+          }
+        }
+      }
+    },
+    "Green" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зелений"
+          }
+        }
+      }
+    },
+    "History and privacy" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Історія та приватність"
+          }
+        }
+      }
+    },
+    "History cleared" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Історію очищено"
+          }
+        }
+      }
+    },
+    "History entries older than this are deleted" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Елементи історії, старші за цей строк, видаляються"
+          }
+        }
+      }
+    },
     "History is off" : {
 
+    },
+    "Hold to talk" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Утримувати"
+          }
+        }
+      }
+    },
+    "Home" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Головна"
+          }
+        }
+      }
+    },
+    "Hotkeys" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Гарячі клавіші"
+          }
+        }
+      }
+    },
+    "How Shepit looks and which language it speaks." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Як виглядає Shepit і якою мовою говорить."
+          }
+        }
+      }
+    },
+    "How long the audio of a failed transcription is kept so you can retry" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Як довго зберігати звук невдалого розпізнавання, щоб ви могли спробувати знову"
+          }
+        }
+      }
+    },
+    "How many recent dictations the Recent dictations submenu shows" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скільки останніх диктувань показує підменю «Останні диктування»"
+          }
+        }
+      }
+    },
+    "How you dictate: language, microphone, pasting, and the panel shown while you speak." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Як ви диктуєте: мова, мікрофон, вставлення й панель, яку видно, поки ви говорите."
+          }
+        }
+      }
+    },
+    "Ignored: %@ is Off" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не діє: для %@ вибрано «Вимкнено»"
+          }
+        }
+      }
     },
     "Import names" : {
 
@@ -258,37 +1346,182 @@
 
     },
     "In use — choose another engine for those tasks first" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Використовується — спершу виберіть інший рушій для цих задач"
+          }
+        }
+      }
     },
     "Install language" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Встановити мову"
+          }
+        }
+      }
     },
     "Installed" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Встановлено"
+          }
+        }
+      }
+    },
+    "Interface language" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мова інтерфейсу"
+          }
+        }
+      }
     },
     "It can be downloaded again later." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Її можна буде завантажити знову."
+          }
+        }
+      }
+    },
+    "Join lines" : {
 
+    },
+    "Keep Ukrainian for Ukrainian with English terms. Auto-detect may translate your speech into one language" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лишайте «Українська» для української з англійськими термінами. «Автовизначення» може перекласти ваше мовлення однією мовою"
+          }
+        }
+      }
     },
     "Keep both" : {
 
+    },
+    "Keep every dictation in history, with the app it went to. With this off nothing new is kept" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зберігати кожне диктування в історії разом із застосунком, куди воно пішло. Коли вимкнено, нове не зберігається"
+          }
+        }
+      }
+    },
+    "Keep failed audio" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зберігати звук невдалих спроб"
+          }
+        }
+      }
+    },
+    "Keep history" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Як довго зберігати історію"
+          }
+        }
+      }
+    },
+    "Label for what your microphone hears. Empty = your macOS account name (%@)" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мітка для того, що чує ваш мікрофон. Порожньо — імʼя вашого облікового запису macOS (%@)"
+          }
+        }
+      }
+    },
+    "Language of the meeting. Auto-detect handles calls that switch between Ukrainian and English" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мова зустрічі. «Автовизначення» впорається з дзвінками, де переходять з української на англійську й назад"
+          }
+        }
+      }
     },
     "Languages" : {
 
     },
     "Launch at login" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запускати під час входу"
+          }
+        }
+      }
     },
     "Length" : {
 
     },
+    "Light" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Світла"
+          }
+        }
+      }
+    },
     "Live draft" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чернетка наживо"
+          }
+        }
+      }
+    },
+    "Live transcript" : {
 
     },
     "Locate note…" : {
 
     },
     "Match" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Збіг"
+          }
+        }
+      }
+    },
+    "Max recording length" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Максимальна тривалість запису"
+          }
+        }
+      }
     },
     "Median wait after stop" : {
 
@@ -296,26 +1529,151 @@
     "Meeting" : {
 
     },
+    "Meeting language" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мова зустрічей"
+          }
+        }
+      }
+    },
+    "Meeting name" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Назва зустрічі"
+          }
+        }
+      }
+    },
+    "Meeting transcript hotkey" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Гаряча клавіша транскрипту зустрічі"
+          }
+        }
+      }
+    },
+    "Meeting transcripts" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Транскрипти зустрічей"
+          }
+        }
+      }
+    },
+    "Meeting transcripts: when they start, where the notes go, how they are transcribed." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Транскрипти зустрічей: коли починаються, куди йдуть нотатки, як розпізнаються."
+          }
+        }
+      }
+    },
+    "Meetings" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зустрічі"
+          }
+        }
+      }
+    },
     "Merge into" : {
 
     },
     "Microphone" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мікрофон"
+          }
+        }
+      }
     },
     "Minimal" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мінімальна"
+          }
+        }
+      }
+    },
+    "Minimal shows no draft." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Мінімальна» не показує чернетки."
+          }
+        }
+      }
+    },
+    "Mode" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Режим"
+          }
+        }
+      }
     },
     "Model" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Модель"
+          }
+        }
+      }
+    },
+    "Most accurate on Ukrainian with the style prompt, and fast. About 1.8 GB of memory" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Найточніша для української зі зразком стилю, і швидка. Близько 1,8 ГБ памʼяті"
+          }
+        }
+      }
     },
     "Move down: checked later" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вниз: перевіряється пізніше"
+          }
+        }
+      }
     },
     "Move file to Trash…" : {
 
     },
     "Move up: checked earlier" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вгору: перевіряється раніше"
+          }
+        }
+      }
     },
     "Name the people from the transcript Teams or Zoom (.vtt) or Meet Caption Saver (.txt) saved of this call" : {
 
@@ -335,6 +1693,36 @@
     },
     "Needs attention" : {
 
+    },
+    "Needs macOS 26" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Потрібна macOS 26"
+          }
+        }
+      }
+    },
+    "Never" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ніколи"
+          }
+        }
+      }
+    },
+    "Never keeps it until you press a button" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Ніколи» тримає панель, доки ви не натиснете кнопку"
+          }
+        }
+      }
     },
     "New" : {
 
@@ -372,17 +1760,58 @@
     "No people yet" : {
 
     },
+    "None: the submenu is hidden" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жодного: підменю сховано"
+          }
+        }
+      }
+    },
+    "Not downloaded" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не завантажено"
+          }
+        }
+      }
+    },
     "Not downloaded: %@" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не завантажено: %@"
+          }
+        }
+      }
     },
     "Not enough dictations: a point needs 3 of one engine in a %@." : {
 
     },
     "Not used: can be deleted" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не використовується: можна видалити"
+          }
+        }
+      }
     },
     "Notes" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нотатки"
+          }
+        }
+      }
     },
     "Nothing in %@." : {
 
@@ -396,10 +1825,63 @@
     "OK" : {
 
     },
+    "Off" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вимкнено"
+          }
+        }
+      }
+    },
+    "Offer" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пропонувати"
+          }
+        }
+      }
+    },
+    "Offer: hide the panel after" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пропонувати: сховати панель через"
+          }
+        }
+      }
+    },
     "Older ones are under a longer period above." : {
 
     },
+    "On Core ML. Without it every call voice stays “Participants”" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На Core ML. Без неї кожен голос дзвінка лишається «Participants»"
+          }
+        }
+      }
+    },
     "One download at a time" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Одне завантаження за раз"
+          }
+        }
+      }
+    },
+    "One person's lines in a row read as one paragraph, until a pause over 3 s or a minute. Only this window joins them; the note keeps its lines." : {
+
+    },
+    "Only highlighted people" : {
 
     },
     "Open History and privacy" : {
@@ -409,30 +1891,98 @@
 
     },
     "Open data folder" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкрити теку даних"
+          }
+        }
+      }
     },
     "Open dictionary file" : {
 
     },
     "Open meetings folder" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкрити теку зустрічей"
+          }
+        }
+      }
     },
     "Open note" : {
 
     },
     "Open settings file" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкрити файл параметрів"
+          }
+        }
+      }
+    },
+    "Orange" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Помаранчевий"
+          }
+        }
+      }
     },
     "Panel" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Панель"
+          }
+        }
+      }
+    },
+    "Paste into the app you started in, even if you switched apps while speaking" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вставляти в застосунок, де ви почали, навіть якщо, говорячи, перейшли в інший"
+          }
+        }
+      }
     },
     "Paste into the original app" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вставляти в початковий застосунок"
+          }
+        }
+      }
     },
     "Pasted into" : {
 
     },
+    "People" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Люди"
+          }
+        }
+      }
+    },
     "People you name in Meetings are listed here." : {
+
+    },
+    "People · click people to highlight their lines" : {
 
     },
     "Per 10 s of audio" : {
@@ -441,11 +1991,55 @@
     "Period" : {
 
     },
+    "Pink" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Рожевий"
+          }
+        }
+      }
+    },
+    "Placeholders: %@. A / makes subfolders." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заповнювачі: %@. Знак / створює підтеки."
+          }
+        }
+      }
+    },
     "Position" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Розташування"
+          }
+        }
+      }
+    },
+    "Press keys… (click to stop)" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Натисніть клавіші… (клацніть, щоб зупинити)"
+          }
+        }
+      }
     },
     "Preview" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попередній перегляд"
+          }
+        }
+      }
     },
     "Previous" : {
 
@@ -453,14 +2047,51 @@
     "Previous (⇧⌘G)" : {
 
     },
+    "Purple" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Фіолетовий"
+          }
+        }
+      }
+    },
+    "Put your previous clipboard back after pasting" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повертати попередній вміст буфера обміну після вставлення"
+          }
+        }
+      }
+    },
     "Reads settings.json again after you edit it by hand" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Читає settings.json знову після того, як ви змінили його вручну"
+          }
+        }
+      }
     },
     "Recent dictations" : {
 
     },
     "Recent meetings" : {
 
+    },
+    "Recent menu items" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Останні в меню"
+          }
+        }
+      }
     },
     "Recognise voices again" : {
 
@@ -469,19 +2100,87 @@
 
     },
     "Recognition" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Розпізнавання"
+          }
+        }
+      }
+    },
+    "Record shortcut" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записати сполучення"
+          }
+        }
+      }
+    },
+    "Record usage statistics on this Mac: numbers only, never what you dictated" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записувати статистику використання на цьому Mac: лише числа, ніколи не те, що ви диктували"
+          }
+        }
+      }
+    },
+    "Recording stops and is transcribed automatically after this long" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Після цього часу запис зупиняється й розпізнається сам"
+          }
+        }
+      }
+    },
+    "Red" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Червоний"
+          }
+        }
+      }
     },
     "Reload settings" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перечитати параметри"
+          }
+        }
+      }
     },
     "Remember voices" : {
 
     },
     "Remember voices and the saved voice prints are in People, in the sidebar." : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Запамʼятовувати голоси» і збережені відбитки голосу — у розділі «Люди» на бічній панелі."
+          }
+        }
+      }
     },
     "Remove" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прибрати"
+          }
+        }
+      }
     },
     "Remove %@" : {
 
@@ -490,13 +2189,34 @@
 
     },
     "Remove this model from disk" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видалити цю модель з диска"
+          }
+        }
+      }
     },
     "Remove this rule" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видалити це правило"
+          }
+        }
+      }
     },
     "Rename" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перейменувати"
+          }
+        }
+      }
     },
     "Reset people…" : {
 
@@ -532,7 +2252,14 @@
       }
     },
     "Restore clipboard" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відновлювати буфер обміну"
+          }
+        }
+      }
     },
     "Reveal in Finder" : {
 
@@ -541,7 +2268,14 @@
 
     },
     "Rules by meeting name" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Правила за назвою зустрічі"
+          }
+        }
+      }
     },
     "Same as macOS" : {
       "localizations" : {
@@ -554,10 +2288,24 @@
       }
     },
     "Save" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зберегти"
+          }
+        }
+      }
     },
     "Save history" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зберігати історію"
+          }
+        }
+      }
     },
     "Search" : {
 
@@ -574,6 +2322,26 @@
     "Seconds" : {
 
     },
+    "Settings" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Параметри"
+          }
+        }
+      }
+    },
+    "Shepit itself: starting at login, sounds, and its files." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сам Shepit: запуск під час входу, звуки та його файли."
+          }
+        }
+      }
+    },
     "Shepit shows the new language after a restart" : {
       "localizations" : {
         "uk" : {
@@ -587,10 +2355,60 @@
     "Show" : {
 
     },
+    "Show draft text while you speak. Needs the draft engine downloaded; uses extra memory" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показувати текст чернетки, поки ви говорите. Потрібен завантажений рушій чернетки; бере додаткову памʼять"
+          }
+        }
+      }
+    },
     "Show panel" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показувати панель"
+          }
+        }
+      }
+    },
+    "Show the floating panel while you dictate: recording, transcribing, the live draft. With this off, short notices are shown instead" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показувати плаваючу панель, поки ви диктуєте: запис, розпізнавання, чернетку наживо. Коли вимкнено, натомість показуються короткі повідомлення"
+          }
+        }
+      }
+    },
+    "Show the recording time" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показувати час запису"
+          }
+        }
+      }
     },
     "Show the sidebar" : {
+
+    },
+    "Shows a panel with the call's name and a Start button" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показує панель з назвою дзвінка й кнопкою «Почати»"
+          }
+        }
+      }
+    },
+    "Shows only the lines of the people you highlighted. Click people above to highlight them." : {
 
     },
     "Show…" : {
@@ -599,17 +2417,48 @@
     "Sidebar" : {
 
     },
+    "Small and fast, on Core ML. A meeting can't start without it" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мала й швидка, на Core ML. Без неї зустріч не почнеться"
+          }
+        }
+      }
+    },
     "Sounds" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Звуки"
+          }
+        }
+      }
     },
     "Source" : {
 
     },
     "Speaker detection" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Визначення мовців"
+          }
+        }
+      }
     },
     "Speech recognition models" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Моделі розпізнавання мовлення"
+          }
+        }
+      }
     },
     "Speed" : {
 
@@ -617,11 +2466,69 @@
     "Speed over time" : {
 
     },
+    "Start / done / error sounds" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Звуки початку, завершення й помилки"
+          }
+        }
+      }
+    },
+    "Start Shepit when you log in" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запускати Shepit, коли ви входите в систему"
+          }
+        }
+      }
+    },
+    "Starts a meeting transcript, or stops the running one. No shortcut until you record one" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Починає транскрипт зустрічі або зупиняє поточний. Сполучення немає, доки ви його не запишете"
+          }
+        }
+      }
+    },
+    "Starts a transcript on its own after %lld s" : {
+      "comment" : "not a count: s is seconds",
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сам починає транскрипт через %lld с"
+          }
+        }
+      }
+    },
     "Statistics" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Статистика"
+          }
+        }
+      }
     },
     "Statistics are off" : {
 
+    },
+    "Statistics cleared" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Статистику очищено"
+          }
+        }
+      }
     },
     "Status" : {
 
@@ -630,22 +2537,167 @@
 
     },
     "Style" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стиль"
+          }
+        }
+      }
     },
     "Style prompt" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зразок стилю"
+          }
+        }
+      }
     },
     "System default" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Як у системі"
+          }
+        }
+      }
+    },
+    "System default follows the macOS input. If the chosen device isn't connected, the default is used and the panel says so" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Як у системі» бере пристрій введення, вибраний у macOS. Якщо вибраний пристрій не підʼєднано, використовується типовий, і панель про це каже"
+          }
+        }
+      }
+    },
+    "System-managed" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Керує система"
+          }
+        }
+      }
     },
     "Text" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст"
+          }
+        }
+      }
+    },
+    "That is the add-word hotkey" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Це гаряча клавіша додавання слова"
+          }
+        }
+      }
+    },
+    "That is the cancel key" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Це клавіша скасування"
+          }
+        }
+      }
+    },
+    "That is the dictation hotkey" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Це гаряча клавіша диктування"
+          }
+        }
+      }
+    },
+    "That is the meeting transcript hotkey" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Це гаряча клавіша транскрипту зустрічі"
+          }
+        }
+      }
+    },
+    "That key can't be used" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цю клавішу не можна використати"
+          }
+        }
+      }
     },
     "The checked people are named %@ in their meetings; the unchecked ones aren't suggested again." : {
 
     },
+    "The dictation hotkey" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Гаряча клавіша диктування"
+          }
+        }
+      }
+    },
+    "The draft text in the panel while you speak" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст чернетки на панелі, поки ви говорите"
+          }
+        }
+      }
+    },
+    "The first dot follows macOS. If a colour doesn't show, restart Shepit" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перша крапка — як у macOS. Якщо колір не зʼявився, перезапустіть Shepit"
+          }
+        }
+      }
+    },
     "The first rule that matches the call's name decides; a call that matches none gets its app's choice. The arrows move a rule up or down." : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вирішує перше правило, що збігається з назвою дзвінка; дзвінок, що не збігся з жодним, отримує вибір свого застосунку. Стрілки переміщують правило вгору чи вниз."
+          }
+        }
+      }
+    },
+    "The keys that start dictation and meetings." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Клавіші, що запускають диктування й транскрипти зустрічей."
+          }
+        }
+      }
     },
     "The last %lld are shown here" : {
 
@@ -653,11 +2705,75 @@
     "The note was moved, renamed or deleted:" : {
 
     },
+    "The same Whisper model on Core ML. The first load compiles it: a few minutes, once" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Та сама модель Whisper на Core ML. Перше завантаження її компілює: кілька хвилин, один раз"
+          }
+        }
+      }
+    },
     "The same engine and model can serve several tasks; it's loaded once." : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Той самий рушій і модель можуть виконувати кілька задач; у памʼять вони завантажуються один раз."
+          }
+        }
+      }
+    },
+    "The style prompt and terms as hints, and replace rules, from the next meeting. Your drop phrases are for dictation only" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зразок стилю й терміни як підказки та правила заміни — з наступної зустрічі. Фрази, які прибрати, — лише для диктування"
+          }
+        }
+      }
+    },
+    "The text that gets pasted" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст, що вставляється"
+          }
+        }
+      }
+    },
+    "The time in each line's header of new notes. From the start counts from Start" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Час у заголовку кожного рядка нових нотаток. «Від початку» рахує від «Почати»"
+          }
+        }
+      }
+    },
+    "Theme" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тема"
+          }
+        }
+      }
     },
     "Then" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тоді"
+          }
+        }
+      }
     },
     "These %lld lines are joined. To give one of them to someone else or delete it, untick Join lines." : {
 
@@ -668,34 +2784,285 @@
     "Time" : {
 
     },
+    "Time on each line" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Час у кожному рядку"
+          }
+        }
+      }
+    },
     "Timer" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Таймер"
+          }
+        }
+      }
+    },
+    "Toggle" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перемикати"
+          }
+        }
+      }
+    },
+    "Toggle: press to start, press to stop. Hold: speak while holding the key" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Перемикати»: натиснути, щоб почати, і ще раз, щоб зупинити. «Утримувати»: говорити, поки тримаєте клавішу"
+          }
+        }
+      }
     },
     "Top" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Угорі"
+          }
+        }
+      }
     },
     "Transcript" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Транскрипт"
+          }
+        }
+      }
+    },
+    "Transcript · click a line to give it to someone else or delete it" : {
 
     },
     "Turn on Save history to keep dictations here." : {
 
     },
+    "Typing speed" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Швидкість друку"
+          }
+        }
+      }
+    },
+    "Ukrainian" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Українська"
+          }
+        }
+      }
+    },
+    "Unload models when idle" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Звільняти памʼять моделей під час простою"
+          }
+        }
+      }
+    },
     "Use the dictionary and style prompt" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Використовувати словник і зразок стилю"
+          }
+        }
+      }
+    },
+    "Use this folder" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Використати цю теку"
+          }
+        }
+      }
+    },
+    "Used for: %@" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Призначення: %@"
+          }
+        }
+      }
+    },
+    "Very fast, but writes English terms in Cyrillic and takes no style prompt" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дуже швидка, але пише англійські терміни кирилицею й не бере зразка стилю"
+          }
+        }
+      }
     },
     "View" : {
 
     },
-    "Voice and speaker detection" : {
+    "Voice" : {
 
+    },
+    "Voice and speaker detection" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Виявлення мовлення й визначення мовців"
+          }
+        }
+      }
+    },
+    "Voice detection" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Виявлення мовлення"
+          }
+        }
+      }
     },
     "Voice saved" : {
 
     },
     "Voices" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Голоси"
+          }
+        }
+      }
+    },
+    "Weekly sync" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Щотижнева зустріч"
+          }
+        }
+      }
+    },
+    "What Shepit keeps on this Mac, for how long, and how to clear it." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Що Shepit зберігає на цьому Mac, як довго і як це очистити."
+          }
+        }
+      }
+    },
+    "When on, the dictation hotkey does nothing while a meeting is recording. When off, you can dictate during a meeting; that audio is left out of the transcript" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коли ввімкнено, гаряча клавіша диктування нічого не робить, поки записується зустріч. Коли вимкнено, можна диктувати під час зустрічі; цей звук не потрапляє в транскрипт"
+          }
+        }
+      }
+    },
+    "When the call ends, stop after" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коли дзвінок закінчиться, зупинити через"
+          }
+        }
+      }
     },
     "When you dictate" : {
+
+    },
+    "Where dictations, meetings and statistics are kept. Used from the next start of Shepit; files already there are not moved. A synced folder (iCloud) uploads them" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Де зберігаються диктування, зустрічі й статистика. Діє з наступного запуску Shepit; файли, що вже там, не переносяться. Синхронізована тека (iCloud) передає їх у хмару"
+          }
+        }
+      }
+    },
+    "Where notes go; created if missing. Point it at a folder in your Obsidian vault. A synced folder (iCloud) uploads the notes" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Куди йдуть нотатки; створюється, якщо її немає. Вкажіть теку у вашому сховищі Obsidian. Синхронізована тека (iCloud) передає нотатки в хмару"
+          }
+        }
+      }
+    },
+    "Where on the screen with the active window" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Де на екрані з активним вікном"
+          }
+        }
+      }
+    },
+    "Where someone speaks in a meeting's audio" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Де хтось говорить у звуці зустрічі"
+          }
+        }
+      }
+    },
+    "Which engine does each job, and every model on this Mac." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Який рушій виконує кожну задачу, і всі моделі на цьому Mac."
+          }
+        }
+      }
+    },
+    "Which voice in a call is whose" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Який голос у дзвінку кому належить"
+          }
+        }
+      }
+    },
+    "Who talked how much" : {
 
     },
     "Words" : {
@@ -704,23 +3071,209 @@
     "Words per %@" : {
 
     },
+    "Yellow" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жовтий"
+          }
+        }
+      }
+    },
     "You. Your name in notes is set in Settings → Meetings." : {
 
     },
     "Your name" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваше імʼя"
+          }
+        }
+      }
+    },
+    "Your typing speed, for “time saved” in Statistics" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваша швидкість друку — для «зекономленого часу» у Статистиці"
+          }
+        }
+      }
+    },
+    "cannot bind addWordHotkey %@ — change it in settings.json" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "не вдалося призначити addWordHotkey %@ — змініть його в settings.json"
+          }
+        }
+      }
+    },
+    "cannot bind hotkey %@ — change \"hotkey\" in settings.json" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "не вдалося призначити гарячу клавішу %@ — змініть \"hotkey\" у settings.json"
+          }
+        }
+      }
+    },
+    "cannot bind meetingHotkey %@ — change it in Settings → Hotkeys" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "не вдалося призначити meetingHotkey %@ — змініть його в Параметрах → Гарячі клавіші"
+          }
+        }
+      }
+    },
+    "contains" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "містить"
+          }
+        }
+      }
+    },
+    "has a { or } that is not part of a placeholder" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "має { або }, що не належить заповнювачу"
+          }
+        }
+      }
+    },
+    "has unknown placeholder {%@}; allowed: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "has unknown placeholder {%1$@}; allowed: %2$@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "має невідомий заповнювач {%@}; дозволені: %@"
+          }
+        }
+      }
     },
     "heard" : {
 
     },
+    "invalid cancelKey \"%@\" in settings.json" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "неправильний cancelKey \"%@\" у settings.json"
+          }
+        }
+      }
+    },
+    "is" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "дорівнює"
+          }
+        }
+      }
+    },
     "matches the file" : {
 
+    },
+    "meetingHotkey %@: %@ — change it in Settings → Hotkeys" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "meetingHotkey %1$@: %2$@ — change it in Settings → Hotkeys"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "meetingHotkey %@: %@ — змініть його в Параметрах → Гарячі клавіші"
+          }
+        }
+      }
+    },
+    "model manifests aren't bundled in this build" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "у цій збірці немає маніфестів моделей"
+          }
+        }
+      }
+    },
+    "must have 1 to 200 characters" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "має містити від 1 до 200 символів"
+          }
+        }
+      }
+    },
+    "must not contain any of \\ : * ? \" < > | # ^ [ ] outside placeholders" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "не може містити жодного з \\ : * ? \" < > | # ^ [ ] поза заповнювачами"
+          }
+        }
+      }
+    },
+    "must not have empty, . or .. folder parts" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "не може мати порожніх частин теки, . чи .."
+          }
+        }
+      }
+    },
+    "must not start with /" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "не може починатися з /"
+          }
+        }
+      }
     },
     "recognised by voice" : {
 
     },
     "then" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "тоді"
+          }
+        }
+      }
     },
     "written" : {
 
@@ -729,13 +3282,74 @@
 
     },
     "⚠ %@" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⚠ %@"
+          }
+        }
+      }
+    },
+    "⚠ %@ can't be set to English — it detects the language itself" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⚠ %@ не можна налаштувати на англійську — він визначає мову сам"
+          }
+        }
+      }
+    },
+    "⚠ %@ can't be set to Ukrainian — it detects the language itself" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⚠ %@ не можна налаштувати на українську — він визначає мову сам"
+          }
+        }
+      }
+    },
+    "⚠ %@ can't detect the language — choose Ukrainian or English as the Dictation language" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⚠ %@ не визначає мову сам — виберіть мовою диктування українську або англійську"
+          }
+        }
+      }
     },
     "⚠ Google Meet calls are found by the browser's tab titles: turn on Shepit in System Settings → Privacy & Security → Accessibility." : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⚠ Дзвінки Google Meet Shepit знаходить за назвами вкладок браузера: увімкніть Shepit у Системних параметрах → Приватність і безпека → Доступність."
+          }
+        }
+      }
+    },
+    "⚠ Not downloaded — %@" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⚠ Не завантажено — %@"
+          }
+        }
+      }
     },
     "⚠ The file name %@" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⚠ Назва файлу %@"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

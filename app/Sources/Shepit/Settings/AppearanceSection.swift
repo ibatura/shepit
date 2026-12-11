@@ -33,7 +33,7 @@ struct AppearanceSection: View {
                                     .overlay(Circle().strokeBorder(.primary, lineWidth: color == model.settings.accentColor ? 2 : 0).padding(-3))
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel(color == .system ? "Same as macOS" : color.rawValue.capitalized)
+                            .accessibilityLabel(color.title)
                         }
                     }
                 }
