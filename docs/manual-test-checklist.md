@@ -377,6 +377,24 @@ Design: `docs/features/specs/2026-12-09-meeting-page-design.md` §4–§9. E1–
 | E9 | After the install and a meeting | `~/.local/share/dictation` is `drwx------`, the databases and the meeting's note `-rw-------` (`stat -f %Sp` on named files, so no note's name is printed) | 2026-12-10 after the install: the data folder `drwx------`; `meetings.sqlite`, `stats.sqlite`, `meeting-names.json` `-rw-------`; `dictations.sqlite` still `-rw-r--r--` (not opened yet since launch); an existing `meetings` folder keeps `drwxr-xr-x`, as §7 says. The rest put off (below) |
 | E10 | Rename a meeting; Add notes… of a note and of one already listed | The note and its file are renamed; one added, one skipped, as before | Not checked: the author saw no need (2026-12-10); `MeetingsModelTests` covers Rename and Add notes… with a note already listed |
 
+## Calls: Slack huddles
+
+Date: 2026-12-11
+
+Design: `docs/features/specs/2026-12-11-slack-calls-design.md` §4–§7 and §10. On the installed app with real huddles (plan Task 4). Real calls: the app, the name the panel shows and counts only; a note's `app:` and `title:` lines.
+
+| # | Scenario | Expected | Result |
+|---|---|---|---|
+| H1 | Slack set to Offer; join a huddle in a DM | Within about 15 s the panel offers a transcript named after the other person, "Slack"; Start records it | |
+| H2 | A huddle in a channel (a private one, alone) | The panel's name is the channel's | |
+| H3 | Slack set to Auto; then Offer with a rule "contains <part of the name>" → Auto | Auto counts down and starts; the rule starts it the same way | |
+| H4 | During a transcript of a huddle: minimize the huddle window; then close it (not Leave) | Minimized: the mute state still follows the button. Closed: whether the huddle goes on, and whether the offer and the mute state still work | |
+| H5 | Muted in the huddle for 30 s, then unmuted | No "Call ended"; Home shows muted; the note leaves out your microphone while muted | |
+| H6 | Leave the huddle | "Call ended" counts down and the transcript stops; the note says `app: Slack`; Statistics count it under Slack | |
+| H7 | No huddle: record a voice clip (don't send it); open Settings → Audio & video in Slack | No panel | |
+| H8 | A Teams call with Slack open (not in a huddle) | The offer and the mute state are Teams', as before | |
+| H9 | After the install, Settings → Meetings → Calls | Slack is listed and set to Offer; the author's other apps as they were | |
+
 ## Need to test later
 
 Checks the author put off, each with its reason. Each keeps its number from its section above.
