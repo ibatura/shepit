@@ -47,7 +47,7 @@ final class SettingsModel {
             case .meetings: "Meeting transcripts: when they start, where the notes go, how they are transcribed."
             case .engines: "Which engine does each job, and every model on this Mac."
             case .historyPrivacy: "What Shepit keeps on this Mac, for how long, and how to clear it."
-            case .appearance: "How Shepit's window looks."
+            case .appearance: "How Shepit looks and which language it speaks."
             }
         }
 
@@ -62,7 +62,7 @@ final class SettingsModel {
                              "meetingsFolder", "meetingFileName", "meetingAskTitle", "meetingMyName", "meetingLanguage", "meetingDictionary", "meetingLineTime", "meetingBlocksDictation"]
             case .engines: ["engines", "idleUnloadMinutes"]
             case .historyPrivacy: ["saveHistory", "historyDays", "historyMenuItems", "failedAudioHours", "collectStats", "typingSpeedWpm", "databasesFolder"]
-            case .appearance: ["theme", "accentColor"]
+            case .appearance: ["interfaceLanguage", "theme", "accentColor"]
             }
         }
     }

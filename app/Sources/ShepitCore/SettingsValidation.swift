@@ -141,6 +141,7 @@ private let settingFields: [(String, Field<Settings>)] = [
         Settings.callRules(file: $0)
     }),
     ("theme", oneOf(\.theme, Settings.themes.map(\.value))),
+    ("interfaceLanguage", oneOf(\.interfaceLanguage, Settings.interfaceLanguages.map(\.value))),
     ("accentColor", field(\.accentColor, "must be one of: \(AccentColor.allCases.map(\.rawValue).joined(separator: ", "))") {
         ($0 as? String).flatMap(AccentColor.init(rawValue:))
     }),

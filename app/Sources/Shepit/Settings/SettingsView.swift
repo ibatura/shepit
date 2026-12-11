@@ -6,6 +6,7 @@ import ShepitCore
 struct SettingsView: View {
     let model: SettingsModel
     let actions: WindowActions
+    let restartBlocked: String?
     @Binding var section: SettingsModel.Section
 
     var body: some View {
@@ -25,7 +26,7 @@ struct SettingsView: View {
                 case .meetings: MeetingsSection(model: model, actions: actions) { section = .engines }
                 case .engines: EnginesSection(model: model, actions: actions)
                 case .historyPrivacy: HistoryPrivacySection(model: model, actions: actions)
-                case .appearance: AppearanceSection(model: model)
+                case .appearance: AppearanceSection(model: model, actions: actions, restartBlocked: restartBlocked)
                 }
             }
             .formStyle(.grouped)

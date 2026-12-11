@@ -25,6 +25,8 @@ final class AppHost: ControllerHost {
     private var preview: LivePreview!
     private(set) lazy var controller = Controller(host: self)
     var menu: MenuController?
+    /// Restart Shepit was pressed: Shepit opens again once this process has gone (`AppDelegate.applicationWillTerminate`).
+    var restartRequested = false
     /// The current or last meeting (AppHost+Meetings.swift).
     var meeting: MeetingSession?
     var meetingTimer: TimerBox?
@@ -336,6 +338,11 @@ final class AppHost: ControllerHost {
             NSApp.activate()
             NSApp.orderFrontStandardAboutPanel(nil)
         case .quit: NSApp.terminate(nil)
+        case .restart:
+            // The button may be a moment old (a minimised window isn't refreshed): never in the middle of a dictation.
+            guard InterfaceLanguage.restartBlocked(snapshot()) == nil else { return }
+            restartRequested = true
+            NSApp.terminate(nil)
         }
     }
 

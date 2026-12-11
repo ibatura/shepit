@@ -47,7 +47,14 @@
 
     },
     "Accent colour" : {
-
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Колір акценту"
+          }
+        }
+      }
     },
     "Add notes…" : {
 
@@ -494,6 +501,36 @@
     "Reset people…" : {
 
     },
+    "Restart Shepit" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перезапустити Shepit"
+          }
+        }
+      }
+    },
+    "Restart once the dictation ends" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перезапустити можна, коли закінчиться диктування"
+          }
+        }
+      }
+    },
+    "Restart once the meeting transcript is finished" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перезапустити можна, коли транскрипт зустрічі буде готовий"
+          }
+        }
+      }
+    },
     "Restore clipboard" : {
 
     },
@@ -505,6 +542,16 @@
     },
     "Rules by meeting name" : {
 
+    },
+    "Same as macOS" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Як у macOS"
+          }
+        }
+      }
     },
     "Save" : {
 
@@ -526,6 +573,16 @@
     },
     "Seconds" : {
 
+    },
+    "Shepit shows the new language after a restart" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shepit покаже нову мову після перезапуску"
+          }
+        }
+      }
     },
     "Show" : {
 

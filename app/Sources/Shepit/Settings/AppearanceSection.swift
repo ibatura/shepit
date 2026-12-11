@@ -1,12 +1,28 @@
 import SwiftUI
 import ShepitCore
 
-/// Settings → Appearance (window shell design §6.1).
+/// Settings → Appearance (window shell design §6.1, interface language design §4).
 struct AppearanceSection: View {
     let model: SettingsModel
+    let actions: WindowActions
+    /// Why Restart Shepit has to wait; nil when it can run.
+    let restartBlocked: String?
 
     var body: some View {
         Section {
+            ChoicePicker(title: "Interface language", choices: ShepitCore.Settings.interfaceLanguages,
+                         selection: model.binding("interfaceLanguage", \.interfaceLanguage))
+            // By the setting, not by what macOS makes of it (design §11). With errors in settings.json the picker shows the
+            // default, not what Shepit started with; a debug build has no app bundle to open again.
+            if model.settings.interfaceLanguage != InterfaceLanguage.launched.rawValue, !model.isReadOnly,
+               Bundle.main.bundleURL.pathExtension == "app" {
+                LabeledContent {
+                    Button("Restart Shepit") { actions.perform(.restart) }.disabled(restartBlocked != nil)
+                } label: {
+                    Text("Shepit shows the new language after a restart")
+                    if let restartBlocked { Text(restartBlocked) }
+                }
+            }
             ChoicePicker(title: "Theme", choices: ShepitCore.Settings.themes, selection: model.binding("theme", \.theme))
             Hinted(hint: "The first dot follows macOS. If a colour doesn't show, restart Shepit") {
                 LabeledContent("Accent colour") {

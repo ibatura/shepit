@@ -133,6 +133,8 @@ public struct Settings: Equatable, Sendable {
     public var callRules: [CallRule]
     /// Light or dark for the window, the call panels and the dialogs: "system", "light", "dark".
     public var theme: String
+    /// The language Shepit speaks: "system" (Same as macOS), "en" or "uk" (`InterfaceLanguage`); it takes effect at launch.
+    public var interfaceLanguage: String
     public var accentColor: AccentColor
     /// Keep a voice sample per transcript line and recognise people by voice (voices design §4); biometric, off by default.
     public var rememberVoices: Bool
@@ -150,6 +152,8 @@ public struct Settings: Equatable, Sendable {
     public static let lineTimes: [Choice] = [("clock", "Clock (14:05:12)"), ("start", "From the start (00:00:12)"),
                                              ("both", "Clock and from the start (14:05:12 · 00:00:12)")]
     public static let themes: [Choice] = [("system", "Same as macOS"), ("light", "Light"), ("dark", "Dark")]
+    /// `interfaceLanguage`: English and Українська each in its own language, so either is found in both interfaces.
+    public static let interfaceLanguages: [Choice] = [("system", String(localized: "Same as macOS")), ("en", "English"), ("uk", "Українська")]
 
     public init(
         mode: String,
@@ -190,6 +194,7 @@ public struct Settings: Equatable, Sendable {
         callModes: [CallApp: CallMode] = Dictionary(uniqueKeysWithValues: CallApp.allCases.map { ($0, .offer) }),
         callRules: [CallRule] = [],
         theme: String = "system",
+        interfaceLanguage: String = "system",
         accentColor: AccentColor = .system,
         rememberVoices: Bool = false,
         meetingHotkey: Hotkey? = nil
@@ -232,6 +237,7 @@ public struct Settings: Equatable, Sendable {
         self.callModes = callModes
         self.callRules = callRules
         self.theme = theme
+        self.interfaceLanguage = interfaceLanguage
         self.accentColor = accentColor
         self.rememberVoices = rememberVoices
         self.meetingHotkey = meetingHotkey

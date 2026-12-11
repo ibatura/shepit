@@ -59,12 +59,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// Quit asks first during a meeting; engines are unloaded before exit (whisper.cpp's Metal teardown
     /// aborts if a context is still alive). Logout and shutdown don't ask.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if !loggingOut, !host.confirmQuitDuringMeeting() { return .terminateCancel }
+        if !loggingOut, !host.confirmQuitDuringMeeting() {
+            host.restartRequested = false // a later Quit doesn't open Shepit again
+            return .terminateCancel
+        }
         Task {
             await host.prepareToQuit()
             NSApp.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater
+    }
+
+    /// Restart Shepit (interface language design §4.3): a shell waits for this process to go, so the new one's hotkeys
+    /// and microphone aren't held by the old, and a moment more for Launch Services, then opens Shepit again.
+    func applicationWillTerminate(_ notification: Notification) {
+        guard host.restartRequested else { return }
+        let reopen = Process()
+        reopen.executableURL = URL(fileURLWithPath: "/bin/sh")
+        reopen.arguments = ["-c", #"while kill -0 "$0" 2>/dev/null; do sleep 0.2; done; sleep 1; exec /usr/bin/open "$1""#,
+                            String(ProcessInfo.processInfo.processIdentifier), Bundle.main.bundlePath]
+        try? reopen.run()
     }
 
     private var loggingOut: Bool {

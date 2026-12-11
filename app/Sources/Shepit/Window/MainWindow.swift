@@ -60,6 +60,8 @@ struct WindowSections {
 @Observable
 final class WindowModel {
     var home = HomeModel.build(AppSnapshot())
+    /// Why Restart Shepit has to wait now; nil when it can run.
+    var restartBlocked: String?
 }
 
 /// The one window (window shell design §4). Shepit is a regular app with a Dock icon only while it is open.
@@ -103,6 +105,8 @@ final class MainWindow: NSObject, NSWindowDelegate {
     private func show(_ snapshot: AppSnapshot) {
         let home = HomeModel.build(snapshot)
         if home != live.home { live.home = home }
+        let blocked = InterfaceLanguage.restartBlocked(snapshot)
+        if blocked != live.restartBlocked { live.restartBlocked = blocked }
         sections.meetings.setLive(snapshot.meeting)
     }
 

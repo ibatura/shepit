@@ -78,7 +78,7 @@ struct MainView: View {
         case .statistics:
             StatisticsView(model: sections.statistics, settings: model) { navigation.openSettings(.historyPrivacy) }
         case .settings:
-            SettingsView(model: model, actions: actions, section: $navigation.settingsSection)
+            SettingsView(model: model, actions: actions, restartBlocked: live.restartBlocked, section: $navigation.settingsSection)
         }
     }
 }
