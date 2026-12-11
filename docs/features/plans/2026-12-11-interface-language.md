@@ -1,43 +1,68 @@
 # Shepit in English or Ukrainian: implementation plan
 
 **Goal:**
-- Every word Shepit shows comes from the interface language, English or Ukrainian: the 🎙 menu, the app menu, the window and Settings, the call panel, the dictation panel, alerts, hints, VoiceOver labels, dates, plurals and the three permission prompts.
+- Every word Shepit shows comes from the interface language, English or Ukrainian: the 🎙 menu, the app menu, the window and Settings, the call panel, the dictation panel, alerts, hints, VoiceOver labels, dates and plurals.
 - The user chooses it in Settings → Appearance (Same as macOS, English, Українська); Restart Shepit shows it.
 - A new note's own words are English whatever the interface (`[Participants]`, the ⚠ lines, "⚠ not recognised", "Me"); every note written before reads as today.
 - `make test` fails while a string the code uses has no Ukrainian or the catalog isn't in step with the code.
 
 **Architecture:**
-- **Strings:** one String Catalog, `app/Resources/Localizable.xcstrings`, and `InfoPlist.xcstrings`, compiled by `scripts/build-strings.sh` (`xcrun xcstringstool compile`) into `Shepit.app/Contents/Resources/en.lproj` and `uk.lproj`. Every target looks strings up in `Bundle.main`: SwiftUI literals as they are, everything else `String(localized:)`. Shepit's own controls take a `LocalizedStringResource`.
-- **Keys in step:** the debug build of the three source targets writes `.stringsdata` (`-emit-localized-strings`, set in `Package.swift`) into `app/.build/strings/<Target>/`; `make strings` syncs the catalog from them; `scripts/strings.py check`, run by `tests/strings_test.sh` in `make test`, fails when the catalog and the code differ or a string has no Ukrainian.
-- **The choice:** `InterfaceLanguage` in `ShepitCore`; `main.swift` reads `interfaceLanguage` raw from `settings.json` before any lookup and sets `AppleLanguages` in the argument domain. Restart Shepit: a waiting `/bin/sh` that opens Shepit once the old process has gone, then `NSApp.terminate`.
+- **Strings:** one String Catalog, `app/Resources/Localizable.xcstrings`, and `InfoPlist.xcstrings`, compiled by `scripts/build-strings.sh` (`xcrun xcstringstool compile`) into `Shepit.app/Contents/Resources/en.lproj` and `uk.lproj`. Every target looks strings up in `Bundle.main`: SwiftUI literals as they are, everything else `String(localized:)`. The inits and helpers that receive shown text take a `LocalizedStringResource` (or `String.LocalizationValue`), so the literals passed to them are found and looked up where they stand.
+- **Keys in step:** the debug build of the three source targets writes `.stringsdata` (`-emit-localized-strings`, set in `Package.swift`) into `app/.build/strings/<Target>/`; `make strings` syncs the catalog from them; `scripts/strings.py check`, run by `tests/strings_test.sh` in `make test`, compares the catalog's keys with the code's and checks the Ukrainian.
+- **The choice:** `InterfaceLanguage` in `ShepitCore`; `main.swift` reads `interfaceLanguage` raw from `settings.json` before any lookup and sets `AppleLanguages` in the argument domain. Restart Shepit: on quit, a waiting `/bin/sh` that opens Shepit once the old process has gone.
 - **Note words:** `MeetingNote` and `MeetingQueue` write the English words and read both the new and the old.
 
-**Spec:** `docs/features/specs/2026-12-11-interface-language-design.md` ("the spec"; section numbers refer to it). Approved by the author on 2026-12-11.
+**Spec:** `docs/features/specs/2026-12-11-interface-language-design.md` ("the spec"; section numbers refer to it). Approved by the author on 2026-12-11; §3, §4.3, §5.3, §5.5, §6, §8.2 and §10.2 sharpened by the plan review on 2026-12-11.
 
 **Branch:** `claude/interface-language-b11f8b`, from `main` at `18917a0` (v0.10.0).
 
 ## Execution notes
 
-**Task 1 is risky:** it changes the build (`Package.swift`, `build-app.sh`) and adds the check every later task leans on. Its reviewer runs `scripts/build-app.sh`'s strings step on a copy (never the install), reads `strings.py` against each fault of spec §5.5, and checks that the release build is unchanged but for the `.lproj` folders.
+**Task 1 is risky:** it changes the build (`Package.swift`, `build-app.sh`) and adds the check every later task leans on. Its reviewer runs `build-app.sh` with `SHEPIT_NO_INSTALL=1` (never the install) and reads `strings.py` against each fault of spec §5.5 and its test.
 
-**Task 2 is risky:** it changes words written into notes and read back. Its reviewer reads every reader of `MeetingNote.callLabel`, `MeetingQueue.failedText` and `Settings.myName` (`Names.key`, `MeetingPage`, `NameImport.align`, `Speakers.relabel` through `MeetingSession.liveLabel`, `MeetingNote.parse`, `MeetingStore`'s word count, the people keys in `meetings.sqlite`) and checks that an old note and an old `meetings.sqlite` behave as on `main`.
+**Task 2 is risky:** it changes words written into notes and read back. Its reviewer reads every reader of `MeetingNote.callLabel`, `MeetingQueue.failedText` and `Settings.myName` (`Names.key`, `MeetingPage`, `NameImport.align`, `Speakers.relabel` through `MeetingSession.liveLabel`, `MeetingNote.parse`, `MeetingStore`'s word count and `add(note:you:)`), and for each reader puts back the old one-word comparison to see a test fail.
 
-**Task 3 is risky:** a string looked up before `main.swift` sets the language fixes the wrong one for the whole run. Its reviewer reads what runs before the setting (`Paths`, the static lets it touches) and checks that a missing, unreadable or wrong `settings.json` never stops the launch.
+**Task 3 is risky:** a string looked up before `main.swift` sets the language fixes the wrong one for the whole run. Its reviewer reads what runs before the setting (`Paths`, the static lets it touches) and checks that a missing, unreadable or wrong `settings.json` never stops the launch, and that Restart can't reopen Shepit after a quit that was cancelled.
 
-**Three gates, on the installed app** (Tasks 4, 6 and 8). A debug build has no `.lproj`, so the translations are seen only in a bundle `build-app.sh` makes. Claude asks before each `scripts/install.sh` (it restarts Shepit, and a transcript may be running). Installing a half-translated Shepit is safe for everyday use: with Same as macOS this Mac stays English until the author picks Українська. The panels are seen with `~/Applications/Shepit.app/Contents/MacOS/Shepit panel-test` and `overlay-test`.
+**Looking before the author does.** `build-app.sh` with `SHEPIT_NO_INSTALL=1` builds and signs `build/Shepit.app` and stops there (Task 1). Before each gate Claude builds it that way, reads its `uk.lproj`, and runs `build/Shepit.app/Contents/MacOS/Shepit panel-test` and `overlay-test` with `DICTATION_HOME` set to a scratch home whose `settings.json` says `"interfaceLanguage": "uk"`, so the author's file is never read for it. Only those two test panels show; the app itself is not started from `build/`, as it would take the installed Shepit's hotkeys.
 
-**Translations:** Claude writes the Ukrainian into the catalog by the glossary and the style of spec §8. Each task translates what it converts; the check's count of strings without Ukrainian falls task by task, and Task 8 makes it a failure. The author can change any string in Xcode's catalog editor; such a change is a commit of the catalog.
+**Three gates, on the installed app** (Tasks 4, 6 and 8). A debug build has no `.lproj`, so the translations are seen only in a bundle `build-app.sh` makes. Claude asks before each `scripts/install.sh` (it restarts Shepit, and a transcript may be running). Installing a half-translated Shepit is safe for everyday use: with Same as macOS this Mac stays English until the author picks Українська. At the gates `~/Applications/Shepit.app/Contents/MacOS/Shepit panel-test` and `overlay-test` follow the author's own `settings.json` (read only).
 
-**What the prototypes showed** (2026-12-11, a test package in the scratchpad), which Task 1 builds on:
-- `-emit-localized-strings` in the debug build writes one `.stringsdata` per source file, a file with no strings included, into the folder given per target; only a recompiled file rewrites its own, so a deleted file's stays behind.
+**Translations:** Claude writes the Ukrainian by the glossary and the style of spec §8. Each task: `make strings`, `scripts/strings.py todo` (the keys without Ukrainian, by file and line), a flat map of key to Ukrainian, `strings.py fill`. The check's count of strings without Ukrainian falls task by task; Task 8 makes it a failure. The author can change any string in Xcode's catalog editor; such a change is a commit of the catalog.
+
+**Counts** (spec §5.3, sharpened by the plan review):
+- A count inside a sentence is a key of the whole sentence ("Saved from 1 meeting" / "Saved from \(n) meetings"), never a sentence built from a counted noun and other words, as Ukrainian changes the noun's case with the sentence («з 3 зустрічей», «у 3 зустрічах»). No sentence is joined from translated pieces (`"After " + …`, `saved + ", …"`); each becomes one key.
+- `counted(_ n: Int, one: String.LocalizationValue, other: String.LocalizationValue) -> String` in `ShepitCore` replaces the twelve hand-made plurals: English keeps "1 meeting" and "\(n) meetings"; the Ukrainian of the second key has the plural forms, the first its own «1 зустріч».
+- A count shown grouped today (`.formatted()`, "1 234 words") stays a string placeholder; its Ukrainian is the colon form «слів: 1 234», which needs no plural.
+- A key with an integer placeholder that isn't a count (a percentage, a version) has `comment: "not a count"` in the code.
+
+**A sweep in every task:** `strings.py literals <files>` lists the prose literals in the task's files that no lookup reaches (a closure returning `String`, `Text(aVariable)`, a literal joined to a variable, an English word inside a date format). The task converts each, or names it in Progress as not interface (a debug command's output, a log line, a brand, another app's words, an example of §5.6). Task 8 runs it on every file.
+
+**What the prototypes showed** (2026-12-11, test packages in the scratchpad; the critic and the improver repeated parts of it):
+- `-emit-localized-strings` in the debug build writes one `.stringsdata` per source file, a file with no strings included, with an absolute `source` path, into the folder given per target; only a recompiled file rewrites its own, so a deleted file's stays behind. Two files with one name in a target already fail SwiftPM.
 - `.unsafeFlags([...], .when(configuration: .debug))` keeps the release build free of it.
-- A literal passed to a parameter of type `LocalizedStringResource` is extracted, as `String(localized:)` and SwiftUI literals are.
+- A literal passed to a parameter of type `LocalizedStringResource` or `String.LocalizationValue`, also through a wrapper function, is extracted, as `String(localized:)` and SwiftUI literals are; so are both literals of `Text(cond ? "a" : "b")`.
 - SwiftUI's `Text("…")` and `Text(LocalizedStringResource)` follow the language set at launch (seen by the width they render at); so does `String(localized: LocalizedStringResource)`. `Locale.current` becomes `uk_UA` with the language set.
-- `xcstringstool sync` adds a new key with no state, removes an unused key that has no translation, and marks an unused translated one `"extractionState": "stale"`.
+- `xcstringstool sync` writes the keys sorted, in Xcode's format; adds a new key with no state; removes an unused key with no translation; marks an unused translated one `"extractionState": "stale"` and keeps it.
 - `xcstringstool compile` of an InfoPlist catalog writes `en.lproj` and `uk.lproj/InfoPlist.strings`.
 - The Command Line Tools have no `xcstringstool`.
 
-**`slack-calls`** (planned as 0.11.0) also changes `CallOffer.swift`, `CallRules.swift`, `MeetingTitle.swift`, `Settings.swift`, `SettingsValidation.swift`, their tests and `docs/manual-test-checklist.md`. Whichever branch merges second rebases on `main`. If it merges first, this branch rebases before Task 8, and Slack's new strings get their Ukrainian there.
+**`slack-calls`** (planned as 0.11.0) also changes `CallOffer.swift`, `CallRules.swift`, `MeetingTitle.swift`, `Settings.swift`, `SettingsValidation.swift`, `CallsSection.swift`, their tests and `docs/manual-test-checklist.md`, which Tasks 3–5 change too. Before each task Claude looks at `main`: once `slack-calls` is merged, this branch rebases on it before the next task, and Slack's new strings get their Ukrainian in the task that covers their file. If this branch merges first, `slack-calls` rebases.
+
+**What the plan review found** (2026-12-11; the critic and the improver), and was taken into the tasks below:
+- **Old-note tests that test the old words** (the critic): the tests use the constants, so once they say `Participants` an old-label test turns into a new-label one and a reader that lost the old branch stays green. Task 2's reading tests now run on the literal old and new words, and the old-database fixture has a literal `Співрозмовники` row.
+- **A broken catalog stops the build** (the critic): `build-strings.sh` goes on in English only when there is no `xcstringstool`; a failing compile fails the build. `make test` compiles the real catalogs.
+- **Restart's greyed state reaches the page** (the critic): the reason sits in the window's observed model, set from each snapshot; the restart line hides while `settings.json` has errors, when the picker shows the default and not the launch value.
+- **The permission prompts** (the critic): macOS draws them from its own process, which doesn't see a language set inside Shepit's. They follow macOS's language for Shepit (its list, or Shepit's line in Language & Region), and the spec says so (§3, U9). Writing Shepit's own `AppleLanguages` would make them follow, but it would also overwrite what the user set in Language & Region; not taken.
+- **The check's rules** (both): keys compared as sets, so `make test` needs no `xcstringstool` for the check; a stale key fails it; placeholders compared by argument number and type, so Ukrainian may reorder them; an integer placeholder needs plural forms unless marked "not a count"; `InfoPlist.xcstrings` checked against `Info.plist`; a string the author marks "needs review" in Xcode passes.
+- **Stale keys are cleared** (the critic): `strings.py sync` prints each stale key with its Ukrainian, so a renamed string's translation can be moved, then removes it.
+- **Counts inside sentences** (the improver): the rule above, and `'Week of' d MMM` split so "Week of" is looked up (the critic).
+- **The sinks take the localizable type** (the improver): `MenuItem`, the pages' line and tile builders and `showAlert` take `LocalizedStringResource`; the compiler lists the callers that pass a built `String`, which are the work. A `String` init never sits beside it, as a literal would pick the `String` one.
+- **Fewer dual inits** (the improver): only `Hinted` gets a `verbatim:` init; `SettingField.prompt` and `EditableTitle.placeholder` stay `String` with `String(localized:)` at their few callers.
+- **More shown raw values** (the critic): `WindowSection`, `StatisticsModel.Tab`, `CallRule.Match`, `AccentColor`'s VoiceOver name and `CallApp`'s raw value in Meetings get titles; their raw values stay what is remembered.
+- **Restart's helper** (the critic): started from `applicationWillTerminate`, so a cancelled quit leaves none; it waits a moment after the old process has gone before `open`; Restart shows only when Shepit runs from an app bundle.
+- **Other points taken:** `make strings` in Task 3; U2 complete at Task 6, not 4; `MeetingApps`' words are other apps' and stay; `SettingsValidation` and `KeyNames` move to Task 5, so the first gate comes sooner; "Я" in an old note re-added with Add notes… is still you; Ukrainian runs longer, so every gate looks for text cut off; the open and save panels' language is looked at.
+- **Not taken:** a test that no two source files of a target share a name (SwiftPM already fails on it); a check that the release build is unchanged but for `.lproj` (true by `.when(configuration: .debug)`); a test of the old "Я" in `SpeakersTests` (relabel takes the label as a parameter and its tests keep the old literal); a twin test that `KeyNames` still parses English (parsing isn't touched).
 
 ## Global constraints
 
@@ -46,15 +71,15 @@
 - **Nothing written to Shepit's preferences** for the language: the argument domain only.
 - **English stays as it is** but where the spec changes it (the note's words, "Dictation language", "Meeting language", the Appearance line, the Engines hint): the existing tests keep their English, as the tests run with no catalog.
 - **Stored values keep English** (§5.2): no translated string is compared, stored in `settings.json` or a database, used as an id, or remembered as a page.
-- **Brand and product names** are never looked up (§5.2).
+- **Brand and product names** are never looked up (§5.2); other apps' words (`MeetingApps`, `MeetingTitle`) stay as they are.
 - **macOS 14.2, Swift 6:** `String(localized:)`, `LocalizedStringResource` and `Text(LocalizedStringResource)` are macOS 13 API.
 
 ## Review focus
 
-1. **Old notes keep reading** (Task 2): `[Співрозмовники]` is never a person, stands alone with Join lines and is left out of Import names; "⚠ не вдалося розпізнати" is kept as an entry's text and counts no words; the `Співрозмовники` keys in `meetings.sqlite` keep working; a new note is English in both interfaces.
-2. **The language is fixed before the first lookup** (Task 3): nothing localized runs before `main.swift` sets it, for every command; a bad file is Same as macOS; nothing written to the preferences.
-3. **Stored values keep English** (Tasks 4–7): every enum whose raw value was shown gets a title, and the raw value stays what is saved, compared and remembered (`SettingsModel.Section`'s remembered page, the theme, the call modes, the periods); no translated text is parsed back (key names, hotkeys).
-4. **The check catches what it is for** (Task 1): a missing key, a stale key, a string without Ukrainian, a placeholder that differs, a plural without one of its four forms, and a source file without its `.stringsdata`.
+1. **Old notes keep reading** (Task 2): `[Співрозмовники]` is never a person, stands alone with Join lines and is left out of Import names; "⚠ не вдалося розпізнати" is kept as an entry's text and counts no words; the `Співрозмовники` keys in `meetings.sqlite` keep working; "Я" re-added is still you; a new note is English in both interfaces.
+2. **The language is fixed before the first lookup** (Task 3): nothing localized runs before `main.swift` sets it, for every command; a bad file is Same as macOS; nothing written to the preferences; Restart never reopens Shepit unasked.
+3. **Stored values keep English** (Tasks 4–7): every enum whose raw value was shown gets a title, and the raw value stays what is saved, compared and remembered; no translated text is parsed back (key names, hotkeys); a Ukrainian sentence is never built from pieces.
+4. **The check catches what it is for** (Task 1): a missing key, a stale key, a string without Ukrainian, a placeholder that differs, a count without plural forms or without one of its four, an `InfoPlist` string out of step, and a source file without its `.stringsdata`.
 
 ## File structure
 
@@ -64,20 +89,20 @@ app/Resources/Localizable.xcstrings                new (Task 1), filled by Tasks
 app/Resources/InfoPlist.xcstrings                  new (Task 1)
 app/Resources/Info.plist                           CFBundleDevelopmentRegion (Task 1); version (Task 9)
 scripts/build-strings.sh                           new: compiles the catalogs into a Resources folder (Task 1)
-scripts/strings.py                                 new: sync and check (Task 1)
-scripts/build-app.sh, Makefile                     the strings step; make strings; the test (Task 1)
+scripts/strings.py                                 new: sync, check, todo, fill, literals (Task 1)
+scripts/build-app.sh, Makefile                     the strings step, SHEPIT_NO_INSTALL; make strings; the test (Task 1)
 tests/strings_test.sh                              new (Task 1)
 app/Sources/ShepitCore/MeetingNote.swift, MeetingQueue.swift, Names.swift, MeetingPage.swift, NameImport.swift, MeetingStore.swift, Settings.swift   note words (Task 2)
 app/Sources/ShepitCore/InterfaceLanguage.swift     new (Task 3; the shown locale in Task 6)
 app/Sources/ShepitCore/Settings.swift, SettingsValidation.swift, AppSnapshot.swift   the key, its check, AppAction.restart (Task 3)
-app/Sources/Shepit/main.swift, AppHost.swift, Settings/AppearanceSection.swift, Settings/SettingsModel.swift   the launch, Restart, the picker (Task 3)
+app/Sources/Shepit/main.swift, AppDelegate.swift, AppHost.swift, Window/MainWindow.swift, Window/MainView.swift, Settings/SettingsView.swift, Settings/AppearanceSection.swift, Settings/SettingsModel.swift   the launch, Restart, the picker (Task 3)
+app/Sources/ShepitCore/Counted.swift               new: counted(_:one:other:) (Task 4)
 app/Sources/Shepit/Window/Controls.swift           localizable titles (Task 4)
-app/Sources/Shepit/Settings/*.swift, ShepitCore Settings choices, SettingsValidation, KeyNames, ModelCatalog   Settings (Task 4)
-ShepitCore MenuModel, StatusText, CallOffer, AddWord; app AppDelegate, MenuController, AppHost*, OverlayPanel, CallPanel, HotkeyCenter, MeetingApps, Paster   (Task 5)
+app/Sources/Shepit/Settings/*.swift, ShepitCore Settings choices, CallRules, ModelCatalog   Settings (Task 4)
+ShepitCore MenuModel, StatusText, CallOffer, AddWord, SettingsValidation, KeyNames; app AppDelegate, MenuController, AppHost*, OverlayPanel, CallPanel, HotkeyCenter, Paster   (Task 5)
 ShepitCore DateFormatter+English.swift, HomeModel, StatisticsPage, Period; app HomeSection, Statistics*, PeriodMenu   (Task 6)
-ShepitCore DictationPage, MeetingPage, PeoplePage, DictionaryPage, NameImport; app Dictations*, Meetings*, People*, DictionarySection, ImportNamesSheet   (Task 7)
-app/Tests/ShepitCoreTests/InterfaceLanguageTests.swift (new), MeetingNoteTests, MeetingQueueTests, MeetingPageTests, NameImportTests, MeetingSessionTests, SpeakersTests, MeetingStoreTests, SettingsTests, PeriodTests and the pages' tests
-app/Tests/ShepitTests/SettingsModelTests.swift
+ShepitCore DictationPage, MeetingPage, PeoplePage, DictionaryPage, NameImport; app Dictations*, Meetings*, People*, DictionarySection, ImportNamesSheet, WindowNavigation, MainView   (Task 7)
+app/Tests/ShepitCoreTests/InterfaceLanguageTests.swift (new), MeetingNoteTests, MeetingQueueTests, MeetingPageTests, NameImportTests, MeetingNamesTests, MeetingSessionTests, MeetingStoreTests, SettingsTests, PeriodTests, StatisticsPageTests and the pages' tests
 docs/manual-test-checklist.md                      U1–U10 written with this plan; results at the gates
 README.md, examples/settings.json, docs/architecture.md, docs/future-ideas.md, docs/releases/<version>.md   (Tasks 3 and 9)
 ```
@@ -86,18 +111,25 @@ README.md, examples/settings.json, docs/architecture.md, docs/future-ideas.md, d
 
 ### Task 1: Strings in the app bundle, and the check (spec §5.1, §5.5, §10.1) (risky)
 
-- **Tests first** (`tests/strings_test.sh`, run by `make test` right after `swift test`, in a temporary folder):
-  - `build-strings.sh` on a small catalog made by the test (a plain string, a plural, an InfoPlist key) into a Resources folder that holds an old `uk.lproj`: `en.lproj` and `uk.lproj` with `Localizable.strings`, `Localizable.stringsdict` and `InfoPlist.strings`, and nothing of the old folder left.
-  - Without `xcstringstool` (`DEVELOPER_DIR=/Library/Developer/CommandLineTools`, skipped when that folder is missing, as `icon_test.sh` does): the script exits 0, says "built in English only", and leaves no `.lproj`.
-  - `strings.py check` on made-up catalogs and `.stringsdata` (copied from the debug build's own, so their format is real): fails with its own message for a key the code uses that the catalog lacks, a stale key, a key without Ukrainian, a Ukrainian string not in the state `translated`, `%@` in English against `%lld` in Ukrainian, a plural without `few`, and a source file of a target without its `.stringsdata` ("run make strings"); passes for a good one; `--allow-untranslated` turns only the missing Ukrainian into a count.
-  - The real catalog: `strings.py check --allow-untranslated` (the flag goes in Task 8).
+- **Tests first** (`tests/strings_test.sh`, run by `make test` right after `swift test`; the shape of `icon_test.sh`: a temporary folder, `built`/`fail`, the Command Line Tools case skipped when that folder is missing):
+  - **Compile:** `build-strings.sh` on the real `Localizable.xcstrings` and `InfoPlist.xcstrings` into a Resources folder holding an old `uk.lproj`: `en.lproj` and `uk.lproj`, each with `InfoPlist.strings`, and `uk.lproj/Localizable.strings` once the catalog has Ukrainian (from Task 3); nothing of the old folder left. Skipped without `xcstringstool`.
+  - **A catalog that doesn't compile** (a made-up broken one): the script fails and says why.
+  - **No `xcstringstool`** (`DEVELOPER_DIR=/Library/Developer/CommandLineTools`): exit 0, "built in English only", no `.lproj`.
+  - **`strings.py check`**, table-driven on a good made-up catalog and hand-written `.stringsdata` (`{"source": …, "tables": {"Localizable": [{"key": …}]}, "version": 1}`), one line per fault, each with its own message: a key the code uses missing from the catalog; a catalog key the code doesn't use; a stale key; no Ukrainian, or an empty one; `%@` against `%lld`; `%1$@ … %2$lld` reordered as `%2$lld … %1$@` passes, swapped without positions fails; an integer placeholder without plural forms fails, unless its comment says "not a count"; a plural without `few`; a source file without its `.stringsdata` ("run make strings"); an `InfoPlist.xcstrings` English value that differs from `Info.plist`, and one without Ukrainian; a string marked "needs review" passes. `--allow-untranslated` turns only the missing Ukrainian into a count.
+  - **`strings.py sync`** on a made-up catalog with a stale key: prints it with its Ukrainian and removes it.
+  - **The real catalog:** `strings.py check --allow-untranslated` (the flag goes in Task 8).
 - **The change:**
   - **`Package.swift`:** `ShepitCore`, `ShepitEngines` and `Shepit` get `.unsafeFlags(["-emit-localized-strings", "-emit-localized-strings-path", Context.packageDirectory + "/.build/strings/<Target>"], .when(configuration: .debug))`.
-  - **`scripts/strings.py`** (Python 3, `python3 -I`, no packages): the `.stringsdata` of the three targets' current source files only (one left by a deleted file is skipped); `sync` runs `xcrun xcstringstool sync` on the catalog; `check [--allow-untranslated]` syncs a copy in a temporary folder, compares it with the catalog as JSON, and checks the Ukrainian (state `translated`, the same placeholders in every form, `one`, `few`, `many` and `other` in a plural).
-  - **`make strings`:** touches the three targets' sources (so each writes its `.stringsdata` again), `swift build --package-path app`, `strings.py sync`.
-  - **`scripts/build-strings.sh <Resources folder>`:** removes `en.lproj` and `uk.lproj` there (`build/Shepit.app` is never cleaned), then `xcrun xcstringstool compile` of both catalogs; without the tool, or when it fails, "built in English only" and exit 0, like `build-icon.sh`.
-  - **`build-app.sh`:** runs it after the icon, before signing. **`Info.plist`:** `CFBundleDevelopmentRegion` `en`.
-  - **`InfoPlist.xcstrings`:** the three prompts (`NSMicrophoneUsageDescription`, the System Audio Recording one, `NSSpeechRecognitionUsageDescription`), English as in `Info.plist`, with their Ukrainian (macOS's own names: «Мікрофон», «Запис системного аудіо»…, checked on this Mac).
+  - **`scripts/strings.py`** (Python 3, run with `python3 -I`, no packages), on the `.stringsdata` of the three targets' current source files only (one left by a deleted file is skipped):
+    - `sync`: `xcrun xcstringstool sync`, then prints and removes each stale key;
+    - `check [--allow-untranslated]`: the rules of the test above, in Python alone;
+    - `todo [files…]`: the keys without Ukrainian, by source file and line;
+    - `fill <map.json>`: a flat map of key to Ukrainian (a plural as `{"one", "few", "many", "other"}`) into the catalog, state `translated`, refusing a value whose placeholders break the check's rule; written as Xcode writes it (indent 2, `" : "`, keys sorted, no escaping of Ukrainian), so a later edit in Xcode makes no whole-file diff;
+    - `literals <files…>`: prose literals that no lookup reaches (the inventory's counter, kept).
+  - **`make strings`:** touches the three targets' sources that have no `.stringsdata`, `swift build --package-path app`, `strings.py sync`.
+  - **`scripts/build-strings.sh <Resources folder>`:** removes `en.lproj` and `uk.lproj` there (`build/Shepit.app` is never cleaned), then `xcrun xcstringstool compile` of both catalogs. Without the tool: "built in English only", exit 0. A compile that fails: its error, exit 1.
+  - **`build-app.sh`:** runs it after the icon, before signing; with `SHEPIT_NO_INSTALL=1` it stops after signing `build/Shepit.app`. **`Info.plist`:** `CFBundleDevelopmentRegion` `en`.
+  - **`InfoPlist.xcstrings`:** the three prompts (`NSMicrophoneUsageDescription`, `NSAudioCaptureUsageDescription`, `NSSpeechRecognitionUsageDescription`), English as in `Info.plist`, with their Ukrainian (macOS's own names, checked on this Mac).
   - **`Localizable.xcstrings`:** made by `make strings`: the SwiftUI literals there are today (about 200), no Ukrainian yet.
 - `make test` green. Commit `Interface language: the string catalog in the app bundle, and a check that it matches the code`.
 
@@ -105,93 +137,97 @@ README.md, examples/settings.json, docs/architecture.md, docs/future-ideas.md, d
 
 - **Tests first** (`ShepitCoreTests`):
   - **What a new note writes** (`MeetingSessionTests`, `MeetingNoteTests`, `MeetingQueueTests`, `SettingsTests`): `[Participants] …` headers, "⚠ Recording interrupted at 14:31:00", "⚠ The microphone stopped recording at …", "⚠ Call audio stopped recording at …", "⚠ not recognised", and `myName` "Me" when `meetingMyName` is empty and the account has no full name. The existing tests that check what is written change to these words.
-  - **What an old note reads** (`MeetingNoteTests`, `MeetingPageTests`, `NameImportTests`, `MeetingNamesTests`, `MeetingStoreTests`): the existing tests with `Співрозмовники` and "⚠ не вдалося розпізнати" stay as they are, each with a twin on the new words: the label never a person in `Names.key`, a paragraph of its own with Join lines, left out by `NameImport.align`; the old unrecognised line kept as the entry's text by `MeetingNote.parse`, counted as 0 words by `MeetingStore`, left out of word shares by `MeetingPage`.
+  - **What a note reads, on the literal words** (`@Test(arguments: ["Participants", "Співрозмовники"])`, and `["⚠ not recognised", "⚠ не вдалося розпізнати"]`): never a person in `Names.key`; a paragraph of its own with Join lines (`MeetingPage.paragraphs`); left out by `NameImport.align`; the unrecognised line kept as the entry's text by `MeetingNote.parse`, counted as 0 words by `MeetingStore`, left out of word shares by `MeetingPage`. The tests that use the constants today get the literals as arguments.
+  - **The old database** (`MeetingStoreTests`'s upgrade fixture): its raw SQL row has the literal `Співрозмовники`, and `people` and `knownNames` still treat it as no one.
+  - **Add notes…** (`MeetingStoreTests`): an old note with "Я" added while `myName` is "Me" has "Я" as you.
 - **The change:**
-  - `MeetingNote`: `callLabel = "Participants"`, `oldCallLabel = "Співрозмовники"`, `isCallLabel(_:)` true for both; the English ⚠ lines.
-  - `MeetingQueue`: `failedText = "⚠ not recognised"`, `oldFailedText`, `isFailedText(_:)` true for both.
+  - `MeetingNote`: `callLabel = "Participants"`, `isCallLabel(_:)` true for it and "Співрозмовники"; the English ⚠ lines.
+  - `MeetingQueue`: `failedText = "⚠ not recognised"`, `isFailedText(_:)` true for it and "⚠ не вдалося розпізнати".
   - Each place that compares today calls the check: `Names.key`, `MeetingPage` (paragraphs, shares), `NameImport.align`, `MeetingNote.parse`, `MeetingStore`'s word count. `Speakers.relabel` keeps taking the label the session wrote.
-  - `Settings.myName`: "Me".
+  - `Settings.myName`: "Me". `MeetingStore.add(note:you:)`: when `you` is "Me" and the note has no "Me", "Я" is you.
   - Settings → Engines' speaker detection hint: "Without it every call voice stays “Participants”".
 - `make test` green. Commit `Meetings: a note's own words are English; old notes read as before`.
 
 ### Task 3: The interface language: the setting, the launch, Restart Shepit (spec §4) (risky)
 
 - **Tests first:**
-  - **`InterfaceLanguageTests`** (new): `read(settingsData:)` gives `.system` for nil, for JSON that isn't an object, for no key, for `"fr"` and for a number, and `.en` and `.uk` as written; `languages` is nil for `.system`, `["en"]` and `["uk"]`; `restartBlocked(_:)` on an `AppSnapshot` is nil when idle and when a meeting is done or interrupted, and a reason while a dictation records or transcribes and while a meeting records, finishes or detects speakers.
+  - **`InterfaceLanguageTests`** (new), with `@Test(arguments:)`: `read(settingsData:)` gives `.system` for nil, JSON that isn't an object, no key, `"fr"` and a number, and `.en` and `.uk` as written; `languages` is nil for `.system`, `["en"]` and `["uk"]`; `restartBlocked(_:)` on an `AppSnapshot` is nil when idle and when a meeting is done or interrupted, and a reason while a dictation records or transcribes and while a meeting records, finishes or detects speakers.
   - **`SettingsTests`:** the default `"system"`; `"en"` and `"uk"` kept; `"fr"` gives `settings.json: "interfaceLanguage" must be one of: system, en, uk` and the default.
-  - **`SettingsModelTests`:** Appearance's keys are `["interfaceLanguage", "theme", "accentColor"]` (and the existing test that each key is on exactly one page passes).
 - **The change, `ShepitCore`:**
   - `InterfaceLanguage` (new): `enum InterfaceLanguage: String { case system, en, uk }`, `read(settingsData:)` with `JSONSerialization` only (no `Settings`, no localized string), `languages`, `restartBlocked(_:)`.
-  - `Settings.interfaceLanguage` (default `"system"`), its validation as `theme`'s, `Settings.interfaceLanguages: [Choice]`: Same as macOS (looked up), English and Українська (never looked up).
+  - `Settings.interfaceLanguage` (default `"system"`) on Appearance's page, first; its validation as `theme`'s; `Settings.interfaceLanguages: [Choice]`: Same as macOS (looked up), English and Українська (never looked up).
   - `AppAction.restart`.
 - **The change, the app:**
   - `main.swift`, its first statement: `InterfaceLanguage.read(settingsData: try? Data(contentsOf: Paths.settingsFile))`, kept as the launch value, and for `.en`/`.uk` `UserDefaults.standard.setVolatileDomain(["AppleLanguages": languages], forName: UserDefaults.argumentDomain)`, before the `switch` of commands.
-  - `AppearanceSection`: first row Interface language, a `ChoicePicker` over `interfaceLanguages`; while its value differs from the launch value, the line "Shepit shows the new language after a restart" and **Restart Shepit**, greyed with `restartBlocked`'s reason as its hint (from the window's snapshot, which `refreshStatus` renews on every state change), checked again when pressed.
-  - `AppHost.restart()`: `Process` running `/bin/sh -c 'while kill -0 "$0" 2>/dev/null; do sleep 0.2; done; exec /usr/bin/open "$1"' <pid> <bundle path>`, then `NSApp.terminate(nil)` (the quit path as now: engines unloaded first).
-  - `SettingsModel.Section.appearance`: the key first; its line "How Shepit looks and which language it speaks."
+  - `WindowModel.restartBlocked: String?`, set in `MainWindow.show(_:)` from each snapshot (which `refreshStatus` renews on every state change), passed through `MainView` and `SettingsView` to `AppearanceSection`.
+  - `AppearanceSection`: first row Interface language, a `ChoicePicker` over `interfaceLanguages`. While its value differs from the launch value and `settings.json` has no errors, the line "Shepit shows the new language after a restart" and **Restart Shepit**, greyed with the reason as its hint; shown only when Shepit runs from an app bundle.
+  - **Restart:** the action sets `restartRequested` and calls `NSApp.terminate(nil)` (the quit path as now: engines unloaded first). `applicationWillTerminate`, when it is set, starts `/bin/sh -c 'while kill -0 "$0" 2>/dev/null; do sleep 0.2; done; sleep 1; exec /usr/bin/open "$1"' <pid> <bundle path>`. A quit that is cancelled starts nothing.
+  - `SettingsModel.Section.appearance`: its line "How Shepit looks and which language it speaks."
   - `examples/settings.json` and the README's settings table: `interfaceLanguage`.
+  - `make strings`; the Ukrainian of this task's strings (`todo`, `fill`).
 - `make test` green. Commit `Settings: the interface language in Appearance, set at launch, with Restart Shepit`.
 
 ### Task 4: GATE — Settings in Ukrainian (spec §5.2, §7, §8, §11)
 
-- **The controls** (`Window/Controls.swift`): `ChoicePicker`, `NumberMenu`, `Hinted`, `HintedCheckbox`, `Caption`, `SettingField`'s prompt and `EditableTitle`'s placeholder take a `LocalizedStringResource` and keep the `String` it gives (`String(localized:)`); each also has a `verbatim:` init for a caller that builds its text (`Hinted(hint: clash(…) ?? …)`), whose literal pieces are `String(localized:)`. Where a SwiftUI control has no init that takes the resource, its label is `Text(title)`.
-- **The pages:** `SettingsModel.Section.title` (looked up) beside its raw value, which stays what the window remembers; `line` looked up; the sidebar and the page header show `title`.
-- **Settings' words built in `ShepitCore`:** the `Choice` titles (themes, modes, speech languages as «Українська», «Англійська», «Автовизначення», overlay styles, call modes and their `about`), `ModelCatalog`'s and the engines' shown descriptions, `SettingsValidation`'s messages (the key and the values as placeholders), `KeyNames`' word names ("Space", "Escape"; the symbols stay) for display only, not for parsing a hotkey.
+- **Tests first:** `counted(_:one:other:)` gives the `one` text for 1 and the `other` for 0, 2 and 21 (English, as the tests run with no catalog).
+- **The controls** (`Window/Controls.swift`): `ChoicePicker`, `NumberMenu`, `Caption` and `HintedCheckbox` take a `LocalizedStringResource` title (every caller passes a literal); `HintedCheckbox` resolves it with `String(localized:)` for its `NSButton`. `Hinted` takes a `LocalizedStringResource` hint and has a `Hinted(verbatim:)` for a built one (`clash(…) ?? String(localized: "…")`, `CallsSection`'s `about`, `MeetingsSection`'s `hint`). `SettingField.prompt` and `EditableTitle.placeholder` stay `String`; their literal callers say `String(localized:)`. `NumberMenu`'s `text:` closures return `String(localized:)` ("Never", "Forever", "Delete at once"; "After …" as one key).
+- **Shown raw values:** `SettingsModel.Section.title` beside its raw value, which stays what the window remembers; the sidebar and the page header show `title`; `line` looked up. `CallRule.Match` and `AccentColor` (its VoiceOver name) get titles.
+- **Settings' words built in `ShepitCore`:** the `Choice` titles (themes, modes, speech languages as «Українська», «Англійська», «Автовизначення», overlay styles, call modes and their `about`), `ModelCatalog`'s and the engines' shown descriptions.
 - **Two kinds of language** (§7): "Dictation language" in Settings → Dictation, "Meeting language" in Settings → Meetings.
-- **Ukrainian** for every string Settings shows, by §8. `make strings`; the check's count falls.
-- **Tests:** the existing English tests pass unchanged; `KeyNamesTests` gains a check that parsing still takes the English names.
-- **The gate:** Claude asks, then `scripts/install.sh`. The author: U1, U2 (Settings and Restart), U3, U9, U10, in both languages. Remarks fixed in this task.
+- **Ukrainian** for every string Settings shows, by §8 (`make strings`, `todo`, `fill`); `strings.py literals` on the task's files.
+- **The gate:** Claude builds with `SHEPIT_NO_INSTALL=1` and looks first (Execution notes), then asks, then `scripts/install.sh`. The author, in both languages: U1, U2 for the window and Settings, U3, U10, and nothing cut off. Remarks fixed in this task.
 - `make test` green. Commit `Settings in English or Ukrainian`, with the author's words in Progress.
 
 ### Task 5: The 🎙 menu, the app menu, the panels, alerts and notices (spec §3)
 
-- **`ShepitCore`:** `MenuModel`, `StatusText` (its `count` becomes a string per noun: "1 word"/"\(n) words", and so on), `CallOffer` (`readyDetail`'s counts), `AddWord`, `HomeModel`'s status lines shared with the menu: `String(localized:)`.
-- **The app:** `AppDelegate`'s app menu, `MenuController`, every `NSAlert` in `AppHost`, `AppHost+Meetings` and `AppHost+Calls`, `OverlayPanel`'s states and notices, `CallPanel`, `HotkeyCenter`'s problems, `MeetingApps`, `Paster`'s errors, the Add word window: `String(localized:)` or SwiftUI literals. The debug commands' printed output stays English (§3).
-- **Ukrainian** for all of them, the plural forms of every count in the catalog. `make strings`.
-- **Tests:** the existing English tests (`MenuModelTests`, `StatusTextTests`, `CallOfferTests`, `AddWordTests`) pass unchanged.
+- **`ShepitCore`:** `MenuModel` (`MenuItem.init` takes a `LocalizedStringResource`), `StatusText` (its counts through `counted`, its sentences as whole keys), `CallOffer` (`readyDetail`, `Panel.text`), `AddWord`, `SettingsValidation`'s messages (the key and the values as placeholders), `KeyNames`' word names for display ("Space", "Escape"; the symbols stay; the names a hotkey is parsed from don't change).
+- **The app:** `AppDelegate`'s app menu, `MenuController`, `AppHost.showAlert` taking a `LocalizedStringResource` and every `NSAlert` in `AppHost`, `AppHost+Meetings` and `AppHost+Calls`, `OverlayPanel`'s states and notices, `CallPanel`, `HotkeyCenter`'s problems, `Paster`'s errors, the Add word window. `MeetingApps`' and `MeetingTitle`'s words are other apps' and stay; the debug commands' printed output stays English (§3).
+- **Ukrainian** for all of them, with the plural forms of every count (`make strings`, `todo`, `fill`); `strings.py literals` on the task's files.
+- **Tests:** the existing English tests (`MenuModelTests`, `StatusTextTests`, `CallOfferTests`, `AddWordTests`, `SettingsTests`' messages, `KeyNamesTests`) pass unchanged.
 - `make test` green. Commit `The menus, the panels and the alerts in English or Ukrainian`.
 
 ### Task 6: GATE — Home, Statistics, dates (spec §5.3, §5.4)
 
-- **Tests first** (`InterfaceLanguageTests`, `PeriodTests`): `DateFormatter.shown(_:_:locale:)` with `uk`: "11 грудня (пʼятниця)", "11 груд.", and a month's group title "Грудень 2026" with its first letter raised; with `en`, as `english` gives today.
+- **Tests first** (`InterfaceLanguageTests`, `PeriodTests`, `StatisticsPageTests`): `DateFormatter.shown(_:_:locale:)` with `uk`: "11 грудня (пʼятниця)", "11 груд.", and a month's group title "Грудень 2026" with its first letter raised; with `en`, what `english` gives today; the weekly title "Week of 7 Dec" built from a looked-up "Week of \(date)" and a `d MMM` date.
 - **The change:**
-  - `InterfaceLanguage.shownLocale`: the language `Bundle.main` chose (`preferredLocalizations.first`, `en` when none), so the dates and the words are always one language. `DateFormatter.shown(format, calendar, locale: = .shownLocale)` beside `english`, which stays for data (`FailedAudio`'s file name, the note's headers and front matter, `MeetingFileName`).
-  - Shown dates in `DictationPage`, `MeetingPage`, `PeoplePage`, `Period` and `StatisticsPage` use `shown`; a month's group title is raised.
-  - `HomeModel`, `StatisticsPage` (the counts as strings per noun with plurals), `Period`, `PeriodMenu`, `HomeSection`, `StatisticsView`, `StatisticsOverview`, `StatisticsDictation`, `StatisticsMeetings`: `String(localized:)` or literals, with Ukrainian.
-- **The gate:** Claude asks, then `scripts/install.sh`. The author: the 🎙 menu, the app menu and About, an alert, U4 (`panel-test`, `overlay-test`, then a real dictation), Home and Statistics with U5's dates and counts, in both languages. Remarks fixed in this task.
+  - `InterfaceLanguage.shownLocale`: `uk` when `Bundle.main.localizations` has it and `Bundle.main.preferredLocalizations.first` is `uk`, otherwise `en`, so the dates and the words are one language and the tests (whose bundle has no localizations) stay English on any Mac. `DateFormatter.shown(format, calendar, locale: = .shownLocale)` shares `english`'s setup; `english` stays for data (`FailedAudio`'s file name, the note's headers and front matter, `MeetingFileName`).
+  - Shown dates in `DictationPage`, `MeetingPage`, `PeoplePage`, `Period` and `StatisticsPage` use `shown`; a month's group title is raised; `'Week of' d MMM` becomes a looked-up sentence around a `d MMM` date.
+  - `HomeModel`, `StatisticsPage` (its `tile`, `failure` and line builders take the localizable type; counts by the rules in Execution notes), `Period`, `PeriodMenu`, `StatisticsModel.Tab` (a title; its raw value stays remembered), `HomeSection`, `StatisticsView`, `StatisticsOverview`, `StatisticsDictation`, `StatisticsMeetings`, with Ukrainian; `strings.py literals` on the task's files.
+- **The gate:** Claude builds with `SHEPIT_NO_INSTALL=1` and looks first, then asks, then `scripts/install.sh`. The author, in both languages: the 🎙 menu, the app menu and About (U2 complete), an alert, U4 (`panel-test`, `overlay-test`, then a real dictation), Home and Statistics with U5's dates and counts, nothing cut off (the dictation panel's width, the menu's title). Remarks fixed in this task.
 - `make test` green. Commit `Home, Statistics and dates in English or Ukrainian`, with the author's words in Progress.
 
 ### Task 7: Dictations, Meetings, People, Dictionary (spec §5)
 
-- **`ShepitCore`:** `DictationPage`, `MeetingPage` (its own words; a note's labels are shown as written, §11), `PeoplePage`, `DictionaryPage`, `NameImport`'s messages, the names shown for a meeting without one ("Teams call", "Meeting"): `String(localized:)`, counts as strings per noun.
-- **The app:** `DictationsModel`/`DictationsView`, `MeetingsModel`/`MeetingsView`, `PeopleModel`/`PeopleView`, `DictionarySection`, `ImportNamesSheet`, `WindowNavigation`'s section titles, `MainView`: `String(localized:)` or literals; every `.accessibilityLabel` and `.help` included.
-- **Ukrainian** for all of them. `make strings`.
+- **`ShepitCore`:** `DictationPage`, `MeetingPage` (its own words; a note's labels are shown as written, §11), `PeoplePage` (its sentences with counts as whole keys: "Saved from \(n) meetings", "May also be in …"), `DictionaryPage`, `NameImport`'s messages, the names shown for a meeting without one ("Teams call", "Meeting"): through `String(localized:)`, `counted` and builders that take the localizable type.
+- **The app:** `DictationsModel`/`DictationsView`, `MeetingsModel`/`MeetingsView` (`CallApp.title` where it shows `app.rawValue`; "you · \(share)" as one key), `PeopleModel`/`PeopleView`, `DictionarySection`, `ImportNamesSheet`, `WindowSection` (a title; its raw value stays remembered), `WindowNavigation`, `MainView`; every `.accessibilityLabel` and `.help` included.
+- **Ukrainian** for all of them (`make strings`, `todo`, `fill`); `strings.py literals` on the task's files.
 - **Tests:** the existing English tests of the pages pass unchanged.
 - `make test` green. Commit `Dictations, Meetings, People and Dictionary in English or Ukrainian`.
 
 ### Task 8: GATE — every string, the whole app (spec §10)
 
 - `--allow-untranslated` comes off in `make test`: a string without Ukrainian fails it.
-- **A sweep for what no lookup reaches:** the inventory's literal counter (prose literals in the three targets) against the catalog's keys; each literal left is a debug command's output, a log line, a brand, an engine's internal error or an example of §5.6, or it is converted here.
-- If `slack-calls` merged first: rebase on `main`, its strings looked up and translated.
-- **The gate:** Claude asks, then `scripts/install.sh`. The author goes through U1–U10 in both languages, U6 with a real meeting and an old note. Remarks fixed in this task.
+- `strings.py literals` on every file of the three targets: each literal left is named as not interface in Progress, or converted here.
+- If `slack-calls` merged and isn't in this branch yet: rebase, its strings looked up and translated.
+- **The gate:** Claude builds with `SHEPIT_NO_INSTALL=1` and looks first, then asks, then `scripts/install.sh`. The author goes through U1–U10 in both languages, U6 with a real meeting and an old note; nothing cut off; the open and save panels (Meetings folder, Add notes…, Import names) seen in Ukrainian or noted as macOS's own. Remarks fixed in this task.
 - `make test` green. Commit `Interface language: every string in Ukrainian`, with the author's words in Progress.
 
 ### Task 9: Docs and version (end of branch, `docs/process.md` §5)
 
-- README: Interface language in Appearance, Restart Shepit, that a note's own words are English, the speech languages renamed; `interfaceLanguage` in the settings table (from Task 3).
-- `docs/architecture.md`: a part "Interface language" (the catalog, `make strings`, the check, the launch, controls taking `LocalizedStringResource`, stored values keep English) and its row in the table.
+- README: Interface language in Appearance, Restart Shepit, that a note's own words are English, the speech languages renamed, that macOS's permission prompts follow macOS's language for Shepit; `interfaceLanguage` in the settings table (from Task 3).
+- `docs/architecture.md`: a part "Interface language" (the catalog, sorted and stable as `sync` writes it; `make strings` and the check; `todo`/`fill`; the launch; the sinks taking `LocalizedStringResource`; the count rules; stored values keep English) and its row in the table.
 - `docs/future-ideas.md`: Next item 2 to "Done lately"; the idea marked done; "Interface language: left open" with what the build leaves.
 - The version agreed with the author (0.11.0 or 0.12.0, by merge order), in `Info.plist` and `docs/releases/<version>.md`.
 - Then the end-of-branch reviews (`docs/process.md` §5), the author's `/thermo-nuclear-code-quality-review`, and the question "open the PR?".
 
 ## Open questions
 
-- Task 1: whether `xcstringstool sync` rewrites the whole catalog's order or formatting on each run (only noise in diffs if it does).
 - Task 3: whether Restart Shepit opens Shepit as a login item does (without the window) or with it; either is fine, seen at Task 4's gate.
 - Task 4: whether Settings' own name in the window's sidebar is «Параметри» as the glossary says, or the author wants «Налаштування» after seeing it.
+- Task 8: whether the open and save panels follow the language set inside Shepit (they are drawn by another process); if not, a line in "left open".
 - Task 9: the version.
 
 ## Progress
 
-- 2026-12-11: the inventory and the spec (`e25f00c`, `6e31c84`, `797ae00`); the spec approved by the author (`9ce67e1`); this plan written; U1–U10 written in `docs/manual-test-checklist.md`.
+- 2026-12-11: the inventory and the spec (`e25f00c`, `6e31c84`, `797ae00`); the spec approved by the author (`9ce67e1`); this plan written; U1–U10 written in `docs/manual-test-checklist.md` (`1800e20`).
+- 2026-12-11: the plan reviewed by the critic and the improver ("What the plan review found"); the spec sharpened to match.

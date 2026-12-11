@@ -1,7 +1,7 @@
 # Shepit in English or Ukrainian: design
 
 - **Date:** 2026-12-11
-- **Status:** approved by the author on 2026-12-11.
+- **Status:** approved by the author on 2026-12-11; §3, §4.3, §5.1, §5.3, §5.5, §5.6, §6, §8.2 and §10.2 sharpened by the plan review on 2026-12-11.
 - **Place in the build order:** "Next" item 2 in `docs/future-ideas.md`, "Shepit in English or Ukrainian" under "New ideas".
 - **Version:** agreed at the end of the branch: 0.11.0 or 0.12.0, by whether this branch or `slack-calls` (which plans 0.11.0) merges first.
 - **Builds on:**
@@ -32,7 +32,7 @@ Round 1 (2026-12-11, dictated):
 ## 3. Goals, non-goals, anti-goals
 
 - **Goals:**
-  - every word Shepit shows is in the interface language: the 🎙 menu, the app menu, the window and Settings, the call panel, the dictation panel and its notices, alerts, hints and VoiceOver labels, dates and plurals, and the three permission prompts macOS shows for Shepit;
+  - every word Shepit shows is in the interface language: the 🎙 menu, the app menu, the window and Settings, the call panel, the dictation panel and its notices, alerts, hints and VoiceOver labels, dates and plurals; the three permission prompts macOS shows for Shepit are translated too, and macOS shows them in its own language for Shepit (§5.6);
   - the user chooses the language in Settings → Appearance, and Restart Shepit shows it (§4);
   - a new note's own words are English in both interface languages: `[Participants]`, the three ⚠ lines, the unrecognised line, and "Me" for "Я" (§6);
   - a note written before keeps reading as it does today: `[Співрозмовники]` stays the call side (never a person, left alone by Join lines and Import names), "⚠ не вдалося розпізнати" stays an unrecognised line, and the `Співрозмовники` keys in `meetings.sqlite` keep working;
@@ -64,9 +64,9 @@ Round 1 (2026-12-11, dictated):
 
 ### 4.3 Restart Shepit
 
-- When the picker's value differs from the one Shepit started with, a line under it says "Shepit shows the new language after a restart", with **Restart Shepit**.
+- When the picker's value differs from the one Shepit started with and `settings.json` has no errors (with errors the picker shows the default, not what Shepit started with), a line under it says "Shepit shows the new language after a restart", with **Restart Shepit**.
 - Restart Shepit is greyed, with the reason in its hint, while a dictation runs (recording or transcribing) and while a meeting transcript runs, its finish (speaker detection) included.
-- It quits Shepit and opens it again once the old process has exited, so the new one's hotkeys and microphone aren't held by the old.
+- It quits Shepit and opens it again once the old process has exited, so the new one's hotkeys and microphone aren't held by the old. The reopening is set up as Shepit quits, so a quit that is cancelled leaves nothing waiting. It shows only when Shepit runs from an app bundle.
 - Not pressing it is fine: the language changes at the next start (login, or quit and open).
 
 ## 5. The strings
@@ -74,7 +74,7 @@ Round 1 (2026-12-11, dictated):
 ### 5.1 One catalog in the app bundle
 
 - `app/Resources/Localizable.xcstrings`, a String Catalog with English as the source language and Ukrainian. `app/Resources/InfoPlist.xcstrings` holds the three permission prompts.
-- `scripts/build-app.sh` compiles both with `xcrun xcstringstool compile` into `Shepit.app/Contents/Resources/en.lproj` and `uk.lproj`, before signing. Without `xcstringstool` (no Xcode), the build goes on in English and says why, as it does without `actool` for the icon.
+- `scripts/build-app.sh` compiles both with `xcrun xcstringstool compile` into `Shepit.app/Contents/Resources/en.lproj` and `uk.lproj`, before signing. Without `xcstringstool` (no Xcode), the build goes on in English and says why, as it does without `actool` for the icon. A catalog that `xcstringstool` can't compile stops the build.
 - `Info.plist` gets `CFBundleDevelopmentRegion` `en`.
 - Not SwiftPM resources: `swift build` doesn't compile a catalog, and `Bundle.module` can't be found in a signed app built our way (§13).
 
@@ -89,7 +89,9 @@ Round 1 (2026-12-11, dictated):
 ### 5.3 Plurals
 
 - English keeps the shape the code has today: a string for one and a string for the rest ("1 word", "\(count) words"). The tests, which see the English keys, keep passing.
-- The Ukrainian of a counted string has the plural forms in the catalog: one, few, many and other ("21 слово", "3 слова", "5 слів"). Counts built from a noun and an "s" (`StatusText.count`, `PeoplePage`, `StatisticsPage`) become a string per noun.
+- The Ukrainian of a counted string has the plural forms in the catalog: one, few, many and other ("21 слово", "3 слова", "5 слів"). Counts built from a noun and an "s" (`StatusText.count`, `PeoplePage`, `StatisticsPage`) go through one helper, a string for one and a string for the rest.
+- A count inside a sentence is a string of the whole sentence ("Saved from \(n) meetings"), as Ukrainian changes the noun's case with the sentence («з 3 зустрічей», «у 3 зустрічах»); no sentence is joined from translated pieces.
+- A count shown with its thousands grouped ("1 234 words") keeps the grouping; its Ukrainian is the colon form, «слів: 1 234», which needs no plural.
 
 ### 5.4 Dates and numbers
 
@@ -100,7 +102,8 @@ Round 1 (2026-12-11, dictated):
 ### 5.5 Keys in step with the code
 
 - `make strings` builds with `-emit-localized-strings` and runs `xcrun xcstringstool sync`, which adds the code's new strings to the catalog and marks the ones it no longer uses stale.
-- `make test` fails when the catalog isn't in step with the code (a string the code uses is missing, or one it doesn't is still there), when a string has no Ukrainian, when a Ukrainian string's placeholders differ from the English one's, and when a Ukrainian plural lacks one of its forms.
+- `make strings` lists a string the code no longer uses with its Ukrainian, so a renamed string's translation can be moved, and removes it.
+- `make test` fails when the catalog isn't in step with the code (a string the code uses is missing, or one it doesn't is still there, stale or not), when a string has no Ukrainian, when a Ukrainian string's placeholders differ from the English one's by number and type (their order may differ), when a counted string has no Ukrainian plural or lacks one of its forms (a number that isn't a count is marked so in the code), and when `InfoPlist.xcstrings` differs from `Info.plist` or lacks Ukrainian. A string the author marks "needs review" in Xcode passes.
 
 ### 5.6 What stays as it is in the Ukrainian interface
 
@@ -108,6 +111,7 @@ Round 1 (2026-12-11, dictated):
 - `settings.json`'s keys and values, and the placeholders of the meeting file name (`{title}`).
 - The example words in two hints («пул реквест», "джира") and Preview's sample dictation: they are examples of Ukrainian speech.
 - Errors written by macOS come in the interface language when macOS has it; an engine's own errors in English.
+- What macOS draws from its own processes follows macOS's language for Shepit (its language list, or Shepit's line in Language & Region), not the choice made inside Shepit: the three permission prompts certainly, and the open and save panels if they turn out so. Writing the choice into Shepit's preferences would reach them, but would also overwrite what the user set for Shepit in Language & Region.
 
 ## 6. The note's words
 
@@ -121,7 +125,7 @@ Round 1 (2026-12-11, dictated):
   - `MeetingNote` knows both call labels, `Participants` and `Співрозмовники`. Each place that compares the label today takes either: `Names.key` (never a person), `MeetingPage.paragraphs` (stands alone), `NameImport.align` (left out). `Speakers.relabel` takes the label the session wrote, as today.
   - `MeetingQueue` knows both unrecognised lines. `MeetingNote.parse`, `MeetingPage` and `MeetingStore`'s word count take either.
   - The ⚠ lines are read only by their "⚠" start; their words change with nothing to read differently.
-  - "Я" in an old note is read through `meetings.you`, as today.
+  - "Я" in an old note is read through `meetings.you`, as today; an old note added again with Add notes… while the microphone's label is "Me" has "Я" as you.
 - Nothing in an old note or in `meetings.sqlite` is rewritten.
 - The hint that names the call label (Settings → Engines, speaker detection) says `Participants`.
 
@@ -177,6 +181,7 @@ Round 1 (2026-12-11, dictated):
 - macOS's own places are named as macOS names them in Ukrainian (Універсальний доступ, Приватність і безпека, Системні параметри), checked on this Mac.
 - Quotes «», the apostrophe ʼ (as macOS's own dates: «пʼятниця»), the ellipsis …; arrows (→) stay.
 - Short units as Ukrainian writes them: «хв», «с», «год».
+- Counts as §5.3 says: the noun's form by the number («1 зустріч», «3 зустрічі», «5 зустрічей»), a sentence translated whole, a grouped number in the colon form («слів: 1 234»).
 - Brand and product names stay as they are (§5.2).
 
 ### 8.3 How the author checks
@@ -210,14 +215,14 @@ Round 1 (2026-12-11, dictated):
 ### 10.2 Manual checks (U1–U10)
 
 - U1. Settings → Appearance shows Interface language at Same as macOS with an existing `settings.json`; English and Українська are each in their own language.
-- U2. Українська shows the restart line; Restart Shepit opens Shepit again in Ukrainian: the window and every Settings page, the 🎙 menu, the app menu, About.
+- U2. Українська shows the restart line; Restart Shepit opens Shepit again in Ukrainian: the window and every Settings page, the 🎙 menu, the app menu, About (Settings first, the menus once they are translated).
 - U3. Restart Shepit is greyed during a dictation, during a meeting transcript and while its speakers are detected, with the reason.
-- U4. The call panel (`Shepit panel-test`, then a real call) and the dictation panel's states and notices (`Shepit overlay-test`) in Ukrainian.
+- U4. The call panel (`Shepit panel-test`, then a real call) and the dictation panel's states and notices (`Shepit overlay-test`) in Ukrainian; both commands follow `settings.json`'s choice.
 - U5. Dates and counts in Ukrainian in Dictations, Meetings, People and Statistics: "11 грудня (пʼятниця)", "Грудень 2026"; 1, 3, 5 and 21 of a counted thing.
 - U6. A new transcript's note has `[Participants]` and English ⚠ lines in the Ukrainian interface; a meeting with an old `[Співрозмовники]` note reads as before (not a person, alone with Join lines, left out of Import names).
 - U7. Back to English: everything English after the restart, nothing left Ukrainian but the examples of §5.6.
 - U8. With Same as macOS, Shepit's line in System Settings → General → Language & Region → Applications set to Ukrainian gives Ukrainian after Shepit restarts; with English chosen in Shepit, Shepit stays English.
-- U9. The permission prompts: `uk.lproj/InfoPlist.strings` in the installed bundle has the three; each prompt seen in Ukrainian when macOS next shows it (Shepit's permissions are changed only by the author).
+- U9. The permission prompts: `uk.lproj/InfoPlist.strings` in the installed bundle has the three; each prompt seen in Ukrainian when macOS next shows it while macOS's language for Shepit is Ukrainian (U8's way), and in English while it is English, whatever Shepit's own choice (Shepit's permissions are changed only by the author).
 - U10. Settings → Dictation says Dictation language and Settings → Meetings Meeting language; changing the interface language changes neither, and changing either leaves the interface as it was.
 
 ## 11. My calls (not confirmed one by one)
