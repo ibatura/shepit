@@ -1,7 +1,7 @@
 # Slack huddles and calls: design
 
 - **Date:** 2026-12-11
-- **Status:** approved by the author on 2026-12-11, with the calls in §12. Round 1 (§2) answered on 2026-12-11; the probes (§11) run with the author on two real DM huddles the same day. A huddle in a channel and the huddle window closed during a huddle are left for the manual checks (§10).
+- **Status:** approved by the author on 2026-12-11, with the calls in §12; §4.1, §5 and §6 sharpened by the plan review the same day. Round 1 (§2) answered on 2026-12-11; the probes (§11) run with the author on two real DM huddles the same day. A huddle in a channel and the huddle window closed during a huddle are left for the manual checks (§10).
 - **Place in the build order:** "Next" item 1 in `docs/future-ideas.md` ("Slack calls" under "New ideas"; the author, 2026-12-04: medium priority; 2026-12-09: item 1).
 - **Builds on:**
   - the call offer design, `2026-11-12-call-offer-design.md` §4–§5: the microphone watch, `CallOffer`, the panel, the end of a call;
@@ -54,7 +54,7 @@ Round 1 (2026-12-11), every answer the one recommended:
 ### 4.1 The microphone
 
 - Slack's audio helper holds the microphone: `com.tinyspeck.slackmacgap.helper`, Chromium's audio service, one process for the whole app (§11). Slack 4.52's app and all its helpers have IDs that start with `com.tinyspeck.slackmacgap`, so `CallSource(bundleID:)` matches that prefix, as Teams' does.
-- On joining, Slack takes the microphone, lets it go after about 3 s and takes it again a second later (both huddles, §11). `CallOffer` counts unbroken seconds, so the offer comes about 4 s after joining instead of 3; nothing else changes.
+- On joining, Slack takes the microphone, lets it go after about 3 s and takes it again a second later (both huddles, §11). `CallOffer` counts unbroken seconds, so the offer may come about 4 s after joining instead of 3. While the microphone is released the call is not the current one, so a name lookup already running stops and one asked then does nothing: a call taken again with no name yet is asked its name again (the plan review, 2026-12-11).
 - The same helper holds the microphone for a recorded voice clip (8 s in §11) and while Settings → Audio & video is open (12 s): reason enough for §4.2.
 
 ### 4.2 A huddle, not a clip
@@ -72,13 +72,14 @@ As for every app, Slack releasing the microphone for 3 s. Slack keeps it while m
 - Slack opens a window of its own for a huddle, titled `<name> - <workspace> - Slack`. In both DM huddles of §11 the name was the other person's, as the DM is named; for a huddle in a channel it is likely the channel's (a manual check, §10). The huddle's name is that title's first part, before " - ".
 - The huddle window is the Slack window that has the huddle's mute button (`MeetingTitle.Window.inCall`, as Teams' call window). It stays in Accessibility's list of windows when it is minimized, with its title and buttons (§11).
 - Slack's main window is never the name: its title is the channel or DM on screen, which need not be the huddle's (`<name> (DM) - <workspace> - 13 new items - Slack`, with ` [Main]` at the end while a huddle window is open).
-- No huddle window, or an empty first part: "Slack call", and last time's name of a repeating huddle at this time, as Zoom.
+- No huddle window, an empty first part or a title with no " - ": "Slack call", and last time's name of a repeating huddle at this time, as Zoom.
 
 ## 6. The mute state
 
 - The huddle window has a button "Mute microphone", which reads "Unmute microphone" while muted (depth 12, §11). `MeetingTitle.micMuted(byLabel:)` reads both already.
 - Slack has two checkboxes that read as mute buttons today: "Mute conversation" in the main window, always there (depth 16), and "Mute my microphone" (when joining a huddle) on Settings → Audio & video, shown in the main window. `micMuted` takes any label that starts with "mute" as "the microphone is on". With Slack's windows scanned, a Teams call could watch one of them instead of its own button, and a Slack huddle could too.
 - So in Slack's windows only a button counts as the mute control, not a checkbox: Slack's own mute control is a button, and both false ones are checkboxes.
+- The walk over the call apps' windows is one breadth-first pass that stops at the first mute control, so Slack's windows would slow down the look for Teams' button, and Teams' tree the look for Slack's. A look for a call whose app is known (the check before a call counts, the name lookup, a transcript's mute watch) walks only that app's windows; Start by hand, which doesn't know the app, walks them all as before (the plan review, 2026-12-11).
 ## 7. Settings
 
 - `CallApp.slack`, raw value and title "Slack": the `callModes` key, the rules' app, the `app:` line and the stored app. Settings → Meetings → Calls, the rule editor, Home's hint and Statistics list `CallApp.allCases`, so they follow.
@@ -104,6 +105,7 @@ Later (§2.2): it goes to "Google Meet in other browsers" (Next item 7) as one m
   - the huddle window closed (not left) during a huddle: whether the huddle goes on, and whether the offer and the mute state still work (not probed, §11);
   - a voice clip and Settings → Audio & video bring nothing;
   - a Teams call with Slack open reads Teams' own mute button;
+  - Start by hand during a huddle, with Teams open: the huddle's name and `app: Slack`;
   - the note says `app: Slack`; Statistics count it under Slack; an old settings file shows Slack as Offer.
 
 ## 11. Probes

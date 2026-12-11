@@ -394,6 +394,7 @@ Design: `docs/features/specs/2026-12-11-slack-calls-design.md` §4–§7 and §1
 | H7 | No huddle: record a voice clip (don't send it); open Settings → Audio & video in Slack | No panel | |
 | H8 | A Teams call with Slack open (not in a huddle) | The offer and the mute state are Teams', as before | |
 | H9 | After the install, Settings → Meetings → Calls | Slack is listed and set to Offer; the author's other apps as they were | |
+| H10 | Teams open (not in a call); in a huddle, Start meeting transcript in the 🎙 menu | The name dialog has the huddle's name; the note says `app: Slack` | |
 
 ## Need to test later
 
