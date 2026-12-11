@@ -277,8 +277,11 @@ public struct Settings: Equatable, Sendable {
         let own = MeetingNote.oneLine(meetingMyName)
         if !own.isEmpty { return own }
         let full = MeetingNote.oneLine(fullName)
-        return full.isEmpty ? "Я" : full
+        return full.isEmpty ? Self.unnamed : full
     }
+
+    /// The microphone's label with no name to give; notes written before 0.11 said "Я" (interface language design §6).
+    public static let unnamed = "Me"
 
     public static let defaults = Settings(
         mode: "toggle",

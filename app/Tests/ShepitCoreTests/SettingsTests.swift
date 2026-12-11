@@ -404,7 +404,7 @@ struct SettingsTests {
         settings.meetingMyName = "Іван\n Батура"
         #expect(settings.myName(fullName: "Ivan Batura") == "Іван Батура") // one line, as the headers write it
         settings.meetingMyName = " "
-        #expect(settings.myName(fullName: "") == "Я")
+        #expect(settings.myName(fullName: "") == "Me")
     }
 
     @Test func liveDraftNeedsTheSettingAndTheCard() {

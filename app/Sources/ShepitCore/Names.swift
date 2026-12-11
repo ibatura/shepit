@@ -10,7 +10,7 @@ public enum Names {
     /// What a person is found by: the folded name; nil for a label that names nobody (empty, "Person 3", the live label).
     public static func key(_ name: String) -> String? {
         let name = name.trimmingCharacters(in: .whitespaces)
-        guard !name.isEmpty, name != MeetingNote.callLabel, name.wholeMatch(of: /Person \d+/) == nil else { return nil }
+        guard !name.isEmpty, !MeetingNote.isCallLabel(name), name.wholeMatch(of: /Person \d+/) == nil else { return nil }
         return fold(name)
     }
 }

@@ -36,9 +36,10 @@ struct MeetingPageTests {
     private let people = [Person(key: "Me", name: nil), Person(key: "Person 1", name: "Olena K."), Person(key: "Person 2", name: nil),
                           Person(key: "Person 3", name: nil)]
 
-    @Test func peopleRowsShowWhoHasLinesWithSharesOfWords() {
+    @Test(arguments: ["⚠ not recognised", "⚠ не вдалося розпізнати"])
+    func peopleRowsShowWhoHasLinesWithSharesOfWords(failed: String) {
         let note = [entry("Me", 1, "a b c"), entry("Person 2", 2, "a"), entry("Person 1", 3, "a b c d e f"),
-                    entry("Person 1", 4, MeetingQueue.failedText), entry(nil, 0, "⚠ Запис перервано о 10:01:00")]
+                    entry("Person 1", 4, failed), entry(nil, 0, "⚠ Запис перервано о 10:01:00")]
         let lines = [line(1, 0, "Me"), line(2, 0, "Person 2"), line(3, 0, "Person 1"), line(4, 0, "Person 3", "Person 1")]
         let page = MeetingPage.page(people: people, lines: lines, you: "Me", entries: note)
         #expect(page.people.map(\.key) == ["Me", "Person 2", "Person 1"]) // Person 3 has no lines left
@@ -104,11 +105,12 @@ struct MeetingPageTests {
         #expect(paragraphs((0..<7).map { said("Me", at: $0 * 10, seconds: 10) }) == [0..<6, 6..<7])
     }
 
-    @Test func whatNeverJoins() {
+    @Test(arguments: zip(["Participants", "Співрозмовники"], ["⚠ not recognised", "⚠ не вдалося розпізнати"]))
+    func whatNeverJoins(live: String, failed: String) {
         let breakers: [(MeetingNote.Entry, Line?)] = [
             (.init(label: nil, timestamp: "", text: "⚠ Запис перервано о 10:00:01", line: 0), nil),
             (said("Me", at: 1).0, nil), // not paired with the store
-            said("Me", at: 1, text: MeetingQueue.failedText),
+            said("Me", at: 1, text: failed),
             said("Me", at: 1, text: ""),
             said("Me", at: 1, text: "added\nin Obsidian"),
             said("Person 1", at: 1),
@@ -116,7 +118,7 @@ struct MeetingPageTests {
         for breaker in breakers {
             #expect(paragraphs([said("Me", at: 0), breaker, said("Me", at: 2)]) == [0..<1, 1..<2, 2..<3])
         }
-        let live = MeetingNote.callLabel // speaker detection found nobody: it may be anyone
+        // the call label: speaker detection found nobody, so it may be anyone
         #expect(paragraphs([said(live, at: 0), said(live, at: 1)]) == [0..<1, 1..<2])
     }
 

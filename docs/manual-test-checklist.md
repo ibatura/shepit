@@ -45,12 +45,12 @@ Date: ____  Engine: whisper.cpp large-v3-turbo  Headphones: ____
 | M5 | ⌥Space dictation during a meeting | Pasted as usual, not slower; that speech is not in the transcript || ✅
 | M6 | Switch output (headphones ↔ speakers) mid-call | Call audio continues after ~1 s; note keeps filling; on speakers the call is not repeated under your name (at most a few misheard lines) || ✅
 | M7 | Turn off the Bluetooth headphones mid-call | Both streams continue on other devices, or a `⚠ … stopped` line and a notice; nothing hangs ||
-| M8 | Quit Shepit mid-call | Asks first; Quit → note ends with `⚠ Запис перервано о …`; no audio left in `$TMPDIR/dictation` || ✅
+| M8 | Quit Shepit mid-call | Asks first; Quit → note ends with `⚠ Recording interrupted at …` (`⚠ Запис перервано о …` before 0.11); no audio left in `$TMPDIR/dictation` || ✅
 | M9 | 1-hour call | "phrases waiting" stays low; speaker detection after Stop < 2 min; memory sane ||
 | M10 | Copy last meeting transcript | Clipboard has the note without front matter || ✅
 | M11 | Rename speakers… in the last note; same name for two Persons | Headers renamed and merged; text untouched || ✅
 | M12 | Rename speakers in another note… on an older note | File chooser opens in the meetings folder; renamed || ✅
-| M13 | Delete the speaker model (Settings → Meetings), run a meeting | Start works; notice that speakers won't be detected; labels stay `Співрозмовники` || ✅
+| M13 | Delete the speaker model (Settings → Meetings), run a meeting | Start works; notice that speakers won't be detected; labels stay `Participants` (`Співрозмовники` before 0.11) || ✅
 | M14 | Delete the voice detection model | Start disabled with "(download the model in Settings)"; Download in Settings → Meetings fixes it || ✅
 | M15 | Turn System Audio Recording off, run a meeting with 2+ min of your speech | Notice that call audio may not be recorded; your phrases are in the note || — skipped
 | M16 | Settings → Meetings: type an invalid file name (`a:b`), then a valid one with `/` | Inline error, nothing saved; valid one shows the example and saves on Enter || ✅
@@ -112,7 +112,7 @@ Design: `docs/features/specs/2026-11-14-meetings-design.md`. M10–M12 above tes
 | L2 | Name two people; look at the note in Obsidian; in another meeting type «Іван» in a name field | Only the `[name] time` lines of those people changed; text and front matter untouched; while typing, a list opens with the matching names, «Іван» finds «Ivan Batura» || ✅ 2026-11-16
 | L3 | Type the name another person has; Cancel, then again and Merge; Merge into; Reset people… | The merge question; Cancel keeps both; Merge and Merge into give all lines to one person; Reset brings every line back and keeps the names || ❌ 2026-11-16: after Cancel the picked name stayed in the field and was saved again on the next focus change (a second question); fixed in the next commit, to check again
 | L11 | Name people on the "Transcript ready" panel; the recording card during a transcript | The window opens on that meeting; the card opens the running one || ✅ 2026-11-16
-| L12 | Quit Shepit during a transcript, start it again | The meeting is in the list; the note ends with "Запис перервано" || ✅ 2026-11-16
+| L12 | Quit Shepit during a transcript, start it again | The meeting is in the list; the note ends with "Recording interrupted" ("Запис перервано" before 0.11) || ✅ 2026-11-16
 | L13 | Open the 🎙 menu | No Copy last meeting transcript, Rename speakers or Open meetings folder; Start / Stop meeting transcript is there ||
 | L14 | Reveal in Finder and Copy path from a meeting's right-click menu and its ⋯ menu; the same on a meeting whose note is not found | Finder shows the note's folder with the file selected; the path is on the clipboard with the Copied notice; Reveal in Finder is off for a note not found ||
 | L15 | In a finished meeting, click two people (initials, share or an empty spot), then Only highlighted people; click one of them again | Both people's lines are highlighted, each in their colour; the checkbox leaves only their lines; a second click turns one off; the name field still edits on a click ||
@@ -390,7 +390,7 @@ Design: `docs/features/specs/2026-12-11-interface-language-design.md` §4–§7 
 | U3 | Restart Shepit during a dictation, during a meeting transcript and while its speakers are detected | Greyed, with the reason in its hint; usable again once each ends | |
 | U4 | The call panel (`Shepit panel-test`, then a real call) and the dictation panel's states and notices (`Shepit overlay-test`), in Ukrainian | Every word Ukrainian; brand names as they are. Both commands follow the choice in `settings.json` | |
 | U5 | Dictations, Meetings, People and Statistics in Ukrainian | Dates as "11 грудня (пʼятниця)", a month as "Грудень 2026"; 1, 3, 5 and 21 of a counted thing in their right forms | |
-| U6 | A new transcript in the Ukrainian interface; then a meeting with an old `[Співрозмовники]` note | The new note has `[Participants]` and English ⚠ lines; the old one reads as before: not a person, alone with Join lines, left out of Import names | |
+| U6 | A new transcript in the Ukrainian interface; then a meeting with an old `[Співрозмовники]` note, one of them ending with `⚠ Запис перервано о …` | The new note has `[Participants]` and English ⚠ lines; the old one reads as before: not a person, alone with Join lines, left out of Import names | |
 | U7 | Back to English, Restart Shepit | Everything English; nothing Ukrainian left but the examples of the spec's §5.6 | |
 | U8 | Same as macOS, and Shepit set to Ukrainian in System Settings → General → Language & Region → Applications; then English chosen in Shepit | Ukrainian after Shepit restarts; with English chosen, Shepit stays English | |
 | U9 | The permission prompts | `uk.lproj/InfoPlist.strings` in the installed bundle has the three; each prompt in Ukrainian when macOS next shows it while macOS's language for Shepit is Ukrainian (U8's way), in English while it is English, whatever Shepit's own choice (Shepit's permissions are changed only by the author) | |

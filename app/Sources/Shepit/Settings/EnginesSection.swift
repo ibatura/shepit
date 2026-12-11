@@ -71,7 +71,7 @@ struct EnginesSection: View {
     private static func about(_ meetingModel: MeetingModel) -> String {
         switch meetingModel {
         case .vad: "Small and fast, on Core ML. A meeting can't start without it"
-        case .diarization: "On Core ML. Without it every call voice stays “Співрозмовники”"
+        case .diarization: "On Core ML. Without it every call voice stays “Participants”"
         }
     }
 }

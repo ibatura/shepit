@@ -132,7 +132,7 @@ Shepit can write a transcript of a Teams, Meet or any other call into a Markdown
 
 1. Join the call, then the menu bar icon → **Start meeting transcript**. A dialog asks for the meeting name, prefilled with the one found in the Teams call window or on the Google Meet page (a meeting from a calendar; a quick meet.new call has no name). Zoom shows no topic, so there the note only records "Zoom". When the app gives no name, a meeting that ran at this time before (same weekday last weeks, or daily) gets the name you gave it then. ▾ in the field lists names you used recently; they are kept only on this Mac, in `~/.local/share/dictation/meeting-names.json`. If the call window was still loading, the name appears in the dialog a second or two later. Enter to accept, empty for none, Cancel to not start.
 2. The note appears at once and fills a few seconds behind the conversation. You can keep it open in Obsidian.
-3. The menu bar icon → **Stop meeting transcript** when the call ends. The last phrases are finished, then remote voices are told apart: `[Співрозмовники]` becomes `[Person 1]`, `[Person 2]`, … ("Meeting: detecting speakers…" in the menu meanwhile).
+3. The menu bar icon → **Stop meeting transcript** when the call ends. The last phrases are finished, then remote voices are told apart: `[Participants]` becomes `[Person 1]`, `[Person 2]`, … ("Meeting: detecting speakers…" in the menu meanwhile).
 4. Name the people in the window: **Meetings** (or **Name people** on the "Transcript ready" panel). See below.
 
 ### Meetings in the window
@@ -238,8 +238,8 @@ Yes, the release candidate is ready.
 - Your voice comes from the microphone and is labelled with your name (`meetingMyName`, or your macOS account name). Everything the Mac plays is the call.
 - Dictation (⌥Space) works during a meeting; what you dictate doesn't get into the transcript. To turn the hotkey off while a meeting records, use Settings → Meetings → Block dictation during a meeting.
 - The time in each header is the clock by default. Settings → Meetings → Transcript → **Time on each line** can write the time from Start instead (`[Ivan] 00:00:12`), or both (`[Ivan] 2026-10-26 14:05:12 · 00:00:12`), in notes started after the change. The window shows each line's time as its header has it, without the date. Shepit keeps the exact start of each meeting it records, so either time can be worked out from the other; for a note added with Add notes… or recovered after a crash, only the front matter's minute is known.
-- Edit the note freely while it's written: Shepit only ever appends, and after the call changes only header lines that still read exactly `[Співрозмовники] <time>`, keeping their time.
-- If you delete the note mid-call it is created again. If Shepit quits mid-call (it asks first) the note ends with `⚠ Запис перервано о HH:MM:SS`.
+- Edit the note freely while it's written: Shepit only ever appends, and after the call changes only header lines that still read exactly `[Participants] <time>`, keeping their time. A note's own words (`[Participants]`, the ⚠ lines, "Me") are English whatever the interface; a note written before 0.11 keeps its `[Співрозмовники]` and reads as before.
+- If you delete the note mid-call it is created again. If Shepit quits mid-call (it asks first) the note ends with `⚠ Recording interrupted at HH:MM:SS`.
 - A session stops by itself after 30 minutes with no speech, or after 4 hours.
 
 **Limitations:**
@@ -381,7 +381,7 @@ A meeting takes the dictionary and the switch at Start; a change applies from th
 | First words cut off / worse recognition with Bluetooth headphones | Using their microphone switches Bluetooth to a low-quality headset mode, which also takes ~0.5 s to start. Choose MacBook Pro Microphone in Settings → Dictation; your music stays in high quality |
 | Meeting note has only your voice | System Settings → Privacy & Security → Screen & System Audio Recording → turn on Shepit (Shepit says so after 2 min of your speech with a silent call) |
 | "Start meeting transcript (download the model in Settings)" | Settings → Meetings → Download voice detection, and the meetings engine in Engines and models |
-| Speakers stay `[Співрозмовники]` | Settings → Meetings → Download speaker detection; it applies to the next meeting |
+| Speakers stay `[Participants]` | Settings → Meetings → Download speaker detection; it applies to the next meeting |
 | Lost text | Everything is in the window's **Dictations** section (with the period menu → All history for older ones). Audio of failed attempts is kept for 24 h in `~/.local/share/dictation/failed/` |
 
 ## Update

@@ -121,13 +121,14 @@ struct NameImportTests {
                                       "Person 2": .init(speaker: "Marko D.", share: 1, seconds: 10)])
     }
 
-    @Test func theStoresLinesAreTimedByTheirSecondsOrWords() throws {
+    @Test(arguments: ["Participants", "Співрозмовники"])
+    func theStoresLinesAreTimedByTheirSecondsOrWords(live: String) throws {
         let start = try #require(MeetingNote.date("2026-07-31 10:00:00"))
         func line(_ time: String, _ person: String, words: Int? = nil, seconds: Double? = nil) -> MeetingStore.Line {
             .init(place: .init(timestamp: "2026-07-31 \(time)", order: 0), original: person, current: person, words: words, seconds: seconds)
         }
         #expect(NameImport.timed([line("10:00:01", "Me", words: 4), line("10:00:03", "Person 1", words: 1, seconds: 7.5),
-                                  line("10:00:04", MeetingNote.callLabel, words: 3), line("10:01:09", "Person 1", words: 0)], start: start) == [
+                                  line("10:00:04", live, words: 3), line("10:01:09", "Person 1", words: 0)], start: start) == [
             Line(person: "Me", start: 1, length: 2), // no seconds: half a second per word
             Line(person: "Person 1", start: 3, length: 7.5),
             Line(person: "Person 1", start: 69, length: 0.5), // no words either

@@ -405,13 +405,14 @@ struct MeetingVoicesTests {
 
     // MARK: Who talked how much (voices design §6)
 
-    @Test func presencesCountWordsAndTalkTime() throws {
+    @Test(arguments: ["⚠ not recognised", "⚠ не вдалося розпізнати"])
+    func presencesCountWordsAndTalkTime(failed: String) throws {
         let (store, dir) = setUp()
         defer { try? FileManager.default.removeItem(at: dir) }
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let file = dir.appending(path: "n.md")
         let times = (1...4).map { "2026-07-31 10:00:0\($0)" }
-        let note = zip(["Me", "Person 1", "Person 1", "Person 2"], ["one two three", "four five", MeetingQueue.failedText, "six"])
+        let note = zip(["Me", "Person 1", "Person 1", "Person 2"], ["one two three", "four five", failed, "six"])
         try Data(zip(note, times).map { "[\($0.0)] \($1)\n\($0.1)\n" }.joined(separator: "\n").utf8).write(to: file)
         let places = MeetingNote.places(times)
         let id = try #require(try store.add(note: file, you: "Me", seconds: [places[0]: 2.5, places[1]: 1.5]))

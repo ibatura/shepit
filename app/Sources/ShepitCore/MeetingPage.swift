@@ -61,7 +61,7 @@ public enum MeetingPage {
         let names = shownNames(people)
         let paired = pair(entries, lines)
         var words: [String: Int] = [:]
-        for (entry, line) in zip(entries, paired) where entry.text != MeetingQueue.failedText {
+        for (entry, line) in zip(entries, paired) where !MeetingQueue.isFailedText(entry.text) {
             if let line { words[line.current, default: 0] += entry.text.split(whereSeparator: \.isWhitespace).count }
         }
         // Every stored line counts once (meeting page design §8): one no entry pairs with (its time edited or its entry
@@ -113,7 +113,7 @@ public enum MeetingPage {
         var run: (person: String, from: Date, end: Date)?
         for (i, (entry, line)) in zip(entries, paired).enumerated() {
             var this: (person: String, from: Date, end: Date)?
-            if let line, line.current != MeetingNote.callLabel, !entry.text.isEmpty, entry.text != MeetingQueue.failedText,
+            if let line, !MeetingNote.isCallLabel(line.current), !entry.text.isEmpty, !MeetingQueue.isFailedText(entry.text),
                !entry.text.contains("\n"), let span = line.span(start: start) {
                 this = (line.current, span.start, span.start.addingTimeInterval(span.length))
             }
