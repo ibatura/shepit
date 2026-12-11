@@ -231,3 +231,4 @@ README.md, examples/settings.json, docs/architecture.md, docs/future-ideas.md, d
 
 - 2026-12-11: the inventory and the spec (`e25f00c`, `6e31c84`, `797ae00`); the spec approved by the author (`9ce67e1`); this plan written; U1–U10 written in `docs/manual-test-checklist.md` (`1800e20`).
 - 2026-12-11: the plan reviewed by the critic and the improver ("What the plan review found"); the spec sharpened to match.
+- 2026-12-11: the plan approved by the author ("Так, затверджую"), with the review's changes and the permission prompts following macOS's language for Shepit.
