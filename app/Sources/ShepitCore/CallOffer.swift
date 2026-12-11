@@ -18,9 +18,12 @@ public enum CallApp: String, Sendable, CaseIterable {
     public static func title(of stored: String) -> String { CallApp(rawValue: stored)?.title ?? stored }
 }
 
-/// What a process holding the microphone is (call offer design §5.1). A browser counts only with a Meet tab.
+/// What a process holding the microphone is (call offer design §5.1). An app's microphone is its call; a checked holder's
+/// counts only once its call is seen: a browser with a Meet tab, Slack with a huddle window (Slack calls design §4).
 public enum CallSource: Equatable, Sendable {
-    case app(CallApp), browser
+    case app(CallApp), checked(CallApp)
+
+    public static let browser = CallSource.checked(.meet)
 
     static let browsers = ["com.google.Chrome", "com.microsoft.edgemac", "com.brave.Browser",
                            "company.thebrowser.Browser", "org.chromium.Chromium"]
@@ -34,12 +37,21 @@ public enum CallSource: Equatable, Sendable {
             self = .app(.zoom)
         } else if Self.browsers.contains(where: bundleID.hasPrefix) {
             self = .browser
+        } else if bundleID.hasPrefix("com.tinyspeck.slackmacgap") { // its helper holds the microphone (2026-12-11)
+            self = .checked(.slack)
         } else {
             return nil
         }
     }
 
+    /// The app of an app's microphone; nil for a checked holder.
     var app: CallApp? { if case .app(let app) = self { app } else { nil } }
+    /// The app either way: the call it would be.
+    var kind: CallApp {
+        switch self {
+        case .app(let app), .checked(let app): app
+        }
+    }
 }
 
 /// Decides when to offer a meeting transcript, start it and stop it (call offer design §5.3). Pure: fed with
@@ -48,8 +60,8 @@ public struct CallOffer: Sendable {
     public enum Event: Equatable, Sendable {
         /// A process took or released the microphone (`CallWatch`).
         case took(CallSource, pid: Int32), released(pid: Int32)
-        /// Answers to `.lookForMeet` and `.lookForName`.
-        case meetFound(Bool), named(String)
+        /// Answers to `.lookFor` and `.lookForName`.
+        case found(Bool), named(String)
         /// Last time's name of a repeating meeting, shown until the app shows one. With rules it decides only if the app
         /// shows none within the wait: the app's own name goes first (settings review design §7.1).
         case remembered(String)
@@ -79,7 +91,9 @@ public struct CallOffer: Sendable {
     public enum Outcome: String, Sendable, CaseIterable { case started, startedAutomatically, dismissed, hidden }
 
     public enum Effect: Equatable, Sendable {
-        case lookForMeet, lookForName
+        /// Whether a checked holder's call is seen: a Meet tab, Slack's huddle window.
+        case lookFor(CallApp)
+        case lookForName
         case start(title: String?, app: CallApp)
         case stop, removeEmptyNote, namePeople
         case record(Outcome, app: CallApp)
@@ -87,15 +101,16 @@ public struct CallOffer: Sendable {
 
     /// Seconds an app must hold the microphone to count as a call, and must have released it to count as the end.
     static let hold: TimeInterval = 3
-    static let meetRetry: TimeInterval = 10
+    /// How long a checked holder whose call wasn't seen waits for the next look.
+    static let lookRetry: TimeInterval = 10
     /// How long the choice waits for the call's name when the app has rules (settings review design §7.1).
     static let namingWait: TimeInterval = 5
     static let readySeconds: TimeInterval = 8
 
     private enum Phase: Equatable {
         case pending
-        /// `next` nil: waiting for the answer.
-        case checkingMeet(next: Date?)
+        /// A checked holder's look; `next` nil: waiting for the answer.
+        case checking(next: Date?)
         /// Confirmed while the last transcript was finishing: offered once it has.
         case held
         /// Confirmed, and its app has rules: the choice waits for the name.
@@ -108,6 +123,8 @@ public struct CallOffer: Sendable {
 
     private struct Call {
         var pid: Int32
+        var source: CallSource
+        /// nil until a checked holder's call is seen.
         var app: CallApp?
         var since: Date
         var releasedAt: Date?
@@ -157,7 +174,7 @@ public struct CallOffer: Sendable {
         guard let call, let app = call.app, call.releasedAt == nil else { return nil }
         switch call.phase {
         case .naming, .offered, .quiet: return Current(name: call.title, app: app)
-        case .pending, .checkingMeet, .held: return nil
+        case .pending, .checking, .held: return nil
         }
     }
 
@@ -170,25 +187,38 @@ public struct CallOffer: Sendable {
         var effects: [Effect] = []
         switch event {
         case .took(let source, let pid):
-            guard settings.callMode(for: source.app ?? .meet) != .off else { break } // an app set to Off is not watched
+            guard settings.callMode(for: source.kind) != .off else { break } // an app set to Off is not watched
             holders[pid] = source
             if call?.pid == pid {
+                // Slack lets the microphone go and takes it again as a huddle starts (Slack calls design §4.1): a name
+                // lookup dropped while it was released is asked again.
+                if let current = call, current.releasedAt != nil, current.app != nil, current.name == nil {
+                    switch current.phase {
+                    case .naming, .offered: effects.append(.lookForName)
+                    default: break
+                    }
+                }
                 call?.releasedAt = nil
                 if call?.phase == .pending { call?.since = now } // the hold counts unbroken seconds
             } else if call == nil || (call?.app == nil && source.app != nil) {
-                // A browser that has shown no Meet tab does not hold up an app's call; it stays in `holders`.
+                // A checked holder whose call wasn't seen does not hold up an app's call; it stays in `holders`.
                 begin(pid, source, now)
             }
         case .released(let pid):
             holders[pid] = nil
             if call?.pid == pid, call?.releasedAt == nil { call?.releasedAt = now }
-        case .meetFound(let found):
-            guard case .checkingMeet = call?.phase else { break }
-            if found {
-                call?.app = .meet
+        case .found(let found):
+            guard case .checking = call?.phase else { break }
+            if found, let kind = call?.source.kind {
+                call?.app = kind
                 effects += offer(now, settings)
+            } else if let current = call,
+                      let other = holders.filter({ $0.key != current.pid && $0.value.kind != current.source.kind }).min(by: { $0.key < $1.key }) {
+                // Another kind may be the call: Chrome holds the microphone for a page that isn't Meet and a Slack huddle
+                // starts, or the reverse. It is looked at in its turn.
+                begin(other.key, other.value, now)
             } else {
-                call?.phase = .checkingMeet(next: now + Self.meetRetry)
+                call?.phase = .checking(next: now + Self.lookRetry)
             }
         case .named(let name):
             call?.name = name
@@ -256,7 +286,7 @@ public struct CallOffer: Sendable {
     }
 
     private mutating func begin(_ pid: Int32, _ source: CallSource, _ now: Date) {
-        call = Call(pid: pid, app: source.app, since: now)
+        call = Call(pid: pid, source: source, app: source.app, since: now)
     }
 
     private mutating func start(_ app: CallApp, _ outcome: Outcome) -> Effect {
@@ -302,14 +332,14 @@ public struct CallOffer: Sendable {
             if let running = session, running.ours, running.end != .kept, running.end != .stopping { session?.end = .counting(since: now) }
             call = nil
             session?.awaitsCall = false
-            // Another holder becomes the call: an app before a browser, then the lowest pid.
+            // Another holder becomes the call: an app before a checked holder, then the lowest pid.
             if let next = holders.min(by: { ($0.value.app == nil ? 1 : 0, $0.key) < ($1.value.app == nil ? 1 : 0, $1.key) }) {
                 begin(next.key, next.value, now)
             }
         }
         // While a new holder may still turn out to be a call, the stop countdown waits.
         if let current = call, current.releasedAt == nil, session?.endingSince != nil,
-           current.phase == .pending || current.phase == .checkingMeet(next: nil) {
+           current.phase == .pending || current.phase == .checking(next: nil) {
             session?.end = .counting(since: now)
         }
         if let current = call {
@@ -318,12 +348,12 @@ public struct CallOffer: Sendable {
                 if current.app != nil {
                     effects += offer(now, settings)
                 } else {
-                    call?.phase = .checkingMeet(next: nil)
-                    effects.append(.lookForMeet)
+                    call?.phase = .checking(next: nil)
+                    effects.append(.lookFor(current.source.kind))
                 }
-            case .checkingMeet(let next?) where now >= next:
-                call?.phase = .checkingMeet(next: nil)
-                effects.append(.lookForMeet)
+            case .checking(let next?) where now >= next:
+                call?.phase = .checking(next: nil)
+                effects.append(.lookFor(current.source.kind))
             case .naming(let since) where now.timeIntervalSince(since) >= Self.namingWait:
                 decide(now, settings)
             case .offered(let since, let auto):

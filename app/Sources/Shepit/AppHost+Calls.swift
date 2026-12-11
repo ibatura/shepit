@@ -50,12 +50,12 @@ extension AppHost {
 
     private func run(_ effect: CallOffer.Effect) {
         switch effect {
-        case .lookForMeet:
+        case .lookFor(let app):
             Task.detached {
-                // Titles of browser windows and tabs only; a Teams window must not hide a Meet tab.
-                let windows = MeetingApps.scan(limit: 2, depth: .titles).windows.filter { MeetingTitle.browsers.contains($0.app) }
-                let found = MeetingTitle.detect(windows).app == .meet
-                await MainActor.run { _ = self.callEvent(.meetFound(found)) }
+                // A Meet tab is seen by the titles of browser windows and tabs; Slack's huddle by its window's mute button.
+                let windows = ownWindows(MeetingApps.scan(limit: 2, depth: app == .meet ? .titles : .mute).windows, of: app)
+                let found = MeetingTitle.detect(windows).app == app
+                await MainActor.run { _ = self.callEvent(.found(found)) }
             }
         case .lookForName:
             guard let app = callOffer.current?.app else { return }
@@ -69,9 +69,8 @@ extension AppHost {
                     if attempt > 0 { try? await Task.sleep(for: .seconds(1)) }
                     if Task.isCancelled { return }
                     let found = await Task.detached {
-                        // Only the windows of the call's own kind: a Teams window must not hide the Meet call's name.
                         var scan = MeetingApps.scan(limit: 2)
-                        scan.windows = scan.windows.filter { MeetingTitle.browsers.contains($0.app) == (app == .meet) }
+                        scan.windows = ownWindows(scan.windows, of: app)
                         return scan.detected
                     }.value
                     if Task.isCancelled { return }
@@ -100,4 +99,9 @@ extension AppHost {
             recordStats { try $0.insertOffer(OfferRow(time: Date(), app: app, outcome: outcome)) }
         }
     }
+}
+
+/// Only the windows of the call's own kind: a Teams window must not hide a Meet tab or the Meet call's name.
+private func ownWindows(_ windows: [MeetingTitle.Window], of app: CallApp) -> [MeetingTitle.Window] {
+    windows.filter { MeetingTitle.browsers.contains($0.app) == (app == .meet) }
 }
