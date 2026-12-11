@@ -191,7 +191,7 @@ struct SettingsModelTests {
         let model = SettingsModel(store: store, dictionaryStore: DictionaryStore(file: file.deletingLastPathComponent().appending(path: "dictionary.json")))
         model.setCallMode(.zoom, .offer)
         #expect(model.lastError == nil)
-        #expect(model.settings.callModes == [.teams: .auto, .zoom: .offer, .meet: .off])
+        #expect(model.settings.callModes == [.teams: .auto, .zoom: .offer, .meet: .off, .slack: .off])
         let written = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
         #expect(written["callApps"] == nil && written["callAutoStart"] == nil && written["callOfferSeconds"] as? Int == 20)
 

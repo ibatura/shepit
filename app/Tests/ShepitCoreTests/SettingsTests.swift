@@ -270,7 +270,7 @@ struct SettingsTests {
 
     @Test func callDefaults() {
         let settings = validateSettings([:]).0
-        #expect(settings?.callModes == [.teams: .offer, .zoom: .offer, .meet: .offer])
+        #expect(settings?.callModes == [.teams: .offer, .zoom: .offer, .meet: .offer, .slack: .offer])
         #expect(settings?.callOfferSeconds == 15)
         #expect(settings?.callAutoStartSeconds == 5)
         #expect(settings?.callAutoStopSeconds == 10)
@@ -282,21 +282,23 @@ struct SettingsTests {
             "callAutoStartSeconds": 3, "callAutoStopSeconds": 120, "callApps": ["Zoom"],
         ])
         #expect(errors.isEmpty)
-        #expect(settings?.callModes == [.teams: .off, .zoom: .off, .meet: .off]) // offers off
+        #expect(settings?.callModes == [.teams: .off, .zoom: .off, .meet: .off, .slack: .off]) // offers off
         #expect(settings?.callOfferSeconds == 0)
         #expect(settings?.callAutoStartSeconds == 3)
         #expect(settings?.callAutoStopSeconds == 120)
-        #expect(validateSettings(["callAutoStart": true, "callApps": ["Zoom"]]).0?.callModes == [.teams: .off, .zoom: .auto, .meet: .off])
+        #expect(validateSettings(["callAutoStart": true, "callApps": ["Zoom"]]).0?.callModes == [.teams: .off, .zoom: .auto, .meet: .off, .slack: .off])
         #expect(validateSettings(["callOfferSeconds": 5]).0?.callOfferSeconds == 5)
         #expect(validateSettings(["callOfferSeconds": 120]).0?.callOfferSeconds == 120)
-        #expect(validateSettings(["callApps": [String]()]).0?.callModes == [.teams: .off, .zoom: .off, .meet: .off])
+        #expect(validateSettings(["callApps": [String]()]).0?.callModes == [.teams: .off, .zoom: .off, .meet: .off, .slack: .off])
+        // A pre-0.4.0 file listed its apps: Slack, not in the list, stays Off (Slack calls design §2.1).
+        #expect(validateSettings(["callApps": ["Zoom", "Meet"]]).0?.callModes == [.teams: .off, .zoom: .offer, .meet: .offer, .slack: .off])
     }
 
     @Test func callValuesAreRejected() {
         let offer = #"settings.json: "callOfferSeconds" must be 0 or a whole number from 5 to 120"#
         for bad in [1, 4, 121, -1] { #expect(validateSettings(["callOfferSeconds": bad]).1 == [offer]) }
-        let apps = #"settings.json: "callApps" must be a list of: Teams, Zoom, Meet, each at most once"#
-        let badApps: [Any] = [["Slack"], ["Zoom", "Zoom"], "Zoom", [1]]
+        let apps = #"settings.json: "callApps" must be a list of: Teams, Zoom, Meet, Slack, each at most once"#
+        let badApps: [Any] = [["Webex"], ["Zoom", "Zoom"], "Zoom", [1]]
         for bad in badApps { #expect(validateSettings(["callApps": bad]).1 == [apps]) }
         #expect(validateSettings(["callOffer": 1, "callAutoStart": "yes", "callAutoStartSeconds": 2, "callAutoStopSeconds": 121]).1 == [
             #"settings.json: "callAutoStart" must be a boolean"#,
@@ -314,21 +316,22 @@ struct SettingsTests {
                           ["app": "Meet", "match": "is", "text": "", "then": "off"]],
         ])
         #expect(errors.isEmpty)
-        #expect(settings?.callModes == [.teams: .offer, .zoom: .off, .meet: .auto])
+        #expect(settings?.callModes == [.teams: .offer, .zoom: .off, .meet: .auto, .slack: .offer]) // a file older than Slack
         #expect(settings?.callRules == [CallRule(app: .teams, match: .contains, text: "Daily scrum", then: .auto),
                                         CallRule(app: .meet, match: .is, text: "", then: .off)])
-        #expect(validateSettings(["callModes": ["Zoom": "auto"], "callApps": ["Teams"]]).0?.callModes == [.zoom: .auto]) // the old keys only without callModes
+        #expect(validateSettings(["callModes": ["Zoom": "auto"], "callApps": ["Teams"]]).0?.callModes == [.teams: .offer, .zoom: .auto, .meet: .offer, .slack: .offer]) // the old keys only without callModes
         #expect(validateSettings([:]).0?.callRules == [])
-        #expect(validateSettings(["callModes": [String: String]()]).0?.callModes == [:])
+        #expect(validateSettings(["callModes": [String: String]()]).0?.callModes == [.teams: .offer, .zoom: .offer, .meet: .offer, .slack: .offer])
+        #expect(validateSettings(["callModes": ["Slack": "off"]]).0?.callModes == [.teams: .offer, .zoom: .offer, .meet: .offer, .slack: .off])
     }
 
     @Test func callModesAndRulesAreRejected() {
-        let modes = #"settings.json: "callModes" must be an object from an app (Teams, Zoom, Meet) to auto, offer or off"#
-        let badModes: [Any] = [["Slack": "auto"], ["Teams": "start"], ["Teams": 1], ["Teams", "auto"], "auto"]
+        let modes = #"settings.json: "callModes" must be an object from an app (Teams, Zoom, Meet, Slack) to auto, offer or off"#
+        let badModes: [Any] = [["Webex": "auto"], ["Teams": "start"], ["Teams": 1], ["Teams", "auto"], "auto"]
         for bad in badModes { #expect(validateSettings(["callModes": bad]).1 == [modes]) }
-        let rules = #"settings.json: "callRules" must be a list of rules, each with app (Teams, Zoom, Meet), match (contains, is), text and then (auto, offer, off)"#
+        let rules = #"settings.json: "callRules" must be a list of rules, each with app (Teams, Zoom, Meet, Slack), match (contains, is), text and then (auto, offer, off)"#
         let rule: [String: Any] = ["app": "Teams", "match": "contains", "text": "Daily", "then": "auto"]
-        let badRules: [Any] = [rule, [rule.merging(["app": "Slack"]) { $1 }], [rule.merging(["match": "starts"]) { $1 }],
+        let badRules: [Any] = [rule, [rule.merging(["app": "Webex"]) { $1 }], [rule.merging(["match": "starts"]) { $1 }],
                                [rule.merging(["then": "start"]) { $1 }], [rule.merging(["text": 1]) { $1 }], [rule.filter { $0.key != "text" }], ["Teams"]]
         for bad in badRules { #expect(validateSettings(["callRules": bad]).1 == [rules]) }
     }
@@ -465,7 +468,7 @@ struct SettingsTests {
         #expect(settings?.meetingHotkey == Hotkey(mods: ["ctrl", "alt"], key: "m"))
         #expect(raw["meetingDictionary"] as? Bool == true)
         #expect(settings?.meetingDictionary == true)
-        #expect(settings.map { s in CallApp.allCases.map { s.callMode(for: $0) } } == [.offer, .offer, .offer])
+        #expect(settings.map { s in CallApp.allCases.map { s.callMode(for: $0) } } == [.offer, .offer, .offer, .offer])
         #expect(settings?.callChoice(app: .teams, name: "Daily Scrum — team") == .auto)
     }
 }

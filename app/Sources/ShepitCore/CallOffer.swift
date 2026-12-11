@@ -2,7 +2,7 @@ import Foundation
 
 /// Apps whose calls get an offer; the raw values are the keys of `Settings.callModes` and what notes and databases keep.
 public enum CallApp: String, Sendable, CaseIterable {
-    case teams = "Teams", zoom = "Zoom", meet = "Meet"
+    case teams = "Teams", zoom = "Zoom", meet = "Meet", slack = "Slack"
 
     /// The name shown on screen; `rawValue` is what settings, notes and databases keep.
     public var title: String {
@@ -10,6 +10,7 @@ public enum CallApp: String, Sendable, CaseIterable {
         case .teams: "Teams"
         case .zoom: "Zoom"
         case .meet: "Google Meet"
+        case .slack: "Slack"
         }
     }
 

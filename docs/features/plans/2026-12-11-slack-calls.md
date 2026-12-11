@@ -150,3 +150,4 @@ README.md, examples/settings.json, docs/architecture.md, docs/future-ideas.md, a
 - 2026-12-11: the spec approved by the author; this plan written; H1–H10 written in `docs/manual-test-checklist.md`.
 - 2026-12-11: the plan reviewed by the critic and the improver ("What the plan review found"); the spec's §4.1, §5 and §6 sharpened to match.
 - 2026-12-11: the plan approved by the author. One rules file per call app is left for Next item 7 (`docs/future-ideas.md`), not this branch.
+- 2026-12-11: Task 1 done: `CallApp.slack`, a file's `callModes` without an app reads it as Offer, the huddle window names the call, `isMuteControl`. From the task review: Settings → Calls' Accessibility warning names Slack too (Slack's huddle is found by its window, as a Meet tab is). Left as is: the `micMuted` lines for Slack's two labels stay in `slackMuteLabelsAndControls` (they pin spec §6's labels). `make test` green (798 tests).

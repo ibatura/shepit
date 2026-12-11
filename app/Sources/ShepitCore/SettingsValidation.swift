@@ -79,6 +79,8 @@ public func validateSettings(
             (app, apps.contains(app.rawValue) && offer ? (auto ? CallMode.auto : .offer) : .off)
         })
     }
+    // A file written before an app was added gives it no choice: it gets Offer, as a new file does (Slack calls design §2.1).
+    for app in CallApp.allCases where settings.callModes[app] == nil { settings.callModes[app] = .offer }
 
     return errors.isEmpty ? (settings, []) : (nil, errors.sorted())
 }

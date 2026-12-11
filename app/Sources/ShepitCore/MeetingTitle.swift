@@ -20,16 +20,21 @@ public enum MeetingTitle {
                                           "Microsoft Teams", "Search", "Settings", "Notifications", "Communities", "OneDrive",
                                           "Meeting join"] // the pre-join screen (2026-11-12)
     public static let zoom = "zoom.us"
+    public static let slack = "Slack"
     /// Zoom window titles that are not a meeting topic.
     static let zoomGeneric: Set<String> = ["Zoom", "Zoom Meeting", "Zoom Workplace", "Zoom Webinar", "Meeting", "zoom.us"]
     public static let browsers = ["Google Chrome", "Safari", "Arc", "Microsoft Edge", "Firefox", "Brave Browser", "Opera", "Vivaldi", "Chromium"]
 
-    /// `windows` front-most first. A Teams meeting window wins over a Meet tab.
+    /// `windows` front-most first. A Teams call window wins over a Slack huddle, and a huddle over every other window.
     public static func detect(_ windows: [Window]) -> (title: String?, app: CallApp?) {
         // New Teams (2026-11-04): the call window is titled just "Refinement: Phase 3 …", with no
         // " | Microsoft Teams"; the window with the mute button tells it from chats and the calendar.
         for window in windows where window.app.hasPrefix("Microsoft Teams") && window.inCall {
             return (teamsCall(window.title), .teams)
+        }
+        // A Slack window with the mute button is the huddle's own; Slack's main window never names the call (Slack calls design §5).
+        for window in windows where window.app == slack && window.inCall {
+            return (slackCall(window.title), .slack)
         }
         for window in windows where window.app.hasPrefix("Microsoft Teams") {
             if let title = teams(window.title) { return (title, .teams) }
@@ -64,6 +69,21 @@ public enum MeetingTitle {
         for prefix in ["unmute", "turn on microphone", "turn on mic", "увімкнути мікрофон", "увімкнути звук"] where text.hasPrefix(prefix) { return true }
         for prefix in ["mute", "turn off microphone", "turn off mic", "вимкнути мікрофон", "вимкнути звук"] where text.hasPrefix(prefix) { return false }
         return nil
+    }
+
+    /// "Olena Kovalenko - Acme - Slack" → "Olena Kovalenko": the part before the first " - " (a DM's person, a channel's
+    /// name); nil when it is empty or the title has no " - ".
+    static func slackCall(_ title: String) -> String? {
+        guard let range = title.range(of: " - ") else { return nil }
+        let name = title[..<range.lowerBound].trimmingCharacters(in: .whitespaces)
+        return name.isEmpty ? nil : name
+    }
+
+    /// Whether an element with a mute label is the call's mute control. Teams and Zoom have checkboxes and menu items too;
+    /// in Slack only the huddle's button is, its checkboxes mute a conversation or are a setting (Slack calls design §6).
+    /// Roles as Accessibility names them ("AXButton").
+    public static func isMuteControl(role: String, app: String) -> Bool {
+        role == "AXButton" || (app != slack && (role == "AXCheckBox" || role == "AXMenuItem"))
     }
 
     /// The call window's title without " | Microsoft Teams"; nil for a view name or nothing left.

@@ -78,6 +78,6 @@ struct StatisticsPageTests {
         let start = kyiv.date(from: DateComponents(year: 2026, month: 11, day: 9, hour: 14))!
         #expect([Calendar.Component.hour, .day, .weekOfYear, .month].map { StatisticsPage.title(start, $0, calendar: kyiv) }
             == ["9 Nov, 14:00", "9 Nov", "Week of 9 Nov", "Nov 2026"])
-        #expect(CallApp.allCases.map(\.title) == ["Teams", "Zoom", "Google Meet"] && CallApp.title(of: "Webex") == "Webex")
+        #expect(CallApp.allCases.map(\.title) == ["Teams", "Zoom", "Google Meet", "Slack"] && CallApp.title(of: "Webex") == "Webex")
     }
 }

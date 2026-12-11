@@ -126,8 +126,9 @@ public struct Settings: Equatable, Sendable {
     public var callOfferSeconds: Int
     public var callAutoStartSeconds: Int
     public var callAutoStopSeconds: Int
-    /// Each app's choice; an app missing from it is Off. An old file's `callApps`, `callOffer` and `callAutoStart` are
-    /// read into it (settings review design §7.2).
+    /// Each app's choice; an app missing from it is Off. A file's `callModes` that doesn't name an app reads it as Offer; an old
+    /// file's `callApps`, `callOffer` and `callAutoStart` are read into it, and an app not in its `callApps` is Off (settings
+    /// review design §7.2, Slack calls design §2.1).
     public var callModes: [CallApp: CallMode]
     /// Rules by meeting name, in order (`callChoice(app:name:)`).
     public var callRules: [CallRule]
