@@ -377,6 +377,25 @@ Design: `docs/features/specs/2026-12-09-meeting-page-design.md` §4–§9. E1–
 | E9 | After the install and a meeting | `~/.local/share/dictation` is `drwx------`, the databases and the meeting's note `-rw-------` (`stat -f %Sp` on named files, so no note's name is printed) | 2026-12-10 after the install: the data folder `drwx------`; `meetings.sqlite`, `stats.sqlite`, `meeting-names.json` `-rw-------`; `dictations.sqlite` still `-rw-r--r--` (not opened yet since launch); an existing `meetings` folder keeps `drwxr-xr-x`, as §7 says. The rest put off (below) |
 | E10 | Rename a meeting; Add notes… of a note and of one already listed | The note and its file are renamed; one added, one skipped, as before | Not checked: the author saw no need (2026-12-10); `MeetingsModelTests` covers Rename and Add notes… with a note already listed |
 
+## Interface language
+
+Date: 2026-12-11
+
+Design: `docs/features/specs/2026-12-11-interface-language-design.md` §4–§7 and §10. Seen on the installed app at the plan's gates: U1–U3, U9 and U10 with Settings (Task 4), U4 and U5 with the menus, panels, Home and Statistics (Task 6), all of them in both languages at the last gate (Task 8). Real meetings: counts and short fragments only.
+
+| # | Scenario | Expected | Result |
+|---|---|---|---|
+| U1 | Settings → Appearance with an existing `settings.json` | Interface language is the first row, at Same as macOS; English and Українська are each written in their own language | |
+| U2 | Choose Українська, then Restart Shepit | The restart line shows; Shepit opens again in Ukrainian: the window and every Settings page, the 🎙 menu, the app menu, About | |
+| U3 | Restart Shepit during a dictation, during a meeting transcript and while its speakers are detected | Greyed, with the reason in its hint; usable again once each ends | |
+| U4 | The call panel (`Shepit panel-test`, then a real call) and the dictation panel's states and notices (`Shepit overlay-test`), in Ukrainian | Every word Ukrainian; brand names as they are | |
+| U5 | Dictations, Meetings, People and Statistics in Ukrainian | Dates as "11 грудня (пʼятниця)", a month as "Грудень 2026"; 1, 3, 5 and 21 of a counted thing in their right forms | |
+| U6 | A new transcript in the Ukrainian interface; then a meeting with an old `[Співрозмовники]` note | The new note has `[Participants]` and English ⚠ lines; the old one reads as before: not a person, alone with Join lines, left out of Import names | |
+| U7 | Back to English, Restart Shepit | Everything English; nothing Ukrainian left but the examples of the spec's §5.6 | |
+| U8 | Same as macOS, and Shepit set to Ukrainian in System Settings → General → Language & Region → Applications; then English chosen in Shepit | Ukrainian after Shepit restarts; with English chosen, Shepit stays English | |
+| U9 | The permission prompts | `uk.lproj/InfoPlist.strings` in the installed bundle has the three; each prompt in Ukrainian when macOS next shows it (Shepit's permissions are changed only by the author) | |
+| U10 | Settings → Dictation and Settings → Meetings; change the interface language, then a speech language | They say Dictation language and Meeting language; changing one kind of language never changes the other | |
+
 ## Need to test later
 
 Checks the author put off, each with its reason. Each keeps its number from its section above.
