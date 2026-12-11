@@ -1,7 +1,7 @@
 # Shepit in English or Ukrainian: design
 
 - **Date:** 2026-12-11
-- **Status:** complete, for the author's approval (round 1 answered on 2026-12-11).
+- **Status:** approved by the author on 2026-12-11.
 - **Place in the build order:** "Next" item 2 in `docs/future-ideas.md`, "Shepit in English or Ukrainian" under "New ideas".
 - **Version:** agreed at the end of the branch: 0.11.0 or 0.12.0, by whether this branch or `slack-calls` (which plans 0.11.0) merges first.
 - **Builds on:**
