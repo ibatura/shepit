@@ -34,7 +34,7 @@ public enum PeoplePage {
 
     /// You first, then by the last meeting, newest first. `you`: the author's name.
     public static func people(_ summaries: [MeetingStore.Summary], you: String, now: Date, calendar: Calendar = .current) -> [Person] {
-        let thisYear = DateFormatter.english("d MMM", calendar), otherYear = DateFormatter.english("d MMM yyyy", calendar)
+        let thisYear = DateFormatter.shown("d MMM", calendar), otherYear = DateFormatter.shown("d MMM yyyy", calendar)
         return summaries.sorted { ($0.you ? 0 : 1, -$0.last.timeIntervalSince1970, $0.person) < ($1.you ? 0 : 1, -$1.last.timeIntervalSince1970, $1.person) }
             .map { summary in
                 let name = summary.you ? you : summary.name ?? ""
@@ -99,7 +99,7 @@ public enum PeoplePage {
 
     /// A meeting's title and "10 Nov 2026, 10:00".
     private static func describing(_ calendar: Calendar) -> (MeetingStore.Meeting) -> (title: String, date: String) {
-        let when = DateFormatter.english("d MMM yyyy, HH:mm", calendar)
+        let when = DateFormatter.shown("d MMM yyyy, HH:mm", calendar)
         return { (MeetingPage.title($0.title, $0.app), when.string(from: $0.start)) }
     }
 

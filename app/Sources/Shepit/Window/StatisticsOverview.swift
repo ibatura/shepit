@@ -57,8 +57,9 @@ private struct WordsChart: View {
                     .annotation(position: .trailing, alignment: .top, spacing: 6,
                                 overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
                         ChartTooltip(title: StatisticsPage.title(bucket.start, unit),
-                                     lines: [bucket.dictation > 0 ? "Dictation: \(bucket.dictation) words" : nil,
-                                             bucket.meetings > 0 ? "Meetings: \(bucket.meetings) words" : nil].compactMap { $0 })
+                                     lines: [bucket.dictation > 0 ? counted(bucket.dictation, one: "Dictation: 1 word", other: "Dictation: \(bucket.dictation) words") : nil,
+                                             bucket.meetings > 0 ? counted(bucket.meetings, one: "Meetings: 1 word", other: "Meetings: \(bucket.meetings) words") : nil]
+                                         .compactMap { $0 })
                     }
             }
         }
@@ -69,6 +70,6 @@ private struct WordsChart: View {
         .frame(height: 200)
     }
 
-    private static let dictation = "Dictation"
-    private static let meetings = "Meetings"
+    private static let dictation = String(localized: "Dictation")
+    private static let meetings = String(localized: "Meetings")
 }

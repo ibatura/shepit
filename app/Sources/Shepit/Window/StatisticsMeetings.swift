@@ -41,7 +41,7 @@ struct StatisticsMeetings: View {
                 ForEach(offers.rows, id: \.outcome) { row in
                     GridRow {
                         Text(row.outcome)
-                        ForEach(Array(row.counts.enumerated()), id: \.offset) { Text("\($0.element)").monospacedDigit() }
+                        ForEach(Array(row.counts.enumerated()), id: \.offset) { Text(verbatim: String($0.element)).monospacedDigit() }
                     }
                 }
             }

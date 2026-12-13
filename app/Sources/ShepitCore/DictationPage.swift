@@ -48,7 +48,7 @@ public enum DictationPage {
     /// worked out and its title formatted once per day, not per entry.
     public static func lines(_ entries: [DictationStore.Entry], now: Date, calendar: Calendar = .current) -> [Line] {
         let (today, yesterday) = calendar.todayAndYesterday(now)
-        let date = DateFormatter.english("d MMMM (EEEE)", calendar), dateAndYear = DateFormatter.english("d MMMM yyyy (EEEE)", calendar)
+        let date = DateFormatter.shown("d MMMM (EEEE)", calendar), dateAndYear = DateFormatter.shown("d MMMM yyyy (EEEE)", calendar)
         var lines: [Line] = []
         var day: Day?
         var rows: [Row] = []
@@ -86,12 +86,12 @@ public enum DictationPage {
 
     /// The rows' time, "14:02"; the view keeps one and formats only the rows on screen.
     public static func clock(calendar: Calendar = .current) -> DateFormatter {
-        DateFormatter.english("HH:mm", calendar)
+        DateFormatter.shown("HH:mm", calendar)
     }
 
     /// "14:02" today, "05.11 14:02" before: Home's list and the menu's Recent.
     public static func when(_ time: Date, now: Date, calendar: Calendar = .current) -> String {
-        DateFormatter.english(calendar.isDate(time, inSameDayAs: now) ? "HH:mm" : "dd.MM HH:mm", calendar).string(from: time)
+        DateFormatter.shown(calendar.isDate(time, inSameDayAs: now) ? "HH:mm" : "dd.MM HH:mm", calendar).string(from: time)
     }
 
     /// The bottom bar's text for `historyDays`.

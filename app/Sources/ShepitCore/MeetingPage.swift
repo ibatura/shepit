@@ -311,15 +311,15 @@ public enum MeetingPage {
         let (today, yesterday) = calendar.todayAndYesterday(now)
         let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now)?.start ?? now
         let lastWeek = calendar.date(byAdding: .day, value: -7, to: thisWeek) ?? thisWeek
-        let time = DateFormatter.english("HH:mm", calendar), weekday = DateFormatter.english("EEE HH:mm", calendar)
-        let day = DateFormatter.english("d MMM, HH:mm", calendar), month = DateFormatter.english("LLLL yyyy", calendar)
+        let time = DateFormatter.shown("HH:mm", calendar), weekday = DateFormatter.shown("EEE HH:mm", calendar)
+        let day = DateFormatter.shown("d MMM, HH:mm", calendar), month = DateFormatter.shown("LLLL yyyy", calendar)
         for meeting in meetings {
             let start = meeting.start
             let (group, kind): (String, ListGroup.Kind) = start >= today ? ("Today", .today)
                 : start >= yesterday ? ("Yesterday", .recent)
                 : start >= thisWeek ? ("This week", .recent)
                 : start >= lastWeek ? ("Last week", .recent)
-                : (month.string(from: start), .month)
+                : (month.title(from: start), .month)
             let when = (start >= yesterday ? time : kind == .recent ? weekday : day).string(from: start)
             let parts = missing.contains(meeting.id) ? [when, "note not found"] : [when, minutes(meeting.duration), meeting.app.map(CallApp.title(of:))].compactMap { $0 }
             let row = ListRow(id: meeting.id, title: title(meeting.title, meeting.app), detail: parts.joined(separator: " · "))
@@ -334,16 +334,16 @@ public enum MeetingPage {
 
     /// The app, "10 Nov 2026, 10:00" and the duration, as the top of a meeting shows them.
     public static func facts(_ meeting: MeetingStore.Meeting, calendar: Calendar = .current) -> [String] {
-        [meeting.app.map(CallApp.title(of:)), DateFormatter.english("d MMM yyyy, HH:mm", calendar).string(from: meeting.start), minutes(meeting.duration)].compactMap { $0 }
+        [meeting.app.map(CallApp.title(of:)), DateFormatter.shown("d MMM yyyy, HH:mm", calendar).string(from: meeting.start), minutes(meeting.duration)].compactMap { $0 }
     }
 
     static func minutes(_ duration: TimeInterval?) -> String? {
-        duration.map { "\(max(1, Int(($0 / 60).rounded()))) min" }
+        duration.map { String(localized: "\(max(1, Int(($0 / 60).rounded()))) min", comment: "not a count: min is short for minutes") }
     }
 
     /// The name, or "Teams call" from the stored app, or "Meeting".
     public static func title(_ title: String?, _ app: String?) -> String {
-        title ?? app.map { "\(CallApp.title(of: $0)) call" } ?? "Meeting"
+        title ?? app.map { String(localized: "\(CallApp.title(of: $0)) call") } ?? String(localized: "Meeting")
     }
 
     private static func detail(_ running: LiveMeeting) -> String? {
