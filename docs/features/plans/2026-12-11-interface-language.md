@@ -222,9 +222,9 @@ README.md, examples/settings.json, docs/architecture.md, docs/future-ideas.md, d
 
 ## Open questions
 
-- Task 3: whether Restart Shepit opens Shepit as a login item does (without the window) or with it; either is fine, seen at Task 4's gate.
-- Task 8: whether the open and save panels follow the language set inside Shepit (they are drawn by another process); if not, a line in "left open".
 - Task 9: the version.
+
+Settled at the gates with no remark from the author: how Restart Shepit opens Shepit (Task 4's) and the open and save panels (Task 8's).
 
 ## Progress
 
@@ -242,3 +242,4 @@ README.md, examples/settings.json, docs/architecture.md, docs/future-ideas.md, d
 - 2026-12-13, Task 6's review (sonnet, high): no bug in the dates or counts; taken: Speed over time's axis ("%g s") looked up with the shown decimals, `shownLocale` read once, shorter or plainer Ukrainian («%@ до попереднього», «Очікування після зупинки», «за %lld слів/хв», «за правилом для назви дзвінка»). Left: counts grouped by `.formatted()` follow the Mac's region (spec §5.4), so a Ukrainian region with the English interface shows «1 234» beside "0.6 h".
 - 2026-12-13, Task 7 done, with Task 8's first step. Dictations (day titles, counts, Kept for …, search), Meetings (the list's groups, the page, its questions and notices as whole sentences: "Can't rename %@" and the like, not a verb joined to a file name), People (details, voices, the talk tiles, May also be in …), the Dictionary page (its parts, groups and hints, the Replace hint one sentence with or without meetings), Import names (the merges and the file's start as whole sentences), the navigation hints ("Back to %@: %@" one key each way), the sidebar. A Settings page in a hint shows its title, not its raw value. Joins of two shown values ("name · time") are verbatim, not keys. The words written into notes stay English ("Person N", spec §6). Every string now has its Ukrainian (645 keys): `tests/strings_test.sh` runs `check` without `--allow-untranslated`, so a new string without Ukrainian fails `make test`. The sweep of every file leaves only what is not interface: brands, keys, note words, sample speech, the debug commands' output, the engines' technical errors. `make test` green (802 tests).
 - 2026-12-13, Task 7's review (sonnet, high): no bug; taken: three wordings («до якої його віднесло визначення мовців», «Без звуку», «Кому віддати цей рядок»). Left: a person's name after a preposition or verb doesn't decline («Обʼєднати Олена К. з …»), as names are the user's own text; «Прибрати» names both Drop and Remove, as the glossary has it.
+- 2026-12-14, Task 8's gate. `slack-calls` hasn't merged (`main` still `18917a0`), so nothing to rebase. Built, looked at, then installed with the author's yes (`c42ec9b`, 726 Ukrainian strings, the three permission prompts in `uk.lproj/InfoPlist.strings`). The author went through the whole app in both languages, U1–U10: «Все гаразд». No remarks, so nothing changed after the gate.
