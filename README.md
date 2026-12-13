@@ -253,7 +253,7 @@ Yes, the release candidate is ready.
 
 ## Settings
 
-Everything is in the window's **Settings** section (**Settings…**, ⌘,), on seven pages, each starting with a line on what it is for: General, Hotkeys, Dictation (with the panel shown while you speak), Meetings (with Calls), Engines and models (every model on this Mac, what it is for and what uses it), History and privacy, Appearance. A switch or a menu is saved at once; a text field (your name, the folders, the file name, the panel's titles, a rule's text, the style prompt) shows **Save** while you change it, Enter saves too and Esc puts the saved text back. **History and privacy** has Clear history… (clearing also deletes kept audio of failed attempts) and Clear statistics…; both ask first. **Hotkeys** can also record a shortcut that starts or stops a meeting transcript (`meetingHotkey`); a shortcut another Shepit hotkey already uses is refused. **Appearance** has the interface language (Same as macOS, English or Українська; it changes after Restart Shepit), the theme and the accent colour.
+Everything is in the window's **Settings** section (**Settings…**, ⌘,), on seven pages, each starting with a line on what it is for: General, Hotkeys, Dictation (with the panel shown while you speak), Meetings (with Calls), Engines and models (every model on this Mac, what it is for and what uses it), History and privacy, Appearance. A switch or a menu is saved at once; a text field (your name, the folders, the file name, the panel's titles, a rule's text, the style prompt) shows **Save** while you change it, Enter saves too and Esc puts the saved text back. **History and privacy** has Clear history… (clearing also deletes kept audio of failed attempts) and Clear statistics…; both ask first. **Hotkeys** can also record a shortcut that starts or stops a meeting transcript (`meetingHotkey`); a shortcut another Shepit hotkey already uses is refused. **Appearance** has the interface language (Same as macOS, English or Українська; it changes after Restart Shepit), the theme and the accent colour. macOS's own prompts for Microphone and System Audio Recording follow macOS's language for Shepit (System Settings → General → Language & Region → Applications), not Shepit's choice.
 
 The window reads and writes `~/.config/dictation/settings.json`, which you can also edit by hand (**Settings → General → Open settings file**). Hand edits apply within 2 seconds. Only the fields you set are stored; anything missing uses the default. If the file has an error (wrong value or broken JSON), Shepit keeps working with the last good settings, and the menu and the window name the field and what's allowed — the window is read-only until the file is fixed.
 
@@ -451,12 +451,15 @@ A transcript file opened with **Import names…** is only read: its path and tex
 
 ```bash
 make test                         # all tests: Swift (app/), installer, signing, accuracy tools
+make strings                      # bring app/Resources/Localizable.xcstrings in step with the code
 scripts/build-app.sh              # build, sign and install Shepit.app
 tools/accuracy/record.sh          # record your own test clips (run in a normal terminal window)
 tools/accuracy/evaluate.py --engines whispercpp:large-v3-turbo parakeet apple   # compare engines on those clips
 ```
 
 Releases: a merge into `main` that raises `CFBundleShortVersionString` in `app/Resources/Info.plist` makes the tag `v<version>` and a GitHub release with the notes in `docs/releases/<version>.md` (`.github/workflows/release.yml`).
+
+Every string shown is in English in the code and has its Ukrainian in `app/Resources/Localizable.xcstrings`; `make test` fails on one without. After adding strings: `make strings`, then `python3 scripts/strings.py todo` lists what needs Ukrainian and `fill MAP.json` writes it (counts with their four forms). Details in `docs/architecture.md`, Interface language.
 
 The code is a SwiftPM package in `app/`: `ShepitCore` (settings, dictionary, controller, statistics — pure logic), `ShepitEngines` (the four speech engines), `Shepit` (the app). A plain `swift build --package-path app` on a fresh clone needs `scripts/build-whisper-lib.sh` first. Design: `docs/features/specs/2026-10-18-native-app/`.
 

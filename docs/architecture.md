@@ -53,6 +53,7 @@ A SwiftPM package in `app/`:
 | Import names from Google Meet | 2026-12-03 | v0.7.0 | `2026-12-03-meet-import-names` |
 | Dictionary look | 2026-12-07 | v0.9.0 | `2026-12-04-dictionary-look` |
 | Meeting page and private data | 2026-12-10 | v0.10.0 | `2026-12-09-meeting-page` |
+| Interface language | 2026-12-14 | v0.11.0 | `2026-12-11-interface-language` |
 
 ### Meeting transcripts and names
 
@@ -160,3 +161,13 @@ A SwiftPM package in `app/`:
 - Every `panel.message` names its `NoticeSymbol` (SF Symbols); the controller's notices take the warning one.
 - The panel only fades in and hides at once; a generation counter keeps a late timer from hiding a newer state.
 - `Settings.liveDraft` (Live draft on and the look Card) decides the draft, the launch preload and Home's missing models. `overlayStyle` is `position`, `showTimer` and `look`; an old file's other look keys are ignored.
+
+### Interface language
+
+- **The strings** are English in the code; their Ukrainian is in `app/Resources/Localizable.xcstrings` (and the permission prompts in `InfoPlist.xcstrings`). `scripts/build-strings.sh`, run by `build-app.sh`, compiles both with `xcstringstool` into the bundle's `en.lproj` and `uk.lproj`; a debug build has neither, so it is English. Every target looks strings up in `Bundle.main`.
+- **Lookups:** a SwiftUI literal (`Text`, `Button`, `.help`) is looked up as it stands; any other shown text goes through `String(localized:)`. A function or init that receives shown text takes a `LocalizedStringResource` or `String.LocalizationValue` (`MenuItem(title:)`, `ChoicePicker`, `StatCaption`, `SettingsValidation.field`), so the literal passed to it is found where it stands; its `verbatim:` twin takes text shown as is (a dictation, a person's name, a problem already looked up). A `String` variable given to `Text` is shown as is; joins of two shown values ("name · time") are `Text(verbatim:)`, never keys.
+- **Keys in step with the code:** the debug build writes each source file's strings (`-emit-localized-strings` in `Package.swift`) to `app/.build/strings/<Target>/`. `make strings` syncs the catalog from them (`strings.py sync`, which writes it sorted and byte for byte as `xcstringstool` does, so a diff shows only what changed). `strings.py check`, in `make test` through `tests/strings_test.sh`, fails when the catalog and the code differ, a string has no Ukrainian, or the Ukrainian's placeholders don't match. `todo` lists what needs Ukrainian, `fill MAP.json` writes it, `literals` lists prose literals no lookup reaches.
+- **Counts:** `counted(n, one:, other:)` (`Counted.swift`) picks "1 meeting" or "\(n) meetings"; the second's Ukrainian has one, few, many and other. A count inside a sentence is a key of the whole sentence. An integer placeholder must have plural forms unless the key's comment says "not a count" (a time, a place in a list). With two numbers, the first is passed as text, so the plural follows the second («2 з 3 зустрічей»). A number grouped by `.formatted()` is a `%@` key and follows the Mac's region.
+- **Dates and decimals:** `DateFormatter.shown(_:)` and `InterfaceLanguage.shownLocale` (`DateFormatter+English.swift`): Ukrainian only when the bundle has it and Shepit runs in it, so the tests stay English; `title(from:)` raises a month's first letter («Грудень 2026»). `DateFormatter.english` is for data (file names).
+- **The launch** (`main.swift`): before anything else, `InterfaceLanguage.read(settingsData:)` reads `interfaceLanguage` raw from `settings.json` and sets `AppleLanguages` in the argument domain, so nothing is written to the preferences. The first string looked up fixes the language for the whole run, so a static let that holds shown text is read only after this (Swift's are lazy). Restart Shepit (`AppAction.restart`) quits; `applicationWillTerminate` starts a `/bin/sh` that opens Shepit once the old process has gone; `InterfaceLanguage.restartBlocked` greys it during a dictation or a transcript.
+- **What stays English:** a note's own words (`[Participants]`, the ⚠ lines, "Me", "Person N"; `MeetingNote` and `MeetingQueue` also read the Ukrainian ones written before 0.11), the values `settings.json` and the databases keep, `CallApp.rawValue`, the engines' technical errors and the debug commands' output.
