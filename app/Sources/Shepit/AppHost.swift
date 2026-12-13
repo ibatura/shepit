@@ -147,7 +147,7 @@ final class AppHost: ControllerHost {
         if before?.liveDraft == false, after.liveDraft { Task { await self.models.preload([.preview]) } }
         if initial || before?.theme != after.theme { applyTheme(after.theme) }
         if initial || before?.accentColor != after.accentColor { applyAccentColor(after.accentColor) }
-        if announce, settingsOK, dictionaryOK { panel.message("Config reloaded", symbol: .reloaded) }
+        if announce, settingsOK, dictionaryOK { panel.message(String(localized: "Config reloaded"), symbol: .reloaded) }
         refreshStatus()
     }
 
@@ -328,7 +328,7 @@ final class AppHost: ControllerHost {
         case .copyText(let text):
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(text, forType: .string)
-            panel.message("Copied", symbol: .copied)
+            panel.message(String(localized: "Copied"), symbol: .copied)
         case .grantAccessibility: Permissions.requestAccessibility()
         case .grantMicrophone: Permissions.requestMicrophone()
         case .startMeeting: Task { await startMeeting() }
@@ -384,8 +384,8 @@ final class AppHost: ControllerHost {
         field.frame = NSRect(x: 0, y: 0, width: 300, height: 24)
         alert.accessoryView = field
         alert.window.initialFirstResponder = field
-        alert.addButton(withTitle: "Add")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: String(localized: "Add"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         switch AddWord.parse(selected: selected, input: field.stringValue) {
         case .error(let message):
@@ -414,7 +414,7 @@ final class AppHost: ControllerHost {
     var mode: String { settings.mode }
     var maxRecordingSeconds: Double { Double(settings.maxRecordingSeconds) }
     var dictationBlocked: String? {
-        settings.meetingBlocksDictation && meetingActive ? "Dictation is off while a meeting is recording (Settings → Meetings)" : nil
+        settings.meetingBlocksDictation && meetingActive ? String(localized: "Dictation is off while a meeting is recording (Settings → Meetings)") : nil
     }
 
     func now() -> Date { Date() }
@@ -447,7 +447,7 @@ final class AppHost: ControllerHost {
         do {
             try dictations.add(text: text, app: app, at: Date())
         } catch {
-            panel.message("Could not write history: \(error.localizedDescription)", symbol: .warning)
+            panel.message(String(localized: "Could not write history: \(error.localizedDescription)"), symbol: .warning)
         }
     }
 

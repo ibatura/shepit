@@ -1,7 +1,6 @@
 import Foundation
 
-/// Text for the Add to dictionary dialog, in English like the rest of the app (the author, 2026-11-23), and parsing of
-/// its answer (port of addword.lua).
+/// Text for the Add to dictionary dialog, in the interface language, and parsing of its answer (port of addword.lua).
 public enum AddWord {
     public static let maxWords = 6
     public static let maxShown = 40
@@ -20,18 +19,19 @@ public enum AddWord {
     public static func prompt(selected: String, existing: String?) -> Prompt {
         let message: String
         if selected.isEmpty {
-            message = "As heard = as it should be written (джира = Jira), or just the right spelling"
+            message = String(localized: "As heard = as it should be written (джира = Jira), or just the right spelling")
         } else {
             let shown = selected.count <= maxShown ? selected : String(selected.prefix(maxShown - 1)) + "…"
-            message = "“\(shown)” → how should it be written?" + (existing.map { " (now: \($0))" } ?? "")
+            message = existing.map { String(localized: "“\(shown)” → how should it be written? (now: \($0))") }
+                ?? String(localized: "“\(shown)” → how should it be written?")
         }
-        return Prompt(title: "Add to dictionary", message: message, defaultValue: existing ?? "")
+        return Prompt(title: String(localized: "Add to dictionary"), message: message, defaultValue: existing ?? "")
     }
 
     public static func parse(selected: String, input: String) -> Answer {
         if !selected.isEmpty {
             if selected.split(whereSeparator: \.isWhitespace).count > maxWords {
-                return .error("Too much text is selected: select one word or a short phrase")
+                return .error(String(localized: "Too much text is selected: select one word or a short phrase"))
             }
             return .rule(wrong: selected, right: input.trimmed)
         }

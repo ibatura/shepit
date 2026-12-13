@@ -70,9 +70,9 @@ final class AudioRecorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
         case .authorized: break
         case .notDetermined:
             AVCaptureDevice.requestAccess(for: .audio) { _ in }
-            throw RecorderError("allow microphone access for Shepit, then try again")
+            throw RecorderError(String(localized: "allow microphone access for Shepit, then try again"))
         default:
-            throw RecorderError("no microphone access — System Settings → Privacy & Security → Microphone → Shepit")
+            throw RecorderError(String(localized: "no microphone access — System Settings → Privacy & Security → Microphone → Shepit"))
         }
         if session != nil { // a meeting holds the microphone: record a slice of it
             let (index, already) = lock.withLock {
@@ -134,7 +134,7 @@ final class AudioRecorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
     @MainActor
     func startStream(deviceName: String, onSamples: @escaping @Sendable (_ samples: [Float], _ firstIndex: Int) -> Void) throws -> String? {
         guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else {
-            throw RecorderError("no microphone access — System Settings → Privacy & Security → Microphone → Shepit")
+            throw RecorderError(String(localized: "no microphone access — System Settings → Privacy & Security → Microphone → Shepit"))
         }
         let wasDictating = lock.withLock {
             streamIndex = 0
@@ -180,13 +180,13 @@ final class AudioRecorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
 
     private func begin() throws {
         let device = chosenUID.flatMap(AVCaptureDevice.init(uniqueID:)) ?? AVCaptureDevice.default(for: .audio)
-        guard let device else { throw RecorderError("no input device") }
+        guard let device else { throw RecorderError(String(localized: "no input device")) }
         let session = AVCaptureSession()
         let input: AVCaptureDeviceInput
         do {
             input = try AVCaptureDeviceInput(device: device)
         } catch {
-            throw RecorderError("could not open \(device.localizedName): \(error.localizedDescription)")
+            throw RecorderError(String(localized: "could not open \(device.localizedName): \(error.localizedDescription)"))
         }
         let output = AVCaptureAudioDataOutput()
         output.audioSettings = [
@@ -199,12 +199,12 @@ final class AudioRecorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
         ]
         output.setSampleBufferDelegate(self, queue: queue)
         guard session.canAddInput(input), session.canAddOutput(output) else {
-            throw RecorderError("could not record from \(device.localizedName)")
+            throw RecorderError(String(localized: "could not record from \(device.localizedName)"))
         }
         session.addInput(input)
         session.addOutput(output)
         session.startRunning()
-        guard session.isRunning else { throw RecorderError("could not start recording from \(device.localizedName)") }
+        guard session.isRunning else { throw RecorderError(String(localized: "could not start recording from \(device.localizedName)")) }
         self.session = session
         observe(session, device)
     }
@@ -251,8 +251,8 @@ final class AudioRecorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
                 stream = nil
                 return state
             }
-            if wasStreaming { onStreamLost?("Microphone disconnected") }
-            if wasDictating { onLost?("Microphone disconnected", recorded.isEmpty ? nil : recorded) }
+            if wasStreaming { onStreamLost?(String(localized: "Microphone disconnected")) }
+            if wasDictating { onLost?(String(localized: "Microphone disconnected"), recorded.isEmpty ? nil : recorded) }
         }
     }
 

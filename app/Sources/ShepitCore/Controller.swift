@@ -94,7 +94,7 @@ public final class Controller {
     public static let holdMin = 0.3
     public static let minSeconds = 0.5
     public static let transcribeTimeout = 120.0
-    public static let copiedNotice = "Text copied — allow Accessibility for Shepit to paste it"
+    public static var copiedNotice: String { String(localized: "Text copied — allow Accessibility for Shepit to paste it") }
 
     public private(set) var state = ControllerState.idle
     /// The running recognition, so tests (and shutdown) can wait for it.
@@ -136,7 +136,7 @@ public final class Controller {
 
     public func cancel() {
         if state == .recording {
-            discard("Cancelled", outcome: .cancelled)
+            discard(String(localized: "Cancelled"), outcome: .cancelled)
         }
     }
 
@@ -144,7 +144,7 @@ public final class Controller {
     public func recorderFailed(_ message: String) {
         guard state == .recording else { return }
         host.sound(.error)
-        discard("Recording failed: \(message)", outcome: .failed)
+        discard(String(localized: "Recording failed: \(message)"), outcome: .failed)
     }
 
     /// The recorder lost its device but kept audio: transcribe what there is. The notice comes after the stop, over
@@ -159,7 +159,7 @@ public final class Controller {
         do {
             try host.startRecording()
         } catch {
-            notify("Recording failed: \(describe(error))")
+            notify(String(localized: "Recording failed: \(describe(error))"))
             host.sound(.error)
             return
         }
@@ -196,7 +196,7 @@ public final class Controller {
         guard let recording else { return }
         let held = host.now().timeIntervalSince(recording.startedAt)
         if recording.mode == "hold", held < Self.holdMin { return discard(nil, outcome: .discarded) }
-        if held < Self.minSeconds { return discard("Recording too short", outcome: .discarded) }
+        if held < Self.minSeconds { return discard(String(localized: "Recording too short"), outcome: .discarded) }
 
         autoStop?.cancel()
         autoStop = nil
@@ -209,7 +209,7 @@ public final class Controller {
         let session = session
         watchdog = host.after(Self.transcribeTimeout) { [weak self] in
             guard let self, self.session == session, self.state == .transcribing else { return }
-            self.fail("Transcription timed out", recording, samples, stoppedAt: stoppedAt)
+            self.fail(String(localized: "Transcription timed out"), recording, samples, stoppedAt: stoppedAt)
         }
         transcription = Task { [weak self] in
             guard let self else { return }
@@ -240,7 +240,7 @@ public final class Controller {
         let transcript: Transcript
         switch result {
         case .failure(let error):
-            return fail("Transcription failed: \(describe(error))", recording, samples, stoppedAt: stoppedAt)
+            return fail(String(localized: "Transcription failed: \(describe(error))"), recording, samples, stoppedAt: stoppedAt)
         case .success(let value):
             transcript = value
         }
@@ -249,7 +249,7 @@ public final class Controller {
         guard !processed.text.isEmpty else {
             record(.empty, recording, audioSeconds: audioSeconds, waitSeconds: host.now().timeIntervalSince(stoppedAt),
                    detectedLanguage: transcript.detectedLanguage, fired: processed.fired)
-            notify("Nothing recognized")
+            notify(String(localized: "Nothing recognized"))
             return setState(.idle)
         }
         let waitSeconds = host.now().timeIntervalSince(stoppedAt)
@@ -269,7 +269,7 @@ public final class Controller {
         self.recording = nil
         let kept = host.keepFailed(samples)
         // From home: the notice may be on a shared screen, and the account's name needn't be.
-        notify(kept.map { "\(message) — audio kept in \(($0.path as NSString).abbreviatingWithTildeInPath)" } ?? message)
+        notify(kept.map { String(localized: "\(message) — audio kept in \(($0.path as NSString).abbreviatingWithTildeInPath)") } ?? message)
         host.sound(.error)
         record(.failed, recording, audioSeconds: stoppedAt.timeIntervalSince(recording.startedAt),
                waitSeconds: host.now().timeIntervalSince(stoppedAt))

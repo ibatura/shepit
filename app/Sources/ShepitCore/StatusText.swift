@@ -4,16 +4,16 @@ extension AppSnapshot {
     /// The dictation status, first in the menu and on Home: "Ready — whisper.cpp large-v3-turbo".
     public var statusLine: String {
         switch state {
-        case .recording: return "Recording… (Esc to cancel)"
-        case .transcribing: return "Transcribing…"
+        case .recording: return String(localized: "Recording… (Esc to cancel)")
+        case .transcribing: return String(localized: "Transcribing…")
         case .idle: break
         }
         let engine = settings.engine(for: .dictation).title
         switch load {
-        case .loading: return "Loading \(engine)…"
-        case .failed(let detail): return StatusText.shorten("Error: \(detail)")
-        case .unloaded: return "Model unloaded — loads on next use"
-        case .loaded: return "Ready — \(engine)"
+        case .loading: return String(localized: "Loading \(engine)…")
+        case .failed(let detail): return StatusText.shorten(String(localized: "Error: \(detail)"))
+        case .unloaded: return String(localized: "Model unloaded — loads on next use")
+        case .loaded: return String(localized: "Ready — \(engine)")
         }
     }
 }
@@ -69,6 +69,6 @@ public enum StatusText {
 
     /// "2 phrases waiting"; nil when none wait.
     static func phrasesWaiting(_ count: Int) -> String? {
-        count > 0 ? "\(count) phrase\(count == 1 ? "" : "s") waiting" : nil
+        count > 0 ? counted(count, one: "1 phrase waiting", other: "\(count) phrases waiting") : nil
     }
 }

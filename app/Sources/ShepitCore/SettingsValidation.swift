@@ -6,7 +6,7 @@ public func validateSettings(
     catalog: ModelCatalog.Type = ModelCatalog.self
 ) -> (Settings?, [String]) {
     guard isJSONObject(raw) else {
-        return (nil, ["settings.json: must be a JSON object"])
+        return (nil, [String(localized: "settings.json: must be a JSON object")])
     }
 
     var settings = Settings.defaults
@@ -17,7 +17,7 @@ public func validateSettings(
         if (key == "model" && engineValuesForPrecedence[EngineTask.dictation.rawValue] != nil)
             || (key == "previewModel" && engineValuesForPrecedence[EngineTask.preview.rawValue] != nil) { continue }
         guard let value = raw[key] else { continue }
-        if let problem = field(value, &settings) { errors.append("settings.json: \"\(key)\" \(problem)") }
+        if let problem = field(value, &settings) { errors.append(String(localized: "settings.json: \"\(key)\" \(problem)")) }
     }
 
     if let value = raw["hotkey"] {
@@ -38,25 +38,25 @@ public func validateSettings(
 
     if let rawStyle = raw["overlayStyle"] {
         guard let styleValues = rawStyle as? [String: Any], isJSONObject(styleValues) else {
-            errors.append(#"settings.json: "overlayStyle" must be an object"#)
+            errors.append(String(localized: #"settings.json: "overlayStyle" must be an object"#))
             return (nil, errors.sorted())
         }
         for (key, field) in overlayFields {
             guard let value = styleValues[key] else { continue }
-            if let problem = field(value, &settings.overlayStyle) { errors.append("settings.json: \"overlayStyle.\(key)\" \(problem)") }
+            if let problem = field(value, &settings.overlayStyle) { errors.append(String(localized: "settings.json: \"overlayStyle.\(key)\" \(problem)")) }
         }
     }
 
     var engineValues: [String: Any] = [:]
     if let rawEngines = raw["engines"] {
         guard let values = rawEngines as? [String: Any], isJSONObject(values) else {
-            errors.append(#"settings.json: "engines" must be an object"#)
+            errors.append(String(localized: #"settings.json: "engines" must be an object"#))
             return (nil, errors.sorted())
         }
         engineValues = values
         let allowedTasks = EngineTask.allCases.map(\.rawValue)
         for taskName in engineValues.keys.sorted() where !allowedTasks.contains(taskName) {
-            errors.append("settings.json: \"engines\" has unknown task \"\(taskName)\"; allowed: \(allowedTasks.joined(separator: ", "))")
+            errors.append(String(localized: "settings.json: \"engines\" has unknown task \"\(taskName)\"; allowed: \(allowedTasks.joined(separator: ", "))"))
         }
     }
     // An old file: `model` and `previewModel` fill in the engines `engines` doesn't name (README).
@@ -113,7 +113,7 @@ private let settingFields: [(String, Field<Settings>)] = [
     ("databasesFolder", folder(\.databasesFolder)),
     ("meetingsFolder", folder(\.meetingsFolder)),
     ("meetingFileName", { value, settings in
-        guard let template = value as? String else { return "must be a string" }
+        guard let template = value as? String else { return String(localized: "must be a string") }
         if let problem = MeetingFileName.validate(template) { return problem }
         settings.meetingFileName = template
         return nil
@@ -150,7 +150,7 @@ private let settingFields: [(String, Field<Settings>)] = [
 
 /// The models `model` and `previewModel` could name: whisper.cpp's.
 private let oldModels = ["large-v3", "large-v3-turbo"]
-private let oldModelProblem = "must be one of: \(oldModels.joined(separator: ", "))"
+private let oldModelProblem: String.LocalizationValue = "must be one of: \(oldModels.joined(separator: ", "))"
 
 private let overlayFields: [(String, Field<OverlayStyle>)] = [
     ("position", oneOf(\.position, ["bottom", "top", "center"])),
@@ -159,18 +159,18 @@ private let overlayFields: [(String, Field<OverlayStyle>)] = [
 ]
 
 /// A value `read` accepts goes to `path`; anything else is `problem`.
-private func field<Root, Value>(_ path: WritableKeyPath<Root, Value> & Sendable, _ problem: String,
+private func field<Root, Value>(_ path: WritableKeyPath<Root, Value> & Sendable, _ problem: String.LocalizationValue,
                                 _ read: @escaping @Sendable (Any) -> Value?) -> Field<Root> {
     { value, root in
-        guard let read = read(value) else { return problem }
+        guard let read = read(value) else { return String(localized: problem) }
         root[keyPath: path] = read
         return nil
     }
 }
 
 /// A key of an old file: checked, and read later into the key that replaced it.
-private func checked<Root, Value>(_ problem: String, _ read: @escaping @Sendable (Any) -> Value?) -> Field<Root> {
-    { value, _ in read(value) == nil ? problem : nil }
+private func checked<Root, Value>(_ problem: String.LocalizationValue, _ read: @escaping @Sendable (Any) -> Value?) -> Field<Root> {
+    { value, _ in read(value) == nil ? String(localized: problem) : nil }
 }
 
 private func string<Root>(_ path: WritableKeyPath<Root, String> & Sendable) -> Field<Root> {
@@ -182,7 +182,7 @@ private func boolean<Root>(_ path: WritableKeyPath<Root, Bool> & Sendable) -> Fi
 }
 
 private func integer<Root>(_ path: WritableKeyPath<Root, Int> & Sendable, _ range: ClosedRange<Int>) -> Field<Root> {
-    field(path, "must be a whole number from \(range.lowerBound) to \(range.upperBound)") { integerValue($0).flatMap { range.contains($0) ? $0 : nil } }
+    field(path, "must be a whole number from \(String(range.lowerBound)) to \(String(range.upperBound))") { integerValue($0).flatMap { range.contains($0) ? $0 : nil } }
 }
 
 private func oneOf<Root>(_ path: WritableKeyPath<Root, String> & Sendable, _ values: [String]) -> Field<Root> {
@@ -202,21 +202,21 @@ extension Settings {
 
 private func validateHotkey(_ value: Any, key: String, errors: inout [String]) -> Hotkey? {
     guard let object = value as? [String: Any], isJSONObject(object) else {
-        errors.append("settings.json: \"\(key)\" must be an object like {\"mods\": [\"alt\"], \"key\": \"space\"}")
+        errors.append(String(localized: "settings.json: \"\(key)\" must be an object like {\"mods\": [\"alt\"], \"key\": \"space\"}"))
         return nil
     }
 
     var valid = true
     let mods = object["mods"] ?? [String]()
     guard let values = mods as? [Any], !isJSONObject(mods), values.allSatisfy({ $0 is String }) else {
-        errors.append("settings.json: \"\(key).mods\" must be a list of: cmd, alt, ctrl, shift")
+        errors.append(String(localized: "settings.json: \"\(key).mods\" must be a list of: cmd, alt, ctrl, shift"))
         valid = false
         let values = [String]()
         return validateHotkeyKey(object, key: key, mods: values, valid: valid, errors: &errors)
     }
     let stringMods = values as! [String]
     if stringMods.contains(where: { !["cmd", "alt", "ctrl", "shift"].contains($0) }) {
-        errors.append("settings.json: \"\(key).mods\" must be a list of: cmd, alt, ctrl, shift")
+        errors.append(String(localized: "settings.json: \"\(key).mods\" must be a list of: cmd, alt, ctrl, shift"))
         valid = false
     }
     return validateHotkeyKey(object, key: key, mods: valid ? stringMods : [], valid: valid, errors: &errors)
@@ -224,7 +224,7 @@ private func validateHotkey(_ value: Any, key: String, errors: inout [String]) -
 
 private func validateHotkeyKey(_ object: [String: Any], key: String, mods: [String], valid: Bool, errors: inout [String]) -> Hotkey? {
     guard let hotkey = object["key"] as? String, !hotkey.isEmpty else {
-        errors.append("settings.json: \"\(key).key\" must be a key name like \"space\" or \"d\"")
+        errors.append(String(localized: "settings.json: \"\(key).key\" must be a key name like \"space\" or \"d\""))
         return nil
     }
     return valid ? Hotkey(mods: mods, key: hotkey) : nil
@@ -238,22 +238,22 @@ private func validateEngineChoice(
 ) -> EngineChoice? {
     let key = "engines.\(task.rawValue)"
     guard let object = value as? [String: Any], isJSONObject(object) else {
-        errors.append("settings.json: \"\(key)\" must be an object")
+        errors.append(String(localized: "settings.json: \"\(key)\" must be an object"))
         return nil
     }
     let engineName = object["engine"] as? String
     guard let engineName, let engine = EngineID(rawValue: engineName) else {
-        errors.append("settings.json: \"\(key).engine\" must be one of: \(EngineID.allCases.map(\.rawValue).joined(separator: ", "))")
+        errors.append(String(localized: "settings.json: \"\(key).engine\" must be one of: \(EngineID.allCases.map(\.rawValue).joined(separator: ", "))"))
         return nil
     }
     if let rawModel = object["model"], !(rawModel is String) {
-        errors.append("settings.json: \"\(key).model\" must be one of: \(catalog.models(for: engine).joined(separator: ", "))")
+        errors.append(String(localized: "settings.json: \"\(key).model\" must be one of: \(catalog.models(for: engine).joined(separator: ", "))"))
         return nil
     }
     let model = object["model"] as? String ?? ""
     let allowedModels = catalog.models(for: engine)
     guard allowedModels.contains(model) else {
-        errors.append("settings.json: \"\(key).model\" must be one of: \(allowedModels.joined(separator: ", "))")
+        errors.append(String(localized: "settings.json: \"\(key).model\" must be one of: \(allowedModels.joined(separator: ", "))"))
         return nil
     }
     return EngineChoice(engine: engine, model: model)

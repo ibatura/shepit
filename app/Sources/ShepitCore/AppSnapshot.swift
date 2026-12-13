@@ -58,7 +58,7 @@ public struct AppSnapshot: Sendable {
 
     /// A meeting needs its engine's model and voice detection; speaker detection only names the voices.
     public static func meetingMissing(engine: Bool, voiceDetection: Bool) -> String? {
-        engine && voiceDetection ? nil : "download the model in Settings"
+        engine && voiceDetection ? nil : String(localized: "download the model in Settings")
     }
 }
 

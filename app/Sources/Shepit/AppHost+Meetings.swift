@@ -21,7 +21,7 @@ extension AppHost {
     func recoverMeeting() {
         forgetOldVoices()
         if let note = MeetingSession.recover(stateDir: Paths.dataDir, sessionsRoot: Self.meetingSessionsRoot, now: Date()) {
-            panel.message("The last meeting transcript was interrupted: \(note.lastPathComponent)", symbol: .warning)
+            panel.message(String(localized: "The last meeting transcript was interrupted: \(note.lastPathComponent)"), symbol: .warning)
             addToMeetings(note, you: settings.myName()) // after: a failure to list it is the message that stays
         }
     }
@@ -44,8 +44,9 @@ extension AppHost {
         } catch {
             NSLog("Shepit meetings list: %@", loggable(error))
             mainWindow.sections.meetings.added(nil) // Name people must not open the meeting before this one
-            panel.message("Transcript not added to the meetings list",
-                          detail: "\(note.lastPathComponent): \(error.localizedDescription). Add notes… in Meetings adds it.", symbol: .warning)
+            panel.message(String(localized: "Transcript not added to the meetings list"),
+                          detail: String(localized: "\(note.lastPathComponent): \(error.localizedDescription). Add notes… in Meetings adds it."),
+                          symbol: .warning)
             return nil
         }
     }
@@ -94,8 +95,8 @@ extension AppHost {
     func toggleMeeting() {
         switch MeetingControl(meeting?.state ?? .idle, missing: meetingMissing) {
         case .stop: Task { await meeting?.stop() }
-        case .busy: panel.message("Transcript is finishing", symbol: .info)
-        case .blocked(let missing): panel.message("Meeting transcript not started", detail: missing, symbol: .warning)
+        case .busy: panel.message(String(localized: "Transcript is finishing"), symbol: .info)
+        case .blocked(let missing): panel.message(String(localized: "Meeting transcript not started"), detail: missing, symbol: .warning)
         case .start: Task { await startMeeting() }
         }
     }
@@ -208,7 +209,7 @@ extension AppHost {
             self.recordMeeting(record)
             guard id != nil else { return } // its warning stays on screen
             // The call panel says "Transcript ready", unless an offer or a stop countdown is in its place.
-            if case .ready = self.callOffer.panel {} else { self.panel.message("Transcript ready", detail: detail, symbol: .ready) }
+            if case .ready = self.callOffer.panel {} else { self.panel.message(String(localized: "Transcript ready"), detail: detail, symbol: .ready) }
         }
         recorder.onDictationStart = { [weak session] in session?.dictationStarted(at: $0) }
         recorder.onDictationEnd = { [weak session] in session?.dictationEnded(at: $0) }
@@ -228,7 +229,7 @@ extension AppHost {
             session?.micMuted(muted, at: recorder.streamPosition)
             self?.meetingMuted = muted
         }
-        panel.message("Meeting transcript started", detail: startNotices.items.joined(separator: " "), symbol: .started)
+        panel.message(String(localized: "Meeting transcript started"), detail: startNotices.items.joined(separator: " "), symbol: .started)
         refreshStatus()
         callEvent(.sessionStarted(byPanel: fromCall))
     }
@@ -237,7 +238,7 @@ extension AppHost {
     /// no note, no name in `meeting-names.json`, the earlier `last-meeting`. Called in place of `recordMeeting`.
     func removeEmptyMeeting() {
         guard let meeting, meeting.removeEmptyNote() else { return }
-        panel.message("Empty meeting transcript removed", symbol: .info)
+        panel.message(String(localized: "Empty meeting transcript removed"), symbol: .info)
         restoreMeetingNames()
     }
 
@@ -283,9 +284,9 @@ extension AppHost {
     private func askMeetingName(_ detected: String, recent: [String], later: LaterScan) -> String? {
         NSApp.activate()
         let alert = NSAlert()
-        alert.messageText = "Meeting name"
-        alert.informativeText = recent.isEmpty ? "Used in the note's file name. Leave empty for none."
-            : "Used in the note's file name. Leave empty for none. ▾ lists recent names."
+        alert.messageText = String(localized: "Meeting name")
+        alert.informativeText = recent.isEmpty ? String(localized: "Used in the note's file name. Leave empty for none.")
+            : String(localized: "Used in the note's file name. Leave empty for none. ▾ lists recent names.")
         // A combo box: type a name or pick one used before (kept locally in meeting-names.json).
         let field = NSComboBox(frame: NSRect(x: 0, y: 0, width: 320, height: 26))
         field.stringValue = detected
@@ -294,8 +295,8 @@ extension AppHost {
         field.completes = true
         alert.accessoryView = field
         alert.window.initialFirstResponder = field
-        alert.addButton(withTitle: "Start")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: String(localized: "Start"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         let filler = later.task.map { task in
             Task { @MainActor in
                 guard let scan = await task.value else { return }
@@ -317,7 +318,7 @@ extension AppHost {
         do {
             try OwnerOnly.folder(folder)
         } catch {
-            showAlert("Can't create \(folder.path): \(error.localizedDescription)")
+            showAlert(String(localized: "Can't create \(folder.path): \(error.localizedDescription)"))
             return
         }
         NSWorkspace.shared.open(folder)
@@ -328,11 +329,11 @@ extension AppHost {
         guard meetingActive else { return true }
         NSApp.activate()
         let alert = NSAlert()
-        alert.messageText = "A meeting transcript is recording"
-        alert.informativeText = "Quitting stops it. What was written stays in the note, marked as interrupted."
+        alert.messageText = String(localized: "A meeting transcript is recording")
+        alert.informativeText = String(localized: "Quitting stops it. What was written stays in the note, marked as interrupted.")
         alert.alertStyle = .warning
-        alert.addButton(withTitle: "Quit")
-        alert.addButton(withTitle: "Keep recording")
+        alert.addButton(withTitle: String(localized: "Quit"))
+        alert.addButton(withTitle: String(localized: "Keep recording"))
         return alert.runModal() == .alertFirstButtonReturn
     }
 
