@@ -1,7 +1,7 @@
 # A language for each meeting: design
 
 - **Date:** 2026-12-14
-- **Status:** approved by the author on 2026-12-14, with the switch's name changed (§2, round 4).
+- **Status:** approved by the author on 2026-12-14, with the switch's name changed (§2, round 4). Changed by the plan review on 2026-12-14 (§6, §9, §10, §11): no pick after the panel has gone, a pick in the 🎙 menu becomes the call's, and the running meeting's language lives in the session.
 - **Place in the build order:** "Next" item 8 in `docs/future-ideas.md`, "A language for the next meeting only". The write-up is "A main language, and another for one meeting" under "New ideas". The questions changed the idea: there is no "next meeting" language. Instead, each meeting gets a language when it starts (§2, round 2).
 - **Builds on:**
   - the settings review design, `2026-11-23-settings-review-design.md`: Settings → Meetings with the Calls part, Auto · Offer · Off per app, rules by meeting name (§7), and the 🎙 menu in groups (§6);
@@ -98,17 +98,19 @@ Only with the switch on. Each place offers Ukrainian, English and Auto-detect, w
 - **The call panel** (Offer and Auto, drawing round 3, A). A menu button left of the two buttons shows the call's language, for example "English ⌄", worked out as in §5.
   - Picking another language changes only this call's language. It doesn't start, stop or hold anything, and the countdown goes on.
   - Start transcript, Start now, the auto-start's end of the countdown, and Home's Start transcript for the same call all start the transcript in that language.
-  - If the transcript has already started by the time the language is picked (the auto-start's countdown ran out while the menu was open), the pick changes the running transcript's language, as the 🎙 menu does.
+  - If the auto-start's countdown ends while the menu is open, the transcript starts in the language shown. The menu closes with the panel, and the 🎙 menu changes the language from then on. (The panel is hidden before the transcript starts, so a pick can't reach it any more: plan review, 2026-12-14.)
   - The Call ended and Transcript ready panels have no language.
 - **The name dialog at Start** (Start meeting transcript in the 🎙 menu, Home, the meeting hotkey) gets a second row under the name: **Language ⌄**.
   - It is filled as in §5, from the app and name found.
-  - While the dialog is open and the name it was filled with changes, the language follows that name, until the author picks one by hand.
-  - If the call's panel is up for the same app with a language picked, the dialog starts with that one.
+  - While the dialog is open and a later look fills in the name (and the app, if Start found none), the language follows them, until the author picks one by hand.
+  - If the call of the same app has a language picked on its panel (or in the 🎙 menu), the dialog starts with that one.
   - Cancel starts nothing and changes nothing.
   - Without the dialog (Ask for the meeting name off, or a file name without `{title}`), the transcript gets the language of §5.
 - **The 🎙 menu while a transcript records.** In place of the greyed Meeting language, there is **This meeting's language: English ▸**.
   - Picking a language changes the running transcript from that moment on. Every phrase recognised after the pick uses it, including phrases already recorded and still waiting in the queue. Phrases already recognised stay as they are.
   - The main language doesn't change.
+  - The pick also becomes the call's, so Home's Start for the same call after a Stop starts in it.
+  - A phrase being recognised at the moment of the pick keeps the old language.
   - While the transcript is finishing or detecting speakers, the item is greyed, as Meeting language is today.
 - **After the meeting:** nothing to undo. The next meeting gets its language from §5 again.
 
@@ -150,8 +152,8 @@ Only with the switch on. Each place names the language every time, whether or no
   - `CallPanel`: the language menu button. It sends `.languageChosen`, or, once the transcript runs, does what the 🎙 menu does.
   - `askMeetingName`: the Language row; it returns the name and the language.
   - `startMeeting(…, language:)`: the language comes in from the caller and is no longer read from `settings.meetingLanguage`.
-  - The running meeting's language is kept in one small lock-protected value. `meetingServices` reads it for each phrase.
-  - `perform(.setThisMeetingLanguage)`: changes that value and refreshes the menu and Home.
+  - The running meeting's language is `MeetingSession.language`, on the main actor. The session reads it for each phrase it sends to recognition (plan review: this replaces a lock-protected value).
+  - `perform(.setThisMeetingLanguage)`: changes it, makes it the call's pick, and refreshes the menu and Home.
   - `MeetingsSection`: the switch and the picker's title.
   - `CallsSection`: the two language menus. `SettingsModel` gets the new keys on the Meetings page.
 
@@ -163,7 +165,7 @@ Only with the switch on. Each place names the language every time, whether or no
   - `CallOffer`: the panel's language with the switch on and off; `.languageChosen`; `.start` with the chosen or the worked-out language; a name that arrives later and changes the language; `Current.language`;
   - `Panel.Text`, `MenuModel` (the recording line, This meeting's language, greyed while finishing, as today with the switch off), `HomeModel`;
   - `SettingsModel`: every key on exactly one page, the new ones too.
-- **The app:** the value that holds the running meeting's language, read and changed from two threads.
+  - `MeetingSession`: the language a phrase is sent with, before and after a change (this replaces the app test of a lock-protected value).
 - **Manual checks**, numbered in `docs/manual-test-checklist.md` by the plan, letter F:
   - with the switch off, Settings, the menu, the panel and Home are as today;
   - the switch on: the Calls menus and Main language. An app's or a rule's language is written to the file and read back;
@@ -180,7 +182,7 @@ Only with the switch on. Each place names the language every time, whether or no
 - **The first rule that matches decides the language too** (§5), as it decides Auto · Offer · Off. A rule meant only for a language keeps its own Auto · Offer · Off.
 - **An app set to Off** ignores its rules for the language too, as it does for the choice. Its own language still serves a transcript started by hand.
 - **A language picked while the menu is recording applies to the phrases still waiting**, not only to the speech that follows. The author usually notices the wrong language in the first minute, and those phrases are in the new language too.
-- **The panel's countdown goes on** while its language menu is open, and a pick after the start changes the running transcript (§6).
+- **The panel's countdown goes on** while its language menu is open. If it ends, the transcript starts in the language shown (§6).
 - **The main language stays in the 🎙 menu** as Meeting language, as today.
 - **The language isn't written in the note** (`language:` in the front matter). Nothing reads it yet, and a language changed mid-meeting would need more than one line.
 - **Key names:** `languageForEachMeeting` (after the switch's label), `callLanguages`, and `language` in a rule.

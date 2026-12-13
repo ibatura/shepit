@@ -381,7 +381,7 @@ Design: `docs/features/specs/2026-12-09-meeting-page-design.md` §4–§9. E1–
 
 Date: 2026-12-14
 
-Design: `docs/features/specs/2026-12-14-meeting-languages-design.md` §4–§7 and §10. F1, F2, F7–F10 are first seen on a debug build with a test home (plan Task 5), with F7 and F8 on a transcript started by hand with no call; then F3–F8 on the installed app with real calls (Task 6). Real calls: the language and counts only, never what was said.
+Design: `docs/features/specs/2026-12-14-meeting-languages-design.md` §4–§7 and §10. F1, F2, F9 and F10's settings are first seen on a debug build with a test home and in `Shepit panel-test` (plan Task 5); the test home has no models, so every transcript (F3–F8, and F1 and F10's) is checked on the installed app with real calls (Task 6). Real calls: the language and counts only, never what was said.
 
 | # | Scenario | Expected | Result |
 |---|---|---|---|
@@ -389,9 +389,9 @@ Design: `docs/features/specs/2026-12-14-meeting-languages-design.md` §4–§7 a
 | F2 | Turn the switch on; set Google Meet to Ukrainian and a Teams rule to English; then Google Meet back to Main language | The picker reads Main language with its hint; each app and rule has a language menu; `settings.json` gains `languageForEachMeeting`, `callLanguages` and the rule's `language` only; Main language takes Meet out of `callLanguages` | |
 | F3 | An offered Teams call whose name a rule gives English; Start transcript; then the next call | The panel's button says English; the transcript is in English; the next call's panel says the main language (or its own app's or rule's) | |
 | F4 | An offered call: pick another language on the panel, then Start transcript; another call: pick one, then Home's Start transcript | Both transcripts are in the language picked; the main language is unchanged | |
-| F5 | An auto-started call: pick a language during the countdown; another: let the countdown run out with the menu open, then pick | The first starts in the language picked; the second's pick changes the running transcript (the menu's recording line says so) | |
+| F5 | An auto-started call: pick a language during the countdown; another: let the countdown run out with the menu open | The first starts in the language picked; the second starts in the language shown, its menu closes with the panel, and the 🎙 menu can change it | |
 | F6 | Start meeting transcript by hand during a call with a rule's language; change the dialog's Language; Start. Again, and Cancel | The dialog's Language is filled from the call; the transcript is in the language chosen; Cancel starts nothing and changes no setting | |
-| F7 | While a transcript records: 🎙 → This meeting's language → another language; then Stop | The recording line and Home's card name the new language; phrases after the change are in it; Meeting language (the main) is unchanged; after Stop the menu shows Meeting language as before | |
+| F7 | While a transcript records: 🎙 → This meeting's language → another language; then Stop | The recording line and Home's card name the new language; phrases recognised after the change are in it (one being recognised at that moment may not be); Meeting language (the main) is unchanged; after Stop the menu shows Meeting language as before | |
 | F8 | A transcript starts (by hand, and from a call) | "Meeting transcript started" says "Language: …" before any start notice | |
 | F9 | The call panel with its language button, in light and in dark (`Shepit panel-test` and a real offer); VoiceOver on the button; a click while another app is in front | The button sits left of the two buttons, as drawing A; its menu opens and takes a click while another app is in front; VoiceOver reads its language | |
 | F10 | With languages set, turn the switch off, then on again | Off: every place as in F1, and a transcript gets the main language; on: the apps' and rules' languages are back | |

@@ -9,24 +9,23 @@
 
 **Architecture:**
 - **`ShepitCore`:**
-  - `Settings`: `languageForEachMeeting`, `callLanguages` (`[CallApp: String]`), `CallRule.language` (`String?`), and `callLanguage(app:name:)`, which picks the first matching rule's language, then the app's, then the main. With the switch off it returns `meetingLanguage`.
-  - `MeetingSession.language`, a var. Its first value comes from `MeetingConfig.language`, and `pump()` reads it for each phrase. `MeetingServices.transcribe` takes the language as a third argument.
-  - `CallOffer`:
-    - the call keeps a language picked on its panel (`.languageChosen`);
-    - `Panel.offer` and `.autoStart` carry the language to show (nil with the switch off);
-    - `Effect.start` carries the language to start with;
-    - `Current.language` serves Home;
-    - `Panel.Text.language` is the button's value.
-  - `LiveMeeting.language` (nil with the switch off), `MenuModel` (the recording line, This meeting's language, `AppAction.setThisMeetingLanguage`), `HomeModel` (the call row and the card).
+  - **`Settings`:** `languageForEachMeeting`, `callLanguages` (`[CallApp: String]`) and `CallRule.language` (`String?`).
+    - `firstRule(app:name:)` is shared by `callChoice` and the new `callLanguage(app:name:)`.
+    - `callLanguage` gives the first matching rule's language, then the app's, then the main. With the switch off it gives `meetingLanguage`.
+    - `languageTitle(_:)` gives a language's title.
+  - **`MeetingSession.language`:** a var whose first value comes from `MeetingConfig.language`. `pump()` reads it for each phrase, and `MeetingServices.transcribe` takes it as a third argument.
+  - **`CallOffer`:**
+    - the call keeps the language picked on its panel, `picked`, set by `.languageChosen`;
+    - `language(_ settings:)` gives the call's language, worked out when asked: nil with the switch off or no call, else `picked ?? callLanguage(app:name:)`;
+    - `Effect.start` carries `picked`, nil when none.
+  - **The 🎙 menu and Home:** `LiveMeeting.language` (nil with the switch off), `Current.language`, `MenuModel` (the recording line, This meeting's language, `AppAction.setThisMeetingLanguage`) and `HomeModel` (the call row and the card).
 - **The app:**
-  - `startMeeting(title:app:language:…)` takes the language from its caller, and `meetingServices` sets it on each phrase's request.
-  - The hand start works it out from the app and name found, or from the call's panel.
-  - `askMeetingName` gets a Language row.
-  - `CallPanel` gets the language button.
-  - `perform(.setThisMeetingLanguage)` sets `meeting.language`.
-  - Settings: `MeetingsSection` (the switch, Main language) and `CallsSection` (the app and rule menus).
+  - `startMeeting(title:app:…, language: String? = nil)` starts with `language ?? settings.callLanguage(app:name:)`, and `meetingServices` sets the session's language on each phrase's request.
+  - `askMeetingName` gets a Language row, and `CallPanel` gets the language button (`show(_:language:onLanguage:…)`).
+  - `perform(.setThisMeetingLanguage)` sets `meeting.language`, and the call's pick too.
+  - Settings: `MeetingsSection` (the switch, Main language) and `CallsSection` (the app and rule menus, `setCallLanguage`).
 
-**Spec:** `docs/features/specs/2026-12-14-meeting-languages-design.md` ("the spec"; section numbers refer to it). Approved by the author on 2026-12-14.
+**Spec:** `docs/features/specs/2026-12-14-meeting-languages-design.md` ("the spec"; section numbers refer to it). Approved by the author on 2026-12-14. The plan review changed it in three places (see "What the plan review found").
 
 **Branch:** `claude/next-meeting-language-e74e64`, from `main` at 18917a0 (v0.10.0). It holds the spec (f3a6246, e4ecc30) and its drawings.
 
@@ -34,24 +33,49 @@
 
 **Two other branches touch the same app** (spec §13). `slack-calls` owns the main checkout and its build is the Shepit installed now. The author still has to run its manual checks H1–H10 with that build. `claude/interface-language-b11f8b` also waits to install its build. Nothing here is done in the main checkout. Every install or quit of Shepit is asked first, saying whose build it replaces.
 
-**Looking without installing.** The Task 5 gate is on the debug build (`swift build --package-path app`, then `app/.build/debug/Shepit`) with `DICTATION_HOME` on a test home, as the earlier looks' gates were. The installed Shepit must be quit first, since both would take the hotkeys. Claude asks the author to quit it, because a transcript may be running. `app/.build/debug/Shepit panel-test` shows the call panel's states, the language button among them (Task 5), beside the installed Shepit and without quitting it.
+**Looking without installing.**
+- `app/.build/debug/Shepit panel-test` shows the call panel's states beside the installed Shepit, without quitting it (Tasks 0 and 5).
+- The Task 5 gate is on the debug build (`swift build --package-path app`, then `app/.build/debug/Shepit`), with `DICTATION_HOME` on a test home. The installed Shepit must be quit first, since both would take the hotkeys. Claude asks the author to quit it, because a transcript may be running.
+- The test home has no models. They live in the author's `~/.local/share/dictation/models` and are not linked. A bare debug binary also has no System Audio Recording. So that gate looks only at what needs no transcript (F1, F2, F9, F10's settings). Transcripts are checked in Task 6.
 
-**The test home** is made in the scratchpad: `.config/dictation/settings.json` from `examples/settings.json` with `languageForEachMeeting` on, Google Meet in Ukrainian and a Teams rule «contains Sync» in English. A copy with neither new key serves F1 and F10. Never the author's own `~/.config/dictation` or `~/.local/share/dictation`.
+**The test home** is made in the scratchpad: `.config/dictation/settings.json` from `examples/settings.json`, with `launchAtLogin` false (the debug binary would register itself), `languageForEachMeeting` on, Google Meet in Ukrainian and a Teams rule «contains Sync» in English. A copy with neither new key serves F1 and F10. Never the author's own `~/.config/dictation` or `~/.local/share/dictation`.
 
 **Two gates:**
-- Task 5: the looks on the debug build (F1, F2, F9, F10, and F7 and F8 with a transcript started by hand and no call). Claude asks before quitting the installed Shepit.
-- Task 6: the installed app on real calls (F3–F8). Claude asks before installing, as it replaces the `slack-calls` build. The author picks the moment, after H1–H10 or between them.
+- Task 5: the looks on the debug build and `panel-test` (F1, F2, F9, F10). Claude asks before quitting the installed Shepit.
+- Task 6: the installed app on real calls (F3–F8, and F1 and F10's transcripts). Claude asks before installing, since it replaces the `slack-calls` build. The author picks the moment, after H1–H10 or between them.
 
-**Tasks 1 and 2 are risky.** Task 1 changes how `callRules` is read: an old file's rules must read as before. Task 2 changes what every meeting is recognised with. The reviewers read every caller of `callChoice`, `CallRule.init(file:)`, `MeetingServices.transcribe` and `startMeeting`. They check that with the switch off every meeting gets `meetingLanguage`, as it does today.
+**Tasks 1 and 2 are risky.** Task 1 changes how `callRules` is read: an old file's rules must read as before. Task 2 changes what every meeting is recognised with. The reviewers read every caller of `callChoice`, `CallRule.init`, `MeetingServices.transcribe` and `startMeeting`. They check that with the switch off every meeting gets `meetingLanguage`, as it does today. They also check that dictation's `settings.language` never reaches a meeting's request.
 
-**Strings for the interface-language branch** (spec §13). Whichever of the two branches merges second puts these into `Localizable.xcstrings` with their Ukrainian:
+**Strings for the interface-language branch** (spec §13). Whichever of the two branches merges second puts these into `Localizable.xcstrings`, with their Ukrainian:
 - "Language for each meeting", with its hint;
 - "Main language", with its hint;
 - "Main language" and "App's language" (the two menus' first items);
 - the rules' footer sentence;
 - "This meeting's language" and "This meeting's language: %@";
 - "Language: %@" (the start message);
-- the two validation messages (§8).
+- the `callLanguages` validation message and the longer `callRules` one (spec §8).
+
+**What the plan review found** (2026-12-14), and was taken into the tasks below:
+- **A menu in the call panel is the riskiest point**, and it was checked only at Task 5, after Tasks 3 and 4 had built on it (the improver). Task 0 now tries it first in `panel-test`.
+- **The panel is hidden before the transcript starts.** `callEvent` hides it once the start sets the call quiet, and only then runs `.start`. A menu can't stay open across the start, and the 1-s tick redraws the card while it is open (the critic). The spec's "a pick after the start changes the running transcript" is dropped. If the countdown ends while the menu is open, the transcript starts in the language shown. The menu closes with the panel, and the 🎙 menu changes the language from then on (spec §6, changed).
+- **The call's language is worked out when asked, not stored** (`language(_ settings:)`). A stored copy would go stale when the switch or a rule changes during a quiet call, since a change of settings sends no event. It would also be lost once the panel hides, which is exactly when Home's Start is left (the critic). The language isn't put in `Panel`, `Panel.Text` or their pattern matches, so every panel test stays as it is (the improver).
+- **`Effect.start` carries only the pick** (`language: String? = nil`). `startMeeting` works out the rest itself, so the existing `.start(title:app:)` tests stay and the hand start needs no code of its own (the improver).
+- **The name dialog takes only a picked language, not the call's worked-out one** (the critic). The call's name and the scan's can differ. It follows the later scan's app and name, not only the name, until the author touches the popup. The popup's own action marks it touched, and a change made in code doesn't. The language comes from the popup (the critic).
+- **A change in the 🎙 menu also becomes the call's pick,** so Home's Start for the same call after a Stop starts in the last language chosen, not the panel's first pick (the critic; spec §6, changed).
+- **The spec's lock-protected language and its app test are replaced** by `MeetingSession.language`. The session is on the main actor and recognises one phrase at a time, so `pump()` reads it for each phrase, queued ones too. A phrase being recognised at the moment of the change keeps the old language. F7 says so (the critic; spec §9 and §10, changed).
+- **Smaller:**
+  - one `firstRule` for `callChoice` and `callLanguage`;
+  - `Settings.languageTitle` for the five places that name a language;
+  - the menu reuses `MenuModel.languages`;
+  - the Settings menus use `ChoicePicker` with `""` for Main language and App's language;
+  - the session test changes the language from inside the fake instead of holding a call;
+  - the rejections are one parameterised test, and the existing Settings page and rule tests are extended (the improver);
+  - the Settings UI moves into Task 1 (the improver; the gates stay two, so the author is stopped less while three branches wait);
+  - the compile ripples are listed per task;
+  - new tests: a pick returns no effect and the countdown goes on, and the switch turned off while recording;
+  - the unnamed call's hint on Home;
+  - the rule row's width named as a risk;
+  - the `slack-calls` build dropping a rule's `language` if its rules are edited (the critic).
 
 ## Global constraints
 
@@ -59,38 +83,38 @@
 - **An old `settings.json`** reads as before. The new keys are written only when the author changes them, and only the key that changed.
 - **The author's `settings.json`** isn't written by code or tests.
 - **No meeting name or language in a log.** No new permission, no network.
-- **Dictation doesn't change:** `language`, the 🎙 menu's Dictation language and `AppHost.request`'s default stay as they are.
+- **Dictation doesn't change:** `language`, the 🎙 menu's Dictation language, and `AppHost.request`'s default for dictation stay as they are.
 
 ## Review focus
 
 1. **The language a meeting gets** (Tasks 1–3): the switch off gives `meetingLanguage` everywhere. With it on, the order is:
-   1. a language picked on the panel or in the dialog;
+   1. a pick on the panel, in the dialog or in the 🎙 menu;
    2. the first matching rule's language;
    3. the app's language;
    4. the main language.
 
-   An app set to Off ignores its rules but keeps its own language.
-2. **A language changed while recording** (Task 2): every phrase recognised after the change uses it, the queued ones too, and none recognised before. The leaning and the Russian-to-Ukrainian retry still work on Auto-detect.
+   An app set to Off ignores its rules but keeps its own language. Dictation's `language` never reaches a meeting.
+2. **A language changed while recording** (Tasks 2 and 4): every phrase whose recognition starts after the change uses it, the queued ones too. The leaning and the Russian-to-Ukrainian retry still work on Auto-detect.
 3. **`callRules` read and written** (Task 1): rules without `language` read as before. A wrong `language` is refused with the message. Settings writes `language` only when set, and `callLanguages` without an app set to Main language.
-4. **The panel and the start** (Tasks 3 and 5): the button's pick reaches the start by every way: Start transcript, Start now, the countdown's end, and Home's Start for the same call. A pick after the start changes the running transcript, and the countdown goes on.
+4. **The panel and the start** (Tasks 3 and 5): a pick reaches the start by every way: Start transcript, Start now, the countdown's end, and Home's Start for the same call. A pick returns no effect and the countdown goes on. A new call doesn't keep the last call's pick.
 
 ## File structure
 
 ```
-app/Sources/ShepitCore/Settings.swift, SettingsValidation.swift, CallRules.swift   the keys, callLanguage (Task 1)
-app/Sources/Shepit/Settings/SettingsModel.swift      the keys on the Meetings page, setCallLanguage, rules with language (Task 1)
+app/Sources/Shepit/CallPanel.swift                   the language menu, tried first (Task 0), wired (Task 5)
+app/Sources/ShepitCore/Settings.swift, SettingsValidation.swift, CallRules.swift   the keys, firstRule, callLanguage, languageTitle (Task 1)
+app/Sources/Shepit/Settings/MeetingsSection.swift, CallsSection.swift   the switch, Main language, the menus, setCallLanguage (Task 1)
+app/Sources/Shepit/Settings/SettingsModel.swift      the keys on the Meetings page (Task 1)
 examples/settings.json                               the two keys (Task 1)
 app/Sources/ShepitCore/MeetingSession.swift          language, transcribe's third argument (Task 2)
-app/Sources/Shepit/AppHost+Meetings.swift            startMeeting(language:), meetingServices, the hand start (Task 2), the dialog's row (Task 5)
-app/Sources/Shepit/AppHost+Calls.swift               .start's language (Task 3), the panel's pick (Task 5)
-app/Sources/ShepitCore/CallOffer.swift               the call's language, Panel, Effect.start, Current, Panel.Text (Task 3)
-app/Sources/ShepitCore/AppSnapshot.swift             LiveMeeting.language, AppAction.setThisMeetingLanguage (Task 4)
+app/Sources/Shepit/AppHost+Meetings.swift            startMeeting(language:), meetingServices (Task 2), the dialog's row and the start message (Task 5)
+app/Sources/ShepitCore/CallOffer.swift               picked, .languageChosen, language(_:), Effect.start's pick (Task 3)
+app/Sources/Shepit/AppHost+Calls.swift               .start's pick (Task 3), the panel's menu (Task 5)
+app/Sources/ShepitCore/AppSnapshot.swift             LiveMeeting.language, Current.language, AppAction.setThisMeetingLanguage (Task 4)
 app/Sources/ShepitCore/MenuModel.swift, HomeModel.swift   (Task 4)
-app/Sources/Shepit/AppHost.swift                     perform(.setThisMeetingLanguage), liveMeeting's language (Task 4)
-app/Sources/Shepit/CallPanel.swift                   the language button, panel-test (Task 5)
-app/Sources/Shepit/Settings/MeetingsSection.swift, CallsSection.swift   (Task 5)
-app/Tests/ShepitCoreTests/SettingsTests.swift, CallRulesTests.swift (or where callChoice is tested), MeetingSessionTests.swift,
-  CallOfferTests.swift, MenuModelTests.swift, HomeModelTests.swift
+app/Sources/Shepit/AppHost.swift                     perform(.setThisMeetingLanguage), the snapshot's languages (Task 4)
+app/Tests/ShepitCoreTests/SettingsTests.swift, CallRulesTests.swift, MeetingSessionTests.swift, CallOfferTests.swift,
+  MenuModelTests.swift, HomeModelTests.swift
 app/Tests/ShepitTests/SettingsModelTests.swift
 docs/manual-test-checklist.md   F1–F10 written with this plan; results in Tasks 5 and 6
 README.md, docs/architecture.md, docs/future-ideas.md, app/Resources/Info.plist, docs/releases/<version>.md   (Task 7)
@@ -98,145 +122,176 @@ README.md, docs/architecture.md, docs/future-ideas.md, app/Resources/Info.plist,
 
 ---
 
-### Task 1: The settings, and the language of a call (spec §4, §5, §8) (risky)
+### Task 0: Try a menu in the call panel (no commit unless it stays)
+
+- In `CallPanelView`, add a menu-style `Picker` with a fixed value left of the two buttons, and an Offer and an Auto state with it in `panel-test`.
+- Run `app/.build/debug/Shepit panel-test` beside the installed Shepit, with another app in front. Check that:
+  - the menu opens on the first click;
+  - it takes a pick;
+  - it stays open across the 1-s redraws;
+  - VoiceOver names it.
+
+  Claude looks with screenshots. If its clicks can't reach the panel, it asks the author for one click.
+- **If it works,** keep the code for Task 5 (uncommitted, or committed with Task 1 if it is clean).
+- **If it doesn't,** stop and show the author a way out before Task 1, since it may change Task 3:
+  - three small buttons, Ukrainian · English · Auto;
+  - the panel made key while its menu is open.
+
+### Task 1: The settings, the language of a call, and their Settings page (spec §4, §5, §8) (risky)
 
 - **Tests first:**
   - **`SettingsTests`:**
     - defaults: `languageForEachMeeting == false` and `callLanguages == [:]` for a file without them;
     - accepted: `"languageForEachMeeting": true`, `"callLanguages": {"Meet": "uk", "Teams": "en"}`, and a rule with `"language": "en"` beside one without;
-    - rejected, with their messages in the sorted list:
+    - rejected, one `@Test(arguments:)`:
       - `"languageForEachMeeting": "yes"`;
       - `"callLanguages": {"Meet": "de"}` and `{"Skype": "uk"}`;
-      - a rule with `"language": "de"`. The `callRules` message now names `language (uk, en, auto)`;
-    - `examples/settings.json` has both keys and reads as off and `{}`.
-  - **`callLanguage(app:name:)`** (beside `callChoice`'s tests):
-    - the switch off gives `meetingLanguage` despite an app's and a rule's language;
+      - a rule with `"language": "de"`.
+
+      Each has its message. The `callRules` message now names `language (uk, en, auto)`, and the literal at `SettingsTests.swift:329` follows;
+    - `examples/settings.json` has both new keys and reads as off and `{}`.
+  - **`CallRulesTests`,** one test with a shared fixture, as `theFirstMatchingRuleOfTheAppDecides` is:
+    - the switch off gives `meetingLanguage`, despite an app's and a rule's language;
     - on, with nothing set, it gives the main language;
     - the app's language;
     - a matching rule's language over the app's;
-    - a matching rule with no language gives the app's, even when a later rule matches with a language: the first rule decides;
+    - a matching rule without a language gives the app's, even when a later rule matches with one;
     - a rule of another app, and a rule that doesn't match, are passed over;
     - an app set to Off ignores its rules but keeps its own language;
-    - `app: nil` gives the main language, as does `name: nil` with only rules set.
+    - `app: nil` gives the main language, and so does `name: nil` with only rules set.
+
+    `languageTitle` gives "English" for `"en"`. The existing `callChoice` tests stay green on `firstRule`.
   - **`SettingsModelTests`:**
-    - the Meetings page's keys gain `languageForEachMeeting` (after `meetingLanguage`) and `callLanguages` (after `callModes`);
-    - `setCallLanguage(.meet, "uk")` then `setCallLanguage(.meet, nil)` leaves `callLanguages` without Meet;
+    - `callAndMeetingKeysAreInTheMeetingsSection` gains `languageForEachMeeting` (after `meetingLanguage`) and `callLanguages` (after `callModes`);
+    - in the existing call tests, `setCallLanguage(.meet, "uk")` then `setCallLanguage(.meet, nil)` leaves `callLanguages` without Meet;
     - `setCallRules` writes `language` only for a rule that has one.
 - **Change:**
-  - the three keys in `Settings`, `SettingsValidation` and `CallRules.swift`;
-  - `Settings.callLanguages(file:)` and `CallRule.init?(file:)` reading an optional `language` (a value not in `Settings.languages` refuses the rule);
-  - `callLanguage(app:name:)` beside `callChoice`;
-  - in `SettingsModel`, the keys on the Meetings page, `setCallLanguage` and `language` in `setCallRules`;
-  - `examples/settings.json`.
-- **Commit:** "Settings: a language per call app and per rule, behind languageForEachMeeting".
+  - the three keys in `Settings` and `SettingsValidation`;
+  - `CallRule.language`, with `init(…, language: String? = nil)` so the four-argument calls stay;
+  - `CallRule.init?(file:)` reading an optional `language`. A value not in `Settings.languages` refuses the rule;
+  - `Settings.callLanguages(file:)`, `firstRule`, `callLanguage`, `languageTitle`. `StatisticsPage.language` uses `languageTitle`;
+  - **`CallsSection`:**
+    - `setCallLanguage`, and `language` in `setCallRules`;
+    - each app's `ChoicePicker` (Main language as `""`, then the three languages) after its Auto · Offer · Off;
+    - each rule's (App's language as `""`, …) after its choice;
+    - the footer's sentence;
+    - all of these only while the switch is on;
+  - **`MeetingsSection`:** the switch under the language, and the picker titled Main language with its hint while on;
+  - **`SettingsModel`:** the keys on the Meetings page;
+  - **`examples/settings.json`:** the two keys.
+- **Risk:** the rule row may be too wide with one more menu. It is looked at at the Task 5 gate. If so, the language goes to a second line under the rule.
+- **Commit:** "Settings: a language per call app and per rule, behind Language for each meeting".
 
 ### Task 2: A meeting's language, set at Start and changed while it runs (spec §6, §9) (risky)
 
-- **Tests first** (`MeetingSessionTests`, with a fake `transcribe` that records the language of each call):
-  - a session started with `config.language = "en"` passes `"en"` for every phrase;
-  - setting `session.language = "uk"` after the first phrase is recognised passes `"uk"` for the next. It also does so for a phrase queued before the change and not yet recognised, made to wait by a fake that holds the first call until the test lets it go;
-  - the leaning still reaches `transcribe` as its second argument.
+- **Tests first** (`MeetingSessionTests`): `rig(…)` takes a `transcribe:` that defaults to today's fake, now with three arguments. A recording fake keeps each call's language in a small `@unchecked Sendable` box. It tests:
+  - a session with `config.language = "en"` passes `"en"`;
+  - its first call sets `session.language = "uk"` (`await MainActor.run`). The phrase recognised first keeps `"en"`, and the second phrase, queued before the change (mic and call from `talk(_:)`), gets `"uk"`;
+  - the leaning still arrives as the second argument.
 - **Change:**
   - `MeetingConfig.language` (default `"auto"`);
-  - `MeetingSession.language` (`public var`, main actor), and `pump()` passing it to `services.transcribe(samples, leaning, language)`;
-  - the fake `transcribe` in the tests takes three arguments;
-  - `AppHost`:
-    - `startMeeting(title:app:mute:fromCall:language:)` puts the language in the config;
-    - `meetingServices()` builds its template without a language and sets `request.language = Language(rawValue:) ?? .uk` for each phrase;
-    - the hand start gives `settings.callLanguage(app: detected.app, name: title)`;
-    - the call's `.start` gives `settings.meetingLanguage` until Task 3.
+  - `MeetingSession.language` (`public var`);
+  - `pump()` passes it as `transcribe`'s third argument;
+  - in `AppHost`:
+    - `meetingServices()` takes no language. Its template is built with `language: settings.meetingLanguage`, never dictation's `language`, and each phrase sets `request.language = Language(rawValue: language) ?? .auto`;
+    - `startMeeting(title:app:mute:fromCall:language: String? = nil)` puts `language ?? settings.callLanguage(app: app, name: title)` in the config.
 
-  With the switch off, every meeting still gets `meetingLanguage`.
+  The three callers stay as they are (`AppHost+Meetings.swift:99`, `:146`, `AppHost+Calls.swift:90`). With the switch off, every meeting still gets `meetingLanguage`.
 - **Commit:** "Meetings: the language is set per meeting at Start and can change while it runs".
 
 ### Task 3: The call's language in the offer (spec §5, §6)
 
-- **Tests first** (`CallOfferTests`, with settings that have the switch on, Teams in English and a Teams rule «Retro» in Ukrainian, unless a test says otherwise):
-  - the switch off: `.offer` and `.autoStart` carry `language: nil`, and `.start` carries `meetingLanguage`;
-  - on: the offer of an unnamed Teams call shows `"en"`. Once `.named("Sprint retro")` arrives, the panel shows `"uk"`;
-  - `.languageChosen("auto")` changes the panel's language. Then each of Start transcript (`.pressedMain`), the auto-start's end and `.startCurrent` gives `.start(…, language: "auto")`;
-  - a pick that arrives later than a name keeps the pick;
+- **Tests first** (`CallOfferTests`). Unless a test says otherwise, the settings have the switch on, Teams in English, and a Teams rule «Retro» in Ukrainian:
+  - the switch off: `language(settings)` is nil, `.start` carries no pick, and so does `.start` after a `.languageChosen` sent with the switch off;
+  - on: an unnamed Teams call is `"en"`, and after `.named("Sprint retro")` it is `"uk"`;
+  - `.languageChosen("auto")` returns no effect. The panel's countdown is unchanged and the call still starts when it would have. After it, each of these gives `.start(…, language: "auto")`:
+    - Start transcript (`.pressedMain`);
+    - the auto-start's end;
+    - `.startCurrent` after the panel was dismissed;
+  - a pick that comes before the name keeps the pick;
   - `.languageChosen` with no call does nothing;
-  - `current?.language` follows the panel's language, and is nil with the switch off;
-  - a new call doesn't keep the last call's pick;
-  - `Panel.Text.language` is the panel's value for Offer and Auto, and nil for Call ended and Transcript ready.
-
-  The existing tests' `.start(title:app:)` gain the language their settings give.
+  - a new call (the first released, another taking the microphone) has no pick;
+  - `language(settings)` follows the settings given, without an event.
 - **Change:**
-  - `Call.language`;
-  - the event `.languageChosen(String)`;
-  - `language: String? = nil` as the last associated value of `Panel.offer` and `.autoStart`, so the panels' equality in the tests holds. The pattern matches in `pressedMain` and `pressedOther` take one more `_`;
-  - `Effect.start(title:app:language:)`;
-  - `Current.language`, kept from the last `handle`, since `current` has no settings;
-  - `Panel.Text.language`;
-  - `AppHost+Calls` passes `.start`'s language to `startMeeting`;
-  - the hand start, when `callOffer.current` is the same app and has a language, starts with that one (spec §6).
+  - `Call.picked`, the event `.languageChosen(String)`, `public var picked: String?` (the current call's) and `language(_ settings:)`;
+  - `Effect.start(title:app:language: String? = nil)`, with `start(_:_:)` and `.startCurrent` passing `call.picked` while the switch is on;
+  - `AppHost+Calls` binds the third value and passes it to `startMeeting`.
 - **Commit:** "Call offer: each call's language, picked on its panel or worked out from its app and rules".
 
 ### Task 4: The menu and Home (spec §6, §7)
 
 - **Tests first:**
   - **`MenuModelTests`:**
-    - the switch off, a recording: the greyed Meeting language as today, and the recording line without a language;
-    - on, recording in English: the line ends "· English", and in place of Meeting language there is "This meeting's language: English" with three items, English ticked, each `.setThisMeetingLanguage`;
-    - on, finishing: the item is greyed;
-    - on, no meeting: Meeting language as today.
-  - **`HomeModelTests`:** the call row's hint "Teams · English" with `call.language = "en"`. The recording card's detail ends "· English". With the switch off, neither changes.
+    - the switch off and recording: the greyed Meeting language as today, and the line without a language;
+    - on, recording in English: the line ends "· English". In place of Meeting language there is "This meeting's language: English", built by `languages(…)`, English ticked, each item `.setThisMeetingLanguage`;
+    - on and finishing: the item is greyed;
+    - on and no meeting: Meeting language as today;
+    - `LiveMeeting.language` nil while recording (the switch turned off mid-recording): as with the switch off.
+  - **`HomeModelTests`:**
+    - with `call.language = "en"`, a named call's hint is "Teams · English" and an unnamed one's is "English" (its title says Teams);
+    - the recording card's detail ends "· English";
+    - with nil, neither changes.
 - **Change:**
-  - `LiveMeeting.language`;
+  - `LiveMeeting.language` and `Current.language`, with `= nil` defaults so the existing initialisers stay;
   - `AppAction.setThisMeetingLanguage(String)`;
   - `MenuModel.meetingLine(_:title:language:)` and `build`;
   - `HomeModel` `meeting(_:)` and `card(_:)`;
-  - in the app, `liveMeeting()` gives `session.language` while the switch is on, and `perform(.setThisMeetingLanguage)` sets `meeting?.language` and refreshes the status.
+  - in the app:
+    - `liveMeeting()` gives `session.language` while the switch is on;
+    - the snapshot's call gets `callOffer.language(settings)`;
+    - `perform(.setThisMeetingLanguage)` sets `meeting?.language`, sends `.languageChosen`, and refreshes the status.
 - **Commit:** "Menu and Home: the meeting's language, and This meeting's language while it records".
 
-### Task 5: Settings, the panel's button and the name dialog; GATE on the debug build (spec §4–§7)
+### Task 5: The panel's button, the name dialog and the start message; GATE on the debug build (spec §4–§7)
 
 - **Change:**
-  - **`MeetingsSection`:** the switch under the language, and the picker titled Main language with its hint while on.
-  - **`CallsSection`:**
-    - each app's language menu (Main language, Ukrainian, English, Auto-detect) after its Auto · Offer · Off;
-    - each rule's language menu (App's language, …) after its choice;
-    - the footer's new sentence;
-    - all of these only while the switch is on.
-  - **`CallPanel`:**
-    - a `Picker` in menu style, left of the two buttons, when `text.language` is set;
-    - its pick goes to `AppHost`, which sends `.languageChosen` or, while a transcript runs, does `.setThisMeetingLanguage`;
-    - `panel-test` adds an Offer and an Auto with a language.
-  - **`askMeetingName`:**
-    - with the switch on, an accessory of the combo box and a Language popup, filled from the language worked out (Task 3);
-    - the later scan's name moves the popup, until the author touches it;
-    - it returns the name and the language.
+  - **`CallPanel`** (from Task 0):
+    - `show(_:language:onMain:onOther:onLanguage:)`. The model shows the menu only for Offer and Auto, and only with a language;
+    - `callEvent` passes `callOffer.language(settings)`;
+    - `onLanguage` sends `.languageChosen`;
+    - `panel-test` keeps its Offer and Auto with a language.
+  - **`askMeetingName`,** with the switch on:
+    - the accessory is the combo box and a Language popup, which starts with the call's pick (same app) or `callLanguage(app:name:)` for the scan's app and name;
+    - when the later scan fills the field, it also moves the popup with that scan's app and name, until the popup's own action has marked it touched;
+    - it returns the name and the popup's language, which goes to `startMeeting(…, language:)`.
   - **The start message:** "Language: English" in its detail, before the start notices, while the switch is on.
-- **Checks:** the debug build, the panel in light and dark, and the controls with VoiceOver's labels. Does a menu in the non-activating panel open and take a click while another app is in front? This is the riskiest point. If it doesn't, Claude says so at the gate with a way out.
-- **GATE:** the author looks at the debug build with the test home: F1, F2, F7 and F8 (a hand start with no call), F9 and F10. They also look at `panel-test` beside the installed Shepit. Their remarks are fixed in this task.
-- **Commit:** "Settings, call panel and name dialog: the language of each meeting".
+- **Checks:**
+  - `panel-test` in light and dark;
+  - the Settings page (Task 1) on the test home, including the rule row's width;
+  - the dialog with no call (the popup filled with the main language).
+- **GATE:** the author looks at the debug build with the test home (F1, F2, F10's settings) and at `panel-test` (F9). Their remarks are fixed in this task.
+- **Commit:** "Call panel and name dialog: the language of each meeting".
 
 ### Task 6: GATE on the installed app, with real calls (spec §10)
 
 - Ask the author before `scripts/install.sh`. It replaces the `slack-calls` build that H1–H10 need, so the author picks the moment.
-- **F3–F8 on real calls** with the author's own settings, which the author changes themselves in Settings. Report counts and the language only, never what was said.
+- **F3–F8, and F1 and F10's transcripts, on real calls,** with the author's own settings, which the author changes themselves in Settings. Report counts and the language only, never what was said.
 - **Afterwards:** the author decides which build stays installed.
+  - If it is the `slack-calls` build, editing the rules there drops every rule's `language`. That build writes four keys per rule. Nothing else breaks, since it ignores the keys it doesn't know.
 - **Commit:** the checklist's results, and any fixes from the author's remarks.
 
 ### Task 7: Docs and version (process §5)
 
-- README: the meeting language, Language for each meeting, the Calls menus, the panel, and the three keys in the settings table.
-- `docs/architecture.md`: a "Meeting languages" part.
-- `docs/future-ideas.md`:
+- **README:**
+  - the meeting language and Language for each meeting;
+  - the Calls menus, the panel and the dialog;
+  - the three keys in the settings table.
+- **`docs/architecture.md`:** a "Meeting languages" part.
+- **`docs/future-ideas.md`:**
   - Next item 8 done;
   - "A main language, and another for one meeting" crossed out, with what was built;
-  - "Meeting languages: left open".
-- `docs/manual-test-checklist.md`: the results.
-- The version, asked of the author (merge order with `slack-calls` and `interface-language`): `Info.plist` and `docs/releases/<version>.md`.
+  - "Meeting languages: left open", with the hand start with the dialog off, which finds no name and so no rule's language.
+- **`docs/manual-test-checklist.md`:** the results.
+- **The version:** asked of the author (merge order with `slack-calls` and `interface-language`), then `Info.plist` and `docs/releases/<version>.md`.
 - Then the end-of-branch reviews (process §5.3).
 - **Commit:** "Docs and version <x>: a language for each meeting".
 
 ## Open questions (asked when the task starts, not blockers)
 
-- Task 5: if a menu doesn't open in the non-activating panel, a row of three small buttons (Ukrainian · English · Auto) in the same place, or the panel made key while its menu is open.
+- Task 0: if the menu doesn't work in the panel, which way out (three buttons, or the panel made key while its menu is open).
 - Task 6: which calls the author has that week to check F3–F8 (an English one is needed).
 
 ## Progress
 
-- 2026-12-14: plan written; F1–F10 in the checklist.
+- 2026-12-14: plan written; F1–F10 in the checklist (5e70b2a, 1f4bb72).
+- 2026-12-14: plan review by the critic and the improver; their findings taken as above.
