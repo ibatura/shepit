@@ -16,6 +16,11 @@ public enum InterfaceLanguage: String, CaseIterable, Sendable {
         return (file?["interfaceLanguage"] as? String).flatMap(Self.init(rawValue:)) ?? .system
     }
 
+    /// Ukrainian when Shepit speaks it, otherwise English, for dates and decimals, so a number and the words around it
+    /// are one language. Read once: the language is set before anything is shown and stays for the run.
+    public static let shownLocale = Bundle.main.localizations.contains("uk") && Bundle.main.preferredLocalizations.first == "uk"
+        ? Locale(identifier: "uk") : Locale(identifier: "en_US_POSIX")
+
     /// The process's language list for this choice. Same as macOS looks only at the first of `macOS`, its list or
     /// Shepit's line in Language & Region: Ukrainian further down still gives English (the author, 2026-12-14).
     public func languages(macOS: [String]) -> [String] {

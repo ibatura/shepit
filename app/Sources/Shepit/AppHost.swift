@@ -147,7 +147,7 @@ final class AppHost: ControllerHost {
         if before?.liveDraft == false, after.liveDraft { Task { await self.models.preload([.preview]) } }
         if initial || before?.theme != after.theme { applyTheme(after.theme) }
         if initial || before?.accentColor != after.accentColor { applyAccentColor(after.accentColor) }
-        if announce, settingsOK, dictionaryOK { panel.message(String(localized: "Config reloaded"), symbol: .reloaded) }
+        if announce, settingsOK, dictionaryOK { panel.message("Config reloaded", symbol: .reloaded) }
         refreshStatus()
     }
 
@@ -284,10 +284,10 @@ final class AppHost: ControllerHost {
     }
 
     private func clearStatistics() {
-        askToClear(String(localized: "Clear statistics?"), String(localized: "Deletes all recorded usage statistics on this Mac. This cannot be undone.")) { [unowned self] in
+        askToClear("Clear statistics?", "Deletes all recorded usage statistics on this Mac. This cannot be undone.") { [unowned self] in
             do {
                 try stats.clear()
-                panel.message(String(localized: "Statistics cleared"), symbol: .cleared)
+                panel.message("Statistics cleared", symbol: .cleared)
             } catch {
                 showAlert(error.localizedDescription)
             }
@@ -296,10 +296,10 @@ final class AppHost: ControllerHost {
 
     /// Clear history… and Clear statistics… are pressed in the window, so they ask in a sheet on it, as every Delete…
     /// there does (the author, 2026-11-23); a dialog of its own if no window is in front.
-    private func askToClear(_ title: String, _ message: String, clear: @escaping @MainActor () -> Void) {
+    private func askToClear(_ title: LocalizedStringResource, _ message: LocalizedStringResource, clear: @escaping @MainActor () -> Void) {
         let alert = NSAlert()
-        alert.messageText = title
-        alert.informativeText = message
+        alert.messageText = String(localized: title)
+        alert.informativeText = String(localized: message)
         alert.alertStyle = .warning
         alert.addButton(withTitle: String(localized: "Clear"))
         alert.addButton(withTitle: String(localized: "Cancel"))
@@ -328,7 +328,7 @@ final class AppHost: ControllerHost {
         case .copyText(let text):
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(text, forType: .string)
-            panel.message(String(localized: "Copied"), symbol: .copied)
+            panel.message("Copied", symbol: .copied)
         case .grantAccessibility: Permissions.requestAccessibility()
         case .grantMicrophone: Permissions.requestMicrophone()
         case .startMeeting: Task { await startMeeting() }
@@ -360,14 +360,14 @@ final class AppHost: ControllerHost {
     }
 
     private func clearHistory() {
-        askToClear(String(localized: "Clear dictation history?"), String(localized: "Deletes every kept dictation and the kept audio of failed attempts. This cannot be undone.")) { [unowned self] in
+        askToClear("Clear dictation history?", "Deletes every kept dictation and the kept audio of failed attempts. This cannot be undone.") { [unowned self] in
             do {
                 try dictations.clear()
             } catch {
-                return panel.message(String(localized: "Could not clear history: \(error.localizedDescription)"), symbol: .warning)
+                return panel.message("Could not clear history: \(error.localizedDescription)", symbol: .warning)
             }
             FailedAudio.cleanup(Paths.failedDir, olderThanHours: 0, now: Date().addingTimeInterval(1))
-            panel.message(String(localized: "History cleared"), symbol: .cleared)
+            panel.message("History cleared", symbol: .cleared)
         }
     }
 
@@ -389,12 +389,12 @@ final class AppHost: ControllerHost {
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         switch AddWord.parse(selected: selected, input: field.stringValue) {
         case .error(let message):
-            panel.message(message, symbol: .warning)
+            panel.message(verbatim: message, symbol: .warning)
         case .rule(let wrong, let right):
             do {
                 try dictionaryStore.addRule(wrong: wrong, right: right)
                 settingsModel.refresh() // the open Dictionary section shows it at once
-                panel.message(wrong.isEmpty ? "+ \(right)" : "\(wrong) → \(right)", symbol: .dictionary)
+                panel.message(verbatim: wrong.isEmpty ? "+ \(right)" : "\(wrong) → \(right)", symbol: .dictionary)
             } catch {
                 showAlert(error.localizedDescription)
             }
@@ -447,7 +447,7 @@ final class AppHost: ControllerHost {
         do {
             try dictations.add(text: text, app: app, at: Date())
         } catch {
-            panel.message(String(localized: "Could not write history: \(error.localizedDescription)"), symbol: .warning)
+            panel.message("Could not write history: \(error.localizedDescription)", symbol: .warning)
         }
     }
 
@@ -464,8 +464,8 @@ final class AppHost: ControllerHost {
     func overlay(_ event: OverlayEvent) {
         switch event {
         // The dictation's own notices (dictation look design §6); they show with the panel off too.
-        case .message(let text): panel.message(text, symbol: .warning, endsDictation: true)
-        case .aside(let text): panel.message(text, symbol: .warning)
+        case .message(let text): panel.message(verbatim: text, symbol: .warning, endsDictation: true)
+        case .aside(let text): panel.message(verbatim: text, symbol: .warning)
         case _ where !settings.overlay: break
         case .recording(let at): panel.recording(at)
         case .transcribing: panel.transcribing()
@@ -487,7 +487,7 @@ final class AppHost: ControllerHost {
     func bindCancel(_ on: Bool) { hotkeys.setCancelEnabled(on) }
     func recordingStarted() {
         // "…not found — using the system default": over the recording for a while, or alone with the panel off.
-        if let microphoneNotice { panel.message(microphoneNotice, symbol: .warning) }
+        if let microphoneNotice { panel.message(verbatim: microphoneNotice, symbol: .warning) }
         preview.start()
     }
     func recordingEnded() {

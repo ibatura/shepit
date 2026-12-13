@@ -98,10 +98,6 @@ refuses "a prompt the catalog has and Info.plist doesn't" 'p["strings"]["NSCamer
     "InfoPlist.xcstrings has NSCameraUsageDescription, which Info.plist doesn't"
 refuses "a prompt without Ukrainian" 'del p["strings"]["NSMicrophoneUsageDescription"]["localizations"]["uk"]' \
     "InfoPlist.xcstrings: NSMicrophoneUsageDescription has no Ukrainian"
-made 'del c["strings"]["Start transcript"]["localizations"]'
-strings --app "$T/app" check --allow-untranslated >"$T/out" 2>&1 || fail "--allow-untranslated refused a key without Ukrainian"
-grep -qF "1 of 5 strings without Ukrainian yet" "$T/out" || fail "--allow-untranslated didn't count it"
-
 # todo: the keys without Ukrainian, where the code has them.
 made 'del c["strings"]["Start transcript"]["localizations"]'
 strings --app "$T/app" todo >"$T/out" 2>&1

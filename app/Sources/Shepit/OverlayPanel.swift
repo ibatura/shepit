@@ -81,7 +81,12 @@ final class OverlayPanel {
     /// transcription, which goes on, the notice shows for a while and the panel comes back to it; one that `endsDictation`
     /// ("Nothing recognized") takes its place and hides it, as a notice does over anything else (end-of-branch review,
     /// 2026-12-02).
-    func message(_ text: String, detail: String = "", symbol: NoticeSymbol, endsDictation: Bool = false) {
+    func message(_ text: LocalizedStringResource, detail: String = "", symbol: NoticeSymbol, endsDictation: Bool = false) {
+        message(verbatim: String(localized: text), detail: detail, symbol: symbol, endsDictation: endsDictation)
+    }
+
+    /// A notice already in the interface language: an error's own description, a dictation's text.
+    func message(verbatim text: String, detail: String = "", symbol: NoticeSymbol, endsDictation: Bool = false) {
         let notice = OverlayModel.Content.notice(text, detail: detail, symbol)
         let seconds = Self.noticeSeconds * (detail.isEmpty ? 1 : 2)
         let goesOn = model.content == .recording || model.content == .transcribing
@@ -381,33 +386,33 @@ enum OverlayTest {
                 ("\(look): a draft of one line", 1.5, { panel.preview(String(long.prefix(50))) }),
                 ("\(look): the widest draft", 2.5, { panel.preview(long) }),
                 ("\(look): transcribing", 2.5, { panel.transcribing() }),
-                ("\(look): a notice while transcribing, then back to it", 2.7, { panel.message(String(localized: "Microphone disconnected"), symbol: .warning) }),
+                ("\(look): a notice while transcribing, then back to it", 2.7, { panel.message("Microphone disconnected", symbol: .warning) }),
                 ("", 0.5, {}),
                 ("\(look): done", 1.5, { panel.done(long) }),
-                ("\(look): the Accessibility notice", 3, { panel.message(Controller.copiedNotice, symbol: .warning) }),
+                ("\(look): the Accessibility notice", 3, { panel.message(verbatim: Controller.copiedNotice, symbol: .warning) }),
                 ("\(look): the longest notice", 3, {
                     // The real notice's words, so it is the longest in either language.
                     let failed = String(localized: "Transcription failed: \("The operation couldn’t be completed. (ShepitEngines.EngineError error 1.)")")
-                    panel.message(String(localized: "\(failed) — audio kept in \("~/.local/share/dictation/failed/2026-12-01 10-00-00.wav")"),
+                    panel.message("\(failed) — audio kept in \("~/.local/share/dictation/failed/2026-12-01 10-00-00.wav")",
                                   symbol: .warning, endsDictation: true)
                 }),
                 ("\(look): a notice with a long detail", 5.5, {
-                    panel.message(String(localized: "Transcript not added to the meetings list"),
+                    panel.message("Transcript not added to the meetings list",
                                   detail: String(localized: "\("2026-12-01 10-00 Weekly sync.md"): \("the database is locked"). Add notes… in Meetings adds it."),
                                   symbol: .warning)
                 }),
                 ("\(look): a notice with a detail", 5.5, {
-                    panel.message(String(localized: "Meeting transcript started"),
+                    panel.message("Meeting transcript started",
                                   detail: String(localized: "Speakers won't be detected: download the speaker model in Settings → Meetings"), symbol: .started)
                 }),
                 ("\(look): a notice during a recording, then back to it", 2.7, {
                     panel.recording(Date())
-                    panel.message(String(localized: "Config reloaded"), symbol: .reloaded)
+                    panel.message("Config reloaded", symbol: .reloaded)
                 }),
                 ("", 0.5, {}),
                 ("\(look): Nothing recognized ends the transcription, hidden after it", 2.7, {
                     panel.transcribing()
-                    panel.message(String(localized: "Nothing recognized"), symbol: .warning, endsDictation: true)
+                    panel.message("Nothing recognized", symbol: .warning, endsDictation: true)
                 }),
                 ("", 0.5, {}),
                 ("\(look): done, then a new recording within 100 ms", 0.1, { panel.done("Коротко.") }),
@@ -416,7 +421,7 @@ enum OverlayTest {
                 ("", 1.5, { panel.hide() }),
                 ("\(look): the missing microphone, stopped after 1 s", 1, {
                     panel.recording(Date())
-                    panel.message(String(localized: #"Microphone "\#("USB Mic")" not found — using the system default"#), symbol: .warning)
+                    panel.message(#"Microphone "\#("USB Mic")" not found — using the system default"#, symbol: .warning)
                 }),
                 ("", 3, { panel.transcribing() }),
                 ("", 2, { panel.done("Коротко.") }),

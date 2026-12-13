@@ -203,7 +203,7 @@ final class MeetingsModel {
         do {
             prints = try await MeetingStore.prints(in: store.file, except: id)
         } catch {
-            failed(String(localized: "Can't recognise voices in \(file(meeting.path))"), error)
+            failed("Can't recognise voices in \(file(meeting.path))", error)
             return
         }
         guard let result = await edit(id, { try store.recognise($0, prints: prints) }) else { return }
@@ -242,7 +242,7 @@ final class MeetingsModel {
         await warm([URL(fileURLWithPath: meeting.path)])
         // As it is now: renamed again, moved or removed while its note was read.
         guard let meeting = meetings.first(where: { $0.id == meeting.id }), !missing.contains(meeting.id) else {
-            failed(String(localized: "Can't rename \(file(meeting.path))"), CocoaError(.fileNoSuchFile))
+            failed("Can't rename \(file(meeting.path))", CocoaError(.fileNoSuchFile))
             return false
         }
         guard title != meeting.title else { return true }
@@ -250,7 +250,7 @@ final class MeetingsModel {
             try store.rename(meeting, to: title, template: settings().meetingFileName,
                              namesFile: Paths.dataDir.appending(path: MeetingNames.fileName))
         } catch {
-            failed(String(localized: "Can't rename \(file(meeting.path))"), error)
+            failed("Can't rename \(file(meeting.path))", error)
             return false
         }
         reload()
@@ -330,7 +330,7 @@ final class MeetingsModel {
         do {
             try store.relink(meeting.id, path: url.path)
         } catch {
-            failed(String(localized: "Can't use \(file(url.path))"), error)
+            failed("Can't use \(file(url.path))", error)
         }
         reload()
     }
@@ -355,7 +355,7 @@ final class MeetingsModel {
         do {
             try store.remove(meeting, trash: trash)
         } catch {
-            failed(String(localized: "Can't remove \(file(meeting.path))"), error)
+            failed("Can't remove \(file(meeting.path))", error)
         }
         if selection == .meeting(meeting.id) { selection = nil }
         reload()
@@ -381,19 +381,19 @@ final class MeetingsModel {
         // the database), and the meeting shows "note not found".
         guard FileManager.default.fileExists(atPath: meeting.path) else {
             missing.insert(id)
-            failed(String(localized: "Can't change \(file(meeting.path))"), CocoaError(.fileNoSuchFile))
+            failed("Can't change \(file(meeting.path))", CocoaError(.fileNoSuchFile))
             return nil
         }
         do {
             value = try body(meeting)
         } catch {
-            failed(String(localized: "Can't change \(file(meeting.path))"), error)
+            failed("Can't change \(file(meeting.path))", error)
         }
         return value
     }
 
-    private func failed(_ title: String, _ error: Error) {
-        notice = Notice(title: title, message: error.localizedDescription)
+    private func failed(_ title: LocalizedStringResource, _ error: Error) {
+        notice = Notice(title: String(localized: title), message: error.localizedDescription)
     }
 
     private func file(_ path: String) -> String { URL(fileURLWithPath: path).lastPathComponent }

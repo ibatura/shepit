@@ -6,8 +6,7 @@ The debug build writes each source file's localizable strings to app/.build/stri
 
   strings.py touch-unbuilt         touches the sources that have no .stringsdata yet, so the next build writes it
   strings.py sync                  xcstringstool sync of Localizable.xcstrings; prints and removes the stale keys
-  strings.py check [--allow-untranslated]
-                                   fails when the catalog and the code differ or the Ukrainian is missing or wrong
+  strings.py check                 fails when the catalog and the code differ or the Ukrainian is missing or wrong
   strings.py todo [file…]          the keys without Ukrainian, by file and line
   strings.py fill MAP.json         Ukrainian from a flat {key: text, or {one, few, many, other}} map
   strings.py literals [file…]      prose literals in the code that no lookup reaches
@@ -150,7 +149,7 @@ def sync(app, _):
     return 0
 
 
-def check(app, args):
+def check(app, _):
     files, unbuilt = app.built()
     if unbuilt:
         return complain([f"no .stringsdata for {s.relative_to(app.root)}: run make strings" for s in unbuilt])
@@ -159,17 +158,9 @@ def check(app, args):
     found += [f"in the catalog, not in the code (run make strings): {key!r}" for key in sorted(catalog.keys() - code.keys())]
     found += [f"marked stale (run make strings): {key!r}" for key, entry in sorted(catalog.items())
               if entry.get("extractionState") == "stale" and key in code]
-    untranslated = []
     for key, entry in sorted(catalog.items()):
         texts = ukrainian(entry)
-        if not translated(texts):
-            untranslated.append(key)
-        else:
-            found += faults(key, entry, texts)
-    if untranslated and args.allow_untranslated:
-        print(f"{len(untranslated)} of {len(catalog)} strings without Ukrainian yet")
-    else:
-        found += [f"no Ukrainian: {key!r}" for key in untranslated]
+        found += faults(key, entry, texts) if translated(texts) else [f"no Ukrainian: {key!r}"]
     return complain(found + app.info_plist_faults())
 
 
@@ -259,9 +250,7 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("touch-unbuilt").set_defaults(run=touch_unbuilt)
     commands.add_parser("sync").set_defaults(run=sync)
-    checking = commands.add_parser("check")
-    checking.add_argument("--allow-untranslated", action="store_true")
-    checking.set_defaults(run=check)
+    commands.add_parser("check").set_defaults(run=check)
     listing = commands.add_parser("todo")
     listing.add_argument("files", nargs="*")
     listing.set_defaults(run=todo)

@@ -8105,6 +8105,22 @@
         }
       }
     },
+    "has unknown task \"%@\"; allowed: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "has unknown task \"%1$@\"; allowed: %2$@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "має невідому задачу \"%1$@\"; допустимі: %2$@"
+          }
+        }
+      }
+    },
     "heard" : {
       "localizations" : {
         "uk" : {
@@ -8223,6 +8239,16 @@
         }
       }
     },
+    "must be a key name like \"space\" or \"d\"" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "має бути назвою клавіші, як-от \"space\" чи \"d\""
+          }
+        }
+      }
+    },
     "must be a list of rules, each with app (%@), match (contains, is), text and then (auto, offer, off)" : {
       "localizations" : {
         "uk" : {
@@ -8239,6 +8265,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "має бути списком із: %@, кожна не більше одного разу"
+          }
+        }
+      }
+    },
+    "must be a list of: cmd, alt, ctrl, shift" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "має бути списком із: cmd, alt, ctrl, shift"
           }
         }
       }
@@ -8279,12 +8315,32 @@
         }
       }
     },
+    "must be an object" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "має бути обʼєктом"
+          }
+        }
+      }
+    },
     "must be an object from an app (%@) to auto, offer or off" : {
       "localizations" : {
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "має бути обʼєктом, де програмі (%@) відповідає auto, offer чи off"
+          }
+        }
+      }
+    },
+    "must be an object like {\"mods\": [\"alt\"], \"key\": \"space\"}" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "має бути обʼєктом на зразок {\"mods\": [\"alt\"], \"key\": \"space\"}"
           }
         }
       }
@@ -8432,130 +8488,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "settings.json: \"%1$@\" %2$@"
-          }
-        }
-      }
-    },
-    "settings.json: \"%@\" must be an object" : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "settings.json: \"%@\" має бути обʼєктом"
-          }
-        }
-      }
-    },
-    "settings.json: \"%@\" must be an object like {\"mods\": [\"alt\"], \"key\": \"space\"}" : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "settings.json: \"%@\" має бути обʼєктом на зразок {\"mods\": [\"alt\"], \"key\": \"space\"}"
-          }
-        }
-      }
-    },
-    "settings.json: \"%@.engine\" must be one of: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "settings.json: \"%1$@.engine\" must be one of: %2$@"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "settings.json: \"%1$@.engine\" має бути одним із: %2$@"
-          }
-        }
-      }
-    },
-    "settings.json: \"%@.key\" must be a key name like \"space\" or \"d\"" : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "settings.json: \"%@.key\" має бути назвою клавіші, як-от \"space\" чи \"d\""
-          }
-        }
-      }
-    },
-    "settings.json: \"%@.model\" must be one of: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "settings.json: \"%1$@.model\" must be one of: %2$@"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "settings.json: \"%1$@.model\" має бути одним із: %2$@"
-          }
-        }
-      }
-    },
-    "settings.json: \"%@.mods\" must be a list of: cmd, alt, ctrl, shift" : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "settings.json: \"%@.mods\" має бути списком із: cmd, alt, ctrl, shift"
-          }
-        }
-      }
-    },
-    "settings.json: \"engines\" has unknown task \"%@\"; allowed: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "settings.json: \"engines\" has unknown task \"%1$@\"; allowed: %2$@"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "settings.json: \"engines\" має невідому задачу \"%1$@\"; допустимі: %2$@"
-          }
-        }
-      }
-    },
-    "settings.json: \"engines\" must be an object" : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "settings.json: \"engines\" має бути обʼєктом"
-          }
-        }
-      }
-    },
-    "settings.json: \"overlayStyle\" must be an object" : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "settings.json: \"overlayStyle\" має бути обʼєктом"
-          }
-        }
-      }
-    },
-    "settings.json: \"overlayStyle.%@\" %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "settings.json: \"overlayStyle.%1$@\" %2$@"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "settings.json: \"overlayStyle.%1$@\" %2$@"
           }
         }
       }
