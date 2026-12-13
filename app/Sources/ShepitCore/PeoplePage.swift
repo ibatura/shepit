@@ -69,7 +69,7 @@ public enum PeoplePage {
         return meetings.compactMap { meeting in
             byMeeting[meeting.id].map { presence in
                 let (title, date) = describe(meeting)
-                let talk = presence.words.map { [presence.seconds.map(StatisticsPage.duration) ?? "–", String(localized: "\($0.formatted()) words", comment: "a grouped number: «слів: 1 234»")] }
+                let talk = presence.words.map { [presence.seconds.map(StatisticsPage.duration) ?? "–", counted($0, one: "1 word", other: "\($0.formatted()) words")] }
                     ?? presence.seconds.map { [StatisticsPage.duration($0)] } ?? ["–"]
                 return MeetingRow(id: meeting.id, title: title, date: date, talk: talk.joined(separator: " · "))
             }

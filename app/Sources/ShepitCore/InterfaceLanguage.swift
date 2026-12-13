@@ -3,7 +3,7 @@ import Foundation
 /// The language Shepit speaks (interface language design §4): `interfaceLanguage` in settings.json. A note's own words
 /// and the speech languages don't follow it.
 public enum InterfaceLanguage: String, CaseIterable, Sendable {
-    /// `system` is Same as macOS: its language list, or Shepit's line in Language & Region.
+    /// `system` is Same as macOS: Ukrainian when macOS's first language for Shepit is, English otherwise.
     case system, en, uk
 
     /// What Shepit started with: `main.swift` sets it before any string is looked up.
@@ -16,8 +16,12 @@ public enum InterfaceLanguage: String, CaseIterable, Sendable {
         return (file?["interfaceLanguage"] as? String).flatMap(Self.init(rawValue:)) ?? .system
     }
 
-    /// The process's language list for this choice; nil leaves macOS's.
-    public var languages: [String]? { self == .system ? nil : [rawValue] }
+    /// The process's language list for this choice. Same as macOS looks only at the first of `macOS`, its list or
+    /// Shepit's line in Language & Region: Ukrainian further down still gives English (the author, 2026-12-14).
+    public func languages(macOS: [String]) -> [String] {
+        guard self == .system else { return [rawValue] }
+        return [macOS.first.flatMap { Locale(identifier: $0).language.languageCode?.identifier } == "uk" ? "uk" : "en"]
+    }
 
     /// Why Restart Shepit has to wait (interface language design §4.3); nil when it can run.
     public static func restartBlocked(_ snapshot: AppSnapshot) -> String? {

@@ -25,7 +25,7 @@ Round 1 (2026-12-11, dictated):
 - **The interface language and a note's language are separate.** This part changes only the interface. A note's text is in the meeting's speech language (Ukrainian, English or Auto-detect), and the interface language doesn't touch it: a Ukrainian interface can write an English note and the other way round. (Q1; none of the options offered: the interface language at Start, recommended; always English; as today; the meeting's speech language.)
 - **Shepit's own words in a note are always English.** A note is a file, and the interface doesn't reach what is in a file. The call label, the ⚠ lines, the unrecognised line and `Person N` are written in English whatever the interface; only `Співрозмовники` needs a new name. A note written before keeps its Ukrainian words and reads as it does today.
 - **The call label is `Participants`** in new notes (Q5; the author's choice: `Others` was recommended, `Call` and `Remote` offered).
-- **Shepit's own setting, Same as macOS by default** (Q2, recommended): `interfaceLanguage` in `settings.json`, chosen in Settings → Appearance from Same as macOS, English and Українська. Same as macOS also lets macOS's per-app language decide. This Mac's language list starts with English, so nothing changes for the author until they choose.
+- **Shepit's own setting, Same as macOS by default** (Q2, recommended): `interfaceLanguage` in `settings.json`, chosen in Settings → Appearance from Same as macOS, English and Українська. Same as macOS also lets macOS's per-app language decide; it is Ukrainian only when macOS's first language for Shepit is (§4.2). This Mac's language list starts with English, so nothing changes for the author until they choose.
 - **The language changes after a restart, with Restart Shepit next to the choice** (Q3, recommended), greyed while a dictation or a transcript runs.
 - **Claude translates, after the author approves a glossary** (Q4, recommended): the glossary is §8; the author checks each part in the installed app at the gates and can change any string in Xcode's catalog editor; `make test` fails while a string has no Ukrainian.
 
@@ -52,13 +52,13 @@ Round 1 (2026-12-11, dictated):
 ### 4.1 The setting
 
 - `interfaceLanguage` in `settings.json`: `"system"` (Same as macOS, the default), `"en"` or `"uk"`. A file without the key reads as `"system"`; a value that isn't one of the three is reported as the other settings errors are, and Shepit starts as with `"system"`.
-- Settings → Appearance, first row: **Interface language**, a picker with Same as macOS, English and Українська. English and Українська are always written in their own language, in both interfaces, so a user who picked the wrong one finds the way back. Same as macOS is translated («Як у macOS»), as the theme's is.
+- Settings → Appearance, first row: **Interface language**, a picker with Same as macOS, English and Українська. English and Українська are always written in their own language, in both interfaces, so a user who picked the wrong one finds the way back. Same as macOS is translated («Як у системі (macOS)»), as the theme's is.
 - `SettingsModel.Section.appearance` gets the key; its line becomes "How Shepit looks and which language it speaks." (or as close as the page's style allows).
 
 ### 4.2 At launch
 
-- The first thing `main.swift` does, before any string is looked up, is read `interfaceLanguage` from `settings.json` and, for `"en"` or `"uk"`, set the process's language list to that one language (`AppleLanguages` in the argument domain). It reads the file raw, only this key, without the settings' validation, whose messages are themselves translated strings: the first string looked up fixes the language for the whole run.
-- Nothing is written to Shepit's preferences. With `"system"` nothing is set, so macOS decides: its language list, or Shepit's own line in System Settings → General → Language & Region → Applications.
+- The first thing `main.swift` does, before any string is looked up, is read `interfaceLanguage` from `settings.json` and set the process's language list to one language (`AppleLanguages` in the argument domain): `"en"` or `"uk"` as chosen; for `"system"`, Ukrainian when the first language of macOS's list for Shepit (its own list, or Shepit's line in System Settings → General → Language & Region → Applications) is Ukrainian, English otherwise, also when Ukrainian comes later in the list (the author, 2026-12-14; macOS by itself would take the first language Shepit has). It reads the file raw, only this key, without the settings' validation, whose messages are themselves translated strings: the first string looked up fixes the language for the whole run.
+- Nothing is written to Shepit's preferences.
 - It runs for every command, so `Shepit panel-test` and `Shepit overlay-test` show the panels in the chosen language.
 - A file that can't be read or parsed is `"system"`.
 

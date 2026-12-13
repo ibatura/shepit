@@ -13,9 +13,15 @@ struct InterfaceLanguageTests {
     }
 
     @Test func eachChoiceSetsItsOwnLanguageOnly() {
-        #expect(InterfaceLanguage.system.languages == nil)
-        #expect(InterfaceLanguage.en.languages == ["en"])
-        #expect(InterfaceLanguage.uk.languages == ["uk"])
+        #expect(InterfaceLanguage.en.languages(macOS: ["uk"]) == ["en"])
+        #expect(InterfaceLanguage.uk.languages(macOS: ["en"]) == ["uk"])
+    }
+
+    @Test(arguments: [
+        (["uk-UA", "en"], "uk"), (["uk"], "uk"), (["en-GB", "uk"], "en"), (["ru", "uk", "en"], "en"), (["de"], "en"), ([], "en"),
+    ] as [([String], String)])
+    func sameAsMacOSIsUkrainianOnlyWhenMacOSStartsWithIt(macOS: [String], language: String) {
+        #expect(InterfaceLanguage.system.languages(macOS: macOS) == [language])
     }
 
     @Test func restartWaitsForADictationAndATranscript() {

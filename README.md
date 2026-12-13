@@ -313,7 +313,7 @@ Benchmark details: `docs/features/specs/2026-10-18-native-app/02-engines.md` §7
 | `callOfferSeconds` | `15` | `0`, or 5–120 | Seconds until the offer panel hides; `0` keeps it until you press a button |
 | `callAutoStartSeconds` | `5` | 3–60 | Length of the Auto countdown |
 | `callAutoStopSeconds` | `10` | 3–120 | Seconds from the call's end until the transcript stops, unless you press Keep recording |
-| `interfaceLanguage` | `"system"` | `"system"`, `"en"`, `"uk"` | The language Shepit's menus, window and panels speak; `system` follows macOS (also Shepit's own line in System Settings → General → Language & Region). It takes effect when Shepit starts. A note's own words stay English, and the speech languages are set apart |
+| `interfaceLanguage` | `"system"` | `"system"`, `"en"`, `"uk"` | The language Shepit's menus, window and panels speak; `system` is Ukrainian when macOS's first language is Ukrainian (or Shepit's own line in System Settings → General → Language & Region → Applications is), English otherwise. It takes effect when Shepit starts. A note's own words stay English, and the speech languages are set apart |
 | `theme` | `"system"` | `"system"`, `"light"`, `"dark"` | Light or dark for the window, the call panels and the dialogs; `system` follows macOS |
 | `accentColor` | `"system"` | `"system"`, `"blue"`, `"purple"`, `"pink"`, `"red"`, `"orange"`, `"yellow"`, `"green"`, `"graphite"` | Accent colour; `system` follows macOS |
 | `rememberVoices` | `false` | `true`, `false` | Keep a voice sample of each transcript line on this Mac, so people you name are recognised in later meetings (set in the window's People section) |
