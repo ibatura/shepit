@@ -39,7 +39,7 @@
 **The test home** is made in the scratchpad: `.config/dictation/settings.json` from `examples/settings.json` with `languageForEachMeeting` on, Google Meet in Ukrainian and a Teams rule «contains Sync» in English. A copy with neither new key serves F1 and F10. Never the author's own `~/.config/dictation` or `~/.local/share/dictation`.
 
 **Two gates:**
-- Task 5: the looks on the debug build (F1, F2, F9, F10, and F7 with a transcript started by hand and no call). Claude asks before quitting the installed Shepit.
+- Task 5: the looks on the debug build (F1, F2, F9, F10, and F7 and F8 with a transcript started by hand and no call). Claude asks before quitting the installed Shepit.
 - Task 6: the installed app on real calls (F3–F8). Claude asks before installing, as it replaces the `slack-calls` build. The author picks the moment, after H1–H10 or between them.
 
 **Tasks 1 and 2 are risky.** Task 1 changes how `callRules` is read: an old file's rules must read as before. Task 2 changes what every meeting is recognised with. The reviewers read every caller of `callChoice`, `CallRule.init(file:)`, `MeetingServices.transcribe` and `startMeeting`. They check that with the switch off every meeting gets `meetingLanguage`, as it does today.
@@ -209,7 +209,7 @@ README.md, docs/architecture.md, docs/future-ideas.md, app/Resources/Info.plist,
     - it returns the name and the language.
   - **The start message:** "Language: English" in its detail, before the start notices, while the switch is on.
 - **Checks:** the debug build, the panel in light and dark, and the controls with VoiceOver's labels. Does a menu in the non-activating panel open and take a click while another app is in front? This is the riskiest point. If it doesn't, Claude says so at the gate with a way out.
-- **GATE:** the author looks at the debug build with the test home: F1, F2, F7 (a hand start with no call), F9 and F10. They also look at `panel-test` beside the installed Shepit. Their remarks are fixed in this task.
+- **GATE:** the author looks at the debug build with the test home: F1, F2, F7 and F8 (a hand start with no call), F9 and F10. They also look at `panel-test` beside the installed Shepit. Their remarks are fixed in this task.
 - **Commit:** "Settings, call panel and name dialog: the language of each meeting".
 
 ### Task 6: GATE on the installed app, with real calls (spec §10)
