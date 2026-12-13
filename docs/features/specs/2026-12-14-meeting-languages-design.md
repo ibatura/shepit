@@ -1,7 +1,7 @@
 # A language for each meeting: design
 
 - **Date:** 2026-12-14
-- **Status:** complete, for the author's approval.
+- **Status:** approved by the author on 2026-12-14, with the switch's name changed (§2, round 4).
 - **Place in the build order:** "Next" item 8 in `docs/future-ideas.md`, "A language for the next meeting only". The write-up is "A main language, and another for one meeting" under "New ideas". The questions changed the idea: there is no "next meeting" language. Instead, each meeting gets a language when it starts (§2, round 2).
 - **Builds on:**
   - the settings review design, `2026-11-23-settings-review-design.md`: Settings → Meetings with the Calls part, Auto · Offer · Off per app, rules by meeting name (§7), and the 🎙 menu in groups (§6);
@@ -17,7 +17,7 @@ The author speaks Ukrainian on most calls. For an English call they switch the m
 This part keeps that language as the **main language** and lets a meeting have another one without changing it:
 - **Settings:** a call app, or a rule by meeting name, can have a language of its own. For example, Google Meet is always in Ukrainian, and Teams' «Sync with US» is in English.
 - **Each meeting:** the call panel, the name dialog at Start and the 🎙 menu while recording choose the language of that meeting only. When it stops, nothing is left to switch back.
-- **The switch:** all of this sits behind one switch in Settings → Meetings, **Meetings in several languages**, off by default. With it off, Shepit is as today.
+- **The switch:** all of this sits behind one switch in Settings → Meetings, **Language for each meeting**, off by default. With it off, Shepit is as today.
 
 ## 2. Decided by the author
 
@@ -35,10 +35,13 @@ This part keeps that language as the **main language** and lets a meeting have a
 **Round 2 (2026-12-14).** The author asked for a language in the rules too, "Chrome only Ukrainian, Slack only Ukrainian". They also asked to think again about "next meeting", which they didn't much like.
 - **This meeting, not the next** (recommended). No language is set ahead of time. The language is chosen when a meeting starts: on the call panel and in the name dialog. While the meeting records, it can be changed in the 🎙 menu, from that moment on. When the meeting stops, the main language is back, because it was never changed. The other options were the round-1 "Next meeting only" item, or rules alone with no per-meeting choice.
 - **A language per app and per rule** (recommended). Each app in Settings → Calls has a language, Main language by default. Each rule by meeting name has one too, the app's language by default. A rule wins over its app. The other options were a language only in the rules, with a new match "any name" for a whole app, or only per app.
-- **One switch for all of it** (recommended). It is called "Meetings in several languages" and is off by default. With it off, Shepit has one meeting language, as today. With it on, Shepit shows the language per app and rule, and the choice for each meeting. The other option was a switch for the per-meeting choice only, with app and rule languages always shown.
+- **One switch for all of it** (recommended). It is called "Language for each meeting" and is off by default. With it off, Shepit has one meeting language, as today. With it on, Shepit shows the language per app and rule, and the choice for each meeting. The other option was a switch for the per-meeting choice only, with app and rule languages always shown.
 
 **Round 3 (2026-12-14), drawn.**
 - **The language on the call panel: A, a menu button left of the two buttons** (recommended). The other option, B, was a small menu in the grey status line.
+
+**Round 4 (2026-12-14), at the spec's approval.**
+- **The switch is called "Language for each meeting"** (recommended). The author found the draft's "Meetings in several languages" didn't say what it does. The other options were "Choose the language per call", "Languages by app, rule and meeting" and "Meetings in other languages too". Its key is `languageForEachMeeting`.
 
 ## 3. Goals, non-goals, anti-goals
 
@@ -66,7 +69,7 @@ This part keeps that language as the **main language** and lets a meeting have a
 
 In Settings → Meetings → Transcript, right under the language:
 
-- **Meetings in several languages**: a switch, `meetingSeveralLanguages`, off by default. Hint: "A language for each call app and rule, and a choice of language on the call panel, at Start and while recording".
+- **Language for each meeting**: a switch, `languageForEachMeeting`, off by default. Hint: "Each call app and rule can have its own language, and you can pick one for a meeting on the call panel, at Start and in the 🎙 menu".
 - With the switch on, the language picker above it is titled **Main language**. Its hint becomes "For meetings that no call app or rule gives a language. Auto-detect handles calls that switch between Ukrainian and English". With the switch off, it is "Language" with today's hint.
 - The 🎙 menu's **Meeting language ▸** stays as it is, outside a recording: it changes the main language (`meetingLanguage`).
 - **Turning the switch off** keeps the apps' and rules' languages in the file, but Shepit doesn't use or show them. Turning it on again brings them back. A transcript already running keeps its language.
@@ -122,7 +125,7 @@ Only with the switch on. Each place names the language every time, whether or no
 
 ## 8. The settings file
 
-- `meetingSeveralLanguages`: `true` or `false`. Missing means `false`.
+- `languageForEachMeeting`: `true` or `false`. Missing means `false`.
 - `callLanguages`: an object from an app (`Teams`, `Zoom`, `Meet`, and `Slack` once merged) to `uk`, `en` or `auto`. An app missing from it uses the main language, and missing as a whole means `{}`. Settings writes only the apps that have a language: choosing Main language removes the app.
 - `callRules[].language`: `uk`, `en` or `auto`, optional. Missing means the app's language. Settings writes it only when it is set.
 - `meetingLanguage` is unchanged: it is the main language.
@@ -132,7 +135,7 @@ Only with the switch on. Each place names the language every time, whether or no
 ## 9. Structure
 
 - **`ShepitCore`:**
-  - `Settings`: `meetingSeveralLanguages`, `callLanguages`, and `CallRule.language` with its file reading.
+  - `Settings`: `languageForEachMeeting`, `callLanguages`, and `CallRule.language` with its file reading.
   - `Settings.meetingLanguage(app:name:)`: the language of §5. With the switch off, it is always `meetingLanguage`.
   - `CallOffer`:
     - the call keeps the language picked on its panel, through a new event `.languageChosen(String)`;
@@ -180,7 +183,7 @@ Only with the switch on. Each place names the language every time, whether or no
 - **The panel's countdown goes on** while its language menu is open, and a pick after the start changes the running transcript (§6).
 - **The main language stays in the 🎙 menu** as Meeting language, as today.
 - **The language isn't written in the note** (`language:` in the front matter). Nothing reads it yet, and a language changed mid-meeting would need more than one line.
-- **Key names:** `meetingSeveralLanguages`, `callLanguages`, and `language` in a rule.
+- **Key names:** `languageForEachMeeting` (after the switch's label), `callLanguages`, and `language` in a rule.
 
 ## 12. The state today
 
