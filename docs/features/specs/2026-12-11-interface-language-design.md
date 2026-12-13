@@ -158,7 +158,10 @@ Round 1 (2026-12-11, dictated):
 | engine | рушій | Engines: «Рушії» |
 | model | модель | |
 | hotkey | гаряча клавіша | |
-| Settings | Параметри | as macOS: «Параметри…», «Системні параметри» |
+| Settings | Налаштування | the author's choice at the first gate; macOS's own «Системні параметри» stays |
+| folder | папка | as macOS; the author's choice at the first gate |
+| app | програма | the author's choice at the first gate |
+| choose | вибрати | the author's choice at the first gate |
 | Home | Головна | |
 | Statistics | Статистика | |
 | Dictionary | Словник | |
@@ -170,7 +173,7 @@ Round 1 (2026-12-11, dictated):
 | microphone, call audio | мікрофон, звук дзвінка | |
 | Auto-detect | Автовизначення | |
 | Offer, Auto, Off (call modes) | Пропонувати, Автоматично, Вимкнено | |
-| Same as macOS | Як у macOS | |
+| Same as macOS | Як у системі (macOS) | the author's words at the first gate |
 | Interface language, Dictation language, Meeting language | Мова інтерфейсу, Мова диктування, Мова зустрічей | §7 |
 | Restart Shepit | Перезапустити Shepit | |
 
