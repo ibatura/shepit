@@ -12,7 +12,7 @@ public enum DictationPage {
 
         /// "3 dictations · 50 words", after the title.
         public var counts: String {
-            "\(dictations) \(dictations == 1 ? "dictation" : "dictations") · \(DictationPage.words(words))"
+            counted(dictations, one: "1 dictation", other: "\(dictations) dictations") + " · " + DictationPage.words(words)
         }
     }
 
@@ -68,7 +68,7 @@ public enum DictationPage {
             if entry.time < start {
                 close()
                 start = calendar.startOfDay(for: entry.time)
-                let title = start == today ? "Today" : start == yesterday ? "Yesterday"
+                let title = start == today ? String(localized: "Today") : start == yesterday ? String(localized: "Yesterday")
                     : (calendar.isDate(start, equalTo: now, toGranularity: .year) ? date : dateAndYear).string(from: start)
                 day = Day(title: title, isToday: start == today, dictations: 0, words: 0)
             }
@@ -81,7 +81,7 @@ public enum DictationPage {
     }
 
     static func words(_ count: Int) -> String {
-        count == 1 ? "1 word" : "\(count) words"
+        counted(count, one: "1 word", other: "\(count) words")
     }
 
     /// The rows' time, "14:02"; the view keeps one and formats only the rows on screen.
@@ -97,9 +97,8 @@ public enum DictationPage {
     /// The bottom bar's text for `historyDays`.
     public static func kept(days: Int) -> String {
         switch days {
-        case 0: "Kept forever"
-        case 1: "Kept for 1 day"
-        default: "Kept for \(days) days"
+        case 0: String(localized: "Kept forever")
+        default: counted(days, one: "Kept for 1 day", other: "Kept for \(days) days")
         }
     }
 }

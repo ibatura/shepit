@@ -202,14 +202,14 @@ public func validateDictionary(_ raw: [String: Any]) -> (DictionaryFile?, [Strin
         if let list = value as? [Any], let strings = list as? [String], strings.count == list.count {
             if key == "terms" { dict.terms = strings } else { dict.dropPhrases = strings }
         } else {
-            errors.append(#"dictionary.json: "\#(key)" must be a list of strings"#)
+            errors.append(String(localized: #"dictionary.json: "\#(key)" must be a list of strings"#))
         }
     }
     if let value = raw["replace"] {
         if let map = value as? [String: Any], let strings = map as? [String: String], strings.count == map.count {
             dict.replace = strings
         } else {
-            errors.append(#"dictionary.json: "replace" must map strings to strings"#)
+            errors.append(String(localized: #"dictionary.json: "replace" must map strings to strings"#))
         }
     }
     return errors.isEmpty ? (dict, []) : (nil, errors)

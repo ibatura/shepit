@@ -72,8 +72,8 @@ final class WindowNavigation {
     func forward() { show(history.forward(alive: exists)) }
     var canGoBack: Bool { history.peekBack(alive: exists) != nil }
     var canGoForward: Bool { history.peekForward(alive: exists) != nil }
-    var backHint: String { hint("Back", history.peekBack(alive: exists)) }
-    var forwardHint: String { hint("Forward", history.peekForward(alive: exists)) }
+    var backHint: String { hint(back: true, history.peekBack(alive: exists)) }
+    var forwardHint: String { hint(back: false, history.peekForward(alive: exists)) }
 
     /// The running transcript ended: listed as meeting `id`, its steps become that meeting's; not listed (nil: no entries,
     /// removed, or listing failed), they go, or the next transcript would bring them back to life.
@@ -112,7 +112,7 @@ final class WindowNavigation {
         switch place {
         case .meetings(let choice?): meetings.describe(choice)
         case .people(let id?): people.describe(id)
-        case .settings(let page): page.rawValue
+        case .settings(let page): page.title
         case .section, .meetings(nil), .people(nil): ""
         }
     }
@@ -120,8 +120,14 @@ final class WindowNavigation {
     private func exists(_ place: WindowPlace) -> Bool { describe(place) != nil }
 
     /// "Back to People: Olena K.", "Forward to Home"; just "Back" with nowhere to go (design §6).
-    private func hint(_ word: String, _ place: WindowPlace?) -> String {
-        guard let place, let name = describe(place) else { return word }
-        return "\(word) to \(place.section.title)" + (name.isEmpty ? "" : ": \(name)")
+    private func hint(back: Bool, _ place: WindowPlace?) -> String {
+        guard let place, let name = describe(place) else { return back ? String(localized: "Back") : String(localized: "Forward") }
+        let section = place.section.title
+        return switch (back, name.isEmpty) {
+        case (true, true): String(localized: "Back to \(section)")
+        case (true, false): String(localized: "Back to \(section): \(name)")
+        case (false, true): String(localized: "Forward to \(section)")
+        case (false, false): String(localized: "Forward to \(section): \(name)")
+        }
     }
 }

@@ -39,21 +39,26 @@ public enum PeoplePage {
             .map { summary in
                 let name = summary.you ? you : summary.name ?? ""
                 let date = (calendar.isDate(summary.last, equalTo: now, toGranularity: .year) ? thisYear : otherYear).string(from: summary.last)
-                let detail = [summary.you ? "you" : nil, count(summary.meetings, "meeting"), "last \(date)"].compactMap { $0 }
+                let detail = [summary.you ? String(localized: "you") : nil,
+                              counted(summary.meetings, one: "1 meeting", other: "\(summary.meetings) meetings"),
+                              String(localized: "last \(date)")].compactMap { $0 }
                 let voice = summary.voiceMeetings
-                let saved = "Saved from \(count(voice, "meeting"))"
                 return Person(id: summary.person, name: name, initials: MeetingPage.initials(name), isYou: summary.you,
                               detail: detail.joined(separator: " · "), voiceMeetings: voice,
-                              voice: voice == 0 ? "No voice saved"
-                                  : summary.voiceSamples < Voices.enough ? saved + ", too little speech to recognise yet"
-                                  : saved + (summary.you ? ", from your microphone" : ""))
+                              voice: voice == 0 ? String(localized: "No voice saved")
+                                  : summary.voiceSamples < Voices.enough
+                                  ? counted(voice, one: "Saved from 1 meeting, too little speech to recognise yet",
+                                            other: "Saved from \(voice) meetings, too little speech to recognise yet")
+                                  : summary.you ? counted(voice, one: "Saved from 1 meeting, from your microphone",
+                                                          other: "Saved from \(voice) meetings, from your microphone")
+                                  : counted(voice, one: "Saved from 1 meeting", other: "Saved from \(voice) meetings"))
             }
     }
 
     /// A person People doesn't list (no lines left in any meeting) whose name is taken, for the question about it.
     public static func unlisted(_ id: Int, name: String) -> Person {
-        Person(id: id, name: name, initials: MeetingPage.initials(name), isYou: false, detail: "no lines in any meeting",
-               voiceMeetings: 0, voice: "No voice saved")
+        Person(id: id, name: name, initials: MeetingPage.initials(name), isYou: false, detail: String(localized: "no lines in any meeting"),
+               voiceMeetings: 0, voice: String(localized: "No voice saved"))
     }
 
     /// A person's meetings (their `presences`, as the store gives them for a period), newest first as `meetings` are.
@@ -64,7 +69,7 @@ public enum PeoplePage {
         return meetings.compactMap { meeting in
             byMeeting[meeting.id].map { presence in
                 let (title, date) = describe(meeting)
-                let talk = presence.words.map { [presence.seconds.map(StatisticsPage.duration) ?? "–", "\($0.formatted()) words"] }
+                let talk = presence.words.map { [presence.seconds.map(StatisticsPage.duration) ?? "–", String(localized: "\($0.formatted()) words", comment: "a grouped number: «слів: 1 234»")] }
                     ?? presence.seconds.map { [StatisticsPage.duration($0)] } ?? ["–"]
                 return MeetingRow(id: meeting.id, title: title, date: date, talk: talk.joined(separator: " · "))
             }
@@ -78,10 +83,10 @@ public enum PeoplePage {
         let seconds = presences.compactMap(\.seconds), counted = presences.filter { $0.words != nil }
         let words = counted.compactMap(\.words).reduce(0, +), all = counted.compactMap(\.meetingWords).reduce(0, +)
         return [
-            .init(title: "Meetings", value: "\(presences.count)"),
-            .init(title: "Talk time", value: seconds.isEmpty ? "–" : StatisticsPage.duration(seconds.reduce(0, +))),
-            .init(title: "Words", value: counted.isEmpty ? "–" : words.formatted()),
-            .init(title: "Share of words", value: all == 0 ? "–" : "\(Int((Double(words) / Double(all) * 100).rounded()))%"),
+            .init(title: String(localized: "Meetings"), value: "\(presences.count)"),
+            .init(title: String(localized: "Talk time"), value: seconds.isEmpty ? "–" : StatisticsPage.duration(seconds.reduce(0, +))),
+            .init(title: String(localized: "Words"), value: counted.isEmpty ? "–" : words.formatted()),
+            .init(title: String(localized: "Share of words"), value: all == 0 ? "–" : "\(Int((Double(words) / Double(all) * 100).rounded()))%"),
         ]
     }
 
@@ -105,10 +110,6 @@ public enum PeoplePage {
 
     /// "May also be in 3 meetings".
     public static func mayAlsoBeIn(_ suggestions: [Suggestion]) -> String {
-        "May also be in \(count(suggestions.count, "meeting"))"
-    }
-
-    private static func count(_ n: Int, _ noun: String) -> String {
-        "\(n) \(noun)\(n == 1 ? "" : "s")"
+        counted(suggestions.count, one: "May also be in 1 meeting", other: "May also be in \(suggestions.count) meetings")
     }
 }

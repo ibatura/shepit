@@ -66,7 +66,7 @@ struct ImportNamesSheet: View {
                 if row.wrappedValue.fileSays != nil { Image(systemName: "arrow.right").foregroundStyle(.secondary) }
                 VStack(alignment: .leading, spacing: 2) {
                     let edit = { (typed: String) in row.wrappedValue.name = typed }
-                    NameField(text: row.wrappedValue.name, placeholder: "Name", suggestions: suggestions, cancels: 0, commit: edit, changed: edit)
+                    NameField(text: row.wrappedValue.name, placeholder: String(localized: "Name"), suggestions: suggestions, cancels: 0, commit: edit, changed: edit)
                     if let says = row.wrappedValue.fileSays {
                         Text("Named \(row.wrappedValue.label) here; the file says \(says).").font(.caption).foregroundStyle(.secondary)
                     }
@@ -75,7 +75,7 @@ struct ImportNamesSheet: View {
                 .frame(width: 200)
                 Spacer()
                 if let share = row.wrappedValue.share {
-                    Text("\(Int((share * 100).rounded()))% of their time").foregroundStyle(.secondary).monospacedDigit().fixedSize()
+                    Text("\(Int((share * 100).rounded()))% of their time", comment: "not a count: a percentage").foregroundStyle(.secondary).monospacedDigit().fixedSize()
                 }
                 Toggle(isOn: row.ticked) {}.toggleStyle(.checkbox).labelsHidden()
             }

@@ -115,7 +115,7 @@ final class MeetingsModel {
     /// appears; a read that fails names nothing ("") rather than dropping the step.
     func describe(_ choice: Selection) -> String? {
         switch choice {
-        case .running: return live == nil ? nil : "the running transcript"
+        case .running: return live == nil ? nil : String(localized: "the running transcript")
         case .meeting(let id):
             do { return try store.meeting(id).map { MeetingPage.title($0.title, $0.app) } } catch { return "" }
         }
@@ -203,7 +203,7 @@ final class MeetingsModel {
         do {
             prints = try await MeetingStore.prints(in: store.file, except: id)
         } catch {
-            failed("Can't recognise voices in", meeting.path, error)
+            failed(String(localized: "Can't recognise voices in \(file(meeting.path))"), error)
             return
         }
         guard let result = await edit(id, { try store.recognise($0, prints: prints) }) else { return }
@@ -242,7 +242,7 @@ final class MeetingsModel {
         await warm([URL(fileURLWithPath: meeting.path)])
         // As it is now: renamed again, moved or removed while its note was read.
         guard let meeting = meetings.first(where: { $0.id == meeting.id }), !missing.contains(meeting.id) else {
-            failed("Can't rename", meeting.path, CocoaError(.fileNoSuchFile))
+            failed(String(localized: "Can't rename \(file(meeting.path))"), CocoaError(.fileNoSuchFile))
             return false
         }
         guard title != meeting.title else { return true }
@@ -250,7 +250,7 @@ final class MeetingsModel {
             try store.rename(meeting, to: title, template: settings().meetingFileName,
                              namesFile: Paths.dataDir.appending(path: MeetingNames.fileName))
         } catch {
-            failed("Can't rename", meeting.path, error)
+            failed(String(localized: "Can't rename \(file(meeting.path))"), error)
             return false
         }
         reload()
@@ -259,7 +259,7 @@ final class MeetingsModel {
 
     /// Import names… (import names design §6): a Teams or Zoom `.vtt`, or a Meet Caption Saver `.txt`, of the open meeting.
     func importNames() {
-        guard let file = choose(message: "Choose the transcript Teams, Zoom or Google Meet saved of this meeting", prompt: "Import",
+        guard let file = choose(message: String(localized: "Choose the transcript Teams, Zoom or Google Meet saved of this meeting"), prompt: String(localized: "Import"),
                                 several: false, types: ["vtt", "txt"], in: Paths.home.appending(path: "Downloads"))?.first else { return }
         Task { await importNames(from: file) }
     }
@@ -279,7 +279,7 @@ final class MeetingsModel {
             importing = Importing(meeting: id, sheet: NameImport.sheet(file: file.lastPathComponent, alignment: alignment, people: people,
                                                                       you: meeting.you))
         case .failure(let error):
-            notice = Notice(title: "Can't import names from \(file.lastPathComponent)", message: error.localizedDescription)
+            notice = Notice(title: String(localized: "Can't import names from \(file.lastPathComponent)"), message: error.localizedDescription)
         }
     }
 
@@ -296,7 +296,7 @@ final class MeetingsModel {
     /// Add notes… (§4): notes made before the meetings list, or kept elsewhere.
     func addNotes() {
         let settings = settings()
-        guard let notes = choose(message: "Choose meeting notes to add to the list", prompt: "Add", several: true,
+        guard let notes = choose(message: String(localized: "Choose meeting notes to add to the list"), prompt: String(localized: "Add"), several: true,
                                  in: settings.meetingsFolderURL(home: Paths.home)) else { return }
         Task { await add(notes: notes) }
     }
@@ -308,28 +308,29 @@ final class MeetingsModel {
         // The note being recorded is listed when it is finished. Already listed (nil), not a transcript or unreadable (throws): skipped.
         let added = notes.filter { $0.path != live?.note && (try? store.add(note: $0, you: settings.myName())) != nil }.count
         let skipped = notes.count - added
-        notice = Notice(title: added == 1 ? "1 note added" : "\(added) notes added",
-                        message: skipped == 0 ? "" : "\(skipped) skipped: already in the list, being recorded, not a transcript, or can't be read.")
+        notice = Notice(title: counted(added, one: "1 note added", other: "\(added) notes added"),
+                        message: skipped == 0 ? "" : String(localized: "\(skipped) skipped: already in the list, being recorded, not a transcript, or can't be read."))
         reload()
     }
 
     /// Locate note…: another file becomes this meeting's note; its entries are paired again.
     func locate() {
         guard let meeting = open?.meeting,
-              let url = choose(message: "Where is the note of “\(MeetingPage.title(meeting.title, meeting.app))”?", prompt: "Use this note",
+              let url = choose(message: String(localized: "Where is the note of “\(MeetingPage.title(meeting.title, meeting.app))”?"), prompt: String(localized: "Use this note"),
                                several: false, in: URL(fileURLWithPath: meeting.path).deletingLastPathComponent())?.first else { return }
         if url.path == live?.note {
-            notice = Notice(title: "Can't use this note", message: "It is the transcript being recorded now.")
+            notice = Notice(title: String(localized: "Can't use this note"), message: String(localized: "It is the transcript being recorded now."))
             return
         }
         if let other = meetings.first(where: { $0.path == url.path && $0.id != meeting.id }) {
-            notice = Notice(title: "Can't use this note", message: "It is already in the list as “\(MeetingPage.title(other.title, other.app))”.")
+            notice = Notice(title: String(localized: "Can't use this note"),
+                            message: String(localized: "It is already in the list as “\(MeetingPage.title(other.title, other.app))”."))
             return
         }
         do {
             try store.relink(meeting.id, path: url.path)
         } catch {
-            failed("Can't use", url.path, error)
+            failed(String(localized: "Can't use \(file(url.path))"), error)
         }
         reload()
     }
@@ -354,7 +355,7 @@ final class MeetingsModel {
         do {
             try store.remove(meeting, trash: trash)
         } catch {
-            failed("Can't remove", meeting.path, error)
+            failed(String(localized: "Can't remove \(file(meeting.path))"), error)
         }
         if selection == .meeting(meeting.id) { selection = nil }
         reload()
@@ -380,20 +381,22 @@ final class MeetingsModel {
         // the database), and the meeting shows "note not found".
         guard FileManager.default.fileExists(atPath: meeting.path) else {
             missing.insert(id)
-            failed("Can't change", meeting.path, CocoaError(.fileNoSuchFile))
+            failed(String(localized: "Can't change \(file(meeting.path))"), CocoaError(.fileNoSuchFile))
             return nil
         }
         do {
             value = try body(meeting)
         } catch {
-            failed("Can't change", meeting.path, error)
+            failed(String(localized: "Can't change \(file(meeting.path))"), error)
         }
         return value
     }
 
-    private func failed(_ what: String, _ path: String, _ error: Error) {
-        notice = Notice(title: "\(what) \(URL(fileURLWithPath: path).lastPathComponent)", message: error.localizedDescription)
+    private func failed(_ title: String, _ error: Error) {
+        notice = Notice(title: title, message: error.localizedDescription)
     }
+
+    private func file(_ path: String) -> String { URL(fileURLWithPath: path).lastPathComponent }
 
     /// A file chooser for `.md` notes (or files of `types`), opening in `folder` when it exists; nil when cancelled.
     private func choose(message: String, prompt: String, several: Bool, types: [String] = ["md"], in folder: URL) -> [URL]? {

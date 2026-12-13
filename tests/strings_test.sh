@@ -161,7 +161,6 @@ else
     echo "strings tests: no Command Line Tools folder, skipped the one without xcstringstool"
 fi
 
-# The real catalogs against the code. --allow-untranslated until every string has its Ukrainian (plan Task 8).
-strings check --allow-untranslated >"$T/out" 2>&1 || fail "the real catalog isn't in step with the code"
-cat "$T/out"
+# The real catalogs against the code: every string has its Ukrainian.
+strings check >"$T/out" 2>&1 || { cat "$T/out"; fail "the real catalog isn't in step with the code"; }
 echo "strings tests passed"

@@ -89,16 +89,17 @@ public enum MeetingPage {
     public static func recognised(_ result: MeetingStore.Recognition) -> (title: String, message: String) {
         guard result.named.isEmpty else {
             let count = result.named.count
-            return (count == 1 ? "Recognised 1 person" : "Recognised \(count) people",
-                    result.named.map { $0.isYou ? "\($0.key) is you." : "\($0.key) is \($0.name)." }.joined(separator: " "))
+            return (counted(count, one: "Recognised 1 person", other: "Recognised \(count) people"),
+                    result.named.map { $0.isYou ? String(localized: "\($0.key) is you.") : String(localized: "\($0.key) is \($0.name).") }
+                        .joined(separator: " "))
         }
         let why = switch result.why ?? .noSureMatch {
-        case .everyoneNamed: "Everyone here has a name."
-        case .noVoices: "No voices are kept for the people without a name. Remember voices was off during this meeting, or their voices were forgotten 30 days after it."
-        case .tooFewSamples: "Each voice needs \(Voices.enough) samples: the people without a name have fewer."
-        case .noSureMatch: "No saved voice is a sure match for theirs."
+        case .everyoneNamed: String(localized: "Everyone here has a name.")
+        case .noVoices: String(localized: "No voices are kept for the people without a name. Remember voices was off during this meeting, or their voices were forgotten 30 days after it.")
+        case .tooFewSamples: String(localized: "Each voice needs \(Voices.enough) samples: the people without a name have fewer.")
+        case .noSureMatch: String(localized: "No saved voice is a sure match for theirs.")
         }
-        return ("Nobody recognised", why)
+        return (String(localized: "Nobody recognised"), why)
     }
 
     // MARK: Paragraphs (transcript format design §5)
@@ -315,13 +316,13 @@ public enum MeetingPage {
         let day = DateFormatter.shown("d MMM, HH:mm", calendar), month = DateFormatter.shown("LLLL yyyy", calendar)
         for meeting in meetings {
             let start = meeting.start
-            let (group, kind): (String, ListGroup.Kind) = start >= today ? ("Today", .today)
-                : start >= yesterday ? ("Yesterday", .recent)
-                : start >= thisWeek ? ("This week", .recent)
-                : start >= lastWeek ? ("Last week", .recent)
+            let (group, kind): (String, ListGroup.Kind) = start >= today ? (String(localized: "Today"), .today)
+                : start >= yesterday ? (String(localized: "Yesterday"), .recent)
+                : start >= thisWeek ? (String(localized: "This week"), .recent)
+                : start >= lastWeek ? (String(localized: "Last week"), .recent)
                 : (month.title(from: start), .month)
             let when = (start >= yesterday ? time : kind == .recent ? weekday : day).string(from: start)
-            let parts = missing.contains(meeting.id) ? [when, "note not found"] : [when, minutes(meeting.duration), meeting.app.map(CallApp.title(of:))].compactMap { $0 }
+            let parts = missing.contains(meeting.id) ? [when, String(localized: "note not found")] : [when, minutes(meeting.duration), meeting.app.map(CallApp.title(of:))].compactMap { $0 }
             let row = ListRow(id: meeting.id, title: title(meeting.title, meeting.app), detail: parts.joined(separator: " · "))
             if groups.last?.title == group {
                 groups[groups.count - 1].rows.append(row)
@@ -348,9 +349,9 @@ public enum MeetingPage {
 
     private static func detail(_ running: LiveMeeting) -> String? {
         switch running.state {
-        case .recording(let elapsed, _): ["Recording", StatusText.clock(elapsed), running.app?.title].compactMap { $0 }.joined(separator: " · ")
-        case .finishing(let left): "Finishing (\(left) left)"
-        case .detectingSpeakers: "Detecting speakers…"
+        case .recording(let elapsed, _): [String(localized: "Recording"), StatusText.clock(elapsed), running.app?.title].compactMap { $0 }.joined(separator: " · ")
+        case .finishing(let left): String(localized: "Finishing (\(left) left)")
+        case .detectingSpeakers: String(localized: "Detecting speakers…")
         case .idle, .done, .interrupted: nil
         }
     }

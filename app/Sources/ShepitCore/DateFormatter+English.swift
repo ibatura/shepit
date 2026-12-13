@@ -27,9 +27,8 @@ extension DateFormatter {
 }
 
 extension InterfaceLanguage {
-    /// Ukrainian when Shepit speaks it, otherwise English, so a date and the words around it are one language.
-    public static var shownLocale: Locale {
-        Bundle.main.localizations.contains("uk") && Bundle.main.preferredLocalizations.first == "uk"
-            ? Locale(identifier: "uk") : Locale(identifier: "en_US_POSIX")
-    }
+    /// Ukrainian when Shepit speaks it, otherwise English, so a date and the words around it are one language. Read once:
+    /// the language is set before anything is shown and stays for the run.
+    public static let shownLocale = Bundle.main.localizations.contains("uk") && Bundle.main.preferredLocalizations.first == "uk"
+        ? Locale(identifier: "uk") : Locale(identifier: "en_US_POSIX")
 }

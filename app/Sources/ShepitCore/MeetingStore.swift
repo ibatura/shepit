@@ -119,7 +119,7 @@ public final class MeetingStore {
 
     /// A file with no entry headers.
     public struct NotATranscript: LocalizedError {
-        public var errorDescription: String? { "not a meeting transcript (no entries)" }
+        public var errorDescription: String? { String(localized: "not a meeting transcript (no entries)") }
     }
 
     /// Adds the meeting of a note (§4). What the session knows (`start`, `duration`) wins, and its lines' talk time and voice samples are kept; otherwise the start is the front
@@ -289,7 +289,7 @@ public final class MeetingStore {
         public var reason: String
         public var paths: [String]
         public var errorDescription: String? {
-            "\(reason)\nThese notes could not be put back and keep the new names: \(paths.joined(separator: ", "))"
+            String(localized: "\(reason)\nThese notes could not be put back and keep the new names: \(paths.joined(separator: ", "))")
         }
     }
 

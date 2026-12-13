@@ -19,7 +19,7 @@ public enum NameImport {
 
     public struct NotLinedUp: LocalizedError {
         public init() {}
-        public var errorDescription: String? { "This transcript doesn't line up with this meeting." }
+        public var errorDescription: String? { String(localized: "This transcript doesn't line up with this meeting.") }
     }
 
     public struct Alignment: Equatable, Sendable {
@@ -180,15 +180,20 @@ public enum NameImport {
                     if now != nil { row.fileSays = match.speaker }
                 }
             } else if let match, let holder = holders[match.speaker] {
-                let both = holder == you ? "into you: that's you in the file" : "into \(named[holder] ?? holder): both are \(match.speaker) in the file"
-                merges.append(Merge(person: key, into: holder, text: "Merge \(now ?? key) \(both) (\(match.seconds) s)", ticked: now == nil))
+                let text = holder == you
+                    ? String(localized: "Merge \(now ?? key) into you: that's you in the file (\(match.seconds) s)", comment: "not a count: s is seconds")
+                    : String(localized: "Merge \(now ?? key) into \(named[holder] ?? holder): both are \(match.speaker) in the file (\(match.seconds) s)",
+                             comment: "not a count: s is seconds")
+                merges.append(Merge(person: key, into: holder, text: text, ticked: now == nil))
             }
             rows.append(row)
         }
-        let start = "\(clock(abs(alignment.shift))) \(alignment.shift < 0 ? "before" : "into") the meeting"
+        let shift = clock(abs(alignment.shift))
+        let subtitle = alignment.shift < 0 ? String(localized: "From \(file) · the file starts \(shift) before the meeting")
+            : String(localized: "From \(file) · the file starts \(shift) into the meeting")
         var names = named.filter { order.contains($0.key) }
         if let you { names[you] = named[you] ?? you }
-        return Sheet(subtitle: "From \(file) · the file starts \(start)", rows: rows, merges: merges,
+        return Sheet(subtitle: subtitle, rows: rows, merges: merges,
                      others: alignment.speakers.filter { holders[$0] == nil }, names: names)
     }
 

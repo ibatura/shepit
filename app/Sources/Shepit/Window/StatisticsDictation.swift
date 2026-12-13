@@ -140,7 +140,7 @@ private struct SpeedChart: View {
         .chartXSelection(value: $hovered)
         .chartYAxis { AxisMarks { value in
             AxisGridLine().foregroundStyle(.quaternary)
-            AxisValueLabel { if let seconds = value.as(Double.self) { Text(String(format: "%g s", seconds)) } }
+            AxisValueLabel { if let seconds = value.as(Double.self) { Text(String(localized: "\(String(format: "%g", locale: InterfaceLanguage.shownLocale, seconds)) s")) } }
         } }
         .frame(height: 180)
     }
