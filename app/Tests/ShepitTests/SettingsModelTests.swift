@@ -168,8 +168,9 @@ struct SettingsModelTests {
     }
 
     @Test func callAndMeetingKeysAreInTheMeetingsSection() {
-        #expect(SettingsModel.Section.meetings.keys == ["callOffer", "callOfferSeconds", "callAutoStart", "callAutoStartSeconds", "callAutoStopSeconds", "callApps", "callModes", "callRules",
-                                                        "meetingsFolder", "meetingFileName", "meetingAskTitle", "meetingMyName", "meetingLanguage", "meetingDictionary", "meetingLineTime", "meetingBlocksDictation"])
+        #expect(SettingsModel.Section.meetings.keys == ["callOffer", "callOfferSeconds", "callAutoStart", "callAutoStartSeconds", "callAutoStopSeconds", "callApps", "callModes",
+                                                        "callLanguages", "callRules", "meetingsFolder", "meetingFileName", "meetingAskTitle", "meetingMyName", "meetingLanguage",
+                                                        "languageForEachMeeting", "meetingDictionary", "meetingLineTime", "meetingBlocksDictation"])
     }
 
     @Test func theDictationLanguageAndThePanelAreInTheDictationSection() {
@@ -195,9 +196,17 @@ struct SettingsModelTests {
         let written = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
         #expect(written["callApps"] == nil && written["callAutoStart"] == nil && written["callOfferSeconds"] as? Int == 20)
 
-        let rules = [CallRule(app: .teams, match: .is, text: "Daily scrum", then: .off), CallRule(app: .meet, match: .contains, text: "", then: .auto)]
+        let rules = [CallRule(app: .teams, match: .is, text: "Daily scrum", then: .off, language: "en"), CallRule(app: .meet, match: .contains, text: "", then: .auto)]
         model.setCallRules(rules)
         #expect(model.lastError == nil && model.settings.callRules == rules)
+        #expect((try json(file)["callRules"] as? [[String: String]])?.map { $0["language"] } == ["en", nil]) // only when set
+
+        // Meeting languages spec §8: Main language takes the app out of `callLanguages`.
+        model.setCallLanguage(.meet, "uk")
+        model.setCallLanguage(.teams, "en")
+        #expect(model.lastError == nil && model.settings.callLanguages == [.meet: "uk", .teams: "en"])
+        model.setCallLanguage(.meet, nil)
+        #expect(try json(file)["callLanguages"] as? [String: String] == ["Teams": "en"])
     }
 
     @Test func settingsSectionsInTheWindowsOrderAndEveryKeyOnExactlyOne() {

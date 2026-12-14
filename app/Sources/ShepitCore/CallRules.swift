@@ -34,12 +34,15 @@ public struct CallRule: Hashable, Sendable {
     /// Empty matches nothing.
     public var text: String
     public var then: CallMode
+    /// The meeting's language; nil is the app's (meeting languages spec §5).
+    public var language: String?
 
-    public init(app: CallApp, match: Match, text: String, then: CallMode) {
+    public init(app: CallApp, match: Match, text: String, then: CallMode, language: String? = nil) {
         self.app = app
         self.match = match
         self.text = text
         self.then = then
+        self.language = language
     }
 
     /// Case and the spaces around the name don't count.
@@ -59,7 +62,9 @@ public struct CallRule: Hashable, Sendable {
               let match = (rule["match"] as? String).flatMap(Match.init(rawValue:)),
               let text = rule["text"] as? String,
               let then = (rule["then"] as? String).flatMap(CallMode.init(rawValue:)) else { return nil }
-        self.init(app: app, match: match, text: text, then: then)
+        let language = rule["language"] as? String
+        guard rule["language"] == nil || Settings.languages.contains(where: { $0.value == language }) else { return nil }
+        self.init(app: app, match: match, text: text, then: then, language: language)
     }
 }
 
@@ -76,17 +81,42 @@ extension Settings {
     /// the name, else the app's choice.
     public func callChoice(app: CallApp, name: String?) -> CallMode {
         let mode = callMode(for: app)
-        guard mode != .off, let name else { return mode }
-        return callRules.first { $0.app == app && $0.matches(name) }?.then ?? mode
+        guard mode != .off else { return mode }
+        return firstRule(app: app, name: name)?.then ?? mode
+    }
+
+    /// The language a meeting of a call of `app` named `name` starts in, unless one is picked for it (meeting languages
+    /// spec §5): with Language for each meeting on, its first matching rule's, else the app's, else the main one. An app
+    /// set to Off ignores its rules but keeps its language.
+    public func callLanguage(app: CallApp?, name: String?) -> String {
+        guard languageForEachMeeting, let app else { return meetingLanguage }
+        let rule = callMode(for: app) == .off ? nil : firstRule(app: app, name: name)
+        return rule?.language ?? callLanguages[app] ?? meetingLanguage
+    }
+
+    /// The app's first rule that matches the name; it decides both the choice and the language.
+    private func firstRule(app: CallApp, name: String?) -> CallRule? {
+        guard let name else { return nil }
+        return callRules.first { $0.app == app && $0.matches(name) }
     }
 
     /// `callModes` as the file keeps it; nil when it isn't one.
     static func callModes(file value: Any) -> [CallApp: CallMode]? {
-        guard let modes = value as? [String: Any] else { return nil }
-        var result: [CallApp: CallMode] = [:]
-        for (app, mode) in modes {
-            guard let app = CallApp(rawValue: app), let mode = (mode as? String).flatMap(CallMode.init(rawValue:)) else { return nil }
-            result[app] = mode
+        byApp(file: value) { ($0 as? String).flatMap(CallMode.init(rawValue:)) }
+    }
+
+    /// `callLanguages` as the file keeps it; nil when it isn't one.
+    static func callLanguages(file value: Any) -> [CallApp: String]? {
+        byApp(file: value) { value in (value as? String).flatMap { language in languages.contains { $0.value == language } ? language : nil } }
+    }
+
+    /// An object from an app to a value `read` accepts; nil when it isn't one.
+    private static func byApp<Value>(file value: Any, _ read: (Any) -> Value?) -> [CallApp: Value]? {
+        guard let values = value as? [String: Any] else { return nil }
+        var result: [CallApp: Value] = [:]
+        for (app, value) in values {
+            guard let app = CallApp(rawValue: app), let value = read(value) else { return nil }
+            result[app] = value
         }
         return result
     }

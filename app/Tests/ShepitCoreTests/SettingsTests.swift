@@ -274,6 +274,8 @@ struct SettingsTests {
         #expect(settings?.callOfferSeconds == 15)
         #expect(settings?.callAutoStartSeconds == 5)
         #expect(settings?.callAutoStopSeconds == 10)
+        #expect(settings?.languageForEachMeeting == false)
+        #expect(settings?.callLanguages == [:])
     }
 
     @Test func callValuesAreAccepted() {
@@ -311,12 +313,15 @@ struct SettingsTests {
         let (settings, errors) = validateSettings([
             "callModes": ["Teams": "offer", "Zoom": "off", "Meet": "auto"],
             "callRules": [["app": "Teams", "match": "contains", "text": "Daily scrum", "then": "auto"],
-                          ["app": "Meet", "match": "is", "text": "", "then": "off"]],
+                          ["app": "Meet", "match": "is", "text": "", "then": "off", "language": "en"]],
+            "languageForEachMeeting": true, "callLanguages": ["Meet": "uk", "Teams": "en"],
         ])
         #expect(errors.isEmpty)
         #expect(settings?.callModes == [.teams: .offer, .zoom: .off, .meet: .auto])
         #expect(settings?.callRules == [CallRule(app: .teams, match: .contains, text: "Daily scrum", then: .auto),
-                                        CallRule(app: .meet, match: .is, text: "", then: .off)])
+                                        CallRule(app: .meet, match: .is, text: "", then: .off, language: "en")])
+        #expect(settings?.languageForEachMeeting == true)
+        #expect(settings?.callLanguages == [.meet: "uk", .teams: "en"])
         #expect(validateSettings(["callModes": ["Zoom": "auto"], "callApps": ["Teams"]]).0?.callModes == [.zoom: .auto]) // the old keys only without callModes
         #expect(validateSettings([:]).0?.callRules == [])
         #expect(validateSettings(["callModes": [String: String]()]).0?.callModes == [:])
@@ -326,11 +331,25 @@ struct SettingsTests {
         let modes = #"settings.json: "callModes" must be an object from an app (Teams, Zoom, Meet) to auto, offer or off"#
         let badModes: [Any] = [["Slack": "auto"], ["Teams": "start"], ["Teams": 1], ["Teams", "auto"], "auto"]
         for bad in badModes { #expect(validateSettings(["callModes": bad]).1 == [modes]) }
-        let rules = #"settings.json: "callRules" must be a list of rules, each with app (Teams, Zoom, Meet), match (contains, is), text and then (auto, offer, off)"#
+        let rules = #"settings.json: "callRules" must be a list of rules, each with app (Teams, Zoom, Meet), match (contains, is), text and then (auto, offer, off), and optionally language (uk, en, auto)"#
         let rule: [String: Any] = ["app": "Teams", "match": "contains", "text": "Daily", "then": "auto"]
         let badRules: [Any] = [rule, [rule.merging(["app": "Slack"]) { $1 }], [rule.merging(["match": "starts"]) { $1 }],
                                [rule.merging(["then": "start"]) { $1 }], [rule.merging(["text": 1]) { $1 }], [rule.filter { $0.key != "text" }], ["Teams"]]
         for bad in badRules { #expect(validateSettings(["callRules": bad]).1 == [rules]) }
+    }
+
+    // Meeting languages spec §8.
+    @Test(arguments: [
+        (#"{"languageForEachMeeting": "yes"}"#, #""languageForEachMeeting" must be a boolean"#),
+        (#"{"callLanguages": {"Meet": "de"}}"#, #""callLanguages" must be an object from an app (Teams, Zoom, Meet) to uk, en or auto"#),
+        (#"{"callLanguages": {"Skype": "uk"}}"#, #""callLanguages" must be an object from an app (Teams, Zoom, Meet) to uk, en or auto"#),
+        (#"{"callLanguages": "uk"}"#, #""callLanguages" must be an object from an app (Teams, Zoom, Meet) to uk, en or auto"#),
+        (#"{"callRules": [{"app": "Teams", "match": "contains", "text": "Sync", "then": "auto", "language": "de"}]}"#,
+         #""callRules" must be a list of rules, each with app (Teams, Zoom, Meet), match (contains, is), text and then (auto, offer, off), and optionally language (uk, en, auto)"#),
+    ])
+    func meetingLanguageValuesAreRejected(json: String, problem: String) throws {
+        let raw = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+        #expect(validateSettings(raw).1 == ["settings.json: " + problem])
     }
 
     @Test func aHotkeyClashIgnoresModifierOrderAndCaseAndCountsTheCancelKey() {
@@ -467,5 +486,7 @@ struct SettingsTests {
         #expect(settings?.meetingDictionary == true)
         #expect(settings.map { s in CallApp.allCases.map { s.callMode(for: $0) } } == [.offer, .offer, .offer])
         #expect(settings?.callChoice(app: .teams, name: "Daily Scrum — team") == .auto)
+        #expect(raw["languageForEachMeeting"] as? Bool == false && raw["callLanguages"] as? [String: String] == [:])
+        #expect(settings?.languageForEachMeeting == false && settings?.callLanguages == [:])
     }
 }
