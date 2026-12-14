@@ -296,3 +296,4 @@ README.md, docs/architecture.md, docs/future-ideas.md, app/Resources/Info.plist,
 - 2026-12-14: plan written; F1–F10 in the checklist (5e70b2a, 1f4bb72).
 - 2026-12-14: plan review by the critic and the improver; their findings taken as above.
 - 2026-12-14: plan approved by the author.
+- 2026-12-14: Task 0 done. The author ran `panel-test` with another app in front: the menu opened and took three picks in a row while the countdown went on. Staying open for seconds and closing at the auto-start's end are left to F9 and F5. Claude's screenshot tools can't reach the debug binary (no bundle), so these checks are the author's. The menu closes with the panel and on Call ended (`closeMenus`); `panel-test` ticks on the app's common-mode timer, with longer countdowns.
