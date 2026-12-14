@@ -385,15 +385,15 @@ Design: `docs/features/specs/2026-12-11-slack-calls-design.md` §4–§7 and §1
 
 | # | Scenario | Expected | Result |
 |---|---|---|---|
-| H1 | Slack set to Offer; join a huddle in a DM | Within about 15 s the panel offers a transcript named after the other person, "Slack"; Start records it | |
-| H2 | A huddle in a channel (a private one, alone) | The panel's name is the channel's | |
+| H1 | Slack set to Offer; join a huddle in a DM | Within about 15 s the panel offers a transcript named after the other person, "Slack"; Start records it | Pass (2026-12-14): the person's name and "Slack"; the panel within 20 s of the huddle's microphone (a 1 s release 8 s in was held over), Start at 20 s |
+| H2 | A huddle in a channel (a private one, alone) | The panel's name is the channel's | Pass (2026-12-14) |
 | H3 | Slack set to Auto; then Offer with a rule "contains <part of the name>" → Auto | Auto counts down and starts; the rule starts it the same way | |
-| H4 | During a transcript of a huddle: minimize the huddle window; then close it (not Leave) | Minimized: the mute state still follows the button. Closed: whether the huddle goes on, and whether the offer and the mute state still work | |
-| H5 | Muted in the huddle for 30 s, then unmuted | No "Call ended"; Home shows muted; the note leaves out your microphone while muted | |
-| H6 | Leave the huddle | "Call ended" counts down and the transcript stops; the note says `app: Slack`; Statistics count it under Slack | |
+| H4 | During a transcript of a huddle: minimize the huddle window; then close it (not Leave) | Minimized: the mute state still follows the button. Closed: whether the huddle goes on, and whether the offer and the mute state still work | Closed (2026-12-14): the huddle goes on, and the transcript kept the other side to the end. The mute state while minimized or closed is still to check |
+| H5 | Muted in the huddle for 30 s, then unmuted | No "Call ended"; Home shows muted; the note leaves out your microphone while muted | Pass for Home and Call ended (2026-12-14): muted shown, the huddle's microphone held all along; the note has nothing of yours while muted. But the other person is missing from the note after the first minute: see the Progress of the plan |
+| H6 | Leave the huddle | "Call ended" counts down and the transcript stops; the note says `app: Slack`; Statistics count it under Slack | Pass for the stop and the note (2026-12-14): Leave, the huddle's microphone let go, the transcript stopped 7 s later, the note says `app: Slack` with a title; Statistics count it under Slack |
 | H7 | No huddle: record a voice clip (don't send it); open Settings → Audio & video in Slack | No panel | |
 | H8 | A Teams call with Slack open (not in a huddle) | The offer and the mute state are Teams', as before | |
-| H9 | After the install, Settings → Meetings → Calls | Slack is listed and set to Offer; the author's other apps as they were | |
+| H9 | After the install, Settings → Meetings → Calls | Slack is listed and set to Offer; the author's other apps as they were | Pass (2026-12-14) |
 | H10 | Teams open (not in a call); in a huddle, Start meeting transcript in the 🎙 menu | The name dialog has the huddle's name; the note says `app: Slack` | |
 
 ## Need to test later

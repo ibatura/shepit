@@ -38,6 +38,16 @@ private struct FakeVAD: VoiceDetector {
     func probability(_ frame: [Float]) async throws -> Float { (frame.map(abs).max() ?? 0) > 0.1 ? 0.9 : 0.05 }
 }
 
+/// Like Silero: one sample that isn't sound (NaN, infinite, far beyond full scale) breaks it for good, and every
+/// later frame reads as speech.
+private actor BreakableVAD: VoiceDetector {
+    private var broken = false
+    func probability(_ frame: [Float]) async throws -> Float {
+        if frame.contains(where: { !($0.magnitude <= 4) }) { broken = true }
+        return broken ? 0.97 : try await FakeVAD().probability(frame)
+    }
+}
+
 private struct Unrecognizable: Error {}
 
 /// Tells the streams apart by loudness: 0.5 is "my" speech, 0.3 the call's, 0.2 a lone ".", 0.7 can't be recognized.
@@ -77,7 +87,8 @@ struct MeetingSessionTests {
         var body: String { MeetingPage.copied(note, lines: []) }
     }
 
-    private func rig(speakers: (@Sendable ([Float]) async throws -> Diarization)? = { _ in Diarization(turns: [SpeakerTurn(speaker: "S3", start: 0, end: 1000)]) },
+    private func rig(vad: @escaping @Sendable () -> any VoiceDetector = { FakeVAD() },
+                     speakers: (@Sendable ([Float]) async throws -> Diarization)? = { _ in Diarization(turns: [SpeakerTurn(speaker: "S3", start: 0, end: 1000)]) },
                      change: (inout MeetingConfig) -> Void = { _ in }) -> Rig {
         let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
         let start = calendar.date(from: DateComponents(year: 2026, month: 7, day: 31, hour: 18, minute: 22, second: 30))!
@@ -92,7 +103,7 @@ struct MeetingSessionTests {
         let clock = Clock(start)
         let mic = FakeAudio(), call = FakeAudio()
         let session = MeetingSession(config: config, mic: mic, call: call,
-                                     services: MeetingServices(makeVAD: { FakeVAD() }, transcribe: fakeTranscribe, speakers: speakers),
+                                     services: MeetingServices(makeVAD: vad, transcribe: fakeTranscribe, speakers: speakers),
                                      now: { clock.now })
         return Rig(session: session, mic: mic, call: call, config: config, clock: clock, root: root)
     }
@@ -460,6 +471,20 @@ struct MeetingSessionTests {
         r.call.push(seconds(6))
         await r.session.stop()
         #expect(r.body == "[Ivan Batura] 2026-07-31 18:22:32\nмій текст\n")
+    }
+
+    @Test func samplesThatAreNotSoundBecomeSilenceAndTheStreamGoesOn() async throws {
+        let r = rig(vad: { BreakableVAD() }, speakers: nil)
+        defer { try? FileManager.default.removeItem(at: r.root) }
+        try r.session.start()
+        var glitch = seconds(0.1) // as an audio glitch can bring
+        glitch[100] = .nan
+        glitch[700] = -.infinity
+        glitch[1300] = 70_000
+        r.call.push(seconds(1) + glitch + seconds(1) + seconds(1, 0.3) + seconds(1))
+        r.mic.push(seconds(4.1))
+        await r.session.stop()
+        #expect(r.body == "[Співрозмовники] 2026-07-31 18:22:31\nїхній текст\n")
     }
 
     @Test func aFailedChunkLeavesAVisibleGap() async throws {
