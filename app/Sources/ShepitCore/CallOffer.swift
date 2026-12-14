@@ -54,6 +54,8 @@ public struct CallOffer: Sendable {
         case remembered(String)
         /// The panel's main and second button.
         case pressedMain, pressedOther
+        /// A language picked for the call, on its panel or in the 🎙 menu (meeting languages spec §6): nothing else changes.
+        case languageChosen(String)
         /// Home's Start for the call that runs now (`current`), with its offer on screen or not.
         case startCurrent
         case sessionStarted(byPanel: Bool)
@@ -79,7 +81,8 @@ public struct CallOffer: Sendable {
 
     public enum Effect: Equatable, Sendable {
         case lookForMeet, lookForName
-        case start(title: String?, app: CallApp)
+        /// `language`: the one picked for the call; nil, the host works it out (`Settings.callLanguage`).
+        case start(title: String?, app: CallApp, language: String? = nil)
         case stop, removeEmptyNote, namePeople
         case record(Outcome, app: CallApp)
     }
@@ -114,6 +117,8 @@ public struct CallOffer: Sendable {
         var name: String?
         var remembered: String?
         var phase = Phase.pending
+        /// The language picked for it (`.languageChosen`).
+        var picked: String?
 
         /// The name the call goes by.
         var title: String? { name ?? remembered }
@@ -160,6 +165,17 @@ public struct CallOffer: Sendable {
         }
     }
 
+    /// The language picked for the call running now.
+    public var picked: String? { call?.picked }
+
+    /// The call's language (meeting languages spec §5, §6): nil with Language for each meeting off or no call; else its
+    /// pick, else its rule's and app's. Worked out when asked, so a change of settings shows at once. Also while the app
+    /// lets go of the microphone for a moment, as the panel stays up then.
+    public func language(_ settings: Settings) -> String? {
+        guard settings.languageForEachMeeting, let call, let app = call.app else { return nil }
+        return call.picked ?? settings.callLanguage(app: app, name: call.title)
+    }
+
     /// Whether time alone can change anything: without it no timer needs to run.
     public var needsTick: Bool {
         (call.map { ($0.phase != .quiet && $0.phase != .held) || $0.releasedAt != nil } ?? false) || session?.endingSince != nil || ready != nil
@@ -200,7 +216,7 @@ public struct CallOffer: Sendable {
             case .ended:
                 session?.end = .kept
             case .offer(_, let app, _), .autoStart(_, let app, _):
-                effects.append(start(app, .started))
+                effects.append(start(app, .started, settings))
             case .ready:
                 ready = nil
                 effects.append(.namePeople)
@@ -210,9 +226,9 @@ public struct CallOffer: Sendable {
         case .startCurrent:
             guard session == nil, current != nil, let app = call?.app else { break }
             if case .offered = call?.phase {
-                effects.append(start(app, .started)) // counted like its offer's Start
+                effects.append(start(app, .started, settings)) // counted like its offer's Start
             } else {
-                effects.append(.start(title: call?.title, app: app)) // the offer was answered already, or never shown
+                effects.append(.start(title: call?.title, app: app, language: picked(settings))) // the offer was answered already, or never shown
             }
         case .pressedOther:
             switch panel {
@@ -225,6 +241,8 @@ public struct CallOffer: Sendable {
             case .ready, nil:
                 ready = nil
             }
+        case .languageChosen(let language):
+            call?.picked = language
         case .sessionStarted(let byPanel):
             // Counted as started only now: a start that failed (model missing, folder error) never gets here.
             if byPanel, let starting { effects.append(.record(starting.outcome, app: starting.app)) }
@@ -258,10 +276,15 @@ public struct CallOffer: Sendable {
         call = Call(pid: pid, app: source.app, since: now)
     }
 
-    private mutating func start(_ app: CallApp, _ outcome: Outcome) -> Effect {
+    private mutating func start(_ app: CallApp, _ outcome: Outcome, _ settings: Settings) -> Effect {
         starting = (outcome, app)
         call?.phase = .quiet
-        return .start(title: call?.title, app: app)
+        return .start(title: call?.title, app: app, language: picked(settings))
+    }
+
+    /// The call's pick, for a start: none while Language for each meeting is off.
+    private func picked(_ settings: Settings) -> String? {
+        settings.languageForEachMeeting ? call?.picked : nil
     }
 
     /// The call is confirmed: offer it, unless a transcript already runs. A transcript that is finishing no longer
@@ -330,7 +353,7 @@ public struct CallOffer: Sendable {
                 let elapsed = now.timeIntervalSince(since)
                 if auto {
                     if elapsed >= Double(settings.callAutoStartSeconds) {
-                        effects.append(start(app, .startedAutomatically))
+                        effects.append(start(app, .startedAutomatically, settings))
                     }
                 } else if settings.callOfferSeconds > 0, elapsed >= Double(settings.callOfferSeconds) {
                     effects.append(.record(.hidden, app: app))

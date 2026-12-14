@@ -81,13 +81,13 @@ extension AppHost {
                     }
                 }
             }
-        case .start(let title, let app):
+        case .start(let title, let app, let language):
             if startingByHand {
                 break // the name dialog is open: that Start decides
             } else if let missing = meetingMissing {
                 panel.message("Meeting transcript not started", detail: missing, symbol: .warning)
             } else {
-                startMeeting(title: title, app: app, fromCall: true)
+                startMeeting(title: title, app: app, fromCall: true, language: language)
             }
         case .stop:
             Task { await meeting?.stop() }
