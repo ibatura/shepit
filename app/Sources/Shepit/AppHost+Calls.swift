@@ -28,8 +28,9 @@ extension AppHost {
         let effects = callOffer.handle(event, at: Date(), settings: settings)
         // The panel first: an effect can open a dialog and stay in it.
         if let shown = callOffer.panel {
-            callPanel.show(shown, onMain: { [unowned self] in self.callEvent(.pressedMain) },
-                           onOther: { [unowned self] in self.callEvent(.pressedOther) })
+            callPanel.show(shown, language: callOffer.language(settings), onMain: { [unowned self] in self.callEvent(.pressedMain) },
+                           onOther: { [unowned self] in self.callEvent(.pressedOther) },
+                           onLanguage: { [unowned self] in self.callEvent(.languageChosen($0)) })
         } else {
             callPanel.hide()
         }
