@@ -138,20 +138,19 @@ Only with the switch on. Each place names the language every time, whether or no
 
 - **`ShepitCore`:**
   - `Settings`: `languageForEachMeeting`, `callLanguages`, and `CallRule.language` with its file reading.
-  - `Settings.meetingLanguage(app:name:)`: the language of §5. With the switch off, it is always `meetingLanguage`.
+  - `Settings.callLanguage(app:name:)`: the language of §5. With the switch off, it is always `meetingLanguage`.
   - `CallOffer`:
     - the call keeps the language picked on its panel, through a new event `.languageChosen(String)`;
-    - `Panel.offer` and `.autoStart` carry the language to show, which is nil with the switch off;
-    - `Effect.start` carries the language to start with;
+    - `language(_ settings:)` works out the call's language when asked: nil with the switch off, else the pick or §5's. It isn't kept in `Panel`, so a change of settings during a call shows at once (plan review);
+    - `Effect.start` carries the picked language, nil when none;
     - `Current` (Home's call row) carries the language.
-  - `Panel.Text`: the button's title, nil when there is none.
   - `LiveMeeting.language`: nil with the switch off.
   - `MenuModel`: the recording line, and This meeting's language with a new `AppAction.setThisMeetingLanguage(String)`.
   - `HomeModel`: the call row's hint and the card's detail.
 - **The app:**
-  - `CallPanel`: the language menu button. It sends `.languageChosen`, or, once the transcript runs, does what the 🎙 menu does.
+  - `CallPanel`: the language menu button. It sends `.languageChosen`. The panel is hidden before the transcript starts, so after that only the 🎙 menu changes the language.
   - `askMeetingName`: the Language row; it returns the name and the language.
-  - `startMeeting(…, language:)`: the language comes in from the caller and is no longer read from `settings.meetingLanguage`.
+  - `startMeeting(…, language:)`: a picked language comes in from the caller. Without one, it is §5's for the call's app and name, and no longer read from `settings.meetingLanguage` alone.
   - The running meeting's language is `MeetingSession.language`, on the main actor. The session reads it for each phrase it sends to recognition (plan review: this replaces a lock-protected value).
   - `perform(.setThisMeetingLanguage)`: changes it, makes it the call's pick, and refreshes the menu and Home.
   - `MeetingsSection`: the switch and the picker's title.
@@ -160,10 +159,10 @@ Only with the switch on. Each place names the language every time, whether or no
 ## 10. Tests and manual checks
 
 - **Tests first, in `ShepitCore`:**
-  - `meetingLanguage(app:name:)` in every case: the switch off; a rule with and without a language; two rules that match; the app's language; an app set to Off; no app;
+  - `callLanguage(app:name:)` in every case: the switch off; a rule with and without a language; two rules that match; the app's language; an app set to Off; no app;
   - reading and validating the new keys, an old file without them, and `CallRule` with and without `language`;
-  - `CallOffer`: the panel's language with the switch on and off; `.languageChosen`; `.start` with the chosen or the worked-out language; a name that arrives later and changes the language; `Current.language`;
-  - `Panel.Text`, `MenuModel` (the recording line, This meeting's language, greyed while finishing, as today with the switch off), `HomeModel`;
+  - `CallOffer`: the call's language with the switch on and off; `.languageChosen`; `.start` with the chosen or the worked-out language; a name that arrives later and changes the language; `Current.language`;
+  - `MenuModel` (the recording line, This meeting's language, greyed while finishing, as today with the switch off), `HomeModel`;
   - `SettingsModel`: every key on exactly one page, the new ones too.
   - `MeetingSession`: the language a phrase is sent with, before and after a change (this replaces the app test of a lock-protected value).
 - **Manual checks**, numbered in `docs/manual-test-checklist.md` by the plan, letter F:
