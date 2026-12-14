@@ -295,3 +295,4 @@ README.md, docs/architecture.md, docs/future-ideas.md, app/Resources/Info.plist,
 
 - 2026-12-14: plan written; F1–F10 in the checklist (5e70b2a, 1f4bb72).
 - 2026-12-14: plan review by the critic and the improver; their findings taken as above.
+- 2026-12-14: plan approved by the author.
