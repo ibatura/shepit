@@ -202,12 +202,14 @@ private struct CallPanelView: View {
     }
 }
 
-/// `Shepit panel-test`: shows each state of the panel for a few seconds, for looking at it without a call. It ticks
-/// as the app does, on a timer that runs while a menu is open, and keeps the language picked on the panel.
+/// `Shepit panel-test [light|dark]`: shows each state of the panel for a few seconds, for looking at it without a call;
+/// light or dark as the Appearance setting does, else as macOS is. It ticks as the app does, on a timer that runs while
+/// a menu is open, and keeps the language picked on the panel.
 enum CallPanelTest {
-    @MainActor static func run() {
+    @MainActor static func run(theme: String?) {
         let application = NSApplication.shared
         application.setActivationPolicy(.accessory)
+        application.appearance = ["light": NSAppearance.Name.aqua, "dark": .darkAqua][theme ?? ""].flatMap(NSAppearance.init(named:))
         setvbuf(stdout, nil, _IOLBF, 0) // each line as it happens, in a terminal or a log
         let panel = CallPanel()
         func count(from: Int, to: Int) -> [Int] { Array(stride(from: from, through: to, by: -1)) }
