@@ -41,7 +41,7 @@ private struct FakeVAD: VoiceDetector {
 private struct Unrecognizable: Error {}
 
 /// Tells the streams apart by loudness: 0.5 is "my" speech, 0.3 the call's, 0.2 a lone ".", 0.7 can't be recognized.
-private let fakeTranscribe: @Sendable ([Float], String?) async throws -> Transcript = { samples, _ in
+private let fakeTranscribe: @Sendable ([Float], String?, String) async throws -> Transcript = { samples, _, _ in
     let peak = samples.map(abs).max() ?? 0
     if peak > 0.6 { throw Unrecognizable() }
     let text = peak > 0.4 ? "мій текст" : peak > 0.25 ? "їхній текст" : "."
@@ -77,7 +77,8 @@ struct MeetingSessionTests {
         var body: String { MeetingPage.copied(note, lines: []) }
     }
 
-    private func rig(speakers: (@Sendable ([Float]) async throws -> Diarization)? = { _ in Diarization(turns: [SpeakerTurn(speaker: "S3", start: 0, end: 1000)]) },
+    private func rig(transcribe: @escaping @Sendable ([Float], String?, String) async throws -> Transcript = fakeTranscribe,
+                     speakers: (@Sendable ([Float]) async throws -> Diarization)? = { _ in Diarization(turns: [SpeakerTurn(speaker: "S3", start: 0, end: 1000)]) },
                      change: (inout MeetingConfig) -> Void = { _ in }) -> Rig {
         let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
         let start = calendar.date(from: DateComponents(year: 2026, month: 7, day: 31, hour: 18, minute: 22, second: 30))!
@@ -92,7 +93,7 @@ struct MeetingSessionTests {
         let clock = Clock(start)
         let mic = FakeAudio(), call = FakeAudio()
         let session = MeetingSession(config: config, mic: mic, call: call,
-                                     services: MeetingServices(makeVAD: { FakeVAD() }, transcribe: fakeTranscribe, speakers: speakers),
+                                     services: MeetingServices(makeVAD: { FakeVAD() }, transcribe: transcribe, speakers: speakers),
                                      now: { clock.now })
         return Rig(session: session, mic: mic, call: call, config: config, clock: clock, root: root)
     }
@@ -163,6 +164,29 @@ struct MeetingSessionTests {
         #expect(unnumbered(r.session.liveEntries) == unnumbered(MeetingNote.parse(r.note).entries))
         await r.session.stop()
         #expect(r.body == body)
+    }
+
+    // Meeting languages spec §6, §9: each phrase is recognised in the session's language as it is when the phrase's turn
+    // comes, so a change while it records reaches the phrases still waiting; the phrase being recognised keeps the old one.
+    @Test func aLanguageChangedWhileRecordingReachesThePhrasesAfterIt() async throws {
+        final class Asked: @unchecked Sendable {
+            var languages: [String] = []
+            weak var session: MeetingSession?
+        }
+        let asked = Asked()
+        let r = rig(transcribe: { samples, leaning, language in
+            asked.languages.append(language)
+            if asked.languages.count == 1 { await MainActor.run { asked.session?.language = "uk" } }
+            return try await fakeTranscribe(samples, leaning, language)
+        }, speakers: nil, change: { $0.language = "en" })
+        defer { try? FileManager.default.removeItem(at: r.root) }
+        asked.session = r.session
+        #expect(r.session.language == "en")
+        try r.session.start()
+        talk(r) // a phrase on each stream
+        await r.session.settle()
+        #expect(asked.languages == ["en", "uk"])
+        #expect(r.body.contains("мій текст") && r.body.contains("їхній текст"))
     }
 
     @Test func anEntryWaitsForTheOtherStreamsOpenPhrase() async throws {

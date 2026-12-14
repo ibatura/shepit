@@ -147,8 +147,9 @@ extension AppHost {
     }
 
     /// Starts a transcript with the name and app as given, without asking (call offer design §5.4).
-    /// Without `mute`, `MuteWatch` looks for the button itself. `fromCall`: started by the call panel.
-    func startMeeting(title: String?, app: CallApp?, mute muteButton: MuteButton? = nil, fromCall: Bool = false) {
+    /// Without `mute`, `MuteWatch` looks for the button itself. `fromCall`: started by the call panel. `language`: one
+    /// picked for this meeting; without it, the call's (meeting languages spec §5).
+    func startMeeting(title: String?, app: CallApp?, mute muteButton: MuteButton? = nil, fromCall: Bool = false, language: String? = nil) {
         guard !meetingActive, meetingMissing == nil else { return }
         let settings = settings
         let start = Date()
@@ -173,10 +174,11 @@ extension AppHost {
                                    stateDir: Paths.dataDir, engine: engine)
         config.title = title
         config.app = app
+        config.language = language ?? settings.callLanguage(app: app, name: title)
         config.rememberVoices = settings.rememberVoices
         config.lineTime = MeetingNote.LineTime(rawValue: settings.meetingLineTime) ?? .clock
         let session = MeetingSession(config: config, mic: MicSource(recorder: recorder, device: settings.microphone),
-                                     call: CallTapSource(), services: meetingServices(language: settings.meetingLanguage))
+                                     call: CallTapSource(), services: meetingServices())
         session.onState = { [weak self] state in
             self?.refreshStatus() // every second while it records: the clock
             switch state {
@@ -259,20 +261,23 @@ extension AppHost {
     }
 
     /// Recognition for meetings: the `meetings` engine, segment times, and what `MeetingDictionary` gives (dictation's prompt
-    /// and the replace rules while `meetingDictionary` is on). Taken at Start, like the engine (spec §6: changes apply to the next session).
-    private func meetingServices(language: String) -> MeetingServices {
+    /// and the replace rules while `meetingDictionary` is on). Taken at Start, like the engine (spec §6: changes apply to the next
+    /// session); the language is the session's, for each phrase.
+    private func meetingServices() -> MeetingServices {
         let models = models
         let meeting = MeetingDictionary(dictionaryStore.dictionary, on: settings.meetingDictionary)
-        let template = meeting.apply(to: request([], language: language, segments: true))
+        // Never dictation's `language`: each phrase sets the session's below.
+        let template = meeting.apply(to: request([], language: settings.meetingLanguage, segments: true))
         let windows = settings.rememberVoices // voices are kept only while it is on (voices design §4)
         let speakers: (@Sendable ([Float]) async throws -> Diarization)? =
             MeetingModel.diarization.isDownloaded() ? { @Sendable samples in try await Diarizer.run(samples, windows: windows) } : nil
         return MeetingServices(
             makeVAD: { SileroDetector(vad: try SileroVAD()) },
-            transcribe: { samples, leaning in
+            transcribe: { samples, leaning, language in
                 var request = template
                 request.samples = samples
                 request.leaning = leaning
+                request.language = Language(rawValue: language) ?? .auto
                 return try await meeting.finish(MeetingLanguage.transcribe(request) { try await models.transcribe(.meetings, $0) })
             },
             speakers: speakers)

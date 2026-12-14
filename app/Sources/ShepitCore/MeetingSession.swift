@@ -16,13 +16,14 @@ public protocol VoiceDetector: Sendable {
 public struct MeetingServices: Sendable {
     public var makeVAD: @Sendable () throws -> any VoiceDetector
     /// Recognition of one phrase, segments already passed through the dictionary. The second argument is
-    /// the stream's `LanguageLeaning` for `TranscriptionRequest.leaning`.
-    public var transcribe: @Sendable ([Float], String?) async throws -> Transcript
+    /// the stream's `LanguageLeaning` for `TranscriptionRequest.leaning`; the third is the meeting's language as it is
+    /// when the phrase's turn comes ("uk", "en", "auto").
+    public var transcribe: @Sendable ([Float], String?, String) async throws -> Transcript
     /// nil when the speaker model isn't downloaded: labels stay live. Windows only while Remember voices is on.
     public var speakers: (@Sendable ([Float]) async throws -> Diarization)?
 
     public init(makeVAD: @escaping @Sendable () throws -> any VoiceDetector,
-                transcribe: @escaping @Sendable ([Float], String?) async throws -> Transcript,
+                transcribe: @escaping @Sendable ([Float], String?, String) async throws -> Transcript,
                 speakers: (@Sendable ([Float]) async throws -> Diarization)?) {
         self.makeVAD = makeVAD
         self.transcribe = transcribe
@@ -43,6 +44,8 @@ public struct MeetingConfig: Sendable {
     /// The meeting's name and the app it runs in ("Teams"), when known: shown while it records.
     public var title: String?
     public var app: CallApp?
+    /// The language it starts in; `MeetingSession.language` can change it while it records.
+    public var language = "auto"
     public var frameSamples = 4096
     public var threshold: Float = 0.5
     public var maxSilence: TimeInterval = 30 * 60
@@ -156,6 +159,9 @@ public final class MeetingSession {
     public let config: MeetingConfig
     public var title: String? { config.title }
     public var app: CallApp? { config.app }
+    /// The language each phrase is recognised in when its turn comes: a change reaches the phrases still waiting, and
+    /// the one being recognised keeps the old one (meeting languages spec §6).
+    public var language: String
     private let mic: MeetingAudioSource
     private let call: MeetingAudioSource
     private let services: MeetingServices
@@ -203,6 +209,7 @@ public final class MeetingSession {
     public init(config: MeetingConfig, mic: MeetingAudioSource, call: MeetingAudioSource, services: MeetingServices,
                 now: @escaping () -> Date = Date.init) {
         self.config = config
+        language = config.language
         self.mic = mic
         self.call = call
         self.services = services
@@ -386,10 +393,10 @@ public final class MeetingSession {
     private func pump() {
         guard !interrupted, transcription == nil, let chunk = queue.next() else { return }
         let transcribe = services.transcribe
-        let leaning = leanings[chunk.stream]?.leaning
+        let leaning = leanings[chunk.stream]?.leaning, language = language
         transcription = Task { [weak self] in
             var transcript: Transcript?
-            for _ in 0..<2 where transcript == nil { transcript = try? await transcribe(chunk.samples, leaning) } // one retry
+            for _ in 0..<2 where transcript == nil { transcript = try? await transcribe(chunk.samples, leaning, language) } // one retry
             self?.recognized(chunk, transcript)
         }
         publishState()
