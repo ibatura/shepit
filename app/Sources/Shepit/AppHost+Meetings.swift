@@ -86,7 +86,8 @@ extension AppHost {
     func liveMeeting() -> LiveMeeting? {
         guard let session = meeting, session.state.isActive else { return nil }
         // The menu-bar icon asks every second; only the open window shows the entries.
-        return LiveMeeting(state: session.state, title: session.title, app: session.app, words: session.wordCount, muted: meetingMuted,
+        return LiveMeeting(state: session.state, title: session.title, app: session.app,
+                           language: settings.languageForEachMeeting ? session.language : nil, words: session.wordCount, muted: meetingMuted,
                            entries: mainWindow.isOpen ? session.liveEntries : [], note: session.config.noteFile.path)
     }
 

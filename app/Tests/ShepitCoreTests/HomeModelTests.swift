@@ -90,6 +90,9 @@ struct HomeModelTests {
         #expect(named == Home.MeetingRow(title: "Weekly sync", hint: "Teams", button: .init(title: "Start transcript", action: .startCall)))
         let unnamed = home { $0.call = CallOffer.Current(name: nil, app: .zoom) }.meeting
         #expect(unnamed.title == "Zoom call" && unnamed.hint == nil && unnamed.button?.action == .startCall)
+        // Meeting languages spec §7: the language after the app; the title already names an unnamed call's app.
+        #expect(home { $0.call = CallOffer.Current(name: "Weekly sync", app: .teams, language: "en") }.meeting.hint == "Teams · English")
+        #expect(home { $0.call = CallOffer.Current(name: nil, app: .zoom, language: "en") }.meeting.hint == "English")
     }
 
     @Test func meetingRowWhileATranscriptRuns() {
@@ -110,6 +113,8 @@ struct HomeModelTests {
         #expect(home { $0.meeting = .init(state: .done(speakers: 2)); $0.meeting?.title = "Weekly sync" }.card == nil)
         let named = home { $0.meeting = .init(state: .recording(elapsed: 754, waiting: 2)); $0.meeting?.title = "Weekly sync"; $0.meeting?.app = .teams }.card
         #expect(named == Home.Card(headline: "Recording 12:34", detail: "Weekly sync · Teams"))
+        let english = home { $0.meeting = .init(state: .recording(elapsed: 754, waiting: 2), title: "Sync with US", app: .teams, language: "en") }.card
+        #expect(english?.detail == "Sync with US · Teams · English") // meeting languages spec §7
         #expect(home { $0.meeting = .init(state: .finishing(left: 1)) }.card == Home.Card(headline: "Finishing", detail: ""))
         #expect(home { $0.meeting = .init(state: .detectingSpeakers) }.card?.headline == "Detecting speakers")
     }
@@ -122,6 +127,8 @@ struct HomeModelTests {
             == Home.MeetingRow(title: "Zoom call", hint: "To start a transcript, \(missing)", button: .init(title: "Start transcript")))
         #expect(home { $0.meetingModels = []; $0.call = CallOffer.Current(name: "Weekly sync", app: .teams) }.meeting.hint
             == "Teams · To start a transcript, \(missing)")
+        #expect(home { $0.meetingModels = []; $0.call = CallOffer.Current(name: "Weekly sync", app: .teams, language: "en") }.meeting.hint
+            == "Teams · English · To start a transcript, \(missing)")
     }
 
     @Test func lastDictationsWithTheirAppAndTheDateWhenNotToday() {

@@ -128,7 +128,8 @@ public enum HomeModel {
         case .detectingSpeakers: headline = "Detecting speakers"
         case .idle, .done, .interrupted: return nil
         }
-        return Home.Card(headline: headline, detail: [view.meeting?.title, view.meeting?.app?.title].compactMap { $0 }.joined(separator: " · "))
+        let language = view.meeting?.language.map(Settings.languageTitle)
+        return Home.Card(headline: headline, detail: [view.meeting?.title, view.meeting?.app?.title, language].compactMap { $0 }.joined(separator: " · "))
     }
 
     private static func meeting(_ view: AppSnapshot) -> Home.MeetingRow {
@@ -144,7 +145,7 @@ public enum HomeModel {
         // Without the model Start is off, but the row still names the call that runs (spec §10).
         let missing = view.meetingMissing.map { "To start a transcript, \($0)" }
         if let call = view.call {
-            let hint = [call.name == nil ? nil : call.app.title, missing].compactMap { $0 }.joined(separator: " · ")
+            let hint = [call.name == nil ? nil : call.app.title, call.language.map(Settings.languageTitle), missing].compactMap { $0 }.joined(separator: " · ")
             return Home.MeetingRow(title: call.name ?? "\(call.app.title) call", hint: hint.isEmpty ? nil : hint,
                                    button: Home.Button(title: "Start transcript", action: missing == nil ? .startCall : nil))
         }

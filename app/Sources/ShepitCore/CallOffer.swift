@@ -149,10 +149,13 @@ public struct CallOffer: Sendable {
     public struct Current: Equatable, Sendable {
         public var name: String?
         public var app: CallApp
+        /// The host fills it in from `language(_:)`; nil with Language for each meeting off.
+        public var language: String?
 
-        public init(name: String?, app: CallApp) {
+        public init(name: String?, app: CallApp, language: String? = nil) {
             self.name = name
             self.app = app
+            self.language = language
         }
     }
 
