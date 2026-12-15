@@ -27,6 +27,9 @@ In the author's order, set with them on their backlog page on 2026-12-09: small 
 19. **App Store build** ("A build colleagues can install" under "New ideas"; the author, 2026-12-09: in the Mac App Store). To find out: what the App Store's sandbox allows of what Shepit needs (Accessibility to paste and to read call windows, global hotkeys, System Audio Recording), and the Apple Developer account it takes.
 20. **Dictionary rule fixes** ("Dictionary look: left open"): a rule that takes away a sentence's capital letter, a refused rule's error that stays, a long phrase cut with no hint, «Foo» and «foo», a line break in a hand-edited replace value.
 21. **"How you speak" module** ("How you speak: a module of its own" under "New ideas").
+22. **Hide sensitive data on screen** (under "New ideas"; the author, 2026-12-15).
+23. **Russian on mixed calls** (under "New ideas"; the author, 2026-12-15).
+24. **Ask for the microphone again** (under "New ideas"; the author, 2026-12-15).
 
 Later, in the author's order: a new name for Shepit, a name for a Zoom call, voice notes and labels, auto language mixing Ukrainian and English, Telegram calls (low priority, the author 2026-12-04). Everything else on the page is not sorted yet.
 
@@ -543,6 +546,21 @@ From the author, 2026-12-14, on their backlog page:
 - **Faster code throughout Shepit** (Next item 4). Go through the code and make Shepit run better and faster.
   - **Measure first:** start-up, model loading, a dictation from the hotkey to the paste, a meeting's Stop, opening the window's sections, and memory. Then fix what costs the most.
   - Slow points already noted elsewhere, which stay where they are: Dictations' search ("Search" and "A search's read holds the file" under "Dictations look: left open", in Next item 12); the live draft that transcribes the last 20 s every 2 s ("Cheaper live preview" under "Set aside"); the two speaker detections run one after the other at Stop ("Voices: left open"); a main-thread write that waits for a long read ("Query plans: left open").
+
+From the author, 2026-12-15, on their backlog page:
+
+- **Hide sensitive data on screen** (Next item 22). So that Shepit can be shown while sharing a screen or in a screenshot.
+  - **What:** a setting; when it is on, a "Sensitive data" switch appears in Shepit, in the window's toolbar or the 🎙 menu (still to settle). With the switch on, meeting names, people's names and dictations are hidden in the window, the menu and the panels.
+  - To settle: what else counts (transcript lines, voice names, note paths); how hidden text looks; whether the switch stays on after a restart.
+- **Russian on mixed calls** (Next item 23). When one person on a call speaks Russian and the others Ukrainian, the Russian is recognised very badly.
+  - **First, find out why** on real recordings: the meeting language set to Ukrainian, Auto keeping one language for a whole stretch, or the model.
+  - **Then, what helps:** Russian among the meeting languages; a language of its own for the call's stream and for the microphone's; the language found for each phrase.
+  - Related, kept apart: "Recognition as good as SuperWhisper's" (Next item 3) and "Investigate: the meeting language Auto mixes Ukrainian and English" above. The meeting languages are also being changed on branch `claude/next-meeting-language-e74e64`.
+- **Ask for the microphone again** (Next item 24). Sometimes Shepit has asked for the microphone but isn't listed in System Settings → Privacy & Security → Microphone, so there is nothing to switch on.
+  - **What:** when access is missing, Shepit shows a button that asks again, or says how to get Shepit back on the list.
+  - **First, find out why it goes missing:** a changed signature, or a request that was never shown. macOS shows its prompt only while the answer is undetermined.
+  - To weigh: resetting the entry with `tccutil` against the rule that security settings are changed by the user.
+  - Related: the permissions in "A first-run wizard" above (Next item 5).
 
 ### The main window (decided 2026-11-11)
 
