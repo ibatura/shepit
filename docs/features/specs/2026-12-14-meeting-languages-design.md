@@ -48,6 +48,10 @@ This part keeps that language as the **main language** and lets a meeting have a
 - **The live transcript names the language**, and so does the running row of the Meetings list (§7). The author changed the language in the 🎙 menu and found it nowhere in the live transcript.
 - **Each meeting keeps its language**: in the note, and as a chip on the meeting's page next to the app, the date and the minutes (§7). The author asked for it. Claude recommended words ("English"); the author's other idea was codes ("EN"); the author chose words, as the menu and Home name it.
 
+**Round 6 (2026-12-15), after the installed app's tests (all passed).**
+- **The note's line in words, with an arrow and the time of each change:** `language: Ukrainian → English (10:12) → Ukrainian (10:31)`. The author found `uk, en` hard to read and asked for the times: "Це обов'язково."
+- **The meeting's page: a timeline strip (C)**, drawn with two other options: (A) a line under the chips, which Claude recommended, and (B) a chip with a divider in the transcript at each change. The author: "Беремо останній пункт С". Where a stretch is too narrow for its name, only its colour shows, and hovering names it.
+
 ## 3. Goals, non-goals, anti-goals
 
 - **Goals:**
@@ -134,9 +138,10 @@ Only with the switch on. Each place names the language every time, whether or no
   - the running transcript's page: a **Language** tile after Your microphone, "English";
   - the list's running row: "Recording · 12:34 · Teams · English".
 - **After the meeting** (round 5). This part doesn't need the switch: what a note has is shown.
-  - The note's front matter gets `language: en` after `app`, written at Start while the switch is on, with the code `meetingLanguage` uses. When its phrases were recognised in another language than it started in, the line is set when the transcript stops to every language they used, in order: `language: auto, en`. A pick no phrase used, such as a mis-click put right, isn't written (task review). A transcript cut short (Shepit quit or crashed) keeps the line it started with.
+  - The note's front matter gets `language: English` after `app`, written at Start while the switch is on (round 6: the language's name, not its code). When its phrases were recognised in another language than it started in, the line is set when the transcript stops to every language they used, in order, each after the first with the clock time of its first phrase: `language: Auto-detect → English (10:12)`. A pick no phrase used, such as a mis-click put right, isn't written (task review). A transcript cut short (Shepit quit or crashed) keeps the line it started with.
   - `meetings.sqlite` keeps it, read from the note as the app and the name are: a `language` column in the meetings table (store version 4). Meetings listed before have none.
-  - The meeting's page shows a chip after the minutes: "English", or "Auto-detect → English" for a change. No chip for a meeting without one. The list's rows stay as they are.
+  - The meeting's page shows a **timeline strip** under its chips (round 6), as wide as the page: one stretch per language, as long as the time it lasted, in the language's colour (Ukrainian, English and Auto-detect each one of their own; a name it doesn't know, grey). A stretch wide enough shows the language's name. The clock time of each stretch's start is under it where it fits, and the meeting's end at the right. Hovering a stretch shows "English · 10:12–10:31"; VoiceOver reads the strip as one line, "Languages: Ukrainian from 10:00, English from 10:12". A meeting with one language gets one stretch. No strip for a meeting without a line. The list's rows stay as they are.
+  - A line from before round 6 (`auto, en`, codes without times), or one with a time Shepit can't read, shows its languages in equal stretches without times. Times out of order or past the end are held between the one before and the end (task review).
 
 ## 8. The settings file
 
@@ -163,7 +168,8 @@ Only with the switch on. Each place names the language every time, whether or no
   - `MeetingNote`: `frontMatter(…, language:)`, `Parsed.language`, and the front matter's `language` line set at the end (round 5).
   - `MeetingSession`: the languages used, in order; at stop, a change is written to the note's `language` line (round 5).
   - `MeetingStore`: version 4, `meetings.language`; `Meeting.language` (round 5).
-  - `MeetingPage`: the chip in `facts`, and the running row's language (round 5).
+  - `MeetingPage`: `languageStrip` (round 6, in place of round 5's chip), and the running row's language (round 5).
+  - `MeetingNote.settingLanguage`: the line from the languages and the times they started (round 6).
 - **The app:**
   - `CallPanel`: the language menu button. It sends `.languageChosen`. The panel is hidden before the transcript starts, so after that only the 🎙 menu changes the language.
   - `askMeetingName`: the Language row; it returns the name and the language.
@@ -185,7 +191,7 @@ Only with the switch on. Each place names the language every time, whether or no
   - `MeetingSession`: the language a phrase is sent with, before and after a change (this replaces the app test of a lock-protected value); the note's `language` line after a change, and none written without one (round 5).
   - `MeetingNote`: the front matter with and without a language, reading it, and setting the line (round 5).
   - `MeetingStore`: the language read from a note, kept and given back; an older file upgraded (round 5).
-  - `MeetingPage`: the chip, one language and a change, none for a meeting without one; the running row (round 5).
+  - `MeetingPage`: the strip for one language, for changes (shares, times, the end), for a line from before round 6, for an unknown name, for a meeting past midnight, and none without a line; the running row (round 5, 6).
   - `CallOffer`: Not this call and Don't record drop the pick (round 5).
 - **Manual checks**, numbered in `docs/manual-test-checklist.md` by the plan, letter F:
   - with the switch off, Settings, the menu, the panel and Home are as today;
@@ -205,7 +211,7 @@ Only with the switch on. Each place names the language every time, whether or no
 - **A language picked while the menu is recording applies to the phrases still waiting**, not only to the speech that follows. The author usually notices the wrong language in the first minute, and those phrases are in the new language too.
 - **The panel's countdown goes on** while its language menu is open. If it ends, the transcript starts in the language shown (§6).
 - **The main language stays in the 🎙 menu** as Meeting language, as today.
-- **The note's `language` line holds codes, comma-separated** (`auto, en`), as `settings.json` writes them, so a search in Obsidian finds them. It is written only while the switch is on (§4's anti-goal), and changes are written once, at stop (round 5; until then the note said nothing of the language).
+- **The note's `language` line holds the languages' names** (round 6; round 5 wrote codes). It is written only while the switch is on (§4's anti-goal), and changes are written once, at stop. A change's time is the clock time of the first phrase recognised in it, not of the pick: phrases already waiting take the new language too (§6), so that is where the note's text changes language. Times are to the minute.
 - **Key names:** `languageForEachMeeting` (after the switch's label), `callLanguages`, and `language` in a rule.
 
 ## 12. The state today

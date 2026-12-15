@@ -79,9 +79,9 @@ struct MeetingSessionTests {
 
     private func rig(transcribe: @escaping @Sendable ([Float], String?, String) async throws -> Transcript = fakeTranscribe,
                      speakers: (@Sendable ([Float]) async throws -> Diarization)? = { _ in Diarization(turns: [SpeakerTurn(speaker: "S3", start: 0, end: 1000)]) },
-                     change: (inout MeetingConfig) -> Void = { _ in }) -> Rig {
+                     second: Int = 30, change: (inout MeetingConfig) -> Void = { _ in }) -> Rig {
         let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
-        let start = calendar.date(from: DateComponents(year: 2026, month: 7, day: 31, hour: 18, minute: 22, second: 30))!
+        let start = calendar.date(from: DateComponents(year: 2026, month: 7, day: 31, hour: 18, minute: 22, second: second))!
         var config = MeetingConfig(noteFile: root.appending(path: "notes/meeting.md"), frontMatter: "---\ntags: [transcript]\n---\n",
                                    myName: "Ivan Batura", sessionDir: root.appending(path: "tmp/meeting-1", directoryHint: .isDirectory),
                                    stateDir: root.appending(path: "state", directoryHint: .isDirectory),
@@ -179,7 +179,7 @@ struct MeetingSessionTests {
             asked.languages.append(language)
             await MainActor.run { asked.session?.language = "uk" } // the second time it is uk already
             return try await fakeTranscribe(samples, leaning, language)
-        }, change: { $0.language = "en" }) // with speakers: the line is written after their labels
+        }, second: 59, change: { $0.language = "en" }) // with speakers: the line is written after their labels
         defer { try? FileManager.default.removeItem(at: r.root) }
         asked.session = r.session
         #expect(r.session.language == "en")
@@ -189,7 +189,9 @@ struct MeetingSessionTests {
         #expect(asked.languages == ["en", "uk"])
         #expect(r.body.contains("мій текст") && r.body.contains("їхній текст"))
         await r.session.stop()
-        #expect(r.note.hasPrefix("---\nlanguage: en, uk\ntags: [transcript]\n---\n")) // every language it used (spec §7)
+        // Every language it used, by name, a change with its first phrase's clock time (spec §7): the call's, at 18:23:01,
+        // not the pick's or the start's (18:22:59).
+        #expect(r.note.hasPrefix("---\nlanguage: English → Ukrainian (18:23)\ntags: [transcript]\n---\n"))
     }
 
     /// Meeting languages spec §7: the note names the languages its phrases were recognised in, not every pick.
@@ -211,7 +213,7 @@ struct MeetingSessionTests {
         talk(later)
         await later.session.settle()
         await later.session.stop()
-        #expect(later.note.hasPrefix("---\nlanguage: uk\ntags: [transcript]\n---\n"))
+        #expect(later.note.hasPrefix("---\nlanguage: Ukrainian\ntags: [transcript]\n---\n"))
     }
 
     @Test func anEntryWaitsForTheOtherStreamsOpenPhrase() async throws {

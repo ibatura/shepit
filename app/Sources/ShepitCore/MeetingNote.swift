@@ -9,13 +9,14 @@ public enum MeetingNote {
     /// Which time an entry's header shows (`meetingLineTime`): the clock, the clock and the time from the start, or the latter.
     public enum LineTime: String, CaseIterable, Sendable { case clock, both, start }
 
-    /// `language`: the code the meeting starts in (`en`), while Language for each meeting is on (meeting languages spec §7).
+    /// `language`: the code the meeting starts in (`en`), while Language for each meeting is on; written as its name
+    /// (meeting languages spec §7).
     public static func frontMatter(start: Date, title: String?, app: String?, language: String? = nil, calendar: Calendar = .current) -> String {
         let c = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: start)
         var lines = ["---", "date: \(date(c))", #"time: "\#(two(c.hour)):\#(two(c.minute))""#]
         if let title, !title.isEmpty { lines.append("title: \(quoted(title))") }
         if let app, !app.isEmpty { lines.append("app: \(app)") }
-        if let language { lines.append("language: \(language)") }
+        if let language { lines.append("language: \(Settings.languageTitle(language))") }
         lines += ["tags: [transcript]", "---"]
         return lines.joined(separator: "\n") + "\n"
     }
@@ -92,7 +93,7 @@ public enum MeetingNote {
         public var start: Date?
         public var title: String?
         public var app: String?
-        /// The languages the meeting used, as its `language` line has them: `en`, or `auto, en` for a change.
+        /// The languages the meeting used, as its `language` line has them: `English`, or `Ukrainian → English (10:12)`.
         public var language: String?
         public var entries: [Entry]
         /// The line number the body starts at, after the front matter; 0 for a note without one.
@@ -184,10 +185,15 @@ public enum MeetingNote {
         return setting(note, "title", name.isEmpty ? nil : quoted(name)) { $0.firstIndex { $0.hasPrefix("time:") }.map { $0 + 1 } }
     }
 
-    /// The front matter's `language` line set to the languages a meeting used, in order (`auto, en`): added before `tags`
-    /// when missing (meeting languages spec §7). A note without front matter is returned as it is.
-    public static func settingLanguage(_ note: String, _ languages: [String]) -> String {
-        setting(note, "language", languages.joined(separator: ", ")) { $0.firstIndex { $0.hasPrefix("tags:") } }
+    /// The front matter's `language` line set to the languages a meeting used, in order, by name, each after the first
+    /// with the clock time it started: `Ukrainian → English (10:12)`. Added before `tags` when missing (meeting
+    /// languages spec §7). A note without front matter is returned as it is.
+    public static func settingLanguage(_ note: String, _ languages: [(code: String, from: Date)], calendar: Calendar = .current) -> String {
+        let time = DateFormatter.english("HH:mm", calendar)
+        let line = languages.enumerated().map { i, used in
+            Settings.languageTitle(used.code) + (i == 0 ? "" : " (\(time.string(from: used.from)))")
+        }.joined(separator: " → ")
+        return setting(note, "language", line) { $0.firstIndex { $0.hasPrefix("tags:") } }
     }
 
     /// The front matter's `key` line set to `value`, or removed for nil. A new line goes in where `place` says among the

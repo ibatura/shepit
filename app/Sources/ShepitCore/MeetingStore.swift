@@ -12,7 +12,8 @@ public final class MeetingStore {
         public var duration: TimeInterval?
         /// The label "you" has in this note.
         public var you: String?
-        /// The note's `language` line: `en`, or `auto, en` for a change (meeting languages spec §7); nil for a note without one.
+        /// The note's `language` line: `English`, or `Ukrainian → English (10:12)` (meeting languages spec §7); nil for a note
+        /// without one.
         public var language: String?
 
         public init(id: Int, path: String, title: String?, app: String?, start: Date, duration: TimeInterval?, you: String?,

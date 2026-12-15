@@ -162,9 +162,10 @@ public final class MeetingSession {
     /// The language each phrase is recognised in when its turn comes: a change reaches the phrases still waiting, and
     /// the one being recognised keeps the old one (meeting languages spec §6).
     public var language: String
-    /// The languages its phrases were sent with, in order: the note's `language` line at stop, when they differ from the
-    /// one it started in. A pick no phrase used isn't among them (meeting languages spec §7).
-    private var languages: [String] = []
+    /// The languages its phrases were sent with, in order, each with its first phrase's clock time: the note's `language`
+    /// line at stop, when they differ from the one it started in. A pick no phrase used isn't among them (meeting
+    /// languages spec §7).
+    private var languages: [(code: String, from: Date)] = []
     private let mic: MeetingAudioSource
     private let call: MeetingAudioSource
     private let services: MeetingServices
@@ -397,7 +398,9 @@ public final class MeetingSession {
         guard !interrupted, transcription == nil, let chunk = queue.next() else { return }
         let transcribe = services.transcribe
         let leaning = leanings[chunk.stream]?.leaning, language = language
-        if language != languages.last { languages.append(language) }
+        if language != languages.last?.code { // a later phrase of the other stream can have started earlier: times never go back
+            languages.append((language, max(wall(chunk.start), languages.last?.from ?? .distantPast)))
+        }
         transcription = Task { [weak self] in
             var transcript: Transcript?
             for _ in 0..<2 where transcript == nil { transcript = try? await transcribe(chunk.samples, leaning, language) } // one retry
@@ -580,8 +583,9 @@ public final class MeetingSession {
     /// Phrases recognised in a language it didn't start in: the note's `language` line gets them all. A note that can't be
     /// read or written keeps the line it started with.
     private func writeLanguages() {
-        guard !languages.isEmpty, languages != [config.language], let note = try? String(contentsOf: config.noteFile, encoding: .utf8) else { return }
-        let changed = MeetingNote.settingLanguage(note, languages)
+        guard !languages.isEmpty, languages.map(\.code) != [config.language],
+              let note = try? String(contentsOf: config.noteFile, encoding: .utf8) else { return }
+        let changed = MeetingNote.settingLanguage(note, languages, calendar: config.calendar)
         if changed != note { try? Data(changed.utf8).write(to: config.noteFile, options: .atomic) }
     }
 

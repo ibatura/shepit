@@ -381,14 +381,38 @@ struct MeetingPageTests {
     @Test func theFactsOfAMeeting() {
         #expect(MeetingPage.facts(meeting(1, day(11, 10, 9, 5)), calendar: calendar) == ["Teams", "10 Nov 2026, 09:05", "48 min"])
         #expect(MeetingPage.facts(meeting(1, day(11, 10), app: nil, duration: nil), calendar: calendar) == ["10 Nov 2026, 10:00"])
-        // Meeting languages spec §7: the note's language, words for its codes, an arrow for a change.
         var english = meeting(1, day(11, 10, 9, 5))
-        english.language = "en"
-        #expect(MeetingPage.facts(english, calendar: calendar) == ["Teams", "10 Nov 2026, 09:05", "48 min", "English"])
-        english.language = "auto, en"
-        #expect(MeetingPage.facts(english, calendar: calendar).last == "Auto-detect → English")
-        english.language = " , "
-        #expect(MeetingPage.facts(english, calendar: calendar).count == 3) // a line emptied by hand: no chip
+        english.language = "English"
+        #expect(MeetingPage.facts(english, calendar: calendar).count == 3) // the language is the strip's (spec §7, round 6)
+    }
+
+    // Meeting languages spec §7, round 6: a stretch per language, as long as it lasted.
+    @Test func theLanguageStripOfAMeeting() {
+        typealias Stretch = MeetingPage.LanguageStrip.Stretch
+        func strip(_ line: String?, _ start: Date = day(11, 10, 9, 5), duration: TimeInterval? = 48 * 60) -> [Stretch]? {
+            var m = meeting(1, start, duration: duration)
+            m.language = line
+            return MeetingPage.languageStrip(m, calendar: calendar)?.stretches
+        }
+        #expect(strip(nil) == nil)
+        #expect(strip(" → ") == nil) // a line emptied by hand
+        #expect(strip("English") == [Stretch(title: "English", code: "en", share: 1, from: "09:05", to: "09:53")])
+        #expect(strip("Ukrainian → English (09:17) → Ukrainian (09:41)") == [
+            Stretch(title: "Ukrainian", code: "uk", share: 0.25, from: "09:05", to: "09:17"),
+            Stretch(title: "English", code: "en", share: 0.5, from: "09:17", to: "09:41"),
+            Stretch(title: "Ukrainian", code: "uk", share: 0.25, from: "09:41", to: "09:53"),
+        ])
+        // A line from before round 6: codes without times, in equal stretches without times; so a time it can't read.
+        #expect(strip("auto, en") == [Stretch(title: "Auto-detect", code: "auto", share: 0.5, from: "", to: ""),
+                                      Stretch(title: "English", code: "en", share: 0.5, from: "", to: "")])
+        #expect(strip("English → Ukrainian (25:00)")?.map(\.from) == ["", ""])
+        // Times out of order or past the end are held between the one before and the end.
+        #expect(strip("English → Ukrainian (09:29) → Auto-detect (09:17)")?.map(\.share) == [0.5, 0, 0.5])
+        #expect(strip("English → Ukrainian (10:30)")?.map(\.share) == [1, 0])
+        #expect(strip("English (US) → Ukrainian (09:29)")?.first?.title == "English (US)") // a name typed by hand
+        #expect(strip("Polish")?.first?.code == nil) // a name Shepit doesn't know: grey
+        #expect(strip("English → Ukrainian (00:05)", day(11, 10, 23, 50), duration: 30 * 60)?.map(\.share) == [0.5, 0.5]) // past midnight
+        #expect(strip("English → Ukrainian (09:17)", duration: nil)?.map(\.share) == [0.5, 0.5]) // no duration: equal
     }
 
     @Test func namesMatchAnywhereInAnyScript() {
