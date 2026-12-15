@@ -289,6 +289,7 @@ README.md, docs/architecture.md, docs/future-ideas.md, app/Resources/Info.plist,
   - **Tests first:** `MeetingNoteTests`: `frontMatter` writes the name; `settingLanguage` (one language, changes with times). `MeetingSessionTests`: the line after a change is `English → Ukrainian (18:23)`, with the phrase's clock time, not the pick's (18:22:59). `MeetingPageTests`: `languageStrip` as spec §10 lists; `facts` without a language.
   - **The change:** `MeetingNote.frontMatter` writes `Settings.languageTitle`; `MeetingNote.settingLanguage` builds the line; `MeetingSession.languages` keeps each language with the clock time of its first phrase (`wall(chunk.start)`, never before the last change's); `MeetingPage.languageStrip` replaces the chip; `MeetingsView` draws the strip (`ViewThatFits` for a name and a time that may not fit, `.help` for the hover, one VoiceOver label).
   - **Checks:** F12 again with the strip.
+  - **F12 on the installed app (fd7cea7):** the note and `meetings.sqlite` had `English → Ukrainian (22:37) → English (22:39)`, but the strip began with Ukrainian: the first change was in the start's minute, so English's share was 0 and its stretch 1 point wide. Fixed: `LanguageStrip.widths` gives each stretch 8 points and the rest by its share (`MeetingPageTests.aLanguageUsedForLessThanTheNotesMinuteStillShows`).
   - **Commit:** "Meeting page: a timeline of the meeting's languages; the note names them with the times they changed".
 - **Commit:** the checklist's results, and any fixes from the author's remarks.
 

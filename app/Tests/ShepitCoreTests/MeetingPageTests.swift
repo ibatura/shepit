@@ -387,6 +387,17 @@ struct MeetingPageTests {
     }
 
     // Meeting languages spec §7, round 6: a stretch per language, as long as it lasted.
+    @Test func aLanguageUsedForLessThanTheNotesMinuteStillShows() {
+        // The author's test: English from 09:05:30, Ukrainian in the same minute, English again at 09:07; three minutes.
+        var m = meeting(1, day(11, 10, 9, 5).addingTimeInterval(30), duration: 180)
+        m.language = "English → Ukrainian (09:05) → English (09:07)"
+        let strip = MeetingPage.languageStrip(m, calendar: calendar)!
+        #expect(strip.stretches.map(\.share) == [0, 0.5, 0.5])
+        #expect(strip.widths(116) == [8, 54, 54])
+        #expect(strip.widths(12) == [4, 4, 4]) // too narrow for 8 each: equal parts
+        #expect(MeetingPage.LanguageStrip(stretches: []).widths(100) == [])
+    }
+
     @Test func theLanguageStripOfAMeeting() {
         typealias Stretch = MeetingPage.LanguageStrip.Stretch
         func strip(_ line: String?, _ start: Date = day(11, 10, 9, 5), duration: TimeInterval? = 48 * 60) -> [Stretch]? {

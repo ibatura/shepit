@@ -615,7 +615,7 @@ private struct LanguageStripView: View {
     var body: some View {
         let stretches = strip.stretches
         GeometryReader { geometry in
-            let widths = stretches.map { max(1, geometry.size.width * $0.share) }
+            let widths = strip.widths(geometry.size.width)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 0) {
                     ForEach(stretches.indices, id: \.self) { i in

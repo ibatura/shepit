@@ -358,6 +358,13 @@ public enum MeetingPage {
             }
         }
         public var stretches: [Stretch]
+
+        /// Each stretch's width in a strip `width` wide: `minimum` each, and the rest by its share, so a language used
+        /// for less than the note's minute (a zero share) still shows and can be hovered.
+        public func widths(_ width: Double, minimum: Double = 8) -> [Double] {
+            let minimum = min(minimum, width / Double(max(1, stretches.count))), left = max(0, width - minimum * Double(stretches.count))
+            return stretches.map { minimum + left * $0.share }
+        }
     }
 
     /// From the note's `language` line, `Ukrainian → English (09:17)`: each language from its time (the first from the
