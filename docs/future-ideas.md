@@ -30,6 +30,7 @@ In the author's order, set with them on their backlog page on 2026-12-09: small 
 22. **Hide sensitive data on screen** (under "New ideas"; the author, 2026-12-15).
 23. **Russian on mixed calls** (under "New ideas"; the author, 2026-12-15).
 24. **Ask for the microphone again** (under "New ideas"; the author, 2026-12-15).
+25. **When each person spoke** (under "New ideas"; the author, 2026-12-15).
 
 Later, in the author's order: a new name for Shepit, a name for a Zoom call, voice notes and labels, auto language mixing Ukrainian and English, Telegram calls (low priority, the author 2026-12-04). Everything else on the page is not sorted yet.
 
@@ -561,6 +562,11 @@ From the author, 2026-12-15, on their backlog page:
   - **First, find out why it goes missing:** a changed signature, or a request that was never shown. macOS shows its prompt only while the answer is undetermined.
   - To weigh: resetting the entry with `tccutil` against the rule that security settings are changed by the user.
   - Related: the permissions in "A first-run wizard" above (Next item 5).
+- **When each person spoke** (Next item 25). A meeting's page shows only each person's share in People, so the meeting's course can't be seen.
+  - **What:** a timeline with a line per person in their avatar's colour, marking the stretches when they spoke. At a glance: who opened, who answered whom, the long monologues.
+  - The percentage in People gets a hover hint that says what it is: today, the person's words out of all the meeting's words (`MeetingPage.PersonRow.share`).
+  - **Before the spec:** an initiative of its own with much drawing, so several looks are drawn and chosen with the author first: a line per person or one shared strip, a scale in minutes, a click on a stretch that jumps to that place in the transcript.
+  - Related: "Hints on hover, one kind across Shepit" above (Next item 15).
 
 ### The main window (decided 2026-11-11)
 
