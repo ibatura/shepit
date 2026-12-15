@@ -15,7 +15,7 @@ A SwiftPM package in `app/`:
 ## Data
 
 - `settings.json` in `~/.config/dictation/`; every output has a path setting with a local default under `~/.local/share/dictation/`.
-- The SQLite databases share one setting, `databasesFolder`, read at launch: `stats.sqlite` (version 2), `meetings.sqlite` (version 3), `dictations.sqlite`. `SQLiteFile` creates a missing file only on a write and runs numbered upgrades in one transaction. A transaction takes the write lock first (`BEGIN IMMEDIATE`), so it waits for another connection's write instead of failing.
+- The SQLite databases share one setting, `databasesFolder`, read at launch: `stats.sqlite` (version 2), `meetings.sqlite` (version 4), `dictations.sqlite`. `SQLiteFile` creates a missing file only on a write and runs numbered upgrades in one transaction. A transaction takes the write lock first (`BEGIN IMMEDIATE`), so it waits for another connection's write instead of failing.
 - Every query reads part of a table through an index, or reads it all on purpose and says so (query plans design, 2026-11-24). A new or changed query gets `EXPLAIN QUERY PLAN` in its task's review.
 - `dictionary.json`, `meeting-names.json` (remembered names of repeating meetings), the meeting notes in their folder.
 - `CallApp.rawValue` is what files keep; `CallApp.title` is the name on screen ("Google Meet").
@@ -64,6 +64,15 @@ A SwiftPM package in `app/`:
 - A call's end is the app releasing the microphone for 3 s. Teams, Zoom and Meet in Chrome keep it while muted (checked on calls, 2026-11-13 and 2026-11-23).
 - A call that starts while the last transcript is finishing gets its offer once it has (`CallOffer`'s held phase).
 - Each app's choice (Auto, Offer, Off) and the rules by name: see Settings review.
+
+### Meeting languages
+
+- One switch, `Settings.languageForEachMeeting`; off, every meeting gets `meetingLanguage` as before, and the apps' and rules' languages stay in the file unused (meeting languages spec §4).
+- `Settings.callLanguage(app:name:)` (`CallRules.swift`): the language of the first rule that matches the name, else the app's (`callLanguages`), else `meetingLanguage`. The same first rule decides Auto · Offer · Off.
+- A call's pick is `CallOffer`'s: the panel's menu and This meeting's language send `.languageChosen`, `Call.picked` keeps it, and `Effect.start` carries it to `AppHost.startMeeting`, which falls back to `callLanguage`. Not this call and Don't record drop it.
+- `MeetingSession.language` is read in `pump()` for each phrase it sends, so a change reaches the phrases waiting in the queue; `MeetingServices.transcribe` takes the samples, the stream's leaning and the language.
+- The session keeps each language its phrases used with the clock time of its first phrase (never before the last change's). At Stop, if that differs from the language it started with, `MeetingNote.settingLanguage` sets the note's `language` line (`English → Ukrainian (22:37)`); `frontMatter` wrote the first at Start.
+- `meetings.sqlite` keeps the line in `meetings.language` (version 4), read from the note like the app. `MeetingPage.languageStrip` makes the page's strip from it (a line without times gets equal stretches), and `LanguageStrip.widths` gives each stretch 8 pt at least, since the note keeps only the minute.
 
 ### Window shell
 

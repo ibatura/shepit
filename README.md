@@ -68,9 +68,9 @@ The menu has the quick actions, in groups for meetings, dictation and Shepit its
 | Item | What it does |
 |---|---|
 | ⚠ lines | Settings errors and permission problems; a click opens the fix where there is one |
-| Meeting line | While a meeting runs: its name, its time and how many phrases wait for recognition |
+| Meeting line | While a meeting runs: its name, its time, how many phrases wait for recognition and, with [Language for each meeting](#a-language-for-each-meeting) on, its language |
 | Start / Stop meeting transcript | See [Meeting transcripts](#meeting-transcripts) |
-| Meeting language | Ukrainian, English or Auto-detect, for meetings; greyed while a meeting records |
+| Meeting language | Ukrainian, English or Auto-detect, for meetings; greyed while a meeting records. With [Language for each meeting](#a-language-for-each-meeting) on it is the main language, and while a meeting records **This meeting's language** takes its place |
 | Dictation: Ready — … | The dictation status with its engine, or the current error |
 | Copy last dictation | The newest dictation, to the clipboard |
 | Recent dictations | Your last dictations. Click one to copy its full text |
@@ -251,6 +251,21 @@ Yes, the release candidate is ready.
 - Bluetooth headphones switch to headset mode while their microphone is in use (lower playback quality during the call) — that's macOS, same as in Teams. Switching the output device mid-call loses about a second of call audio.
 - Teams and Meet don't tell participants about this recording. Tell them, and follow your company's policy.
 
+### A language for each meeting
+
+At first every meeting uses one language, **Meeting language** in the menu (`meetingLanguage`). If your calls are in different languages, turn on Settings → Meetings → Transcript → **Language for each meeting** (`languageForEachMeeting`). Then:
+
+- The language above the switch becomes the **Main language**: for meetings nothing else gives a language.
+- In Settings → Meetings → **Calls**, each app and each rule by meeting name gets a language menu. A meeting gets the language of the first rule that matches its name, if that rule has one; else its app's; else the main language. An app set to Off ignores its rules, but its own language still applies to a transcript you start by hand during its call.
+- **The call panel** has a language button left of its two buttons, for example "English ⌄". Picking another changes only this call: it starts nothing, and an Auto countdown goes on. Start transcript, the end of the countdown and Home's Start transcript use it; **Not this call** and **Don't record** forget it.
+- **The name dialog** at Start has a **Language** row under the name, filled the same way. When the name is found a moment later, the language follows it, unless you picked one. Without the dialog the transcript gets the rule's, the app's or the main language.
+- **While a transcript records**, the menu has **This meeting's language ▸** instead of Meeting language. A pick applies to every phrase recognised after it, also those still waiting; phrases already written stay as they are, and the main language doesn't change.
+- The language is shown wherever the meeting is: the "Meeting transcript started" panel, the menu's meeting line, Home, and in Meetings a **Language** tile on the running transcript and its row in the list.
+- The note's front matter gets the language after `app`: `language: English`. If it changed while recording, the line lists every language its phrases used, each after the first with the time of its first phrase: `language: English → Ukrainian (22:37) → English (22:39)`.
+- A finished meeting's page shows its languages as a strip under the app, the date and the length: a stretch of colour for each language, as long as it lasted, with its name where it fits and its start time under it. Hover a narrow stretch for its name and times. A language used for less than a minute gets a thin stretch: the note keeps only the minute.
+
+With the switch off, the apps' and rules' languages stay in `settings.json` but aren't used, and new notes get no `language` line. A note that has one still shows its strip.
+
 ## Settings
 
 Everything is in the window's **Settings** section (**Settings…**, ⌘,), on seven pages, each starting with a line on what it is for: General, Hotkeys, Dictation (with the panel shown while you speak), Meetings (with Calls), Engines and models (every model on this Mac, what it is for and what uses it), History and privacy, Appearance. A switch or a menu is saved at once; a text field (your name, the folders, the file name, the panel's titles, a rule's text, the style prompt) shows **Save** while you change it, Enter saves too and Esc puts the saved text back. **History and privacy** has Clear history… (clearing also deletes kept audio of failed attempts) and Clear statistics…; both ask first. **Hotkeys** can also record a shortcut that starts or stops a meeting transcript (`meetingHotkey`); a shortcut another Shepit hotkey already uses is refused. **Appearance** has the theme and the accent colour.
@@ -305,11 +320,13 @@ Benchmark details: `docs/features/specs/2026-10-18-native-app/02-engines.md` §7
 | `meetingAskTitle` | `true` | `true`, `false` | Ask for the meeting name at Start (only when the file name uses `{title}`) |
 | `meetingMyName` | `""` | any text | Label for your microphone; `""` = your macOS account name |
 | `meetingBlocksDictation` | `false` | `true`, `false` | The dictation hotkey does nothing while a meeting is recording |
-| `meetingLanguage` | `"auto"` | `"uk"`, `"en"`, `"auto"` | Language of meeting phrases; `auto` picks Ukrainian or English for each part of a phrase, cut at short pauses (whisper.cpp), so a speaker can switch language mid-phrase; English parts get only the dictionary terms as a hint, not the Ukrainian style sentence. A switch with no pause at all stays in one language |
+| `meetingLanguage` | `"auto"` | `"uk"`, `"en"`, `"auto"` | Language of meeting phrases; `auto` picks Ukrainian or English for each part of a phrase, cut at short pauses (whisper.cpp), so a speaker can switch language mid-phrase; English parts get only the dictionary terms as a hint, not the Ukrainian style sentence. A switch with no pause at all stays in one language. With `languageForEachMeeting` on, this is the main language |
+| `languageForEachMeeting` | `false` | `true`, `false` | Each call app and rule can have a language, and you can pick one for a meeting on the call panel, at Start and in the menu (see [A language for each meeting](#a-language-for-each-meeting)) |
 | `meetingDictionary` | `true` | `true`, `false` | Meetings use the style prompt and terms as hints, and the replace rules, as dictation does (see [Dictionary](#dictionary)). Your drop phrases are for dictation only. Read at Start |
 | `meetingLineTime` | `"clock"` | `"clock"`, `"start"`, `"both"` | The time in each line's header of new notes: the clock (`2026-10-26 14:05:12`), the time from Start (`00:00:12`), or both (`2026-10-26 14:05:12 · 00:00:12`). Read at Start; ⚠ lines keep the clock |
 | `callModes` | `{"Teams": "offer", "Zoom": "offer", "Meet": "offer"}` | `"Teams"`, `"Zoom"`, `"Meet"` to `"auto"`, `"offer"` or `"off"` | What a call in each app does (see [The call panel](#the-call-panel)); an app left out is Off |
-| `callRules` | `[]` | a list of `{"app": "Teams", "match": "contains", "text": "Daily scrum", "then": "auto"}`; `match`: `"contains"`, `"is"`; `then`: `"auto"`, `"offer"`, `"off"` | Rules by meeting name, in order; the first that matches the call's name decides. Case doesn't matter; an empty text matches nothing |
+| `callLanguages` | `{}` | `"Teams"`, `"Zoom"`, `"Meet"` to `"uk"`, `"en"` or `"auto"` | Each app's meeting language, used with `languageForEachMeeting` on; an app left out gets the main language |
+| `callRules` | `[]` | a list of `{"app": "Teams", "match": "contains", "text": "Daily scrum", "then": "auto"}`; `match`: `"contains"`, `"is"`; `then`: `"auto"`, `"offer"`, `"off"`; optional `"language"`: `"uk"`, `"en"`, `"auto"` | Rules by meeting name, in order; the first that matches the call's name decides. Case doesn't matter; an empty text matches nothing. A rule's `language`, used with `languageForEachMeeting` on, wins over its app's |
 | `callOfferSeconds` | `15` | `0`, or 5–120 | Seconds until the offer panel hides; `0` keeps it until you press a button |
 | `callAutoStartSeconds` | `5` | 3–60 | Length of the Auto countdown |
 | `callAutoStopSeconds` | `10` | 3–120 | Seconds from the call's end until the transcript stops, unless you press Keep recording |
