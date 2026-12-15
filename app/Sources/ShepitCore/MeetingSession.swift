@@ -162,9 +162,9 @@ public final class MeetingSession {
     /// The language each phrase is recognised in when its turn comes: a change reaches the phrases still waiting, and
     /// the one being recognised keeps the old one (meeting languages spec §6).
     public var language: String
-    /// The languages its phrases were sent with, in order, each with its first phrase's clock time: the note's `language`
-    /// line at stop, when they differ from the one it started in. A pick no phrase used isn't among them (meeting
-    /// languages spec §7).
+    /// The languages its phrases with words were recognised in, in order, each with its first phrase's clock time: the
+    /// note's `language` line at Stop or quit, when they differ from the one it started in. A pick no phrase used, or
+    /// only noise, isn't among them (meeting languages spec §7).
     private var languages: [(code: String, from: Date)] = []
     private let mic: MeetingAudioSource
     private let call: MeetingAudioSource
@@ -398,18 +398,15 @@ public final class MeetingSession {
         guard !interrupted, transcription == nil, let chunk = queue.next() else { return }
         let transcribe = services.transcribe
         let leaning = leanings[chunk.stream]?.leaning, language = language
-        if language != languages.last?.code { // a later phrase of the other stream can have started earlier: times never go back
-            languages.append((language, max(wall(chunk.start), languages.last?.from ?? .distantPast)))
-        }
         transcription = Task { [weak self] in
             var transcript: Transcript?
             for _ in 0..<2 where transcript == nil { transcript = try? await transcribe(chunk.samples, leaning, language) } // one retry
-            self?.recognized(chunk, transcript)
+            self?.recognized(chunk, transcript, language)
         }
         publishState()
     }
 
-    private func recognized(_ chunk: MeetingChunk, _ transcript: Transcript?) {
+    private func recognized(_ chunk: MeetingChunk, _ transcript: Transcript?, _ language: String) {
         transcription = nil
         guard !interrupted else { return }
         if let transcript {
@@ -419,6 +416,11 @@ public final class MeetingSession {
             var segments = transcript.segments.filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
             if segments.isEmpty, !transcript.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 segments = [Segment(text: transcript.text, start: 0, end: duration)]
+            }
+            // Only a phrase with words names its language (spec §7). One at a time, so in the order sent; a later phrase
+            // of the other stream can have started earlier: times never go back.
+            if language != languages.last?.code, segments.contains(where: { Self.hasWords($0.text) }) {
+                languages.append((language, max(wall(chunk.start), languages.last?.from ?? .distantPast)))
             }
             queue.done(chunk.id, entries: segments.map { segment in
                 MeetingEntry(stream: chunk.stream, wallStart: chunk.wallStart.addingTimeInterval(segment.start),
@@ -441,7 +443,7 @@ public final class MeetingSession {
     private func write(_ entries: [MeetingEntry]) {
         for entry in entries {
             let text = entry.text.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard text.contains(where: { $0.isLetter || $0.isNumber }), !MeetingNote.isFiller(text) else { continue }
+            guard Self.hasWords(text) else { continue }
             let label = entry.stream == .mine ? config.myName : config.liveLabel
             let note = MeetingNote.entry(label: label, at: entry.wallStart, sinceStart: entry.offsets.lowerBound, text: text,
                                          lineTime: config.lineTime, calendar: config.calendar)
@@ -460,6 +462,12 @@ public final class MeetingSession {
             if entry.stream == .mine { micSpeech += entry.offsets.upperBound - entry.offsets.lowerBound }
             if !entry.failed { words[entry.stream, default: 0] += text.split(whereSeparator: \.isWhitespace).count }
         }
+    }
+
+    /// Text the note gets: a letter or a digit, and not filler.
+    private static func hasWords(_ text: String) -> Bool {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.contains { $0.isLetter || $0.isNumber } && !MeetingNote.isFiller(text)
     }
 
     private func publishState() {
@@ -650,6 +658,7 @@ public final class MeetingSession {
         interrupted = true
         transcription?.cancel()
         try? writer.append(MeetingNote.interruptedLine(at: now(), calendar: config.calendar))
+        writeLanguages()
         try? callWAV?.finish()
         callWAV = nil
         try? micWAV?.finish()

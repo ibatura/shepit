@@ -192,6 +192,7 @@ struct MeetingSessionTests {
         // Every language it used, by name, a change with its first phrase's clock time (spec §7): the call's, at 18:23:01,
         // not the pick's or the start's (18:22:59).
         #expect(r.note.hasPrefix("---\nlanguage: English → Ukrainian (18:23)\ntags: [transcript]\n---\n"))
+        #expect(permissions(r.config.noteFile) == 0o600) // the line's rewrite keeps the note owner-only (security review)
     }
 
     /// Meeting languages spec §7: the note names the languages its phrases were recognised in, not every pick.
@@ -214,6 +215,36 @@ struct MeetingSessionTests {
         await later.session.settle()
         await later.session.stop()
         #expect(later.note.hasPrefix("---\nlanguage: Ukrainian\ntags: [transcript]\n---\n"))
+
+        // A phrase that gave no words (only "."), here the one in Ukrainian, names no language (code review).
+        final class Back: @unchecked Sendable { weak var session: MeetingSession? }
+        let back2 = Back()
+        let noise = rig(transcribe: { samples, leaning, language in
+            guard language == "uk" else { return try await fakeTranscribe(samples, leaning, language) }
+            await MainActor.run { back2.session?.language = "en" }
+            return Transcript(text: ".", segments: [], detectedLanguage: nil)
+        }, speakers: nil, change: { $0.language = "en" })
+        defer { try? FileManager.default.removeItem(at: noise.root) }
+        back2.session = noise.session
+        try noise.session.start()
+        noise.session.language = "uk"
+        talk(noise)
+        await noise.session.settle()
+        await noise.session.stop()
+        #expect(noise.note.hasPrefix("---\ntags: [transcript]\n---\n"))
+    }
+
+    /// Code review: Shepit quitting mid-meeting names the languages used too, as Stop does.
+    @Test func aQuitNamesTheLanguagesItsPhrasesUsed() async throws {
+        let r = rig(speakers: nil, change: { $0.language = "en" })
+        defer { try? FileManager.default.removeItem(at: r.root) }
+        try r.session.start()
+        r.session.language = "uk"
+        talk(r)
+        await r.session.settle()
+        r.session.interrupt()
+        #expect(r.note.hasPrefix("---\nlanguage: Ukrainian\ntags: [transcript]\n---\n"))
+        #expect(r.body.hasSuffix("⚠ Запис перервано о 18:22:30\n"))
     }
 
     @Test func anEntryWaitsForTheOtherStreamsOpenPhrase() async throws {
