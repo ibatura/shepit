@@ -12,8 +12,11 @@ public final class MeetingStore {
         public var duration: TimeInterval?
         /// The label "you" has in this note.
         public var you: String?
+        /// The note's `language` line: `en`, or `auto, en` for a change (meeting languages spec §7); nil for a note without one.
+        public var language: String?
 
-        public init(id: Int, path: String, title: String?, app: String?, start: Date, duration: TimeInterval?, you: String?) {
+        public init(id: Int, path: String, title: String?, app: String?, start: Date, duration: TimeInterval?, you: String?,
+                    language: String? = nil) {
             self.id = id
             self.path = path
             self.title = title
@@ -21,6 +24,7 @@ public final class MeetingStore {
             self.start = start
             self.duration = duration
             self.you = you
+            self.language = language
         }
     }
 
@@ -87,11 +91,11 @@ public final class MeetingStore {
     /// Adds a meeting with a person per distinct label (in order of first line) and a line per labelled entry, with its
     /// words, and its talk time and voice sample when the session knows them (voices design §4, §7).
     /// nil when a meeting with this path is already listed.
-    public func add(path: String, start: Date, duration: TimeInterval?, title: String?, app: String?, you: String?,
+    public func add(path: String, start: Date, duration: TimeInterval?, title: String?, app: String?, you: String?, language: String? = nil,
                     entries: [MeetingNote.Entry], samples: [Place: VoiceSample] = [:], seconds: [Place: Double] = [:]) throws -> Int? {
         try sqlite.transaction {
-            try sqlite.run("INSERT OR IGNORE INTO meetings (path, title, app, start, duration, you) VALUES (?, ?, ?, ?, ?, ?)",
-                           [path, title, app, start.timeIntervalSince1970, duration, you])
+            try sqlite.run("INSERT OR IGNORE INTO meetings (path, title, app, start, duration, you, language) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                           [path, title, app, start.timeIntervalSince1970, duration, you, language])
             guard sqlite.changes == 1 else { return nil }
             let id = try sqlite.rows("SELECT last_insert_rowid()") { $0.int(0) }[0]
             let labelled = entries.filter { $0.label != nil }
@@ -134,7 +138,7 @@ public final class MeetingStore {
         let begin = anchor ?? first
         return try add(path: note.path, start: begin, duration: duration ?? max(0, (times.max() ?? begin).timeIntervalSince(begin)),
                        title: parsed.title, app: parsed.app, you: parsed.entries.contains { $0.label == you } ? you : nil,
-                       entries: parsed.entries, samples: samples, seconds: seconds)
+                       language: parsed.language, entries: parsed.entries, samples: samples, seconds: seconds)
     }
 
     /// Newest first.
@@ -156,9 +160,9 @@ public final class MeetingStore {
     }
 
     func meetings(_ clause: String, _ values: [Any?] = []) throws -> [Meeting] {
-        try sqlite.rows("SELECT id, path, title, app, start, duration, you FROM meetings \(clause)", values) { row in
+        try sqlite.rows("SELECT id, path, title, app, start, duration, you, language FROM meetings \(clause)", values) { row in
             Meeting(id: row.int(0), path: row.text(1) ?? "", title: row.text(2), app: row.text(3), start: Date(timeIntervalSince1970: row.double(4)),
-                    duration: row.isNull(5) ? nil : row.double(5), you: row.text(6))
+                    duration: row.isNull(5) ? nil : row.double(5), you: row.text(6), language: row.text(7))
         }
     }
 
@@ -442,5 +446,7 @@ public final class MeetingStore {
         """,
         // Version 3 (query plans design §7.1): the list and Home read meetings by start; a person's reads find their rows.
         "CREATE INDEX IF NOT EXISTS meetings_start ON meetings (start); CREATE INDEX IF NOT EXISTS people_person ON people (person)",
+        // Version 4 (meeting languages spec §7): the language a note names; none for the meetings listed before.
+        "ALTER TABLE meetings ADD COLUMN language TEXT",
     ]
 }

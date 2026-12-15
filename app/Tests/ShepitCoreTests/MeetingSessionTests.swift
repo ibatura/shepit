@@ -164,6 +164,7 @@ struct MeetingSessionTests {
         #expect(unnumbered(r.session.liveEntries) == unnumbered(MeetingNote.parse(r.note).entries))
         await r.session.stop()
         #expect(r.body == body)
+        #expect(r.note.hasPrefix("---\ntags: [transcript]\n---\n")) // no change of language: no line
     }
 
     // Meeting languages spec §6, §9: each phrase is recognised in the session's language as it is when the phrase's turn
@@ -176,9 +177,9 @@ struct MeetingSessionTests {
         let asked = Asked()
         let r = rig(transcribe: { samples, leaning, language in
             asked.languages.append(language)
-            if asked.languages.count == 1 { await MainActor.run { asked.session?.language = "uk" } }
+            await MainActor.run { asked.session?.language = "uk" } // the second time it is uk already
             return try await fakeTranscribe(samples, leaning, language)
-        }, speakers: nil, change: { $0.language = "en" })
+        }, change: { $0.language = "en" }) // with speakers: the line is written after their labels
         defer { try? FileManager.default.removeItem(at: r.root) }
         asked.session = r.session
         #expect(r.session.language == "en")
@@ -187,6 +188,30 @@ struct MeetingSessionTests {
         await r.session.settle()
         #expect(asked.languages == ["en", "uk"])
         #expect(r.body.contains("мій текст") && r.body.contains("їхній текст"))
+        await r.session.stop()
+        #expect(r.note.hasPrefix("---\nlanguage: en, uk\ntags: [transcript]\n---\n")) // every language it used (spec §7)
+    }
+
+    /// Meeting languages spec §7: the note names the languages its phrases were recognised in, not every pick.
+    @Test func theNoteNamesTheLanguagesItsPhrasesUsed() async throws {
+        let back = rig(speakers: nil, change: { $0.language = "en" })
+        defer { try? FileManager.default.removeItem(at: back.root) }
+        try back.session.start()
+        back.session.language = "uk"
+        back.session.language = "en" // a mis-click put right before any phrase
+        talk(back)
+        await back.session.settle()
+        await back.session.stop()
+        #expect(back.note.hasPrefix("---\ntags: [transcript]\n---\n"))
+
+        let later = rig(speakers: nil, change: { $0.language = "en" })
+        defer { try? FileManager.default.removeItem(at: later.root) }
+        try later.session.start()
+        later.session.language = "uk" // before any phrase: the whole meeting is in Ukrainian
+        talk(later)
+        await later.session.settle()
+        await later.session.stop()
+        #expect(later.note.hasPrefix("---\nlanguage: uk\ntags: [transcript]\n---\n"))
     }
 
     @Test func anEntryWaitsForTheOtherStreamsOpenPhrase() async throws {

@@ -117,7 +117,7 @@ public struct CallOffer: Sendable {
         var name: String?
         var remembered: String?
         var phase = Phase.pending
-        /// The language picked for it (`.languageChosen`).
+        /// The language picked for it (`.languageChosen`); Not this call and Don't record drop it.
         var picked: String?
 
         /// The name the call goes by.
@@ -241,6 +241,7 @@ public struct CallOffer: Sendable {
             case .offer(_, let app, _), .autoStart(_, let app, _):
                 effects.append(.record(.dismissed, app: app))
                 call?.phase = .quiet
+                call?.picked = nil // a later start for this call gets its app's or rule's language (spec §6, round 5)
             case .ready, nil:
                 ready = nil
             }

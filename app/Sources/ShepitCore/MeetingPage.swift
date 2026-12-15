@@ -332,9 +332,13 @@ public enum MeetingPage {
         return groups
     }
 
-    /// The app, "10 Nov 2026, 10:00" and the duration, as the top of a meeting shows them.
+    /// The app, "10 Nov 2026, 10:00", the duration and the language ("Auto-detect → English" for a change, meeting
+    /// languages spec §7), as the top of a meeting shows them.
     public static func facts(_ meeting: MeetingStore.Meeting, calendar: Calendar = .current) -> [String] {
-        [meeting.app.map(CallApp.title(of:)), DateFormatter.english("d MMM yyyy, HH:mm", calendar).string(from: meeting.start), minutes(meeting.duration)].compactMap { $0 }
+        let codes = (meeting.language ?? "").split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        let language = codes.isEmpty ? nil : codes.map(Settings.languageTitle).joined(separator: " → ") // none for "language: ," by hand
+        return [meeting.app.map(CallApp.title(of:)), DateFormatter.english("d MMM yyyy, HH:mm", calendar).string(from: meeting.start), minutes(meeting.duration),
+                language].compactMap { $0 }
     }
 
     static func minutes(_ duration: TimeInterval?) -> String? {
@@ -348,7 +352,8 @@ public enum MeetingPage {
 
     private static func detail(_ running: LiveMeeting) -> String? {
         switch running.state {
-        case .recording(let elapsed, _): ["Recording", StatusText.clock(elapsed), running.app?.title].compactMap { $0 }.joined(separator: " · ")
+        case .recording(let elapsed, _):
+            ["Recording", StatusText.clock(elapsed), running.app?.title, running.language.map(Settings.languageTitle)].compactMap { $0 }.joined(separator: " · ")
         case .finishing(let left): "Finishing (\(left) left)"
         case .detectingSpeakers: "Detecting speakers…"
         case .idle, .done, .interrupted: nil

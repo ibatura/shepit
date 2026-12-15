@@ -184,13 +184,16 @@ extension AppHost {
         let relative = MeetingFileName.relativePath(settings.meetingFileName, start: start, title: title, app: app?.rawValue)
         let note = MeetingFileName.unique(relative, in: folder) { FileManager.default.fileExists(atPath: $0.path) }
         let engine = settings.engine(for: .meetings)
-        var config = MeetingConfig(noteFile: note, frontMatter: MeetingNote.frontMatter(start: start, title: title, app: app?.rawValue),
+        let language = language ?? settings.callLanguage(app: app, name: title)
+        // The note names its language only while the switch is on (meeting languages spec §7).
+        let named = settings.languageForEachMeeting ? language : nil
+        var config = MeetingConfig(noteFile: note, frontMatter: MeetingNote.frontMatter(start: start, title: title, app: app?.rawValue, language: named),
                                    myName: settings.myName(),
                                    sessionDir: Self.meetingSessionsRoot.appending(path: "meeting-\(UUID().uuidString)", directoryHint: .isDirectory),
                                    stateDir: Paths.dataDir, engine: engine)
         config.title = title
         config.app = app
-        config.language = language ?? settings.callLanguage(app: app, name: title)
+        config.language = language
         config.rememberVoices = settings.rememberVoices
         config.lineTime = MeetingNote.LineTime(rawValue: settings.meetingLineTime) ?? .clock
         let session = MeetingSession(config: config, mic: MicSource(recorder: recorder, device: settings.microphone),
@@ -247,8 +250,8 @@ extension AppHost {
             self?.meetingMuted = muted
         }
         // With Language for each meeting on, the language before any notice (meeting languages spec §7).
-        let language = settings.languageForEachMeeting ? "Language: \(ShepitCore.Settings.languageTitle(config.language))" : ""
-        panel.message("Meeting transcript started", detail: [language, startNotices.items.joined(separator: " ")].filter { !$0.isEmpty }.joined(separator: " · "),
+        let shown = named.map { "Language: \(ShepitCore.Settings.languageTitle($0))" } ?? ""
+        panel.message("Meeting transcript started", detail: [shown, startNotices.items.joined(separator: " ")].filter { !$0.isEmpty }.joined(separator: " · "),
                       symbol: .started)
         refreshStatus()
         callEvent(.sessionStarted(byPanel: fromCall))

@@ -27,6 +27,22 @@ struct MeetingNoteTests {
         """)
     }
 
+    @Test func frontMatterWithALanguageAfterTheApp() {
+        let front = MeetingNote.frontMatter(start: at(9, 5, 0), title: nil, app: "Teams", language: "en", calendar: calendar)
+        #expect(front == """
+        ---
+        date: 2026-07-31
+        time: "09:05"
+        app: Teams
+        language: en
+        tags: [transcript]
+        ---
+
+        """)
+        #expect(MeetingNote.parse(front + "[Me] 2026-07-31 09:05:10\nhi\n", calendar: calendar).language == "en")
+        #expect(MeetingNote.parse(MeetingNote.frontMatter(start: at(9, 5, 0), title: nil, app: "Teams", calendar: calendar), calendar: calendar).language == nil)
+    }
+
     @Test func frontMatterWithoutTitleAndApp() {
         #expect(MeetingNote.frontMatter(start: at(9, 5, 0), title: nil, app: "", calendar: calendar) == """
         ---
@@ -257,6 +273,18 @@ struct MeetingNoteTests {
         #expect(MeetingNote.settingTitle(body, "New") == body)
         let crlf = without.replacingOccurrences(of: "\n", with: "\r\n")
         #expect(MeetingNote.settingTitle(crlf, "Two\nlines") == withTitle.replacingOccurrences(of: "Old", with: "Two lines").replacingOccurrences(of: "\n", with: "\r\n"))
+    }
+
+    @Test func settingTheLanguageReplacesItOrAddsItBeforeTheTags() {
+        let body = "[Me] 2026-07-31 14:30:05\nlanguage: not front matter\n"
+        let without = "---\ndate: 2026-07-31\ntime: \"14:30\"\napp: Teams\ntags: [transcript]\n---\n" + body
+        let with = without.replacingOccurrences(of: "app: Teams\n", with: "app: Teams\nlanguage: auto, en\n")
+        #expect(MeetingNote.settingLanguage(without, ["auto", "en"]) == with)
+        #expect(MeetingNote.settingLanguage(with.replacingOccurrences(of: "auto, en", with: "uk"), ["auto", "en"]) == with)
+        #expect(MeetingNote.settingLanguage(body, ["en"]) == body)
+        let crlf = { (note: String) in note.replacingOccurrences(of: "\n", with: "\r\n") }
+        #expect(MeetingNote.settingLanguage(crlf(without), ["auto", "en"]) == crlf(with))
+        #expect(MeetingNote.parse(with, calendar: calendar).language == "auto, en")
     }
 
 }

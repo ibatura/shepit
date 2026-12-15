@@ -268,6 +268,23 @@ README.md, docs/architecture.md, docs/future-ideas.md, app/Resources/Info.plist,
 - **F3–F8, and F1 and F10's transcripts, on real calls,** with the author's own settings, which the author changes themselves in Settings. Report counts and the language only, never what was said.
 - **Afterwards:** the author decides which build stays installed.
   - If it is the `slack-calls` build, editing the rules there drops every rule's `language`. That build writes four keys per rule. Nothing else breaks, since it ignores the keys it doesn't know.
+- **The author's remarks of 2026-12-15 (spec §2, round 5), fixed in this task, then installed again (asked first):**
+  - **Tests first:**
+    - `CallOfferTests`: a pick, then Not this call (Offer) or Don't record (Auto), then Home's Start: the start carries no pick;
+    - `MeetingNoteTests`: `frontMatter` with `language: en` after `app` and without one; `parse` reads it; `settingLanguage` replaces the line, adds it when missing, and leaves a note without front matter alone;
+    - `MeetingSessionTests`: a change while it records writes `language: auto, en` at stop, after the speakers' labels; without a change the note isn't rewritten; a pick no phrase used isn't written, and a change before the first phrase gives only the new one;
+    - `MeetingStoreTests`: `add(note:)` keeps the note's language, `meetings()` gives it back; a version 3 file is upgraded with the column empty;
+    - `MeetingPageTests`: `facts` ends with "English", "Auto-detect → English", or no chip; the running row ends with the language, and without one as before.
+  - **The change:**
+    - `CallOffer`: `.pressedOther` on `.offer` or `.autoStart` sets `call?.picked = nil`;
+    - `MeetingNote`: `frontMatter(…, language: String? = nil)`, `Parsed.language`, `settingLanguage(_:_:)` sharing `settingTitle`'s line rewrite;
+    - `MeetingSession`: `languages` (each phrase's language, when it differs from the last one's); at stop, after the speakers, a note whose languages changed gets its `language` line set, as `relabel` writes it;
+    - `MeetingStore`: upgrade `ALTER TABLE meetings ADD COLUMN language TEXT`, `Meeting.language`, `add(path:…, language:)`, `add(note:)` passes the note's;
+    - `MeetingPage`: `facts` and the running row's detail;
+    - `startMeeting`: the front matter gets `config.language` while the switch is on;
+    - `MeetingsView`: the Language tile, while `live.language` is set.
+  - **Checks:** F4 again (Not this call, then Start by hand: the app's language); new F11 (the tile and the running row) and F12 (the note's line and the meeting's chip, with and without a change).
+  - **Commit:** "Meetings: each meeting keeps its language; Not this call drops the panel's pick".
 - **Commit:** the checklist's results, and any fixes from the author's remarks.
 
 ### Task 7: Docs and version (process §5)
@@ -303,3 +320,4 @@ README.md, docs/architecture.md, docs/future-ideas.md, app/Resources/Info.plist,
 - 2026-12-14: Task 4 done: `LiveMeeting.language`, `Current.language`, `.setThisMeetingLanguage`, the recording line, This meeting's language, Home's call row and card; `make test` green (800). From the task reviewer, taken: a pick that lands after Stop does nothing; it becomes the call's pick only when the call is of the transcript's app; a Home test with the language and the missing model. Not taken: the card keeps the language while finishing, as it keeps the name and app.
 - 2026-12-14: Task 5 built, before its gate: the panel's menu wired (`callOffer.language`, `.languageChosen`), the name dialog's Language row, "Language: …" in the start message; `make test` green (800). From the task reviewer, taken: `LaterScan` keeps its `@MainActor` (the new class had landed between them); a hand start without the dialog takes the call's pick too (spec §5); the dialog's popup has a VoiceOver label and its target lives through the dialog. Not taken: moving the dialog's "pick of the same app" choice into ShepitCore for a test (glue; F6 checks it). The dialog can't be opened on the test home (no models, Start is off), so F6 is only in Task 6.
 - 2026-12-15: Task 5 GATE passed. The author looked at the debug build on a test home in the scratchpad (its own ⌃⌥⌘ hotkeys, so the installed Shepit kept running): F1, F2 and F10's Settings, and the file gained only the three keys. `panel-test` light and dark (F9): it now takes `light` or `dark`, as macOS was dark and the Appearance setting is what the app follows. No remarks.
+- 2026-12-15: Task 6, first round on the installed app (ada1d2f, Google Meet test calls). Passed: F3 by an app's language, F5, and F8 from a call. The author's remarks (spec §2, round 5): after Not this call, a hand start took the panel's pick ("По-моєму, ні"); the language was nowhere in the live transcript; each meeting should keep its language, shown in words. Fixed in this task: Not this call and Don't record drop the pick; a Language tile and the running row's language; the note's `language` line, `meetings.sqlite` version 4 and the meeting's chip. `make test` green (804). From the task reviewer, taken: only the languages phrases used are written, so a mis-click put right isn't; no chip for a line emptied by hand; a CRLF test; the change test runs with speakers. Not taken: a test for a note missing at stop (`try?`, nothing written); a line written when the switch was turned on mid-meeting (it names what was used). The person's-meetings query sorts with a temporary B-tree, which is older than this task.

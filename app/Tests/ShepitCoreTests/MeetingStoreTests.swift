@@ -248,7 +248,7 @@ struct MeetingStoreTests {
         defer { try? FileManager.default.removeItem(at: dir) }
         let file = dir.appending(path: "meetings.sqlite")
         // Upgrade 2 calls name_key, which SQLite refuses at prepare time without the function.
-        let v2 = SQLiteFile(file: file, schema: MeetingStore.schema, upgrades: Array(MeetingStore.upgrades.dropLast()),
+        let v2 = SQLiteFile(file: file, schema: MeetingStore.schema, upgrades: Array(MeetingStore.upgrades.prefix(1)),
                             functions: ["name_key": Names.key])
         try v2.run("INSERT INTO meetings (id, path, start, you) VALUES (1, '/a.md', ?, 'Me')", [start.timeIntervalSince1970])
         try v2.run("INSERT INTO people (meeting, key, person) VALUES (1, 'Me', 1)")
@@ -259,18 +259,36 @@ struct MeetingStoreTests {
         #expect(try store.meetings().map(\.path) == ["/a.md"])
         #expect(try store.people(1) == [.init(key: "Me", name: nil, person: 1)])
         #expect(try store.lines(1) == [.init(place: .init(timestamp: "2026-07-31 10:00:01", order: 0), original: "Me", current: "Me", words: 2)])
-        #expect(try store.sqlite.rows("SELECT version FROM schema_version") { $0.int(0) } == [3])
+        #expect(try store.sqlite.rows("SELECT version FROM schema_version") { $0.int(0) } == [4])
         #expect(try store.sqlite.rows("SELECT name FROM sqlite_master WHERE type = 'index' AND name NOT LIKE 'sqlite_%' ORDER BY name") {
             $0.text(0)
         } == ["meetings_start", "people_person"])
         // Copies of the SQL meetings(limit:) and meetings(of:) build; a changed query is checked in its task's review.
         func plan(_ sql: String) throws -> String { try store.sqlite.rows("EXPLAIN QUERY PLAN \(sql)") { $0.text(3) }.joined(separator: "\n") }
-        let list = try plan("SELECT id, path, title, app, start, duration, you FROM meetings ORDER BY start DESC, id DESC LIMIT ?")
+        let list = try plan("SELECT id, path, title, app, start, duration, you, language FROM meetings ORDER BY start DESC, id DESC LIMIT ?")
         #expect(list.contains("USING INDEX meetings_start") && !list.contains("TEMP B-TREE"))
         #expect(try plan("""
-            SELECT id, path, title, app, start, duration, you FROM meetings
+            SELECT id, path, title, app, start, duration, you, language FROM meetings
             WHERE id IN (SELECT meeting FROM people WHERE person = ?) ORDER BY start DESC, id DESC
             """).contains("USING INDEX people_person (person=?)"))
+    }
+
+    /// Meeting languages spec §7 (round 5): version 4 adds the column, empty for the meetings listed before; a note's
+    /// `language` line is kept.
+    @Test func version3GetsTheLanguageAndANotesIsKept() throws {
+        let (_, dir) = store()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let file = dir.appending(path: "meetings.sqlite")
+        let v3 = SQLiteFile(file: file, schema: MeetingStore.schema, upgrades: Array(MeetingStore.upgrades.prefix(2)),
+                            functions: ["name_key": Names.key])
+        try v3.run("INSERT INTO meetings (id, path, start) VALUES (1, '/a.md', ?)", [start.timeIntervalSince1970])
+        let store = MeetingStore(file: file)
+        let note = dir.appending(path: "n.md")
+        try Data("---\ndate: 2026-07-31\ntime: \"10:00\"\nlanguage: auto, en\n---\n[Ivan] 2026-07-31 10:00:05\nhi\n".utf8).write(to: note)
+        let id = try #require(try store.add(note: note, you: "Ivan"))
+        #expect(try store.meeting(1)?.language == nil)
+        #expect(try store.meeting(id)?.language == "auto, en")
+        #expect(try store.sqlite.rows("SELECT version FROM schema_version") { $0.int(0) } == [4])
     }
 
     @Test func aFailedChangeLeavesTheDatabaseAsItWas() throws {

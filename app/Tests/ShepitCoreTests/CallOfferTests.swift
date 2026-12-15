@@ -640,6 +640,15 @@ struct CallOfferTests {
         home.send(.pressedOther, at: 4) // Not this call: Home's Start for it is left
         home.send(.languageChosen("uk"), at: 5) // as the 🎙 menu does while the call's transcript records
         #expect(home.send(.startCurrent, at: 6) == [.start(title: nil, app: .teams, language: "uk")])
+        var dismissed = machine(.offer) // Not this call drops the pick (spec §6, round 5)
+        dismissed.send(.languageChosen("uk"), at: 4)
+        dismissed.send(.pressedOther, at: 5)
+        #expect(dismissed.offer.picked == nil && dismissed.offer.language(dismissed.settings) == "en")
+        #expect(dismissed.send(.startCurrent, at: 6) == [.start(title: nil, app: .teams)])
+        var notRecorded = machine(.auto) // and so does Don't record
+        notRecorded.send(.languageChosen("uk"), at: 4)
+        notRecorded.send(.pressedOther, at: 5)
+        #expect(notRecorded.send(.startCurrent, at: 6) == [.start(title: nil, app: .teams)])
 
         var none = machine(.offer) // no pick: the host works the language out
         #expect(none.send(.pressedMain, at: 5) == [.start(title: nil, app: .teams)])

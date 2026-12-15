@@ -370,6 +370,9 @@ struct MeetingPageTests {
         #expect(running(.recording(elapsed: 754, waiting: 2)) == .init(id: nil, title: "Weekly sync", detail: "Recording · 12:34 · Teams"))
         #expect(running(.finishing(left: 3))?.detail == "Finishing (3 left)")
         #expect(running(.detectingSpeakers)?.detail == "Detecting speakers…")
+        let english = MeetingPage.list([], missing: [], running: .init(state: .recording(elapsed: 754, waiting: 0), title: nil, app: .teams, language: "en"),
+                                       now: day(11, 12), calendar: calendar).first?.rows.first
+        #expect(english?.detail == "Recording · 12:34 · Teams · English") // meeting languages spec §7
         #expect(running(.done(speakers: 2))?.id == 1) // no running row once it is done
         #expect(MeetingPage.list([], missing: [], running: .init(state: .detectingSpeakers, title: nil, app: nil), now: day(11, 12),
                                  calendar: calendar).map(\.kind) == [.running])
@@ -378,6 +381,14 @@ struct MeetingPageTests {
     @Test func theFactsOfAMeeting() {
         #expect(MeetingPage.facts(meeting(1, day(11, 10, 9, 5)), calendar: calendar) == ["Teams", "10 Nov 2026, 09:05", "48 min"])
         #expect(MeetingPage.facts(meeting(1, day(11, 10), app: nil, duration: nil), calendar: calendar) == ["10 Nov 2026, 10:00"])
+        // Meeting languages spec §7: the note's language, words for its codes, an arrow for a change.
+        var english = meeting(1, day(11, 10, 9, 5))
+        english.language = "en"
+        #expect(MeetingPage.facts(english, calendar: calendar) == ["Teams", "10 Nov 2026, 09:05", "48 min", "English"])
+        english.language = "auto, en"
+        #expect(MeetingPage.facts(english, calendar: calendar).last == "Auto-detect → English")
+        english.language = " , "
+        #expect(MeetingPage.facts(english, calendar: calendar).count == 3) // a line emptied by hand: no chip
     }
 
     @Test func namesMatchAnywhereInAnyScript() {

@@ -635,6 +635,7 @@ private struct RunningMeeting: View {
                 default: "–"
                 } }())
                 tile("Your microphone", value: live.muted.map { $0 ? "Muted" : "On" } ?? "–")
+                if let language = live.language { tile("Language", value: ShepitCore.Settings.languageTitle(language)) } // meeting languages spec §7
             }
             Caption("Live transcript")
             ScrollViewReader { proxy in
