@@ -9,8 +9,8 @@ struct CallOfferTests {
         var settings = Settings.defaults
         var log: [CallOffer.Effect] = []
 
-        @discardableResult mutating func send(_ event: CallOffer.Event, at seconds: Double) -> [CallOffer.Effect] {
-            let effects = offer.handle(event, at: Date(timeIntervalSinceReferenceDate: seconds), settings: settings)
+        @discardableResult mutating func send(_ event: CallOffer.Event, at seconds: Double, pointer: Bool = false) -> [CallOffer.Effect] {
+            let effects = offer.handle(event, at: Date(timeIntervalSinceReferenceDate: seconds), settings: settings, pointerOnPanel: pointer)
             log += effects
             return effects
         }
@@ -135,6 +135,57 @@ struct CallOfferTests {
         #expect(m.panel == .offer(title: "Teams call", app: .teams, hidesIn: 8))
         #expect(m.send(.tick, at: 18) == [.record(.hidden, app: .teams)])
         #expect(m.panel == nil && !m.offer.needsTick)
+    }
+
+    /// A Start pressed in the offer's last second was lost: the tick hid it between the mouse going down and up
+    /// (the author, 2026-12-16).
+    @Test func anOfferWaitsWhileThePointerIsOnIt() {
+        var m = Machine()
+        m.teamsCall() // offered at 3: hides at 18
+        m.send(.tick, at: 17)
+        #expect(m.send(.tick, at: 18, pointer: true) == []) // first seen now, so on since the tick before
+        #expect(m.panel == .offer(title: "Teams call", app: .teams, hidesIn: 1))
+        m.send(.tick, at: 19, pointer: true)
+        #expect(m.panel == .offer(title: "Teams call", app: .teams, hidesIn: 1))
+        #expect(m.send(.tick, at: 20) == []) // the pointer left: the count goes on from where it stood
+        #expect(m.panel == .offer(title: "Teams call", app: .teams, hidesIn: 1))
+        #expect(m.send(.tick, at: 21) == [.record(.hidden, app: .teams)])
+
+        var pressed = Machine()
+        pressed.teamsCall()
+        pressed.send(.tick, at: 17)
+        pressed.send(.tick, at: 18, pointer: true)
+        #expect(pressed.send(.pressedMain, at: 18.4, pointer: true) == [.start(title: nil, app: .teams)])
+    }
+
+    @Test func thePointerHoldsAnOfferUpForTenSecondsAtMost() {
+        var m = Machine()
+        m.teamsCall()
+        m.send(.tick, at: 17)
+        m.send(.tick, at: 18, pointer: true) // on since 17
+        m.send(.tick, at: 27, pointer: true)
+        #expect(m.panel == .offer(title: "Teams call", app: .teams, hidesIn: 1))
+        #expect(m.send(.tick, at: 28, pointer: true) == [.record(.hidden, app: .teams)])
+    }
+
+    @Test func theStartAndStopCountdownsWaitForThePointerToo() {
+        var m = Machine()
+        m.settings.callModes[.teams] = .auto
+        m.teamsCall() // starts at 8
+        m.send(.tick, at: 7)
+        #expect(m.send(.tick, at: 8, pointer: true) == [])
+        #expect(m.panel == .autoStart(title: "Teams call", app: .teams, startsIn: 1))
+        #expect(m.send(.tick, at: 9) == []) // on from 7 to 9
+        #expect(m.send(.tick, at: 10) == [.start(title: nil, app: .teams)])
+        m.send(.sessionStarted(byPanel: true), at: 10)
+        m.send(.released(pid: 1), at: 100)
+        m.send(.tick, at: 103)
+        #expect(m.panel == .ended(stopsIn: 10))
+        m.send(.tick, at: 112)
+        #expect(m.send(.tick, at: 113, pointer: true) == [])
+        #expect(m.panel == .ended(stopsIn: 1))
+        #expect(m.send(.tick, at: 114) == [])
+        #expect(m.send(.tick, at: 115) == [.stop])
     }
 
     @Test func zeroSecondsKeepsTheOfferUntilAButton() {

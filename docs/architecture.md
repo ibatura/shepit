@@ -64,6 +64,8 @@ A SwiftPM package in `app/`:
 - A call's end is the app releasing the microphone for 3 s. Teams, Zoom and Meet in Chrome keep it while muted (checked on calls, 2026-11-13 and 2026-11-23).
 - A call that starts while the last transcript is finishing gets its offer once it has (`CallOffer`'s held phase).
 - Each app's choice (Auto, Offer, Off) and the rules by name: see Settings review.
+- The panel's countdowns (the offer's hide, Auto's start, the stop, Transcript ready) run on `CallOffer.panelTime`, which stands while the pointer is on the panel or within 20 points of it (`CallPanel.hasPointer`, passed with every event), 10 s at most each time it comes. The pointer is seen only with each event, about once a second, so it counts from the event before. A Start pressed in an offer's last second was lost to the tick that hid it (2026-12-16).
+- A press of the panel's buttons leaves a line in the system log (`Shepit call panel: main pressed on Start transcript`), with the button's name and no call's name.
 
 ### Meeting languages
 

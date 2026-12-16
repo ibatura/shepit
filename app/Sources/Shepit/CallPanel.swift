@@ -70,6 +70,12 @@ final class CallPanel {
         return NSRect(x: visible.maxX - size.width - 16, y: visible.maxY - size.height - 16, width: size.width, height: size.height)
     }
 
+    /// Whether the pointer is on the card, or a little way off on its way to it: the countdowns wait then (`CallOffer.handle`).
+    var hasPointer: Bool {
+        guard let panel, panel.isVisible else { return false }
+        return NSMouseInRect(NSEvent.mouseLocation, panel.frame.insetBy(dx: -20, dy: -20), false)
+    }
+
     func hide() {
         closeMenus()
         panel?.orderOut(nil)

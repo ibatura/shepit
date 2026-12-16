@@ -93,6 +93,9 @@ public struct CallOffer: Sendable {
     /// How long the choice waits for the call's name when the app has rules (settings review design §7.1).
     static let namingWait: TimeInterval = 5
     static let readySeconds: TimeInterval = 8
+    /// How long the pointer on the panel holds its countdown each time it comes onto it: one left there doesn't hold a
+    /// start or a stop back for the whole call.
+    static let pointerWait: TimeInterval = 10
 
     private enum Phase: Equatable {
         case pending
@@ -142,6 +145,11 @@ public struct CallOffer: Sendable {
     private var ready: (until: Date, detail: String)?
     /// A start asked of the host and not confirmed yet.
     private var starting: (outcome: Outcome, app: CallApp)?
+    /// Since when the pointer is on the panel, and how long it held the countdowns before: `panelTime`.
+    private var pointerSince: Date?
+    private var pointerHeld: TimeInterval = 0
+    /// The time of the last event: where the pointer was is known only at each one.
+    private var lastEvent: Date?
     public private(set) var panel: Panel?
 
     public init() {}
@@ -188,7 +196,16 @@ public struct CallOffer: Sendable {
         (call.map { ($0.phase != .quiet && $0.phase != .held) || $0.releasedAt != nil } ?? false) || session?.endingSince != nil || ready != nil
     }
 
-    public mutating func handle(_ event: Event, at now: Date, settings: Settings) -> [Effect] {
+    /// `pointerOnPanel`: the pointer is on the panel, or about to be. Its countdowns wait for it, `pointerWait` at most
+    /// each time (a Start pressed in the last second was lost to the tick that hid the offer, 2026-12-16).
+    public mutating func handle(_ event: Event, at now: Date, settings: Settings, pointerOnPanel: Bool = false) -> [Effect] {
+        if pointerOnPanel, panel != nil {
+            pointerSince = pointerSince ?? lastEvent ?? now // it came some time after the last look
+        } else if let since = pointerSince {
+            pointerHeld += min(now.timeIntervalSince(since), Self.pointerWait)
+            pointerSince = nil
+        }
+        lastEvent = now
         var effects: [Effect] = []
         switch event {
         case .took(let source, let pid):
@@ -268,7 +285,7 @@ public struct CallOffer: Sendable {
             if session?.ours == true, entries == 0 {
                 effects.append(.removeEmptyNote)
             } else {
-                ready = (now + Self.readySeconds, detail)
+                ready = (panelTime(now) + Self.readySeconds, detail)
             }
             session = nil
             if call?.phase == .held { effects += offer(now, settings) }
@@ -315,16 +332,22 @@ public struct CallOffer: Sendable {
     /// The call's choice (settings review design §7.1): Auto or Offer puts its panel up; Off leaves Home's Start only.
     private mutating func decide(_ now: Date, _ settings: Settings) {
         guard let app = call?.app else { return }
-        let choice = settings.callChoice(app: app, name: call?.title)
-        call?.phase = choice == .off ? .quiet : .offered(since: now, auto: choice == .auto)
+        let choice = settings.callChoice(app: app, name: call?.title), time = panelTime(now)
+        call?.phase = choice == .off ? .quiet : .offered(since: time, auto: choice == .auto)
+    }
+
+    /// The clock of the panel's countdowns (offer, start, stop, ready): it stands while the pointer is on the panel.
+    private func panelTime(_ now: Date) -> Date {
+        now - pointerHeld - (pointerSince.map { min(now.timeIntervalSince($0), Self.pointerWait) } ?? 0)
     }
 
     /// What the passing of time changes.
     private mutating func advance(_ now: Date, _ settings: Settings) -> [Effect] {
         var effects: [Effect] = []
+        let time = panelTime(now)
         if let current = call, let released = current.releasedAt, now.timeIntervalSince(released) >= Self.hold {
             if case .offered = current.phase, let app = current.app { effects.append(.record(.hidden, app: app)) }
-            if let running = session, running.ours, running.end != .kept, running.end != .stopping { session?.end = .counting(since: now) }
+            if let running = session, running.ours, running.end != .kept, running.end != .stopping { session?.end = .counting(since: time) }
             call = nil
             session?.awaitsCall = false
             // Another holder becomes the call: an app before a browser, then the lowest pid.
@@ -335,7 +358,7 @@ public struct CallOffer: Sendable {
         // While a new holder may still turn out to be a call, the stop countdown waits.
         if let current = call, current.releasedAt == nil, session?.endingSince != nil,
            current.phase == .pending || current.phase == .checkingMeet(next: nil) {
-            session?.end = .counting(since: now)
+            session?.end = .counting(since: time)
         }
         if let current = call {
             switch current.phase {
@@ -353,7 +376,7 @@ public struct CallOffer: Sendable {
                 decide(now, settings)
             case .offered(let since, let auto):
                 guard let app = current.app else { break }
-                let elapsed = now.timeIntervalSince(since)
+                let elapsed = time.timeIntervalSince(since)
                 if auto {
                     if elapsed >= Double(settings.callAutoStartSeconds) {
                         effects.append(start(app, .startedAutomatically, settings))
@@ -366,16 +389,17 @@ public struct CallOffer: Sendable {
                 break
             }
         }
-        if let since = session?.endingSince, now.timeIntervalSince(since) >= Double(settings.callAutoStopSeconds) {
+        if let since = session?.endingSince, time.timeIntervalSince(since) >= Double(settings.callAutoStopSeconds) {
             effects.append(.stop)
             session?.end = .stopping
         }
-        if let shown = ready, now >= shown.until { ready = nil }
+        if let shown = ready, time >= shown.until { ready = nil }
         return effects
     }
 
     private func currentPanel(_ now: Date, _ settings: Settings) -> Panel? {
-        func left(_ total: Int, _ since: Date) -> Int { max(0, Int((Double(total) - now.timeIntervalSince(since)).rounded(.up))) }
+        let time = panelTime(now)
+        func left(_ total: Int, _ since: Date) -> Int { max(0, Int((Double(total) - time.timeIntervalSince(since)).rounded(.up))) }
         if let since = session?.endingSince { return .ended(stopsIn: left(settings.callAutoStopSeconds, since)) }
         if let call, case .offered(let since, let auto) = call.phase, let app = call.app {
             let title = call.title ?? "\(app.title) call"

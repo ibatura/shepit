@@ -205,6 +205,7 @@ You don't have to open the menu. When Teams, Zoom or a Google Meet tab (Chrome, 
 - **Start transcript** starts at once, without the name dialog. The name is the one found in the call window, or the one a repeating meeting had last time; without a name the panel says "Zoom call".
 - **Not this call**, or the panel hiding by itself after 15 seconds (`callOfferSeconds`), means no more panels for this call. Start from the menu still works.
 - **Nothing is recorded without your click**, unless the app or a rule says Auto.
+- **The panel waits for you**: while the pointer is on it, its countdown stands still, for up to 10 seconds each time, so a click in its last second still counts.
 - When the call ends, the panel counts down 10 seconds (`callAutoStopSeconds`) and the transcript stops by itself; **Keep recording** leaves it running. This applies to a transcript started from the panel, or from the menu during the call of an app that isn't Off. A transcript started with no call is never stopped this way.
 - After Stop the panel says **Transcript ready**, with **Name people**, which opens the meeting in the window.
 - A call's transcript without a single line is removed (for example Start on a pre-join screen that you then closed).
