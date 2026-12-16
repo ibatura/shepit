@@ -18,10 +18,11 @@ final class CallPanel {
     /// `language` is the meeting's language on the menu left of the buttons, for Offer and Auto; nil shows no menu.
     func show(_ value: CallOffer.Panel, language: String? = nil, onMain: @escaping () -> Void, onOther: @escaping () -> Void,
               onLanguage: @escaping (String) -> Void = { _ in }) {
-        switch value {
-        case .offer, .autoStart: break
-        case .ended, .ready: closeMenus() // states without the language menu
+        let language: String? = switch value {
+        case .offer, .autoStart: language
+        case .ended, .ready: nil // states without the language menu
         }
+        if language == nil { closeMenus() }
         model.show(value, language: language, onMain: onMain, onOther: onOther, onLanguage: onLanguage)
         let panel = ensurePanel()
         // SwiftUI draws the new state now, so the card is measured and shown finished: it came in pieces, the card
@@ -143,10 +144,7 @@ private final class CallPanelModel: ObservableObject {
             let target = Double(max(0, seconds - 1)) / Double(total)
             DispatchQueue.main.async { self.fraction = target }
         }
-        self.language = switch panel {
-        case .offer, .autoStart: language
-        case .ended, .ready: nil
-        }
+        self.language = language
         self.onMain = onMain
         self.onOther = onOther
         self.onLanguage = onLanguage

@@ -159,8 +159,8 @@ Only with the switch on. Each place names the language every time, whether or no
   - `Settings.callLanguage(app:name:)`: the language of §5. With the switch off, it is always `meetingLanguage`.
   - `CallOffer`:
     - the call keeps the language picked on its panel, through a new event `.languageChosen(String)`;
-    - `language(_ settings:)` works out the call's language when asked: nil with the switch off, else the pick or §5's. It isn't kept in `Panel`, so a change of settings during a call shows at once (plan review);
-    - `Effect.start` carries the picked language, nil when none;
+    - `language(app:name:_:)` works out a meeting's language when asked: nil with the switch off, else the call's pick when the call is of that app, else §5's. The panel, Home, the panel's starts and a start by hand all use it (thermo-nuclear review). `language(_ settings:)` is the call's own. It isn't kept in `Panel`, so a change of settings during a call shows at once (plan review);
+    - `Effect.start` carries the call's language, nil with the switch off;
     - `Current` (Home's call row) carries the language.
   - `LiveMeeting.language`: nil with the switch off.
   - `MenuModel`: the recording line, and This meeting's language with a new `AppAction.setThisMeetingLanguage(String)`.
@@ -173,7 +173,7 @@ Only with the switch on. Each place names the language every time, whether or no
 - **The app:**
   - `CallPanel`: the language menu button. It sends `.languageChosen`. The panel is hidden before the transcript starts, so after that only the 🎙 menu changes the language.
   - `askMeetingName`: the Language row; it returns the name and the language.
-  - `startMeeting(…, language:)`: a picked language comes in from the caller. Without one, it is §5's for the call's app and name, and no longer read from `settings.meetingLanguage` alone.
+  - `startMeeting(…, language:)`: the language comes in from the caller, `CallOffer.language`. Without one (the switch off), it is `callLanguage`'s, the main one.
   - The running meeting's language is `MeetingSession.language`, on the main actor. The session reads it for each phrase it sends to recognition (plan review: this replaces a lock-protected value).
   - `perform(.setThisMeetingLanguage)`: changes it, makes it the call's pick, and refreshes the menu and Home.
   - `MeetingsSection`: the switch and the picker's title.

@@ -114,12 +114,9 @@ extension AppHost {
         var detected = first.detected
         var muteButton = first.mute
         var title = detected.title
-        // With Language for each meeting on (meeting languages spec §5, §6): the call's pick when it is of the same app,
-        // else what its app and rules give, for what Start found and, in the dialog, for what a later look adds.
-        let language: @MainActor ((title: String?, app: CallApp?)) -> String? = { [unowned self] call in
-            guard settings.languageForEachMeeting else { return nil }
-            if let app = call.app, callOffer.current?.app == app, let picked = callOffer.picked { return picked }
-            return settings.callLanguage(app: call.app, name: call.title)
+        // For what Start found and, in the dialog, for what a later look adds (meeting languages spec §5, §6).
+        let language: @MainActor ((title: String?, app: CallApp?)) -> String? = { [unowned self] in
+            callOffer.language(app: $0.app, name: $0.title, settings)
         }
         var picked = language(detected)
         let names = MeetingNames.load(Paths.dataDir.appending(path: MeetingNames.fileName))
@@ -323,16 +320,14 @@ extension AppHost {
         field.numberOfVisibleItems = 12
         field.completes = true
         let languages = ShepitCore.Settings.languages
-        let touched = Touched()
         let popup = language.map { language in
             let popup = NSPopUpButton(frame: .zero, pullsDown: false)
             popup.addItems(withTitles: languages.map(\.title))
             popup.selectItem(at: languages.firstIndex { $0.value == language } ?? 0)
-            popup.target = touched
-            popup.action = #selector(Touched.mark)
             popup.setAccessibilityLabel("Language")
             return popup
         }
+        let firstLanguage = popup?.indexOfSelectedItem
         if let popup {
             let label = NSTextField(labelWithString: "Language")
             label.sizeToFit()
@@ -357,12 +352,14 @@ extension AppHost {
                     field.stringValue = name
                     field.currentEditor()?.selectAll(nil)
                 }
-                if let popup, !touched.value, let language = follow(scan), let index = languages.firstIndex(where: { $0.value == language }) {
+                // Unless picked by hand, as the name above.
+                if let popup, popup.indexOfSelectedItem == firstLanguage, let language = follow(scan),
+                   let index = languages.firstIndex(where: { $0.value == language }) {
                     popup.selectItem(at: index)
                 }
             }
         }
-        let response = withExtendedLifetime(touched) { alert.runModal() } // the popup's target is weak
+        let response = alert.runModal()
         filler?.cancel()
         guard response == .alertFirstButtonReturn else { return nil }
         return (field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines), popup.map { languages[$0.indexOfSelectedItem].value })
@@ -452,13 +449,6 @@ final class CallTapSource: MeetingAudioSource {
     }
 
     func stop() { tap.stop() }
-}
-
-/// The name dialog's Language picked by hand: a later look no longer moves it.
-@MainActor
-private final class Touched: NSObject {
-    var value = false
-    @objc func mark() { value = true }
 }
 
 /// A look at the meeting apps still running while the name dialog is open.
