@@ -8,7 +8,7 @@ In the author's order, set with them on their backlog page on 2026-12-09: small 
 
 1. **Slack huddles and calls** ("Slack calls" under "New ideas").
 2. **Shepit in English or Ukrainian** (under "New ideas").
-3. **Two meeting bugs: no stop, a phrase nobody said** (under "New ideas"; the author, 2026-12-16).
+3. **Meeting bugs: no stop, no people, a phrase nobody said** (under "New ideas"; the author, 2026-12-16).
 4. **Recognition as good as SuperWhisper's** (under "New ideas"; the author, 2026-12-14).
 5. **Faster code throughout Shepit** (under "New ideas"; the author, 2026-12-14).
 6. **First-run wizard** ("A first-run wizard" under "New ideas").
@@ -571,13 +571,21 @@ From the author, 2026-12-15, on their backlog page:
 
 From the author, 2026-12-16:
 
-- **Two meeting bugs: no stop, a phrase nobody said** (Next item 3). Both fixed on one branch, after the three tasks already in work (Slack, Shepit's language, the next meeting's language).
+- **Meeting bugs: no stop, no people, a phrase nobody said** (Next item 3). All three were seen on v0.10.0 (`main`), not on a branch in work. All three are fixed on one branch, after the three tasks already in work (Slack, Shepit's language, the next meeting's language).
   - **A transcript started by hand didn't stop when the meeting ended.** By design, one started by hand during a call Shepit watches stops with that call. One started before the call was seen becomes the call's once it is (`CallOffer.Session.ours` and `awaitsCall`).
   - **To find:** which case missed it. Candidates:
     - the app set to Off, or not watched at all: a Slack huddle in a build without Slack, or Meet in a browser other than Chrome;
     - the call never confirmed;
     - Not this call pressed earlier;
     - a transcript started before the app took the microphone at all: `awaitsCall` is set only when a holder is already there at Start.
+  - **A meeting not split into people.** Every other person's line stayed [Співрозмовники]. The transcript wasn't interrupted (no "⚠ Запис перервано" line), and the author saw no warning.
+    - Speaker detection runs once, at Stop, over `call.wav`, and `cleanUpAudio` deletes the audio right after (`MeetingSession.swift`), so it can't be run again on that meeting.
+    - **To find** from the meeting's row in `stats.sqlite` (`speakers`, `diarization_seconds`) which it was:
+      - detection never ran: no speaker model, the call audio couldn't be kept, or no call lines;
+      - it failed: the "Speakers not detected" notice on the panel, easy to miss;
+      - it found no turns at all, for example from samples that aren't sound. On `slack-calls` (10faa62) such samples become silence before `call.wav`; 0.10.0 doesn't have that.
+    - When detection places nobody, `CallOffer.readyDetail` just leaves out "N people", so nothing tells the author. Such a meeting must say so.
+    - **To settle with the author:** keeping call audio for a while, so speakers can be detected again. Call audio is confidential, so this is a privacy decision.
   - **Two Ukrainian meetings ended with «Увага на екран», which nobody said.** Most likely Whisper inventing words on the near-silence at the end, like the stray "Thank you." in "Whisper's inventions on near-silence" above (part of "Cleaner meeting transcripts", Next item 8).
   - **To find** on the end of a recording, **then drop it there:** the filler list, the silent tail, or the model's no-speech probability. The rest of "Cleaner meeting transcripts" stays in Next item 8.
 
