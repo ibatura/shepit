@@ -8,17 +8,17 @@ In the author's order, set with them on their backlog page on 2026-12-09: small 
 
 1. **Slack huddles and calls** ("Slack calls" under "New ideas").
 2. **Shepit in English or Ukrainian** (under "New ideas").
-3. **Meeting bugs: no stop, no people, a phrase nobody said** (under "New ideas"; the author, 2026-12-16).
+3. **Known bugs, fixed together** (under "New ideas"; the author, 2026-12-16; the three newest seen on v0.10.0): every known bug, by area, on one branch; its plan splits it into tasks.
 4. **Recognition as good as SuperWhisper's** (under "New ideas"; the author, 2026-12-14).
 5. **Faster code throughout Shepit** (under "New ideas"; the author, 2026-12-14).
 6. **First-run wizard** ("A first-run wizard" under "New ideas").
 7. **Built-in manual, also for LLMs** ("A manual, or help inside Shepit" under "New ideas").
-8. **Cleaner meeting transcripts**: "Whisper's inventions on near-silence" and "Entries cut mid-sentence" (under "New ideas"; the second is close to Join lines, `v0.8.0`, which joins the two halves of one person's phrase in the window, while the end of a phrase under another person stays here), and the check on call recordings with the prompt fix it may call for ("Dictionary look: left open").
+8. **Cleaner meeting transcripts**: "Entries cut mid-sentence" (under "New ideas"; close to Join lines, `v0.8.0`, which joins the two halves of one person's phrase in the window, while the end of a phrase under another person stays here), and the check on call recordings with the prompt fix it may call for ("Dictionary look: left open"). "Whisper's inventions on near-silence" moved to Next item 3 (the author, 2026-12-16).
 9. **Quiet start from the menu bar** ("Start from the 🎙 menu without the window" under "New ideas"), with one name lookup for the menu's Start and the call panel ("Structure" under "Call offer: left open").
 10. **Google Meet in Canary, Safari, Firefox and Opera**, not Chrome Beta ("Google Meet in other browsers" under "New ideas"), with one list of browsers, and a browser with no Meet tab no longer looked at every 10 s ("Call offer: left open"), and Slack in a browser ("Slack calls" under "New ideas"; the author, 2026-12-11), with browsers switched on or off in Settings (the author, 2026-12-11), and one rules file per call app (the author, 2026-12-11).
 11. **A language for the next meeting only** ("A main language, and another for one meeting" under "New ideas"): after that meeting Shepit goes back to the main language.
 12. **Engines and models: who uses what, what's missing**: "Engines and models: whose model is whose" and "Models: what is chosen, and whether it can work" (under "New ideas").
-13. **Dictations: lighter search, steadier table**: the search's reads and small points, and AppKit's reentrant table warning, which AppKit says will become an assert ("Dictations look: left open").
+13. **Dictations: lighter search**: the search's reads ("Search" and "A search's read holds the file" under "Dictations look: left open"). AppKit's table warning and the section's small bugs moved to Next item 3 (the author, 2026-12-16).
 14. **Better speaker recognition: by app, then other models** ("Recognising people better" under "New ideas"), with "Lines speaker detection could not place" (under "New ideas") and "One voice split into two `Person N`" ("Voices: left open").
 15. **Your own comments in the transcript** ("My comments in the transcript" under "New ideas").
 16. **One style of hover hints, clearer panel buttons**: "Hints on hover, one kind across Shepit" and the labels of "Interface improvements" (under "New ideas"), and "Clearer colours for the call panels' buttons" (under "Minor ideas").
@@ -26,14 +26,12 @@ In the author's order, set with them on their backlog page on 2026-12-09: small 
 18. **Check day on real calls**: Import names I4–I6 ("Import names: left open"), L3 ("Meetings: left open"), T1–T6 ("Transcript format: left open"), R6–R8 ("Settings review: left open") and how Meet Caption Saver names the author's own speech ("Meet import names: left open").
 19. **Screen sharing in the meeting note** ("Screen sharing in the note" under "New ideas").
 20. **App Store build** ("A build colleagues can install" under "New ideas"; the author, 2026-12-09: in the Mac App Store). To find out: what the App Store's sandbox allows of what Shepit needs (Accessibility to paste and to read call windows, global hotkeys, System Audio Recording), and the Apple Developer account it takes.
-21. **Dictionary rule fixes** ("Dictionary look: left open"): a rule that takes away a sentence's capital letter, a refused rule's error that stays, a long phrase cut with no hint, «Foo» and «foo», a line break in a hand-edited replace value.
-22. **"How you speak" module** ("How you speak: a module of its own" under "New ideas").
-23. **Hide sensitive data on screen** (under "New ideas"; the author, 2026-12-15).
-24. **Russian on mixed calls** (under "New ideas"; the author, 2026-12-15).
-25. **Ask for the microphone again** (under "New ideas"; the author, 2026-12-15).
-26. **When each person spoke** (under "New ideas"; the author, 2026-12-15).
+21. **"How you speak" module** ("How you speak: a module of its own" under "New ideas").
+22. **Hide sensitive data on screen** (under "New ideas"; the author, 2026-12-15).
+23. **Russian on mixed calls** (under "New ideas"; the author, 2026-12-15).
+24. **When each person spoke** (under "New ideas"; the author, 2026-12-15).
 
-Later, in the author's order: a new name for Shepit, a name for a Zoom call, voice notes and labels, auto language mixing Ukrainian and English, Telegram calls (low priority, the author 2026-12-04). Everything else on the page is not sorted yet.
+Later, in the author's order: a new name for Shepit, a name for a Zoom call, auto language mixing Ukrainian and English, Telegram calls (low priority, the author 2026-12-04). Everything else on the page is not sorted yet.
 
 Done lately:
 - **Meeting page: steady edits, voices again, private data** (Next item 0; the author, 2026-12-09: the first to fix). Spec `docs/features/specs/2026-12-09-meeting-page-design.md` (approved by the author on 2026-12-09), plan `docs/features/plans/2026-12-09-meeting-page.md`. Built on branch `meeting-page` (2026-12-10), version 0.10.0: a line given, deleted or renamed keeps its place on screen; a new person is highlighted; Recognise voices again in a meeting's ⋯ menu, which says who it named or why nobody; word shares count every stored line; Rename, Add notes…, Copy, a meeting's reads and People's list off the main thread; the data folder 0700 and the databases, Shepit's files and new notes 0600; Enter in a person's name field leaves the field (the author's remark at the gate). Left: "Meeting page: left open" below. Merged into `main` on 2026-12-11 as release `v0.10.0`.
@@ -82,11 +80,11 @@ Found by the reviews of the branch and not changed; none blocks the merge except
 - **Mute in Zoom and Meet (check before relying on it).** A call's end is the app releasing the microphone for 3 s. If Zoom or Meet releases it while the author is muted, the transcript stops mid-call. Teams keeps it (a 32-minute call, 2026-11-13). Check: start a transcript, mute for 30 s, see whether "Call ended" appears. Teams checked this way by the author on 2026-11-13 (a 63-second call, no stop while muted, the note has no pre-join name), Zoom on 2026-11-23 (a 73-second call, muted and unmuted, no stop). The author's second call that night was a Teams meeting (68 s, no stop either), and the store, the note and `stats.sqlite` all say Teams. Meet on 2026-11-23 in Chrome (Task 9 of the settings review): Chrome kept the microphone from the offer until the author left, muted or not.
 - Arc, Edge and Brave: their helper bundle IDs were never probed (`Shepit call-watch` during a Meet call shows them); the match is a case-sensitive prefix. Now part of "Google Meet in other browsers" under "New ideas" (Next item 10).
 - A browser holding the microphone with no Meet tab is looked at every 10 s for as long as it holds it.
-- The Teams pre-join title is ignored in English only ("Meeting join").
-- Removing an empty call transcript leaves a folder that was created for it (`meetingFileName` with folders).
-- "Transcript ready" and "Call ended" panels also show with `callOffer` off.
+- The Teams pre-join title is ignored in English only ("Meeting join"). Now in "Known bugs, fixed together" (Next item 3).
+- Removing an empty call transcript leaves a folder that was created for it (`meetingFileName` with folders). Now in "Known bugs, fixed together" (Next item 3).
+- "Transcript ready" and "Call ended" panels also show with `callOffer` off. Now in "Known bugs, fixed together" (Next item 3).
 - Whether the panel's buttons take a click while a dialog is open was not tried (its countdown runs).
-- Speech in the first seconds after Start on a pre-join screen: one test note had only the line said after Cancel; not looked into.
+- Speech in the first seconds after Start on a pre-join screen: one test note had only the line said after Cancel; not looked into. Now in "Known bugs, fixed together" (Next item 3).
 - Structure: the call app is now a `CallApp` from window detection to the session (Meetings part, 2026-11-15); `Settings.callApps` keeps strings, there are still two browser lists, and the menu's Start and the panel each have their own name lookup.
 - ~~**No offer for Google Meet in Chrome (to fix).**~~ Done on branch `settings-review` (2026-11-23): On 2026-11-23, on a Meet call in Chrome with the author: Chrome's helper (`com.google.Chrome.helper`) took the microphone, the offer came with the call's name and Start worked; Chrome kept the microphone while the author was muted. Two things were found and fixed (7577aac): the first panel was drawn in pieces, the card growing from the top left (the countdown bar's animation took in the card's first layout, drawn after the panel was on screen), which may be why the offers went unseen; and Chrome now puts its tab strip at depth 7, below the depth-6 limit of the look for tab titles, so a Meet tab behind another tab was not found. The author, 2026-11-17: during a Meet call in Google Chrome the panel with Start never appears, so nothing starts. C1 passed in Chrome on 2026-11-12, so something changed since (Chrome, its helper's bundle ID, the tab title, or Shepit). Start with `Shepit call-watch` during a Meet call in Chrome: does it see Chrome holding the microphone, and which name does it find?
 - **No name for a Zoom call (put off).** The author, 2026-11-23: a Zoom call got no name, while Teams and Meet find theirs. Zoom shows no topic in its windows or menus (probed in November), so Shepit names a Zoom call only when it repeats at a time it was named before, and the panel says "Zoom call". `meeting-names.json` has no Zoom entry yet, so no Zoom call gets a name today. Put off by the author on 2026-11-23: Zoom isn't in use now. Ways to fix it: the event running now in macOS Calendar ("Meeting names from calendars" under "Set aside"), or a new probe with `Shepit call-watch` during a Zoom call, in case a newer Zoom shows the topic.
@@ -101,18 +99,18 @@ Not blockers; the reviews of the branch found them and they were left as they ar
 - ~~The test that every settings key is in exactly one Settings section only checks "at most one"~~: done in the settings review (2026-11-23).
 - Structure, for the next parts (the first two done in the settings review, 2026-11-23: Home has no engine pickers, so only `SettingsModel.setEngine` writes `engines`, and the job titles are `EngineTask.title`): ~~the `engines` object is written in two places~~; ~~the job titles and hints are in `HomeModel` and `EnginesSection`, and differ~~; engine names are in three switches; the warnings list is in both `HomeModel` and `MenuModel`; `AppHost.Lookups` repeats six `AppSnapshot` fields; `Placeholder` has a separate optional button title and action; Settings → Dictation lists microphones from its own CoreAudio query in `body`, not from the lookups.
 - ~~Home greys out Mode, Language, Microphone and the engine pickers while their job runs, but the same keys stay editable in Settings~~: Home has no settings since the settings review (2026-11-23).
-- A minimized window shows its old Home for up to 2 s after it comes back.
+- A minimized window shows its old Home for up to 2 s after it comes back. Now in "Known bugs, fixed together" (Next item 3).
 
 ### Meetings: left open (2026-11-16)
 
 Found by the reviews of the branch and by the author's checks, and left as they are.
 
 - Manual checks: L1, L2, L11 and L12 pass (2026-11-16). L3 found the Cancel bug, fixed in commit 8211d5d, to look at again. L4–L10 the author will check in use. Not seen on screen: the name list opening while typing, Escape on it, the warning when a finished transcript can't be listed.
-- Notes edited by other tools: a `title` written as a multi-line YAML block, YAML escapes other than `\"` and `\\`, and a UTF-8 BOM before the front matter are not read as Shepit writes them.
+- Notes edited by other tools: a `title` written as a multi-line YAML block, YAML escapes other than `\"` and `\\`, and a UTF-8 BOM before the front matter are not read as Shepit writes them. Now in "Known bugs, fixed together" (Next item 3).
 - ~~A change to people or lines reads and writes the note on the main thread (opening a meeting reads it off the main thread).~~ Rename and Add notes… read their notes off the main thread first since branch `meeting-page` (2026-12-10), as the other changes do; the change itself still writes on the main thread, in its transaction. Locate note… reads no note. A note in iCloud Drive that macOS offloaded would hold the window, and dictation hotkeys, while it downloads. (People's changes read their notes off the main thread first since the Voices part, and Meetings' since the review of 2026-11-19; Rename, Add notes… and Locate note… still don't.)
-- Locate note… compares paths as written: the same note picked through a symlink or another letter case reaches the store, which refuses it with SQLite's own message.
+- Locate note… compares paths as written: the same note picked through a symlink or another letter case reaches the store, which refuses it with SQLite's own message. Now in "Known bugs, fixed together" (Next item 3).
 - ~~Word shares count only entries paired with the store: a second edited in Obsidian drops out of every share.~~ Every stored line counts once since branch `meeting-page` (2026-12-10).
-- `MeetingStore.add` uses `INSERT OR IGNORE`, so any constraint failure would read as "already listed".
+- `MeetingStore.add` uses `INSERT OR IGNORE`, so any constraint failure would read as "already listed". Now in "Known bugs, fixed together" (Next item 3).
 - The question alert may answer twice (Cancel from the binding, then the button); harmless today.
 
 ### Dictations and Dictionary: left open (2026-11-17)
@@ -122,9 +120,9 @@ Found by the reviews of the branch and not changed: the author fixed points 1–
 - Manual checks: D3 passes (2026-11-16, a test home with 5000 entries); D1, D2 and D4–D9 not checked one by one yet.
 - ~~A new dictation, with the window open on Dictations, reloads every loaded entry~~ Done on branch `dictations-look` (2026-12-03): the section takes a new or deleted entry without a read, and a section not on screen reads when it is shown again. Before: a new dictation, with the window open on Dictations, reloaded every loaded entry and rebuilds every line before the text is pasted: with All history scrolled to 5000 entries that delays the paste. Each next page also rebuilds the lines of every loaded entry. Reading only the newer entries, or reloading after the paste, would keep a dictation at one INSERT.
 - "Today" and "Yesterday", and a period's start, were fixed when the list was built: a window left open over midnight showed them stale until the next change. (Fixed in the Statistics part, 2026-11-17: past midnight the open section reads its period again.)
-- Dictionary section: ~~a replace row saves on Enter or when its focus leaves; switching section or closing the window with an edit in a field may drop it~~ (done on branch `dictionary-look`, 2026-12-07: a rule is edited in its row with Save; a row left open is dropped when the section is left and kept when the window is closed). Terms are identified by their text, so a hand-edited file with a term twice gives one id to two chips and × removes both. Text dragged in from another app that equals a term moves that term. ~~A chip's × is only transparent until hover, so Full Keyboard Access can reach and press it unseen~~ (done on branch `dictionary-look`: the × also shows on keyboard focus).
+- Dictionary section: ~~a replace row saves on Enter or when its focus leaves; switching section or closing the window with an edit in a field may drop it~~ (done on branch `dictionary-look`, 2026-12-07: a rule is edited in its row with Save; a row left open is dropped when the section is left and kept when the window is closed). Terms are identified by their text, so a hand-edited file with a term twice gives one id to two chips and × removes both. Text dragged in from another app that equals a term moves that term. These two are now in "Known bugs, fixed together" (Next item 3). ~~A chip's × is only transparent until hover, so Full Keyboard Access can reach and press it unseen~~ (done on branch `dictionary-look`: the × also shows on keyboard focus).
 - A drag right after a hand edit of `dictionary.json` no longer loses the edit (fixed with point 2 of the review).
-- `history.log` from older versions is no longer read, pruned or deleted by Clear history…: its dictations stay on disk until the user deletes the file (the README says it can be deleted). Clear history… could delete it too.
+- `history.log` from older versions is no longer read, pruned or deleted by Clear history…: its dictations stay on disk until the user deletes the file (the README says it can be deleted). Clear history… could delete it too. Now in "Known bugs, fixed together" (Next item 3).
 - Structure, from the thermo-nuclear review (points 5–10, not done): `addToDictionary(readSelection:)` is a boolean mode (the caller could read the selection); `FolderRow` takes the key, the key path and a URL closure for one setting; terms and drop phrases repeat the chip list code; `DictationStore.Entry` splits `AppRef` into two optionals and `appBundleID` is never read; `period`'s didSet empties `entries` to steer `reload()`'s limit. (Done in the Statistics part, 2026-11-17: `DateFormatter.english` has its own file; the sections' models are one `WindowSections`.)
 
 ### Statistics: left open (2026-11-17)
@@ -146,9 +144,9 @@ Found by the reviews of the branch and not changed: the author had all eight pic
 - **Stop runs the two speaker detections one after the other** (call, then microphone). Running them side by side would shorten Stop, at the cost of memory; measure on a real meeting first (thermo-nuclear point 9, not picked).
 - **The SQLite journal.** `secure_delete` overwrites deleted samples in `meetings.sqlite` itself, but the rollback journal held copies of the pages until it was deleted, and its blocks stay on disk until reused; so do Time Machine's local snapshots. An app can't overwrite them; FileVault encrypts them. The README says so. The same holds for deleted dictations in `dictations.sqlite`. `journal_mode = MEMORY` would keep the copies off disk at the cost of a damaged file after a crash mid-write.
 - **One voice split into two `Person N`.** A print names at most one key per meeting, so when speaker detection splits a voice in two (the author's echo as Person 1 and Person 4), only the closer one is named.
-- **Narrow window.** At the narrowest window long names in the People list are cut short, and the sidebar's "Meetings" can break as "Meet-ings".
-- **Notes and labels** (from `/code-review` of Task 1): a label that is a name shows the person's spelling, which can differ from the note's header ("[olena]" shown as "ОЛЕНА"); clearing the name field of a person added from a note's label unlinks them, but the row still shows the label, so the field seems to do nothing; `personID` folds every person's name through `name_key` on each lookup (a full scan; fine at today's sizes).
-- **Store and structure** (from `/code-review` of Tasks 3 and 5): `MeetingStore.merge` and `rename` don't refuse You as the source (only the view hides the controls); `PeopleModel` uses `MeetingsModel.Notice` for its alerts (a shared notice next to `WindowSections` would serve both); a failed change in Meetings shows the note's path twice (in the title and in the reason); the order of listing, recognition and the empty-note decision in `AppHost`'s `onFinished` has no test; nor has putting notes back when that fails (`NotesNotPutBack`), which a test can't cause without a hook in the middle of `change`.
+- **Narrow window.** At the narrowest window long names in the People list are cut short, and the sidebar's "Meetings" can break as "Meet-ings". Now in "Known bugs, fixed together" (Next item 3).
+- **Notes and labels** (from `/code-review` of Task 1): a label that is a name shows the person's spelling, which can differ from the note's header ("[olena]" shown as "ОЛЕНА"); clearing the name field of a person added from a note's label unlinks them, but the row still shows the label, so the field seems to do nothing; `personID` folds every person's name through `name_key` on each lookup (a full scan; fine at today's sizes). The two label bugs are now in "Known bugs, fixed together" (Next item 3), no longer under "Later".
+- **Store and structure** (from `/code-review` of Tasks 3 and 5): `MeetingStore.merge` and `rename` don't refuse You as the source (only the view hides the controls); `PeopleModel` uses `MeetingsModel.Notice` for its alerts (a shared notice next to `WindowSections` would serve both); a failed change in Meetings shows the note's path twice (in the title and in the reason); the order of listing, recognition and the empty-note decision in `AppHost`'s `onFinished` has no test; nor has putting notes back when that fails (`NotesNotPutBack`), which a test can't cause without a hook in the middle of `change`. Merge and rename not refusing You, and the path shown twice, are now in "Known bugs, fixed together" (Next item 3).
 - **Two people with one name** (Keep both) differ in People and in Merge into only by their meetings line ("6 meetings · last 10 Nov"); typing that name in a meeting goes to the one with the latest meeting. A way to pick between them in the name field is for a later part.
 
 ### Import names: left open (2026-11-20)
@@ -158,9 +156,9 @@ Found by the reviews of the branch and not changed: the author had all five poin
 - **Checks with real files.** I1 and I9 passed on 2026-11-20 ("everything works"), I2, I8 and I10 on 2026-11-21; I4 and I5 are open, I6 waits for names on the 29 Oct meeting. I3 (Zoom's `.cc.vtt`) and I7 (a Zoom call with its `.vtt`; the store has none yet) are put off for long (the author, 2026-11-22): "Need to test later" in `docs/manual-test-checklist.md`.
 - **Teams `.docx`**: a later part. ~~**The Meet `.txt` format**~~: done on branch `meet-import-names` (2026-12-03), from the author's sample: see "Meet import names: left open".
 - **The numbers were settled on two meetings** (spec §11): lines up when every shift more than a minute away scores below 90% of the best; a match at 50% and 5 s. A transcript of 5 minutes or less may be refused. Look again if real files disagree.
-- **A meeting under a minute** accepts any file: no shift lies a minute away from the best.
+- **A meeting under a minute** accepts any file: no shift lies a minute away from the best. Now in "Known bugs, fixed together" (Next item 3).
 - **Whole seconds:** a cue or line counts every second it touches, so a 0.2-s "Yes." across a second boundary counts as 2 s. This is the method checked on the author's files.
-- **Another time zone:** a line's time is read from the note in today's time zone, so a meeting recorded in another time zone (travel) shows "the file starts …" off by the difference; the matches are right, since the shift takes it up. A change of summer time is fine: each date gets its own offset.
+- **Another time zone:** a line's time is read from the note in today's time zone, so a meeting recorded in another time zone (travel) shows "the file starts …" off by the difference; the matches are right, since the shift takes it up. A change of summer time is fine: each date gets its own offset. Now in "Known bugs, fixed together" (Next item 3).
 - **Tests:** the alignment tests build 30-minute meetings and add about 2.5 s to `make test`.
 - **The name** stays Import names… with a hint on hover (the author, 2026-11-20: the name alone didn't say where the names come from).
 
@@ -173,10 +171,10 @@ Found by the reviews of the branch and not changed: the author had all five poin
 - **Back to a person reads twice:** their talk and suggestions are read when the person is chosen, and again when People appears (from the review of Task 2; skipped).
 - **What the arrows show:**
   - They ask the store whether a step's meeting or person still exists, with single-row reads, when they are drawn.
-  - They aren't redrawn when the store changes under them, for example after an edit in Meetings. Until the next change of place, an arrow can name a step that a click then skips.
+  - They aren't redrawn when the store changes under them, for example after an edit in Meetings. Until the next change of place, an arrow can name a step that a click then skips. Now in "Known bugs, fixed together" (Next item 3).
 - **The collapsed column** is the same list as the sidebar, with icons only, beside the section; macOS's own sidebar returns when it is opened.
 - **The arrows' place:** they sit next to the sidebar button. With the full sidebar shown, that is right of the sidebar, left of the section's name. The author kept it (B13).
-- **Tests:** each `UserDefaults` suite the tests make is emptied but leaves a 42-byte file in `~/Library/Preferences`. The older model tests leave theirs full.
+- **Tests:** each `UserDefaults` suite the tests make is emptied but leaves a 42-byte file in `~/Library/Preferences`. The older model tests leave theirs full. Now in "Known bugs, fixed together" (Next item 3).
 
 ### Settings review: left open (2026-11-23)
 
@@ -199,8 +197,8 @@ Found by the reviews of the branch and not changed: the author had all five poin
   - The plan tests copy the SQL of `meetings(limit:)` and `meetings(of:)`; a changed query is checked in its task's review.
   - May also be in's `store.version` check has no test: in a test the read starts only after the test's own write.
 - **May also be in appears a moment after a person is chosen** (about 70 ms after a year), where it used to show at once when the prints were read. Assigning the same person again (back and forward) reads it again.
-- **Every open of a connection takes the write lock for a moment.** The schema's `INSERT INTO schema_version … WHERE NOT EXISTS` does this even when it inserts nothing. A background read (the prints, May also be in) that opens while a main-thread change holds the lock for more than 5 s fails. That can happen when a note in iCloud is slow, and the read then shows nothing until the next reload. This was already true for the prints. A `SELECT` before the `INSERT` would make an open of a current file read-only (end-of-branch review, 2026-11-24).
-- **A failed `COMMIT`** after `change` rewrote the notes doesn't put the notes back: only a throw from the body does. It needs a reader to hold the file for more than 5 s.
+- **Every open of a connection takes the write lock for a moment.** The schema's `INSERT INTO schema_version … WHERE NOT EXISTS` does this even when it inserts nothing. A background read (the prints, May also be in) that opens while a main-thread change holds the lock for more than 5 s fails. That can happen when a note in iCloud is slow, and the read then shows nothing until the next reload. This was already true for the prints. A `SELECT` before the `INSERT` would make an open of a current file read-only (end-of-branch review, 2026-11-24). Now in "Known bugs, fixed together" (Next item 3).
+- **A failed `COMMIT`** after `change` rewrote the notes doesn't put the notes back: only a throw from the body does. It needs a reader to hold the file for more than 5 s. Now in "Known bugs, fixed together" (Next item 3).
 
 ### Icon and name: left open (2026-11-26)
 
@@ -215,12 +213,12 @@ Found by the reviews of the branch and not changed: the author had all five poin
 
 ### Dictations look: left open (2026-12-03)
 
-- **AppKit's warning** "Application performed a reentrant operation in its NSTableView delegate" shows a few times in a session of scrolling and searching: three in 14 minutes at the Task 5 gate, eleven at K9, with All history scrolled to its end (so likely as pages load while scrolling). A row's page read already waits for the table's update; the cause is not found and nothing was seen to go wrong. AppKit says the warning will become an assert.
+- **AppKit's warning** "Application performed a reentrant operation in its NSTableView delegate" shows a few times in a session of scrolling and searching: three in 14 minutes at the Task 5 gate, eleven at K9, with All history scrolled to its end (so likely as pages load while scrolling). A row's page read already waits for the table's update; the cause is not found and nothing was seen to go wrong. AppKit says the warning will become an assert. Now in "Known bugs, fixed together" (Next item 3).
 - **Search** reads the whole period on every query, and a search typed over still reads to its end (a shortcut in `DictationStore.search`); make it cancellable if a history of tens of thousands makes it slow. Its connection runs the schema on open, a brief write lock.
 - **A search's read holds the file** while it reads the period, so a dictation made meanwhile waits for it before its INSERT, and the paste with it (the end-of-branch code review). 5000 dictations read in about 10 ms of CPU; read in chunks, or give the search's connection a short busy timeout, if a long history makes it felt.
-- **Clear history at the moment a search starts** can leave a new empty `dictations.sqlite`: the search found the file, then opened it after it was deleted (the end-of-branch security review). It holds no dictations.
-- **An app not on this Mac** keeps the grey icon until Shepit restarts, even once it is installed (`AppIcons` remembers the miss).
-- **A closed window** doesn't clear the search; leaving the section does. A period changed while searching also reads a page of the list under the results.
+- **Clear history at the moment a search starts** can leave a new empty `dictations.sqlite`: the search found the file, then opened it after it was deleted (the end-of-branch security review). It holds no dictations. Now in "Known bugs, fixed together" (Next item 3).
+- **An app not on this Mac** keeps the grey icon until Shepit restarts, even once it is installed (`AppIcons` remembers the miss). Now in "Known bugs, fixed together" (Next item 3).
+- **A closed window** doesn't clear the search; leaving the section does. Now in "Known bugs, fixed together" (Next item 3). A period changed while searching also reads a page of the list under the results.
 - **The first open** of the section reads its page twice (`onAppear` and `returned`); cheap, left as is.
 - **A new dictation goes on top unsorted**, since dictations don't overlap; sort if imports come.
 - **Manual checks K10 and K11** (Meetings on a Monday, the window open past midnight) are in everyday use.
@@ -249,13 +247,13 @@ Found by the reviews of the branch and not changed: the author had all five poin
 
 - **The check on call recordings** (spec §10), from the proposals under "The dictionary: a new look, and meetings too?": a variant per part of the dictionary, meeting-shaped clips with hand-corrected references, near-silence, Ukrainian and English on Auto, three engines. Counts only.
 - **The prompt while the switch is on** (spec §10): WhisperKit gives English parts the Ukrainian style sentence too, and Apple Speech splits the prompt on ", ", so the style sentence is glued to the first term. Fix after the check, if it shows a difference.
-- **A rule takes away a capital letter.** A rule writes its word as given, so a sentence that starts with a caught word starts in lower case ("commit …"), in dictation as in meetings. Seen at Y6 (2026-12-07).
+- **A rule takes away a capital letter.** A rule writes its word as given, so a sentence that starts with a caught word starts in lower case ("commit …"), in dictation as in meetings. Seen at Y6 (2026-12-07). Now in "Known bugs, fixed together" (Next item 3).
 - **Y6 with the switch off** wasn't seen on the author's words: Whisper large-v3 wrote "commit", "release" and "deploy" in Latin itself, so no rule had anything to catch. `MeetingDictionary`'s tests cover off.
-- **«Foo» and «foo» in a hand-edited file:** neither rule can be edited (`setRule` refuses the other as the same phrase), only deleted. Shepit lowercases keys on every write, so only a hand edit makes it.
-- **A refused rule's error** stays under its row until the next Save, even once the field is fixed.
-- **A long phrase is cut** in its chip or row with no hint that shows it whole.
-- **A rule refused by a hand edit made in the last 2 s** (the end-of-branch code review): the row checks Save against the dictionary as last read, so a hand edit that just added the same heard phrase makes the write fail, and its reason shows at the top of the window instead of under the row, which stays open.
-- **A line break in a hand-edited replace value** goes into the text as it is, so in a meeting note it could start what looks like another line (the end-of-branch security review). The window's field takes one line; only a hand edit of `dictionary.json` makes it, and meetings applied the rules before this part too.
+- **«Foo» and «foo» in a hand-edited file:** neither rule can be edited (`setRule` refuses the other as the same phrase), only deleted. Shepit lowercases keys on every write, so only a hand edit makes it. Now in "Known bugs, fixed together" (Next item 3).
+- **A refused rule's error** stays under its row until the next Save, even once the field is fixed. Now in "Known bugs, fixed together" (Next item 3).
+- **A long phrase is cut** in its chip or row with no hint that shows it whole. Now in "Known bugs, fixed together" (Next item 3).
+- **A rule refused by a hand edit made in the last 2 s** (the end-of-branch code review): the row checks Save against the dictionary as last read, so a hand edit that just added the same heard phrase makes the write fail, and its reason shows at the top of the window instead of under the row, which stays open. Now in "Known bugs, fixed together" (Next item 3).
+- **A line break in a hand-edited replace value** goes into the text as it is, so in a meeting note it could start what looks like another line (the end-of-branch security review). The window's field takes one line; only a hand edit of `dictionary.json` makes it, and meetings applied the rules before this part too. Now in "Known bugs, fixed together" (Next item 3).
 - **Drop cuts only a last sentence** that starts with the phrase, after `.`, `!`, `?` or `…`; after a comma or mid-text it stays. As designed: it is for what the engine invents on silence.
 
 ### Meeting page: left open (2026-12-10)
@@ -285,7 +283,7 @@ From a team call of 2026-11-13 (colleagues' questions, and how Shepit wrote that
 - **Statistics the colleagues asked about:** how many transcripts, how much you talked, who talked how much, the share of time in meetings, by app. Most of it is already in part 6 (Statistics); "who talked how much" by name needs part 7 (Voices).
 - **A build colleagues can install.** They asked for a link to try Shepit. Today it is built from source and signed with a local certificate; a downloadable build they can install would need its own signing story. Since 2026-11-27 colleagues build it from GitHub themselves. The check for new versions stays set aside (the author, 2026-11-30): see "Security and housekeeping" under "Set aside".
 - **Lines speaker detection could not place.** 23 call entries stayed `[Співрозмовники]` after Stop. Give them to the nearest voice, or show them in the window as an "Unknown" person that is easy to name. Part of "Interface improvements" below since 2026-11-30.
-- **Whisper's inventions on near-silence.** 63 entries had one or two words, among them English "Thank you.", "Okay", "Super" in a Ukrainian call and a few "Дякую." under your own name. Widen the filler list, or drop very short entries the model was unsure of.
+- **Whisper's inventions on near-silence.** 63 entries had one or two words, among them English "Thank you.", "Okay", "Super" in a Ukrainian call and a few "Дякую." under your own name. Widen the filler list, or drop very short entries the model was unsure of. Now in "Known bugs, fixed together" (Next item 3).
 - **Entries cut mid-sentence.** The end of a phrase lands in the next entry, sometimes under another person. Join short neighbouring entries of one person, or cut phrases at better places.
 - **The call panel should slide in finished.** Done on branch `settings-review` (2026-11-23, 7577aac): the panel is laid out before it is shown, slides in whole from beyond the screen's right edge (2026-11-24: the panel opens out leftwards from that edge with the card at its left, so the card never shows on a screen beside it), and only the countdown bar is animated. Before: the offer, stop and "Transcript ready" panels appear in pieces: the text and the card are drawn apart, and the card flies in from the top left before it lands in the top right. It should slide in from the right edge, already fully drawn. A likely cause: `CallPanel.show` orders the panel front at its old frame (`.zero` the first time) before SwiftUI has drawn the new state, and places it again on the next pass.
 - **A new look for the dictation overlay**: merged on 2026-12-02 as release `v0.5.0`; see "Next".
@@ -544,26 +542,26 @@ From the author, 2026-12-14, on their backlog page:
   - **First, compare:** the same recordings through both, and what differs: the decoding settings, the prompt, voice activity detection, how the audio is cut and prepared, and the model's variant.
   - **Then:** raise the quality of Shepit's transcripts by what the comparison finds.
   - To think through: which recordings (a call's audio is deleted once its transcript is ready, so the comparison needs recordings kept for it); SuperWhisper on its local models only, since call content is confidential.
-  - Related, kept apart: "Cleaner meeting transcripts" (Next item 8: "Whisper's inventions on near-silence" and "Entries cut mid-sentence" above) and "Investigate: the meeting language Auto mixes Ukrainian and English" above.
+  - Related, kept apart: "Whisper's inventions on near-silence" above (Next item 3), "Cleaner meeting transcripts" (Next item 8: "Entries cut mid-sentence" above) and "Investigate: the meeting language Auto mixes Ukrainian and English" above.
 - **Faster code throughout Shepit** (Next item 5). Go through the code and make Shepit run better and faster.
   - **Measure first:** start-up, model loading, a dictation from the hotkey to the paste, a meeting's Stop, opening the window's sections, and memory. Then fix what costs the most.
   - Slow points already noted elsewhere, which stay where they are: Dictations' search ("Search" and "A search's read holds the file" under "Dictations look: left open", in Next item 13); the live draft that transcribes the last 20 s every 2 s ("Cheaper live preview" under "Set aside"); the two speaker detections run one after the other at Stop ("Voices: left open"); a main-thread write that waits for a long read ("Query plans: left open").
 
 From the author, 2026-12-15, on their backlog page:
 
-- **Hide sensitive data on screen** (Next item 23). So that Shepit can be shown while sharing a screen or in a screenshot.
+- **Hide sensitive data on screen** (Next item 22). So that Shepit can be shown while sharing a screen or in a screenshot.
   - **What:** a setting; when it is on, a "Sensitive data" switch appears in Shepit, in the window's toolbar or the 🎙 menu (still to settle). With the switch on, meeting names, people's names and dictations are hidden in the window, the menu and the panels.
   - To settle: what else counts (transcript lines, voice names, note paths); how hidden text looks; whether the switch stays on after a restart.
-- **Russian on mixed calls** (Next item 24). When one person on a call speaks Russian and the others Ukrainian, the Russian is recognised very badly.
+- **Russian on mixed calls** (Next item 23). When one person on a call speaks Russian and the others Ukrainian, the Russian is recognised very badly.
   - **First, find out why** on real recordings: the meeting language set to Ukrainian, Auto keeping one language for a whole stretch, or the model.
   - **Then, what helps:** Russian among the meeting languages; a language of its own for the call's stream and for the microphone's; the language found for each phrase.
   - Related, kept apart: "Recognition as good as SuperWhisper's" (Next item 4) and "Investigate: the meeting language Auto mixes Ukrainian and English" above. The meeting languages are also being changed on branch `claude/next-meeting-language-e74e64`.
-- **Ask for the microphone again** (Next item 25). Sometimes Shepit has asked for the microphone but isn't listed in System Settings → Privacy & Security → Microphone, so there is nothing to switch on.
+- **Ask for the microphone again** (Next item 3). Sometimes Shepit has asked for the microphone but isn't listed in System Settings → Privacy & Security → Microphone, so there is nothing to switch on.
   - **What:** when access is missing, Shepit shows a button that asks again, or says how to get Shepit back on the list.
   - **First, find out why it goes missing:** a changed signature, or a request that was never shown. macOS shows its prompt only while the answer is undetermined.
   - To weigh: resetting the entry with `tccutil` against the rule that security settings are changed by the user.
   - Related: the permissions in "A first-run wizard" above (Next item 6).
-- **When each person spoke** (Next item 26). A meeting's page shows only each person's share in People, so the meeting's course can't be seen.
+- **When each person spoke** (Next item 24). A meeting's page shows only each person's share in People, so the meeting's course can't be seen.
   - **What:** a timeline with a line per person in their avatar's colour, marking the stretches when they spoke. At a glance: who opened, who answered whom, the long monologues.
   - The percentage in People gets a hover hint that says what it is: today, the person's words out of all the meeting's words (`MeetingPage.PersonRow.share`).
   - **Before the spec:** an initiative of its own with much drawing, so several looks are drawn and chosen with the author first: a line per person or one shared strip, a scale in minutes, a click on a stretch that jumps to that place in the transcript.
@@ -571,23 +569,36 @@ From the author, 2026-12-15, on their backlog page:
 
 From the author, 2026-12-16:
 
-- **Meeting bugs: no stop, no people, a phrase nobody said** (Next item 3). All three were seen on v0.10.0 (`main`), not on a branch in work. All three are fixed on one branch, after the three tasks already in work (Slack, Shepit's language, the next meeting's language).
-  - **A transcript started by hand didn't stop when the meeting ended.** By design, one started by hand during a call Shepit watches stops with that call. One started before the call was seen becomes the call's once it is (`CallOffer.Session.ours` and `awaitsCall`).
-  - **To find:** which case missed it. Candidates:
-    - the app set to Off, or not watched at all: a Slack huddle in a build without Slack, or Meet in a browser other than Chrome;
-    - the call never confirmed;
-    - Not this call pressed earlier;
-    - a transcript started before the app took the microphone at all: `awaitsCall` is set only when a holder is already there at Start.
-  - **A meeting not split into people.** Every other person's line stayed [Співрозмовники]. The transcript wasn't interrupted (no "⚠ Запис перервано" line), and the author saw no warning.
-    - Speaker detection runs once, at Stop, over `call.wav`, and `cleanUpAudio` deletes the audio right after (`MeetingSession.swift`), so it can't be run again on that meeting.
-    - **To find** from the meeting's row in `stats.sqlite` (`speakers`, `diarization_seconds`) which it was:
-      - detection never ran: no speaker model, the call audio couldn't be kept, or no call lines;
-      - it failed: the "Speakers not detected" notice on the panel, easy to miss;
-      - it found no turns at all, for example from samples that aren't sound. On `slack-calls` (10faa62) such samples become silence before `call.wav`; 0.10.0 doesn't have that.
-    - When detection places nobody, `CallOffer.readyDetail` just leaves out "N people", so nothing tells the author. Such a meeting must say so.
-    - **To settle with the author:** keeping call audio for a while, so speakers can be detected again. Call audio is confidential, so this is a privacy decision.
-  - **Two Ukrainian meetings ended with «Увага на екран», which nobody said.** Most likely Whisper inventing words on the near-silence at the end, like the stray "Thank you." in "Whisper's inventions on near-silence" above (part of "Cleaner meeting transcripts", Next item 8).
-  - **To find** on the end of a recording, **then drop it there:** the filler list, the silent tail, or the model's no-speech probability. The rest of "Cleaner meeting transcripts" stays in Next item 8.
+- **Known bugs, fixed together** (Next item 3; the author, 2026-12-16: every known bug in one task, right after the three tasks already in work: Slack, Shepit's language, the next meeting's language). The plan splits it into tasks. The bugs stay described where they were found, each marked "Next item 3" there; this lists them by area. The three newest were seen on v0.10.0 (`main`), not on a branch in work, and are described here.
+  - **Meetings:**
+    - **A transcript started by hand didn't stop when the meeting ended** (new, v0.10.0). By design, one started by hand during a call Shepit watches stops with that call. One started before the call was seen becomes the call's once it is (`CallOffer.Session.ours` and `awaitsCall`).
+      - **To find:** which case missed it. Candidates:
+        - the app set to Off, or not watched at all: a Slack huddle in a build without Slack, or Meet in a browser other than Chrome;
+        - the call never confirmed;
+        - Not this call pressed earlier;
+        - a transcript started before the app took the microphone at all: `awaitsCall` is set only when a holder is already there at Start.
+    - **A meeting not split into people** (new, v0.10.0). Every other person's line stayed [Співрозмовники]. The transcript wasn't interrupted (no "⚠ Запис перервано" line), and the author saw no warning.
+      - Speaker detection runs once, at Stop, over `call.wav`, and `cleanUpAudio` deletes the audio right after (`MeetingSession.swift`), so it can't be run again on that meeting.
+      - **To find** from the meeting's row in `stats.sqlite` (`speakers`, `diarization_seconds`) which it was:
+        - detection never ran: no speaker model, the call audio couldn't be kept, or no call lines;
+        - it failed: the "Speakers not detected" notice on the panel, easy to miss;
+        - it found no turns at all, for example from samples that aren't sound. On `slack-calls` (10faa62) such samples become silence before `call.wav`; 0.10.0 doesn't have that.
+      - When detection places nobody, `CallOffer.readyDetail` just leaves out "N people", so nothing tells the author. Such a meeting must say so.
+      - Not "Lines speaker detection could not place" (Next item 14): there detection ran and left some lines out.
+      - **To settle with the author:** keeping call audio for a while, so speakers can be detected again. Call audio is confidential, so this is a privacy decision.
+    - **«Увага на екран» at the end of two Ukrainian meetings** (new, v0.10.0), which nobody said. Most likely Whisper inventing words on the near-silence at the end. To find on the end of a recording, then drop there: the filler list, the silent tail, or the model's no-speech probability.
+    - "Whisper's inventions on near-silence" above, moved here from "Cleaner meeting transcripts".
+    - "Call offer: left open": speech in the first seconds after Start on a pre-join screen; the Teams pre-join title ignored in English only; the "Transcript ready" and "Call ended" panels shown with offers off; an empty transcript leaving its folder.
+    - "Meetings: left open": notes edited by other tools; Locate note… comparing paths as written; `INSERT OR IGNORE` in `MeetingStore.add`.
+    - "Query plans: left open": a failed `COMMIT` that doesn't put the notes back; the write lock taken on every open of a connection.
+  - **Voices and People** ("Voices: left open"): Merge and rename not refusing You, and a failed change showing the note's path twice ("Store and structure"); the two label bugs ("Notes and labels"; no longer under "Later"); long names cut at the narrowest window ("Narrow window").
+  - **Import names** ("Import names: left open"): a meeting recorded in another time zone; a meeting under a minute accepting any file.
+  - **Dictations:** AppKit's reentrant table warning, Clear history at the moment a search starts, an app's missing icon remembered until restart, a closed window keeping the search ("Dictations look: left open"; no longer part of Next item 13); the old `history.log` left on disk ("Dictations and Dictionary: left open").
+  - **Dictionary:** what was its own Next item, "Dictionary rule fixes" (a rule that takes away a sentence's capital letter, a refused rule's error that stays, a long phrase cut with no hint, «Foo» and «foo», a line break in a hand-edited replace value), and a rule refused by a hand edit of the last 2 s ("Dictionary look: left open"); a term twice in a hand-edited file, and text dragged in that equals a term ("Dictionary section" under "Dictations and Dictionary: left open").
+  - **Window:** a minimized window's old Home ("Window shell: left open"); an arrow that names a step a click then skips ("Back and forward: left open").
+  - **Microphone:** the whole of "Ask for the microphone again" above, no longer a Next item of its own.
+  - **Tests:** the `UserDefaults` files the tests leave in `~/Library/Preferences` ("Back and forward: left open").
+  - **Left out on purpose** (not bugs, or set aside by the author): checks that wait for calls, structure leftovers, performance points (they belong to Next item 5), "Set aside", Auto mixing Ukrainian and English, one voice split into two `Person N` (stays in Next item 14), entries cut mid-sentence (stays in Next item 8).
 
 ### The main window (decided 2026-11-11)
 
