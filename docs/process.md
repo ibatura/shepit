@@ -127,3 +127,11 @@ Each agent's brief is a file in `.claude/agents/`, with its model, effort and to
 | User docs | `README.md` |
 
 The October plans (phases 1–3) were run with the superpowers skills and still mention them. Since the call offer (2026-11-12) the parts follow this process, which replaces those skills: specs and plans go to `docs/features/`, in the format above.
+
+## 10. Sessions
+
+Agreed with the author on 2026-12-18.
+
+- **One shared session** is for talking things over, the backlog and starting tasks. No code is written in it: while it also built, its context was compacted 36 times in under three weeks, and 5 times in the two weeks after.
+- **Each task has a session of its own,** started from the shared one, with its own branch. What it finds for the backlog goes to the shared session, which keeps it.
+- **A new shared session** comes once in 4–5 versions, or when the old one starts to forget what was agreed, and only while no task is in work, as the tasks report to the session that started them. Before that, Claude writes down for the new one what is open, what waits for whom, and what was agreed but isn't in the docs yet. The old one stays, to read.
