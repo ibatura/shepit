@@ -65,7 +65,8 @@ final class AppHost: ControllerHost {
         downloads: downloads)
     lazy var mainWindow = MainWindow(
         model: settingsModel, actions: windowActions,
-        sections: WindowSections(meetings: MeetingsModel(store: meetingStore, settings: { [unowned self] in self.settings }),
+        sections: WindowSections(meetings: MeetingsModel(store: meetingStore, settings: { [unowned self] in self.settings },
+                                                         speakers: { [unowned self] in self.speakerDetector() }, calls: Paths.failedDir),
                                  dictations: DictationsModel(store: dictations),
                                  statistics: StatisticsModel(stats: stats, typingSpeed: { [unowned self] in self.settings.typingSpeedWpm }),
                                  people: PeopleModel(store: meetingStore, settings: { [unowned self] in self.settings })),
@@ -79,6 +80,7 @@ final class AppHost: ControllerHost {
     /// The settings the hotkeys and engines were last set up for.
     private var applied: ShepitCore.Settings?
     private var poller: TimerBox?
+    private var audioCleaner: TimerBox?
     /// Engine, language and draft count as they were when the recording stopped (settings may change meanwhile).
     private var finishedRecording: (engine: EngineChoice?, language: String, previews: Int)?
 
@@ -121,6 +123,8 @@ final class AppHost: ControllerHost {
         // Settings files, model status and the Lua tool's hotkey change without an event we can rely on
         // (a directory watch misses in-place saves), so check every 2 s; the files are tiny.
         poller = TimerBox(repeating: 2) { [unowned self] in self.poll() }
+        // Kept for hours, so checked by the hour and not only at launch: a call's audio goes when the window says it does.
+        audioCleaner = TimerBox(repeating: 3600) { [unowned self] in self.cleanFailedAudio() }
     }
 
     // MARK: settings
@@ -195,6 +199,10 @@ final class AppHost: ControllerHost {
         if settings.historyDays > 0 {
             _ = try? dictations.prune(before: Date().addingTimeInterval(-Double(settings.historyDays) * 86_400))
         }
+        cleanFailedAudio()
+    }
+
+    private func cleanFailedAudio() {
         FailedAudio.cleanup(Paths.failedDir, olderThanHours: settings.failedAudioHours, now: Date())
     }
 
@@ -375,13 +383,14 @@ final class AppHost: ControllerHost {
     }
 
     private func clearHistory() {
-        askToClear("Clear dictation history?", "Deletes every kept dictation and the kept audio of failed attempts. This cannot be undone.") { [unowned self] in
+        askToClear("Clear dictation history?", "Deletes every kept dictation and the kept audio of failed attempts, calls included. This cannot be undone.") { [unowned self] in
             do {
                 try dictations.clear()
             } catch {
                 return panel.message("Could not clear history: \(error.localizedDescription)", symbol: .warning)
             }
             FailedAudio.cleanup(Paths.failedDir, olderThanHours: 0, now: Date().addingTimeInterval(1))
+            mainWindow.reload(.meetings)
             panel.message("History cleared", symbol: .cleared)
         }
     }

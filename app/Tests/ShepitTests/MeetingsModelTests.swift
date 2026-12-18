@@ -98,6 +98,110 @@ struct MeetingsModelTests {
         #expect(on.notice == .init(title: "Nobody recognised", message: "Everyone here has a name."))
     }
 
+    // Detect again (known bugs design §4.2)
+
+    @MainActor private struct Detector {
+        var model: MeetingsModel
+        var store: MeetingStore
+        var id: Int
+        var file: URL
+        var calls: URL
+        var dir: URL
+        func text() throws -> String { try String(contentsOf: file, encoding: .utf8) }
+        func page() async -> MeetingPage.Page? {
+            await model.reading?.value
+            if case .page(let page) = model.open?.content { return page } else { return nil }
+        }
+    }
+
+    /// A meeting whose call of 4 s is kept, with a line at 1 s and one at 3 s.
+    private func unplaced(_ speakers: SpeakerDetection.Detect?) async throws -> Detector {
+        let dir = FileManager.default.temporaryDirectory.appending(path: "meetings-model-\(UUID().uuidString)")
+        let calls = dir.appending(path: "failed"), file = dir.appending(path: "n.md"), audio = dir.appending(path: "call.wav")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try Data("""
+        ---
+        date: 2026-07-31
+        time: "10:00"
+        ---
+        [Participants] 2026-07-31 10:00:01
+        hi
+        [Participants] 2026-07-31 10:00:03
+        yes
+        ⚠ Speakers not detected: the speaker detection model isn't downloaded
+
+        """.utf8).write(to: file)
+        let store = MeetingStore(file: dir.appending(path: "meetings.sqlite"))
+        let id = try #require(try store.add(note: file, you: nil)), meeting = try #require(try store.meeting(id))
+        try WAV.data(samples: [Float](repeating: 0.1, count: 64_000)).write(to: audio)
+        let lines = try JSONDecoder().decode([KeptCall.Line].self, from: Data("""
+        [{"timestamp":"2026-07-31 10:00:01","order":0,"start":1,"end":2,"of":1},{"timestamp":"2026-07-31 10:00:03","order":0,"start":3,"end":4,"of":1}]
+        """.utf8))
+        try KeptCall.keep(audio, lines: lines, of: meeting, in: calls)
+        let model = MeetingsModel(store: store, settings: { .defaults }, speakers: { speakers }, calls: calls, defaults: testDefaults())
+        model.reload()
+        model.selection = .meeting(id)
+        return Detector(model: model, store: store, id: id, file: file, calls: calls, dir: dir)
+    }
+
+    private func turns(_ turns: SpeakerTurn...) -> SpeakerDetection.Detect {
+        { @Sendable _ in Diarization(turns: turns) }
+    }
+
+    @Test func peopleFoundAgainGetTheirLinesAndTheAudioGoes() async throws {
+        let d = try await unplaced(turns(.init(speaker: "a", start: 0, end: 2), .init(speaker: "b", start: 3, end: 4)))
+        defer { try? FileManager.default.removeItem(at: d.dir) }
+        #expect(d.model.kept.keys.contains(d.id) && d.model.canDetect)
+        #expect(await d.page()?.undetected == .noModel)
+        await d.model.detectAgain(d.id)
+        #expect(try headers(d.file) == ["[Person 1] 2026-07-31 10:00:01", "[Person 2] 2026-07-31 10:00:03"])
+        #expect(try !d.text().contains("⚠"))
+        let page = await d.page()
+        #expect(page?.undetected == nil && page?.people.map(\.key) == ["Person 1", "Person 2"])
+        #expect(d.model.kept.isEmpty && d.model.detecting == nil && d.model.notice == nil)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: d.calls.path).isEmpty)
+    }
+
+    @Test func nobodyFoundAgainSaysWhyAndKeepsTheAudio() async throws {
+        let d = try await unplaced(turns())
+        defer { try? FileManager.default.removeItem(at: d.dir) }
+        await d.model.detectAgain(d.id)
+        #expect(d.model.notice == .init(title: "People not told apart", message: "Nobody spoke long enough at a time to tell the voices apart."))
+        #expect(await d.page()?.undetected == .tooShort) // the note's reason was the missing model
+        #expect(d.model.kept.keys.contains(d.id))
+    }
+
+    @Test func detectAgainWaitsForTheModelAndForARunningTranscript() async throws {
+        let without = try await unplaced(nil), running = try await unplaced(turns(.init(speaker: "a", start: 0, end: 4)))
+        defer { for d in [without, running] { try? FileManager.default.removeItem(at: d.dir) } }
+        #expect(!without.model.canDetect)
+        running.model.setLive(LiveMeeting(state: .recording(elapsed: 1, waiting: 0)))
+        for d in [without, running] {
+            let before = try d.text()
+            await d.model.detectAgain(d.id)
+            #expect(try d.text() == before && d.model.kept.keys.contains(d.id))
+        }
+    }
+
+    @Test func audioThatWentMeanwhileOrWithItsMeetingIsNotOffered() async throws {
+        let d = try await unplaced(turns(.init(speaker: "a", start: 0, end: 4)))
+        defer { try? FileManager.default.removeItem(at: d.dir) }
+        let wav = d.calls.appending(path: "meeting-\(d.id).wav")
+        let copy = try Data(contentsOf: wav)
+        try FileManager.default.removeItem(at: wav) // the hourly cleanup
+        await d.model.detectAgain(d.id)
+        #expect(d.model.kept.isEmpty)
+        #expect(try d.text().contains("⚠"))
+        try copy.write(to: wav)
+        d.model.reload()
+        #expect(!d.model.kept.isEmpty)
+        d.model.deleteAudio(d.id)
+        #expect(d.model.kept.isEmpty && !FileManager.default.fileExists(atPath: wav.path))
+        try copy.write(to: wav)
+        await d.model.answer(.remove(try #require(try d.store.meeting(d.id))), yes: true)
+        #expect(!FileManager.default.fileExists(atPath: wav.path))
+    }
+
     // Paragraphs (transcript format design §5)
 
     @Test func joinLinesIsOnAtFirstAndRemembered() throws {

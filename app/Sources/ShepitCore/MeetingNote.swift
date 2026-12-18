@@ -96,6 +96,15 @@ public enum MeetingNote {
         }
     }
 
+    /// The note's line on why nobody was told apart set to `why`, or taken out for nil.
+    static func settingUndetected(_ note: String, _ why: Undetected?) -> String {
+        note.components(separatedBy: "\n").compactMap { line in
+            let cr = line.hasSuffix("\r")
+            guard Undetected(line: cr ? String(line.dropLast()) : line) != nil else { return line }
+            return why.map { $0.line.dropLast() + (cr ? "\r" : "") }
+        }.joined(separator: "\n")
+    }
+
     /// A YAML double-quoted string.
     private static func quoted(_ text: String) -> String {
         "\"" + text.replacingOccurrences(of: #"\"#, with: #"\\"#).replacingOccurrences(of: #"""#, with: #"\""#) + "\""

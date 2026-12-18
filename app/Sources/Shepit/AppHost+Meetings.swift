@@ -51,6 +51,24 @@ extension AppHost {
         }
     }
 
+    /// Keeps the call's audio of a meeting whose people weren't told apart, for Detect again (known bugs design §4.2).
+    private func keepCall(of id: Int, _ session: MeetingSession) {
+        guard settings.failedAudioHours > 0, let unplaced = session.unplaced, let meeting = try? meetingStore.meeting(id) else { return }
+        do {
+            try KeptCall.keep(unplaced.audio, lines: unplaced.lines, of: meeting, in: Paths.failedDir)
+            mainWindow.reload(.meetings)
+        } catch {
+            NSLog("Shepit kept call: %@", loggable(error))
+        }
+    }
+
+    /// Speaker detection as it is now; nil without its model. Voices are kept only while Remember voices is on (voices
+    /// design §4).
+    func speakerDetector() -> SpeakerDetection.Detect? {
+        let windows = settings.rememberVoices
+        return MeetingModel.diarization.isDownloaded() ? { @Sendable samples in try await Diarizer.run(samples, windows: windows) } : nil
+    }
+
     /// Names the people of a listed meeting whose voices are saved (voices design §5), while Remember voices is on.
     /// Returns how many; a failure leaves the meeting as it was.
     func recognisePeople(_ id: Int) async -> Int {
@@ -199,7 +217,10 @@ extension AppHost {
         config.app = app
         config.language = language
         config.rememberVoices = settings.rememberVoices
-        if settings.meetingDictionary { config.terms = dictionaryStore.dictionary.terms }
+        if settings.meetingDictionary { // those the engine is told, which it can read back
+            let terms = dictionaryStore.dictionary.terms
+            config.terms = Array(terms.prefix(DictionaryRules.fittingTerms(style: settings.stylePrompt, terms: terms)))
+        }
         config.lineTime = MeetingNote.LineTime(rawValue: settings.meetingLineTime) ?? .clock
         let session = MeetingSession(config: config, mic: MicSource(recorder: recorder, device: settings.microphone),
                                      call: CallTapSource(), services: meetingServices())
@@ -225,6 +246,7 @@ extension AppHost {
             // An empty one waits for the call offer, which removes it (no list, no statistics row) when it was a call's.
             let list = { self.addToMeetings(note, you: config.myName, start: record.start, duration: record.duration, session: session) }
             var id = session.entries > 0 ? list() : nil
+            if let id { self.keepCall(of: id, session) }
             defer { self.mainWindow.navigation.finished(running: id) } // every way out; a meeting just added has done it
             let recognised = if let id { await self.recognisePeople(id) } else { 0 }
             let detail = CallOffer.readyDetail(title: title, duration: record.duration, speakers: record.speakers, recognised: recognised)
@@ -301,9 +323,7 @@ extension AppHost {
         let meeting = MeetingDictionary(dictionaryStore.dictionary, on: settings.meetingDictionary)
         // Never dictation's `language`: each phrase sets the session's below.
         let template = meeting.apply(to: request([], language: settings.meetingLanguage, segments: true))
-        let windows = settings.rememberVoices // voices are kept only while it is on (voices design §4)
-        let speakers: SpeakerDetection.Detect? =
-            MeetingModel.diarization.isDownloaded() ? { @Sendable samples in try await Diarizer.run(samples, windows: windows) } : nil
+
         return MeetingServices(
             makeVAD: { SileroDetector(vad: try SileroVAD()) },
             transcribe: { samples, leaning, language in
@@ -313,7 +333,7 @@ extension AppHost {
                 request.language = Language(rawValue: language) ?? .auto
                 return try await meeting.finish(MeetingLanguage.transcribe(request) { try await models.transcribe(.meetings, $0) })
             },
-            speakers: speakers)
+            speakers: speakerDetector())
     }
 
     /// The meeting-name dialog: prefilled with the detected name; Enter accepts, Cancel returns nil. A name

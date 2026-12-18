@@ -54,7 +54,7 @@ struct SQLiteFileTests {
 
     @Test func anOlderFileRunsOnlyTheUpgradesItLacksAndOnlyOnce() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
-        try SQLiteFile(file: file, schema: ["CREATE TABLE IF NOT EXISTS t (a INTEGER)"]).run("INSERT INTO t (a) VALUES (1)") // no version yet
+        try SQLiteFile(file: file, schema: ["CREATE TABLE IF NOT EXISTS t (a INTEGER)"]).run("INSERT INTO t (a) VALUES (1)") // version 1
         try open(["ALTER TABLE t ADD COLUMN b INTEGER"]).run("UPDATE t SET b = 2")
         #expect(try read("SELECT version FROM schema_version") == [2])
         // Adding b again would fail ("duplicate column name"), so each open below runs upgrade 3 at most.

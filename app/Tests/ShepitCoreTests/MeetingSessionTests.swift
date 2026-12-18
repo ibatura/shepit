@@ -500,19 +500,28 @@ struct MeetingSessionTests {
     @Test(arguments: [MeetingNote.Undetected.failed, .tooShort, .noModel])
     func nobodyToldApartIsSaidInTheNote(why: MeetingNote.Undetected) async throws {
         let r = switch why {
-        case .failed: rig(speakers: { _ in throw MeetingError("model broke") })
+        case .failed: rig(speakers: { _ in throw MeetingError("model broke") }, change: { $0.rememberVoices = true })
         case .tooShort: rig(speakers: { _ in Diarization(turns: []) })
         default: rig(speakers: nil)
         }
         defer { try? FileManager.default.removeItem(at: r.root) }
-        var record: MeetingRecord?
-        r.session.onFinished = { record = $0 }
+        var record: MeetingRecord?, kept: [String] = [], lines: [KeptCall.Line] = [], active = true
+        r.session.onFinished = { [session = r.session, config = r.config] in
+            record = $0
+            kept = (try? FileManager.default.contentsOfDirectory(atPath: config.sessionDir.path)) ?? []
+            lines = session.unplaced?.lines ?? []
+            active = FileManager.default.fileExists(atPath: config.stateDir.appending(path: MeetingSession.activeMeetingFile).path)
+        }
         try r.session.start()
         talk(r)
         await r.session.stop()
         #expect(r.note.contains("[Participants] 2026-07-31 18:22:31"))
         #expect(r.note.hasSuffix("їхній текст\n\(why.line)") && r.session.undetected == why)
-        #expect(!FileManager.default.fileExists(atPath: r.config.sessionDir.path))
+        // The call's audio is there for the host to keep, with where its line is, until `onFinished` returns; no microphone.
+        #expect(kept == ["call.wav"] && !active)
+        #expect(lines.map(\.place) == [.init(timestamp: "2026-07-31 18:22:31", order: 0)] && lines.first?.of == 1)
+        #expect(lines.first.map { $0.offsets.overlaps(2..<3) } == true) // where the call speaks in `talk`
+        #expect(r.session.unplaced == nil && !FileManager.default.fileExists(atPath: r.config.sessionDir.path))
         #expect(r.session.state == .done(speakers: nil) && record?.speakers == nil && record?.diarizationSeconds == nil)
     }
 
@@ -572,6 +581,19 @@ struct MeetingSessionTests {
         await r.session.stop()
         #expect(said.texts.isEmpty && r.body.isEmpty && r.session.wordCount == 0 && r.session.entries == 0)
         #expect(!r.note.contains("language:"))
+    }
+
+    @Test func onlyTheInventedSegmentOfAPhraseIsLeftOut() async throws {
+        let r = rig(transcribe: { _, _, _ in
+            Transcript(text: "", segments: [Segment(text: "Добре, дякую.", start: 0, end: 0.5), Segment(text: "Увага на екран!", start: 0.5, end: 1)],
+                       detectedLanguage: nil)
+        })
+        defer { try? FileManager.default.removeItem(at: r.root) }
+        try r.session.start()
+        r.mic.push(seconds(3))
+        r.call.push(seconds(0.5) + seconds(1, 0.3) + seconds(1.5))
+        await r.session.stop()
+        #expect(r.body == "[Person 1] 2026-07-31 18:22:30\nДобре, дякую.\n")
     }
 
     @Test func speechWhileMutedInTheCallAppIsLeftOut() async throws {

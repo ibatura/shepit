@@ -48,6 +48,13 @@ final class MeetingsModel {
 
     private(set) var meetings: [MeetingStore.Meeting] = []
     private(set) var missing: Set<Int> = []
+    /// The meetings whose call is kept for Detect again, with when its audio is deleted (known bugs design §4.2); read with
+    /// the list.
+    private(set) var kept: [Int: Date] = [:]
+    /// The speaker detection model is on this Mac, as of the last read of the list.
+    private(set) var canDetect = false
+    /// The meeting Detect again works on.
+    private(set) var detecting: Int?
     private(set) var live: LiveMeeting?
     private(set) var open: Open?
     var question: Question?
@@ -78,16 +85,24 @@ final class MeetingsModel {
 
     @ObservationIgnored let store: MeetingStore
     @ObservationIgnored private let settings: () -> ShepitCore.Settings
+    @ObservationIgnored private let speakers: () -> SpeakerDetection.Detect?
+    /// Where the kept calls are (`KeptCall`); nil: nowhere, as in the tests, whose removed meetings must not delete the
+    /// author's.
+    @ObservationIgnored private let calls: URL?
     @ObservationIgnored private let defaults: UserDefaults
     /// The meeting added last: Name people on the "Transcript ready" panel opens it.
     @ObservationIgnored private var lastAdded: Int?
     /// The read of the chosen meeting under way.
     @ObservationIgnored private(set) var reading: Task<Void, Never>?
 
-    /// `settings`: the meetings folder, `meetingFileName` and your name, as they are now.
-    init(store: MeetingStore, settings: @escaping () -> ShepitCore.Settings, defaults: UserDefaults = .standard) {
+    /// `settings`: the meetings folder, `meetingFileName` and your name, as they are now; `speakers`: speaker detection, nil
+    /// without its model.
+    init(store: MeetingStore, settings: @escaping () -> ShepitCore.Settings, speakers: @escaping () -> SpeakerDetection.Detect? = { nil },
+         calls: URL? = nil, defaults: UserDefaults = .standard) {
         self.store = store
         self.settings = settings
+        self.speakers = speakers
+        self.calls = calls
         self.defaults = defaults
         joinLines = defaults.object(forKey: "meetingJoinLines") as? Bool ?? true
         let remembered = defaults.integer(forKey: "meetingSelection")
@@ -102,7 +117,13 @@ final class MeetingsModel {
             NSLog("Shepit meetings list: %@", loggable(error))
         }
         missing = Set(meetings.filter { !FileManager.default.fileExists(atPath: $0.path) }.map(\.id))
+        readKept()
         load()
+    }
+
+    private func readKept() {
+        kept = calls.map { KeptCall.all(of: meetings, in: $0, hours: settings().failedAudioHours, now: Date()) } ?? [:]
+        canDetect = speakers() != nil
     }
 
     /// Every refresh of the open window: the running transcript from the snapshot.
@@ -210,6 +231,36 @@ final class MeetingsModel {
         await reading?.value // the alert over the page with the new names
         let text = MeetingPage.recognised(result)
         notice = Notice(title: text.title, message: text.message)
+    }
+
+    // MARK: Detect again (known bugs design §4.2)
+
+    /// Speaker detection on the kept call, in the background. People found get their lines, and their names by voice as a
+    /// finished transcript's do; nobody found, an alert says why and the audio stays until its time is up. Not while a
+    /// transcript runs: both need the Neural Engine.
+    func detectAgain(_ id: Int) async {
+        guard detecting == nil, live == nil, let detect = speakers(), let meeting = meetings.first(where: { $0.id == id }) else { return readKept() }
+        guard let calls, let call = KeptCall.find(meeting, in: calls, hours: settings().failedAudioHours, now: Date()) else { return readKept() }
+        detecting = id
+        let result = await SpeakerDetection.run(call.audio, lines: call.lines.map(\.offsets), detect: detect)
+        detecting = nil
+        switch result {
+        case .success(let found):
+            guard await edit(id, { try store.placeSpeakers($0, call.lines, found) }) == true else { return readKept() }
+            KeptCall.delete(id, in: calls)
+            if remembersVoices, let prints = try? await MeetingStore.prints(in: store.file, except: id) {
+                await edit(id) { try store.recognise($0, prints: prints) }
+            }
+        case .failure(let why):
+            await edit(id) { try store.setUndetected($0, why) }
+            notice = Notice(title: String(localized: "People not told apart"), message: why.text)
+        }
+        readKept()
+    }
+
+    func deleteAudio(_ id: Int) {
+        if let calls { KeptCall.delete(id, in: calls) }
+        readKept()
     }
 
     func merge(_ meeting: Int, person: String, into: String) async {
@@ -354,6 +405,7 @@ final class MeetingsModel {
     private func remove(_ meeting: MeetingStore.Meeting, trash: Bool) {
         do {
             try store.remove(meeting, trash: trash)
+            deleteAudio(meeting.id)
         } catch {
             failed("Can't remove \(file(meeting.path))", error)
         }

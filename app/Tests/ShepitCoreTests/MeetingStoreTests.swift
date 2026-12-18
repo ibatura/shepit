@@ -595,4 +595,127 @@ struct MeetingStoreTests {
         let text = try String(contentsOf: note, encoding: .utf8)
         #expect(text.contains("[Olena]") && !text.contains("[Marko]"))
     }
+
+    @Test func anOuterFailurePutsBackWhatAnInnerChangeKept() throws {
+        let (store, meeting, note, dir) = try withNote()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let text = try String(contentsOf: note, encoding: .utf8)
+        #expect(throws: CocoaError.self) {
+            try store.transaction {
+                try store.change([meeting]) { try store.setName(meeting.id, person: "Person 1", to: "Olena") }
+                throw CocoaError(.fileNoSuchFile)
+            }
+        }
+        #expect(try String(contentsOf: note, encoding: .utf8) == text)
+    }
+
+    /// A note that can't go back is named, and isn't written at its old place: that would leave two.
+    @Test func aNoteThatCantBePutBackIsNamed() throws {
+        let (store, meeting, note, dir) = try withNote()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let notes = note.deletingLastPathComponent()
+        do {
+            try store.transaction {
+                try store.rename(meeting, to: "New", template: "{title}", namesFile: dir.appending(path: "names.json"))
+                try FileManager.default.moveItem(at: notes.appending(path: "New.md"), to: notes.appending(path: "elsewhere.md"))
+                throw CocoaError(.fileNoSuchFile)
+            }
+            Issue.record("it didn't throw")
+        } catch let error as MeetingStore.NotesNotPutBack {
+            #expect(error.paths == [note.path])
+        }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: notes.path) == ["elsewhere.md"])
+        #expect(try store.meetings() == [meeting])
+    }
+
+    // MARK: Detect again (known bugs design §4.2)
+
+    private let unplaced = """
+    ---
+    date: 2026-07-31
+    time: "10:00"
+    ---
+    [Me] 2026-07-31 10:00:01
+    hi
+
+    [Participants] 2026-07-31 10:00:03
+    a
+
+    [Participants] 2026-07-31 10:00:05
+    b
+
+    [Participants] 2026-07-31 10:00:05
+    c
+
+    [Participants] 2026-07-31 10:00:07
+    d
+
+    ⚠ Speakers not detected: nobody spoke long enough at a time
+
+    """
+
+    private func keptLine(_ second: Int, _ order: Int = 0, of: Int = 1) -> KeptCall.Line {
+        .init(timestamp: "2026-07-31 10:00:0\(second)", order: order, start: Double(second), end: Double(second) + 1, of: of)
+    }
+
+    private func withUnplaced() throws -> (MeetingStore, MeetingStore.Meeting, URL, URL) {
+        let (store, dir) = store()
+        let note = dir.appending(path: "n.md")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try Data(unplaced.utf8).write(to: note)
+        _ = try store.add(note: note, you: "Me")
+        return (store, try #require(try store.meetings().first), note, dir)
+    }
+
+    @Test func peopleFoundLaterGetTheLinesNobodyWasGiven() throws {
+        let (store, meeting, note, dir) = try withUnplaced()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        // One line was given to someone by hand meanwhile: it stays theirs, and the new people are numbered after them.
+        try store.change([meeting]) { try store.give(meeting.id, line: keptLine(7).place, to: store.newPerson(meeting.id)) }
+        let voice = try #require(VoiceSample((0..<256).map { $0 == 3 ? 1 : 0 }))
+        let found = SpeakerDetection.Found(labels: ["Person 1", "Person 2", nil, "Person 1"], samples: [voice, nil, nil, voice])
+        #expect(try store.placeSpeakers(meeting, [keptLine(3), keptLine(5, 0, of: 2), keptLine(5, 1, of: 2), keptLine(7)], found))
+        #expect(try store.lines(meeting.id).map(\.current) == ["Me", "Person 2", "Person 3", "Participants", "Person 1"])
+        let text = try String(contentsOf: note, encoding: .utf8)
+        #expect(text.components(separatedBy: "\n").filter { $0.hasPrefix("[") }.map { $0.prefix { $0 != "]" } }
+                == ["[Me", "[Person 2", "[Person 3", "[Participants", "[Person 1"])
+        #expect(!text.contains("⚠"))
+        #expect(try store.sqlite.rows("SELECT timestamp FROM samples") { $0.text(0) } == ["2026-07-31 10:00:03"])
+        // Reset people goes back to them, not to the call's label.
+        try store.change([meeting]) { try store.reset(meeting.id) }
+        #expect(try store.lines(meeting.id).map(\.current) == ["Me", "Person 2", "Person 3", "Participants", "Participants"])
+    }
+
+    @Test func nobodyIsPlacedWhereTheLinesChanged() throws {
+        let (store, meeting, note, dir) = try withUnplaced()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let found = SpeakerDetection.Found(labels: ["Person 1", "Person 2"], samples: [nil, nil])
+        let kept = [keptLine(5, 0, of: 2), keptLine(5, 1, of: 2)]
+        try store.delete(meeting, lines: [keptLine(5).place]) // the second line of that second moved up
+        let text = try String(contentsOf: note, encoding: .utf8)
+        #expect(try !store.placeSpeakers(meeting, kept, found))
+        #expect(try String(contentsOf: note, encoding: .utf8) == text)
+    }
+
+    @Test func peopleThatCantBeCommittedLeaveTheNoteAsItWas() throws {
+        let (store, meeting, note, dir) = try withUnplaced()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let impatient = MeetingStore(file: store.file)
+        impatient.sqlite.busyTimeout = 20
+        _ = try impatient.meetings()
+        let reader = try reading(store.file)
+        #expect(throws: SQLiteFile.Failure.self) {
+            try impatient.placeSpeakers(meeting, [keptLine(3)], .init(labels: ["Person 1"], samples: [nil]))
+        }
+        try reader.run("COMMIT")
+        #expect(try String(contentsOf: note, encoding: .utf8) == unplaced)
+    }
+
+    @Test func theNoteSaysTheNewReasonWhenNobodyIsFoundAgain() throws {
+        let (store, meeting, note, dir) = try withUnplaced()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try store.setUndetected(meeting, .failed)
+        #expect(try String(contentsOf: note, encoding: .utf8)
+                == unplaced.replacingOccurrences(of: "nobody spoke long enough at a time", with: "speaker detection failed"))
+    }
 }

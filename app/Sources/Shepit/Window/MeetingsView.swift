@@ -70,6 +70,11 @@ struct MeetingsView: View {
                 HStack(spacing: 6) {
                     if row.id == nil { Circle().fill(.red).frame(width: 8, height: 8) }
                     Text(row.title).fontWeight(row.id == nil ? .semibold : .regular).lineLimit(1)
+                    if let id = row.id, model.kept[id] != nil {
+                        Spacer(minLength: 4)
+                        Image(systemName: "exclamationmark.triangle").foregroundStyle(.red)
+                            .help("People not told apart: open it to detect them again").accessibilityLabel("People not told apart")
+                    }
                 }
                 Text(row.detail).font(.caption).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
             }
@@ -256,7 +261,7 @@ private struct FinishedMeeting: View {
                         Button("Remove note from list…") { model.question = .remove(meeting) }
                     }
                 case .page(let page):
-                    if let why = page.undetected { UndetectedBox(why: why) }
+                    if let why = page.undetected { UndetectedBox(model: model, actions: actions, meeting: meeting.id, why: why) }
                     people(page)
                     Caption("Transcript · click a line to give it to someone else or delete it")
                     LazyVStack(alignment: .leading, spacing: 4) {
@@ -449,14 +454,40 @@ private struct FinishedMeeting: View {
     }
 }
 
-/// Nobody of the call was told apart (known bugs design §4.2): why, in red.
+/// Nobody of the call was told apart (known bugs design §4.2): why, in red, and while the call's audio is kept, Detect again.
 private struct UndetectedBox: View {
+    let model: MeetingsModel
+    let actions: WindowActions
+    let meeting: Int
     let why: MeetingNote.Undetected
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Label("People not told apart", systemImage: "exclamationmark.triangle").fontWeight(.semibold).foregroundStyle(.red)
             Text(why.text)
+            if let until = model.kept[meeting] {
+                Text(MeetingPage.keptUntil(until)).font(.caption).foregroundStyle(.secondary)
+                HStack {
+                    Spacer()
+                    if model.detecting == meeting {
+                        ProgressView().controlSize(.small)
+                        Text("Detecting speakers…").foregroundStyle(.secondary)
+                    } else {
+                        Button("Delete audio") { model.deleteAudio(meeting) }
+                        if model.canDetect {
+                            Button("Detect again") { Task { await model.detectAgain(meeting) } }
+                                .buttonStyle(.borderedProminent)
+                                .disabled(model.live != nil || model.detecting != nil)
+                                .help(model.live == nil ? "Tries speaker detection on the call's audio again" : "Waits until the running transcript is ready")
+                        } else {
+                            Button("Download the model…") { actions.perform(.openModels) }.buttonStyle(.borderedProminent)
+                        }
+                    }
+                }
+            } else if why != .noAudio {
+                Text("The call's audio is deleted, so it can't be detected again. Click a line to give it to someone.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)

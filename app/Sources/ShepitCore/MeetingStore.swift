@@ -302,10 +302,10 @@ public final class MeetingStore {
 
     /// A change to the people or lines of `meetings` made by `body` (Meetings design §8): the store and the notes' headers
     /// together, or none of them. Each note is read right before it is written, so edits made in Obsidian meanwhile stay;
-    /// only the headers whose shown name changed are rewritten. A missing note changes only the store. Returns what `body`
-    /// returns.
+    /// only the headers whose shown name changed are rewritten, and what `note` changes. A missing note changes only the
+    /// store. Returns what `body` returns.
     @discardableResult
-    public func change<T>(_ meetings: [Meeting], _ body: () throws -> T) throws -> T {
+    public func change<T>(_ meetings: [Meeting], note edit: (String) -> String = { $0 }, _ body: () throws -> T) throws -> T {
         try transaction {
             let before = try meetings.map { (people: try people($0.id), lines: try lines($0.id)) }
             let value = try body()
@@ -315,7 +315,7 @@ public final class MeetingStore {
                 guard FileManager.default.fileExists(atPath: note.path) else { continue }
                 do {
                     let text = try String(contentsOf: note, encoding: .utf8)
-                    try write(MeetingPage.relabelled(text, before: before, after: after), to: note, was: text)
+                    try write(edit(MeetingPage.relabelled(text, before: before, after: after)), to: note, was: text)
                 } catch {
                     throw NoteNotChanged(path: meeting.path, reason: error.localizedDescription)
                 }
@@ -404,9 +404,13 @@ public final class MeetingStore {
             if !sqlite.inTransaction { undo = [] }
             return value
         } catch {
-            let steps = undo[before...].reversed()
-            undo.removeSubrange(before...)
-            let notPutBack = steps.filter { step in (try? step.step()) == nil }.map(\.note)
+            let steps = undo.dropFirst(before).reversed()
+            undo = Array(undo.prefix(before))
+            var notPutBack: [String] = []
+            // A note that can't be moved back isn't written at its old place either: that would leave two.
+            for (note, step) in steps where !notPutBack.contains(note) {
+                do { try step() } catch { notPutBack.append(note) }
+            }
             guard notPutBack.isEmpty else { throw NotesNotPutBack(reason: error.localizedDescription, paths: notPutBack) }
             throw error
         }

@@ -29,7 +29,8 @@ public enum WAV {
     }
 }
 
-/// Audio of failed attempts, kept for `failedAudioHours` (port of platform.lua keepFailed / cleanupFailed).
+/// Audio of failed attempts, kept for `failedAudioHours` (port of platform.lua keepFailed / cleanupFailed); the calls of
+/// `KeptCall` are with them.
 public enum FailedAudio {
     /// Writes the samples as `<date>.wav` in `dir` and removes old files. `hours == 0` keeps nothing.
     public static func keep(_ samples: [Float], in dir: URL, hours: Int, now: Date) throws -> URL? {
@@ -46,7 +47,7 @@ public enum FailedAudio {
     public static func cleanup(_ dir: URL, olderThanHours hours: Int, now: Date) {
         let cutoff = now.addingTimeInterval(-Double(hours) * 3600)
         let files = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
-        for file in files where file.pathExtension == "wav" {
+        for file in files where ["wav", "json"].contains(file.pathExtension) {
             if let modified = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate, modified < cutoff {
                 try? FileManager.default.removeItem(at: file)
             }

@@ -159,6 +159,8 @@ public final class MeetingSession {
     public private(set) var samples: [MeetingNote.Place: VoiceSample] = [:]
     /// Why nobody of the call was told apart, once it is finished (known bugs design §4.2); nil also when nobody spoke there.
     public private(set) var undetected: MeetingNote.Undetected?
+    /// The call's audio when nobody was told apart, to keep for Detect again: there only until `onFinished` returns.
+    public private(set) var unplaced: (audio: URL, lines: [KeptCall.Line])?
 
     public let config: MeetingConfig
     public var title: String? { config.title }
@@ -438,7 +440,7 @@ public final class MeetingSession {
         if let transcript {
             let start = Double(chunk.start) / 16_000
             let duration = Double(chunk.end - chunk.start) / 16_000
-            leanings[chunk.stream, default: LanguageLeaning()].add(seconds: duration, detected: transcript.detectedLanguage)
+
             var segments = transcript.segments.filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
             if segments.isEmpty, !transcript.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 segments = [Segment(text: transcript.text, start: 0, end: duration)]
@@ -446,6 +448,9 @@ public final class MeetingSession {
             let recognised = segments.count
             segments.removeAll { Inventions.isInvented($0.text, terms: config.terms) }
             invented += recognised - segments.count
+            if recognised == 0 || !segments.isEmpty { // words nobody said lean to no language
+                leanings[chunk.stream, default: LanguageLeaning()].add(seconds: duration, detected: transcript.detectedLanguage)
+            }
             // Only a phrase with words names its language (spec §7). One at a time, so in the order sent; a later phrase
             // of the other stream can have started earlier: times never go back.
             if language != languages.last?.code, segments.contains(where: { Self.hasWords($0.text) }) {
@@ -621,7 +626,17 @@ public final class MeetingSession {
                 samples.merge(lineSamples(of: .mine) { _ in Voices.yourSamples(speech.lines, diarization) }) { call, _ in call }
             }
         }
-        cleanUpAudio()
+        if let undetected, undetected != .noAudio {
+            let places = places, counts = Dictionary(grouping: places, by: \.timestamp).mapValues(\.count)
+            unplaced = (config.sessionDir.appending(path: "call.wav"), zip(written, places).filter { $0.0.stream == .call }.map { line, place in
+                KeptCall.Line(timestamp: place.timestamp, order: place.order, start: line.offsets.lowerBound, end: line.offsets.upperBound,
+                              of: counts[place.timestamp] ?? 0)
+            })
+            try? FileManager.default.removeItem(at: config.sessionDir.appending(path: "mic.wav"))
+            forgetActive()
+        } else {
+            cleanUpAudio()
+        }
         writeLanguages()
         if invented > 0 { NSLog("Shepit meeting: %d entries nobody said were left out", invented) } // never their text
         let record = MeetingRecord(start: startedAt, duration: now().timeIntervalSince(startedAt), wordsMine: words[.mine] ?? 0,
@@ -629,6 +644,10 @@ public final class MeetingSession {
                                    diarizationSeconds: diarizationSeconds, failedChunks: failedChunks, app: config.app)
         state = .done(speakers: speakers)
         await onFinished?(record)
+        if unplaced != nil {
+            unplaced = nil
+            try? FileManager.default.removeItem(at: config.sessionDir) // not `active-meeting`: the next transcript's by now
+        }
     }
 
     /// Phrases recognised in a language it didn't start in: the note's `language` line gets them all. A note that can't be
@@ -710,6 +729,10 @@ public final class MeetingSession {
 
     private func cleanUpAudio() {
         try? FileManager.default.removeItem(at: config.sessionDir)
+        forgetActive()
+    }
+
+    private func forgetActive() {
         try? FileManager.default.removeItem(at: config.stateDir.appending(path: Self.activeMeetingFile))
     }
 

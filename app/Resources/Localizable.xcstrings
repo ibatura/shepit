@@ -2503,6 +2503,16 @@
         }
       }
     },
+    "Delete audio" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видалити звук"
+          }
+        }
+      }
+    },
     "Delete line" : {
       "localizations" : {
         "uk" : {
@@ -2573,12 +2583,12 @@
         }
       }
     },
-    "Deletes every kept dictation and the kept audio of failed attempts. This cannot be undone." : {
+    "Deletes every kept dictation and the kept audio of failed attempts, calls included. This cannot be undone." : {
       "localizations" : {
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Видаляє всі збережені диктування й збережений звук невдалих спроб. Цього не можна скасувати."
+            "value" : "Видаляє всі збережені диктування й збережений звук невдалих спроб, зокрема дзвінків. Цього не можна скасувати."
           }
         }
       }
@@ -2589,6 +2599,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Видалити…"
+          }
+        }
+      }
+    },
+    "Detect again" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Визначити ще раз"
           }
         }
       }
@@ -2813,6 +2833,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Завантажте моделі в розділі «Рушії та моделі»"
+          }
+        }
+      }
+    },
+    "Download the model…" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завантажити модель…"
           }
         }
       }
@@ -3503,12 +3533,12 @@
         }
       }
     },
-    "How long the audio of a failed transcription is kept so you can retry" : {
+    "How long the audio of a failed dictation, or of a call whose people weren't told apart, is kept so you can retry" : {
       "localizations" : {
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Як довго зберігати звук невдалого розпізнавання, щоб ви могли спробувати знову"
+            "value" : "Як довго зберігати звук невдалого диктування або дзвінка, у якому не розрізнено людей, щоб ви могли спробувати знову"
           }
         }
       }
@@ -5457,6 +5487,16 @@
         }
       }
     },
+    "People not told apart: open it to detect them again" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Людей не розрізнено: відкрийте, щоб визначити їх знову"
+          }
+        }
+      }
+    },
     "People per meeting" : {
       "localizations" : {
         "uk" : {
@@ -6984,6 +7024,26 @@
         }
       }
     },
+    "The call's audio is deleted, so it can't be detected again. Click a line to give it to someone." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Звук дзвінка видалено, тож визначити знову не можна. Натисніть рядок, щоб віддати його комусь."
+          }
+        }
+      }
+    },
+    "The call's audio is kept until %@, on this Mac only." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Звук дзвінка зберігається до %@, лише на цьому Mac."
+          }
+        }
+      }
+    },
     "The checked people are named %@ in their meetings; the unchecked ones aren't suggested again." : {
       "localizations" : {
         "uk" : {
@@ -7557,6 +7617,16 @@
         }
       }
     },
+    "Tries speaker detection on the call's audio again" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ще раз визначає мовців за звуком дзвінка"
+          }
+        }
+      }
+    },
     "Tue" : {
       "localizations" : {
         "uk" : {
@@ -7773,6 +7843,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Голоси не видалено"
+          }
+        }
+      }
+    },
+    "Waits until the running transcript is ready" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чекає, доки поточний транскрипт буде готовий"
           }
         }
       }
