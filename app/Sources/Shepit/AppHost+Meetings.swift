@@ -199,6 +199,7 @@ extension AppHost {
         config.app = app
         config.language = language
         config.rememberVoices = settings.rememberVoices
+        if settings.meetingDictionary { config.terms = dictionaryStore.dictionary.terms }
         config.lineTime = MeetingNote.LineTime(rawValue: settings.meetingLineTime) ?? .clock
         let session = MeetingSession(config: config, mic: MicSource(recorder: recorder, device: settings.microphone),
                                      call: CallTapSource(), services: meetingServices())

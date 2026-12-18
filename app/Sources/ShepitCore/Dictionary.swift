@@ -145,7 +145,7 @@ public enum DictionaryRules {
     }
 
     /// Lowercase, collapse whitespace, drop non-word characters at both ends.
-    private static func normalize(_ s: String) -> String {
+    static func normalize(_ s: String) -> String {
         var chars = Array(s.lowercased().replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression))
         while let first = chars.first, !isWordChar(first) { chars.removeFirst() }
         while let last = chars.last, !isWordChar(last) { chars.removeLast() }

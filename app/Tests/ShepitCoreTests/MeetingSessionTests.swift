@@ -539,6 +539,23 @@ struct MeetingSessionTests {
         #expect(r.body == "[Participants] 2026-07-31 18:22:32\nїхній текст\n")
     }
 
+    /// Known bugs design §4.3: no entry, no words counted, and no language named for it.
+    @Test func whatTheEngineInventsIsLeftOut() async throws {
+        final class Said: @unchecked Sendable { var texts = [" Увага на екран!", "pull request, code review"] }
+        let said = Said()
+        let r = rig(transcribe: { _, _, _ in
+            Transcript(text: said.texts.removeFirst(), segments: [], detectedLanguage: nil)
+        }, speakers: nil, change: { $0.terms = ["pull request", "code review"]; $0.language = "en" })
+        defer { try? FileManager.default.removeItem(at: r.root) }
+        try r.session.start()
+        r.session.language = "uk"
+        r.mic.push(seconds(5))
+        r.call.push(seconds(0.5) + seconds(1, 0.3) + seconds(1) + seconds(1, 0.3) + seconds(1.5))
+        await r.session.stop()
+        #expect(said.texts.isEmpty && r.body.isEmpty && r.session.wordCount == 0 && r.session.entries == 0)
+        #expect(!r.note.contains("language:"))
+    }
+
     @Test func speechWhileMutedInTheCallAppIsLeftOut() async throws {
         let r = rig(speakers: nil)
         defer { try? FileManager.default.removeItem(at: r.root) }

@@ -96,7 +96,7 @@ This is for a meeting with call lines where detection gave nobody. Some lines le
 
 - **«Увага на екран»** alone in an entry is left out of the note, in meetings only, where fillers such as "Mm-hmm" are dropped already; in a longer sentence it stays, and dictation isn't touched.
 - **The dictionary read back.** On a chime Whisper writes the prompt's terms ("pull request, code review, GitHub"). An entry that is only two or more of the dictionary's terms, in their order, is left out.
-- **A lone thank-you** («Дякую», "Thank you", with the same words in other forms) is left out only when the voice detector hardly took it for a voice: the mean probability over the phrase is under 0.62. Whisper's own doubt can't tell: §12.
+- **A lone thank-you** («Дякую», "Thank you") stays, though Whisper writes it on chimes too: nothing measured tells an invented one from a spoken one (§12, 2026-12-19). It goes on to Next item 4.
 - A lone "Okay" or "Super", which the bug's first note names too, stays: Whisper never wrote them on the test sounds, and people say them all the time. How many lines a meeting left out goes to Shepit's log, never their text.
 
 ### 4.4 A start that can't happen
@@ -177,9 +177,10 @@ This is for a meeting with call lines where detection gave nobody. Some lines le
 - **Goodbyes** (a Ukrainian system voice, cut as a meeting cuts it, `large-v3`, Ukrainian): «Угу, бувайте» came out as «Увага на екран!» 13 times of 32. With «Бувайте!» in the prompt, spoken goodbyes had 27 errors of 99 instead of 40; that is for Next item 4.
 - **Sounds that aren't speech** (98 system and Teams sounds, noise, clicks, hum): 38 passed the voice detector as phrases. Whisper gave nothing for 32 of them, «Дякую!» for 6 without a dictionary prompt, and the dictionary's terms for 6 with one.
 - **Whisper's doubt doesn't separate them:** the no-speech probability was 0.000 everywhere; the average log probability was −0.16 to −0.32 for an invented «Дякую!» and −0.16 to −0.22 for a spoken one.
-- **The voice detector's mean does, mostly:** invented 0.53–0.68, spoken 0.65–0.74. Under 0.62: 5 of 8 invented (two more stood at 0.62), none of 30 spoken.
+- **Nor does the voice detector.** In the first run its mean over the phrase looked promising: invented 0.53–0.68, spoken 0.65–0.74. A wider one on the meeting's own phrase cutting (2026-12-19: 98 sounds at four loudnesses, 13 spoken short words by ten system voices, plain and through two narrow codecs) took it back: invented thank-yous 0.46–0.82, spoken words 0.51 and up. Under 0.6 it leaves out 4 of 38 invented and 10 of 1,051 spoken.
+- **Nor a second hearing in English:** the sounds came out as "you", "Thank you." and "Bye.", a spoken "Thank you" as "Thank you." too.
 - **Speaker detection:** half an hour of silence before or after, very quiet voices and one sample that isn't sound all still gave 2 people. 40 replies of 0.7 s, 3 s apart, gave an error (`noSpeechDetected`); the same replies put one after another gave a person.
-- A system voice isn't a person on a call: the numbers of §4.3 are checked again on the author's next meetings, in counts only.
+- A system voice isn't a person on a call: Shepit's log has how many lines each meeting left out, a count only.
 
 ## 13. My calls (not confirmed one by one)
 

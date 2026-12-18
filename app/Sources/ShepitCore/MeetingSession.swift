@@ -54,6 +54,8 @@ public struct MeetingConfig: Sendable {
     /// Mic entries repeating the call within this many seconds are dropped; entries wait this long (MeetingQueue).
     public var echoWindow: TimeInterval = 5
     public var calendar = Calendar.current
+    /// The dictionary's terms while meetings use it: an entry that only reads them back is left out (`Inventions`).
+    public var terms: [String] = []
     /// The time each header shows (`meetingLineTime`), read at Start.
     public var lineTime = MeetingNote.LineTime.clock
     /// Remember voices was on at Start (voices design §4): the microphone is kept in mic.wav too, for samples of your own
@@ -204,6 +206,8 @@ public final class MeetingSession {
     private var words: [MeetingStream: Int] = [.mine: 0, .call: 0]
     private var leanings: [MeetingStream: LanguageLeaning] = [:]
     private var failedChunks = 0
+    /// Entries left out because nobody said them (`Inventions`).
+    private var invented = 0
     private var stopping = false
     private var interrupted = false
     private var callAudioBroken = false
@@ -437,6 +441,9 @@ public final class MeetingSession {
             if segments.isEmpty, !transcript.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 segments = [Segment(text: transcript.text, start: 0, end: duration)]
             }
+            let recognised = segments.count
+            segments.removeAll { Inventions.isInvented($0.text, terms: config.terms) }
+            invented += recognised - segments.count
             // Only a phrase with words names its language (spec §7). One at a time, so in the order sent; a later phrase
             // of the other stream can have started earlier: times never go back.
             if language != languages.last?.code, segments.contains(where: { Self.hasWords($0.text) }) {
@@ -603,6 +610,7 @@ public final class MeetingSession {
         }
         cleanUpAudio()
         writeLanguages()
+        if invented > 0 { NSLog("Shepit meeting: %d entries nobody said were left out", invented) } // never their text
         let record = MeetingRecord(start: startedAt, duration: now().timeIntervalSince(startedAt), wordsMine: words[.mine] ?? 0,
                                    wordsCall: words[.call] ?? 0, speakers: speakers, engine: config.engine,
                                    diarizationSeconds: diarizationSeconds, failedChunks: failedChunks, app: config.app)
