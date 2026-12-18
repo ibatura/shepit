@@ -299,7 +299,9 @@ public struct CallOffer: Sendable {
                 ready = nil
             }
         case .languageChosen(let language):
-            call?.picked = language
+            // Only a call seen to be one: a pick for a transcript started by hand mustn't stick to Slack holding the
+            // microphone for a voice clip, and pass to a huddle seen later on it (review after the merge, 2026-12-18).
+            if call?.app != nil { call?.picked = language }
         case .sessionStarted(let byPanel):
             // Counted as started only now: a start that failed (model missing, folder error) never gets here.
             if byPanel, let starting { effects.append(.record(starting.outcome, app: starting.app)) }

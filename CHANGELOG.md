@@ -2,6 +2,7 @@
 
 What each version added, in a few words, newest first. The full notes are in `docs/releases/<version>.md` and the GitHub releases.
 
+- **0.13.0:** Slack huddles get the call panel, the huddle's name, the mute state, a language of their own and `app: Slack`; steadier call audio after a glitch.
 - **0.12.0:** a language for each meeting (per call app and per rule, picked on the call panel or in the name dialog, changed while recording, kept in the note, a strip of languages on the meeting's page); the call panel's countdown waits while the pointer is on it.
 - **0.11.0:** Shepit in English or Ukrainian (Settings → Appearance → Interface language); a note's own words are always English.
 - **0.10.0:** the meeting page keeps its place; a new person is highlighted; Recognise voices again; the data folder is yours only; shares count every line; steadier with notes in iCloud Drive.

@@ -745,6 +745,21 @@ struct CallOfferTests {
         #expect(m.panel == .offer(title: "Teams call", app: .teams, hidesIn: 15))
     }
 
+    /// A pick in the 🎙 menu for a transcript started by hand while Slack held the microphone for a voice clip: the huddle
+    /// seen later on that holder gets its own language, not that pick.
+    @Test(arguments: [CallApp.meet, .slack]) func anUnseenCheckedHolderTakesNoPick(app: CallApp) {
+        var m = Machine()
+        m.settings.languageForEachMeeting = true
+        m.settings.callLanguages = [app: "en"]
+        m.send(.took(.checked(app), pid: 7), at: 0)
+        m.send(.languageChosen("uk"), at: 1)
+        m.send(.tick, at: 3)
+        m.send(.found(app, true), at: 3.5)
+        #expect(m.offer.language(m.settings) == "en")
+        m.send(.languageChosen("uk"), at: 4)
+        #expect(m.offer.language(m.settings) == "uk")
+    }
+
     // Meeting languages spec §5, §6: the call's language, worked out when asked from the settings given.
     @Test func aCallsLanguageIsItsPickElseItsRuleAndApp() {
         var m = Machine()
