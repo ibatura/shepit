@@ -42,28 +42,29 @@ public struct DictionaryPage: Equatable, Sendable {
 
     public init(dictionary: DictionaryFile, meetings: Bool) {
         parts = meetings
-            ? [Part(title: "Dictation and meetings", note: nil, groups: [.terms, .replace]),
-               Part(title: "Dictation only", note: nil, groups: [.drop])]
-            : [Part(title: "Dictation only", note: "Off for meetings", groups: [.terms, .replace, .drop])]
+            ? [Part(title: String(localized: "Dictation and meetings"), note: nil, groups: [.terms, .replace]),
+               Part(title: String(localized: "Dictation only"), note: nil, groups: [.drop])]
+            : [Part(title: String(localized: "Dictation only"), note: String(localized: "Off for meetings"), groups: [.terms, .replace, .drop])]
         terms = Group(
-            title: "Terms", count: Self.count(dictionary.terms.count), engines: "Whisper only",
-            line: "Before recognition: the engine is told to expect these words, so it spells them right",
-            hint: """
+            title: String(localized: "Terms"), count: Self.count(dictionary.terms.count), engines: String(localized: "Whisper only"),
+            line: String(localized: "Before recognition: the engine is told to expect these words, so it spells them right"),
+            hint: String(localized: """
                 The engine reads the style prompt and the first terms, about \(Int(DictionaryRules.promptTokens)) tokens, so put the important ones first: \
                 dimmed ones are past that. Whisper is whisper.cpp and WhisperKit; Apple Speech is given the terms too, \
                 but they changed nothing in its tests; Parakeet takes none.
-                """)
+                """))
         let ruleCount = dictionary.replace.count
         replace = Group(
-            title: "Replace", count: ruleCount == 0 ? nil : "\(ruleCount) \(ruleCount == 1 ? "rule" : "rules")",
-            engines: "Any engine",
-            line: "After recognition: what was heard is changed to what you want written",
-            hint: "Whole words, any case, the longest phrase first.\(meetings ? " In meetings, other people's words are changed too." : "")"
-                + " ⌃⌥D on a selected word adds a rule and a term.")
+            title: String(localized: "Replace"), count: ruleCount == 0 ? nil : counted(ruleCount, one: "1 rule", other: "\(ruleCount) rules"),
+            engines: String(localized: "Any engine"),
+            line: String(localized: "After recognition: what was heard is changed to what you want written"),
+            hint: meetings
+                ? String(localized: "Whole words, any case, the longest phrase first. In meetings, other people's words are changed too. ⌃⌥D on a selected word adds a rule and a term.")
+                : String(localized: "Whole words, any case, the longest phrase first. ⌃⌥D on a selected word adds a rule and a term."))
         drop = Group(
-            title: "Drop", count: Self.count(dictionary.dropPhrases.count), engines: "Any engine",
-            line: "After recognition: cut when they end a dictation, as the engine invents them on silence",
-            hint: "A last sentence that starts with one of them is cut, in any case, then the one before it is checked the same way.")
+            title: String(localized: "Drop"), count: Self.count(dictionary.dropPhrases.count), engines: String(localized: "Any engine"),
+            line: String(localized: "After recognition: cut when they end a dictation, as the engine invents them on silence"),
+            hint: String(localized: "A last sentence that starts with one of them is cut, in any case, then the one before it is checked the same way."))
         // localizedStandardCompare never calls two different strings equal, so the order holds on every redraw.
         rules = dictionary.replace.map { Rule(heard: $0.key, written: $0.value) }
             .sorted { $0.heard.localizedStandardCompare($1.heard) == .orderedAscending }

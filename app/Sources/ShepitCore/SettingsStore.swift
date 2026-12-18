@@ -8,11 +8,11 @@ public enum SettingsStoreError: Error, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .brokenSettings:
-            "settings.json errors; fix it first (Edit settings…)"
+            String(localized: "settings.json has errors; fix it first (Open settings file)")
         case .validation(let errors):
             errors.joined(separator: "\n")
         case .write(let message):
-            "could not save settings.json: \(message)"
+            String(localized: "could not save settings.json: \(message)")
         }
     }
 }
@@ -37,7 +37,7 @@ public final class SettingsStore {
             raw = object
         case .failure(let error):
             settingsAreValid = false
-            errors = ["settings.json: \(error.message)"]
+            errors = [String(localized: "settings.json: \(error.message)")]
             return false
         }
 

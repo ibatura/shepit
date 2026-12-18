@@ -218,7 +218,7 @@ public final class MeetingSession {
         do {
             try writer.create()
         } catch {
-            throw MeetingError("Can't create the meeting note in \(config.noteFile.deletingLastPathComponent().path): \(error.localizedDescription)")
+            throw MeetingError(String(localized: "Can't create the meeting note in \(config.noteFile.deletingLastPathComponent().path): \(error.localizedDescription)"))
         }
         do {
             for stream in [MeetingStream.mine, .call] {
@@ -246,7 +246,7 @@ public final class MeetingSession {
                 _ = try call.start(onSamples: deliver(.call), onFailure: { [weak self] in self?.captureFailed(.call, $0) })
             } catch {
                 mic.stop()
-                throw MeetingError("Can't record call audio (\(error.localizedDescription)). Allow Shepit in System Settings → Privacy & Security → Screen & System Audio Recording.")
+                throw MeetingError(String(localized: "Can't record call audio (\(error.localizedDescription)). Allow Shepit in System Settings → Privacy & Security → Screen & System Audio Recording."))
             }
         } catch {
             capturing = false
@@ -259,7 +259,7 @@ public final class MeetingSession {
         }
         state = .recording(elapsed: 0, waiting: 0)
         if services.speakers == nil {
-            onNotice?("Speakers won't be detected: download the speaker model in Settings → Meetings")
+            onNotice?(String(localized: "Speakers won't be detected: download the speaker model in Settings → Meetings"))
         }
     }
 
@@ -332,7 +332,7 @@ public final class MeetingSession {
                 } catch {
                     // Later offsets would no longer match the note: no speaker detection for this meeting.
                     callAudioBroken = true
-                    onNotice?("Can't keep call audio, speakers won't be detected: \(error.localizedDescription)")
+                    onNotice?(String(localized: "Can't keep call audio, speakers won't be detected: \(error.localizedDescription)"))
                 }
             }
         } else if let micWAV, micSpeech < config.micVoiceSeconds {
@@ -454,7 +454,7 @@ public final class MeetingSession {
             do {
                 try writer.append(note)
             } catch {
-                onNotice?("Can't write the meeting note \(config.noteFile.path): \(error.localizedDescription)")
+                onNotice?(String(localized: "Can't write the meeting note \(config.noteFile.path): \(error.localizedDescription)"))
                 continue
             }
             // Read back as every later read does, so the keys the store gets are the note's own.
@@ -496,7 +496,7 @@ public final class MeetingSession {
         streams[stream]!.finished = true
         enqueue(stream, last)
         if capturing, !stopping, streams.values.allSatisfy(\.finished) {
-            onNotice?("Meeting transcript stopped: no audio left to record")
+            onNotice?(String(localized: "Meeting transcript stopped: no audio left to record"))
             await stop()
         }
     }
@@ -513,14 +513,16 @@ public final class MeetingSession {
         }
         flush()
         if time.timeIntervalSince(startedAt) >= config.maxDuration {
-            onNotice?("Meeting transcript stopped after \(Int(config.maxDuration / 3600)) hours")
+            let hours = Int(config.maxDuration / 3600)
+            onNotice?(counted(hours, one: "Meeting transcript stopped after 1 hour", other: "Meeting transcript stopped after \(hours) hours"))
             Task { await stop() }
         } else if time.timeIntervalSince(lastSpeech) >= config.maxSilence {
-            onNotice?("Meeting transcript stopped: no speech for \(Int(config.maxSilence / 60)) minutes")
+            let minutes = Int(config.maxSilence / 60)
+            onNotice?(counted(minutes, one: "Meeting transcript stopped: no speech for 1 minute", other: "Meeting transcript stopped: no speech for \(minutes) minutes"))
             Task { await stop() }
         } else if !warnedSilentCall, !callHasSound, (streams[.mine]?.speech ?? 0) > config.silentCallAfter {
             warnedSilentCall = true
-            onNotice?("Call audio may not be recorded: check System Settings → Privacy & Security → Screen & System Audio Recording → Shepit")
+            onNotice?(String(localized: "Call audio may not be recorded: check System Settings → Privacy & Security → Screen & System Audio Recording → Shepit"))
         }
     }
 
@@ -560,7 +562,7 @@ public final class MeetingSession {
                 speakers = try relabel(diarization.turns)
                 self.samples = lineSamples(of: .call) { Voices.lineSamples($0, diarization) }
             } catch {
-                onNotice?("Speakers not detected: \(error.localizedDescription)")
+                onNotice?(String(localized: "Speakers not detected: \(error.localizedDescription)"))
             }
         }
         let micKept = micWAV?.samples ?? 0

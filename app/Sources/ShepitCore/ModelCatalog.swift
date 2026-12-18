@@ -92,8 +92,8 @@ public enum MeetingModel: String, CaseIterable, Sendable {
     /// The meeting job the model does, in Engines and models and on Home.
     public var job: String {
         switch self {
-        case .vad: "Voice detection"
-        case .diarization: "Speaker detection"
+        case .vad: String(localized: "Voice detection")
+        case .diarization: String(localized: "Speaker detection")
         }
     }
 

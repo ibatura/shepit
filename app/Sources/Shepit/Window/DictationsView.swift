@@ -17,7 +17,7 @@ struct DictationsView: View {
             HStack(spacing: 8) {
                 searchField
                 if let results = model.results, let current = results.current {
-                    Text("\(current.index + 1) of \(results.total)").foregroundStyle(.secondary).monospacedDigit()
+                    Text("\(current.index + 1) of \(results.total)", comment: "not a count: a search result's place, «3 з 12»").foregroundStyle(.secondary).monospacedDigit()
                     ControlGroup {
                         Button(action: model.previous) { Image(systemName: "chevron.up") }
                             .keyboardShortcut("g", modifiers: [.command, .shift])
@@ -161,7 +161,7 @@ private struct DayTitle: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
             Text(day.title).font(.headline).foregroundStyle(day.isToday ? Color.accentColor : .primary)
-            Text("· \(day.counts)").foregroundStyle(.secondary)
+            Text(verbatim: "· \(day.counts)").foregroundStyle(.secondary)
         }
     }
 }

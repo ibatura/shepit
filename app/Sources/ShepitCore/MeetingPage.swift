@@ -61,7 +61,7 @@ public enum MeetingPage {
         let names = shownNames(people)
         let paired = pair(entries, lines)
         var words: [String: Int] = [:]
-        for (entry, line) in zip(entries, paired) where entry.text != MeetingQueue.failedText {
+        for (entry, line) in zip(entries, paired) where !MeetingQueue.isFailedText(entry.text) {
             if let line { words[line.current, default: 0] += entry.text.split(whereSeparator: \.isWhitespace).count }
         }
         // Every stored line counts once (meeting page design §8): one no entry pairs with (its time edited or its entry
@@ -89,16 +89,17 @@ public enum MeetingPage {
     public static func recognised(_ result: MeetingStore.Recognition) -> (title: String, message: String) {
         guard result.named.isEmpty else {
             let count = result.named.count
-            return (count == 1 ? "Recognised 1 person" : "Recognised \(count) people",
-                    result.named.map { $0.isYou ? "\($0.key) is you." : "\($0.key) is \($0.name)." }.joined(separator: " "))
+            return (counted(count, one: "Recognised 1 person", other: "Recognised \(count) people"),
+                    result.named.map { $0.isYou ? String(localized: "\($0.key) is you.") : String(localized: "\($0.key) is \($0.name).") }
+                        .joined(separator: " "))
         }
         let why = switch result.why ?? .noSureMatch {
-        case .everyoneNamed: "Everyone here has a name."
-        case .noVoices: "No voices are kept for the people without a name. Remember voices was off during this meeting, or their voices were forgotten 30 days after it."
-        case .tooFewSamples: "Each voice needs \(Voices.enough) samples: the people without a name have fewer."
-        case .noSureMatch: "No saved voice is a sure match for theirs."
+        case .everyoneNamed: String(localized: "Everyone here has a name.")
+        case .noVoices: String(localized: "No voices are kept for the people without a name. Remember voices was off during this meeting, or their voices were forgotten 30 days after it.")
+        case .tooFewSamples: String(localized: "Each voice needs \(Voices.enough) samples: the people without a name have fewer.")
+        case .noSureMatch: String(localized: "No saved voice is a sure match for theirs.")
         }
-        return ("Nobody recognised", why)
+        return (String(localized: "Nobody recognised"), why)
     }
 
     // MARK: Paragraphs (transcript format design §5)
@@ -113,7 +114,7 @@ public enum MeetingPage {
         var run: (person: String, from: Date, end: Date)?
         for (i, (entry, line)) in zip(entries, paired).enumerated() {
             var this: (person: String, from: Date, end: Date)?
-            if let line, line.current != MeetingNote.callLabel, !entry.text.isEmpty, entry.text != MeetingQueue.failedText,
+            if let line, !MeetingNote.isCallLabel(line.current), !entry.text.isEmpty, !MeetingQueue.isFailedText(entry.text),
                !entry.text.contains("\n"), let span = line.span(start: start) {
                 this = (line.current, span.start, span.start.addingTimeInterval(span.length))
             }
@@ -311,17 +312,17 @@ public enum MeetingPage {
         let (today, yesterday) = calendar.todayAndYesterday(now)
         let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now)?.start ?? now
         let lastWeek = calendar.date(byAdding: .day, value: -7, to: thisWeek) ?? thisWeek
-        let time = DateFormatter.english("HH:mm", calendar), weekday = DateFormatter.english("EEE HH:mm", calendar)
-        let day = DateFormatter.english("d MMM, HH:mm", calendar), month = DateFormatter.english("LLLL yyyy", calendar)
+        let time = DateFormatter.shown("HH:mm", calendar), weekday = DateFormatter.shown("EEE HH:mm", calendar)
+        let day = DateFormatter.shown("d MMM, HH:mm", calendar), month = DateFormatter.shown("LLLL yyyy", calendar)
         for meeting in meetings {
             let start = meeting.start
-            let (group, kind): (String, ListGroup.Kind) = start >= today ? ("Today", .today)
-                : start >= yesterday ? ("Yesterday", .recent)
-                : start >= thisWeek ? ("This week", .recent)
-                : start >= lastWeek ? ("Last week", .recent)
-                : (month.string(from: start), .month)
+            let (group, kind): (String, ListGroup.Kind) = start >= today ? (String(localized: "Today"), .today)
+                : start >= yesterday ? (String(localized: "Yesterday"), .recent)
+                : start >= thisWeek ? (String(localized: "This week"), .recent)
+                : start >= lastWeek ? (String(localized: "Last week"), .recent)
+                : (month.title(from: start), .month)
             let when = (start >= yesterday ? time : kind == .recent ? weekday : day).string(from: start)
-            let parts = missing.contains(meeting.id) ? [when, "note not found"] : [when, minutes(meeting.duration), meeting.app.map(CallApp.title(of:))].compactMap { $0 }
+            let parts = missing.contains(meeting.id) ? [when, String(localized: "note not found")] : [when, minutes(meeting.duration), meeting.app.map(CallApp.title(of:))].compactMap { $0 }
             let row = ListRow(id: meeting.id, title: title(meeting.title, meeting.app), detail: parts.joined(separator: " · "))
             if groups.last?.title == group {
                 groups[groups.count - 1].rows.append(row)
@@ -334,23 +335,23 @@ public enum MeetingPage {
 
     /// The app, "10 Nov 2026, 10:00" and the duration, as the top of a meeting shows them.
     public static func facts(_ meeting: MeetingStore.Meeting, calendar: Calendar = .current) -> [String] {
-        [meeting.app.map(CallApp.title(of:)), DateFormatter.english("d MMM yyyy, HH:mm", calendar).string(from: meeting.start), minutes(meeting.duration)].compactMap { $0 }
+        [meeting.app.map(CallApp.title(of:)), DateFormatter.shown("d MMM yyyy, HH:mm", calendar).string(from: meeting.start), minutes(meeting.duration)].compactMap { $0 }
     }
 
     static func minutes(_ duration: TimeInterval?) -> String? {
-        duration.map { "\(max(1, Int(($0 / 60).rounded()))) min" }
+        duration.map { String(localized: "\(max(1, Int(($0 / 60).rounded()))) min", comment: "not a count: min is short for minutes") }
     }
 
     /// The name, or "Teams call" from the stored app, or "Meeting".
     public static func title(_ title: String?, _ app: String?) -> String {
-        title ?? app.map { "\(CallApp.title(of: $0)) call" } ?? "Meeting"
+        title ?? app.map { String(localized: "\(CallApp.title(of: $0)) call") } ?? String(localized: "Meeting")
     }
 
     private static func detail(_ running: LiveMeeting) -> String? {
         switch running.state {
-        case .recording(let elapsed, _): ["Recording", StatusText.clock(elapsed), running.app?.title].compactMap { $0 }.joined(separator: " · ")
-        case .finishing(let left): "Finishing (\(left) left)"
-        case .detectingSpeakers: "Detecting speakers…"
+        case .recording(let elapsed, _): [String(localized: "Recording"), StatusText.clock(elapsed), running.app?.title].compactMap { $0 }.joined(separator: " · ")
+        case .finishing(let left): String(localized: "Finishing (\(left) left)")
+        case .detectingSpeakers: String(localized: "Detecting speakers…")
         case .idle, .done, .interrupted: nil
         }
     }

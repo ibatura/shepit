@@ -12,7 +12,7 @@ struct CallsSection: View {
         Section {
             ForEach(CallApp.allCases, id: \.self) { app in
                 let mode = settings.callMode(for: app)
-                Hinted(hint: mode.about(autoStartSeconds: settings.callAutoStartSeconds) + (app == .meet ? " · in Chrome, Edge, Brave or Arc" : "")) {
+                Hinted(verbatim: mode.about(autoStartSeconds: settings.callAutoStartSeconds) + (app == .meet ? String(localized: " · in Chrome, Edge, Brave or Arc") : "")) {
                     LabeledContent(app.title) { // on the right, as every other control
                         Picker(app.title, selection: Binding(get: { mode }, set: { model.setCallMode(app, $0) })) {
                             ForEach(CallMode.allCases, id: \.self) { Text($0.title).tag($0) }
@@ -29,7 +29,9 @@ struct CallsSection: View {
             // Meet's tab and Slack's huddle window are what make their microphone a call (Slack calls design §4).
             let seen = [CallApp.meet, .slack].filter { settings.callMode(for: $0) != .off }
             if !seen.isEmpty, !AXIsProcessTrusted() {
-                Text("⚠ \(seen.map(\.title).joined(separator: " and ")) calls are found by their windows: turn on Shepit in System Settings → Privacy & Security → Accessibility.")
+                // "Google Meet and Slack", the "and" in the interface's language.
+                let apps = seen.map(\.title).formatted(.list(type: .and).locale(InterfaceLanguage.shownLocale))
+                Text("⚠ \(apps) calls are found by their windows: turn on Shepit in System Settings → Privacy & Security → Accessibility.")
                     .font(.caption).foregroundStyle(.orange)
             }
         }
@@ -71,7 +73,7 @@ struct CallsSection: View {
                        selection: model.binding("callAutoStartSeconds", \.callAutoStartSeconds), text: StatusText.seconds)
             Hinted(hint: "Never keeps it until you press a button") {
                 NumberMenu(title: "Offer: hide the panel after", values: [0, 10, 15, 30, 60, 120],
-                           selection: model.binding("callOfferSeconds", \.callOfferSeconds)) { $0 == 0 ? "Never" : StatusText.seconds($0) }
+                           selection: model.binding("callOfferSeconds", \.callOfferSeconds)) { $0 == 0 ? String(localized: "Never") : StatusText.seconds($0) }
             }
             Hinted(hint: "A transcript of a call stops by itself unless you press Keep recording") {
                 NumberMenu(title: "When the call ends, stop after", values: [5, 10, 15, 30, 60, 120],
@@ -100,9 +102,9 @@ private struct RuleRow: View {
         let row = HStack {
             Picker("App", selection: field(\.app)) { ForEach(CallApp.allCases, id: \.self) { Text($0.title).tag($0) } }
                 .labelsHidden().fixedSize()
-            Picker("Match", selection: field(\.match)) { ForEach(CallRule.Match.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
+            Picker("Match", selection: field(\.match)) { ForEach(CallRule.Match.allCases, id: \.self) { Text($0.title).tag($0) } }
                 .labelsHidden().fixedSize()
-            SettingField(saved: rule.text, drafts: drafts, keep: keep, prompt: "Meeting name") {
+            SettingField(saved: rule.text, drafts: drafts, keep: keep, prompt: String(localized: "Meeting name")) {
                 var changed = rule
                 changed.text = $0
                 change(changed)

@@ -29,7 +29,7 @@ struct StatisticsDictation: View {
             Section { Text("No dictations in this period").foregroundStyle(.secondary) }
         } else {
             // Also when nothing in the period worked.
-            Section { lines(page.failures) } header: { Text("Failures") } footer: { StatCaption(page.attemptsNote) }
+            Section { lines(page.failures) } header: { Text("Failures") } footer: { StatCaption(verbatim: page.attemptsNote) }
         }
     }
 
@@ -75,7 +75,8 @@ struct StatisticsDictation: View {
     private var heatmap: some View {
         let grid = page.heatmap
         let top = Double(max(grid.joined().max() ?? 1, 1))
-        let days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        let days = [String(localized: "Mon"), String(localized: "Tue"), String(localized: "Wed"), String(localized: "Thu"),
+                    String(localized: "Fri"), String(localized: "Sat"), String(localized: "Sun")]
         return Section {
             Grid(horizontalSpacing: 2, verticalSpacing: 2) {
                 ForEach(0..<7, id: \.self) { day in
@@ -86,14 +87,14 @@ struct StatisticsDictation: View {
                             RoundedRectangle(cornerRadius: 2)
                                 .fill(count == 0 ? Color.secondary.opacity(0.1) : StatsPalette.series[0].opacity(0.2 + 0.8 * Double(count) / top))
                                 .frame(height: 16)
-                                .help("\(days[day]) \(hour):00 — \(count) dictation\(count == 1 ? "" : "s")")
+                                .help(counted(count, one: "\(days[day]) \(String(hour)):00 — 1 dictation", other: "\(days[day]) \(String(hour)):00 — \(count) dictations"))
                         }
                     }
                 }
                 GridRow {
-                    Text("")
+                    Text(verbatim: "")
                     ForEach(0..<24, id: \.self) { hour in
-                        Text(hour % 6 == 0 ? "\(hour)" : "").font(.caption2).foregroundStyle(.secondary)
+                        Text(verbatim: hour % 6 == 0 ? "\(hour)" : "").font(.caption2).foregroundStyle(.secondary)
                     }
                 }
             }
@@ -139,7 +140,7 @@ private struct SpeedChart: View {
         .chartXSelection(value: $hovered)
         .chartYAxis { AxisMarks { value in
             AxisGridLine().foregroundStyle(.quaternary)
-            AxisValueLabel { if let seconds = value.as(Double.self) { Text(String(format: "%g s", seconds)) } }
+            AxisValueLabel { if let seconds = value.as(Double.self) { Text(String(localized: "\(String(format: "%g", locale: InterfaceLanguage.shownLocale, seconds)) s")) } }
         } }
         .frame(height: 180)
     }

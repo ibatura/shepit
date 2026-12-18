@@ -132,7 +132,7 @@ Shepit can write a transcript of a Teams, Meet or any other call into a Markdown
 
 1. Join the call, then the menu bar icon → **Start meeting transcript**. A dialog asks for the meeting name, prefilled with the one found in the Teams call window, on the Google Meet page (a meeting from a calendar; a quick meet.new call has no name) or in Slack's huddle window (the channel, or the person in a DM). Zoom shows no topic, so there the note only records "Zoom". When the app gives no name, a meeting that ran at this time before (same weekday last weeks, or daily) gets the name you gave it then. ▾ in the field lists names you used recently; they are kept only on this Mac, in `~/.local/share/dictation/meeting-names.json`. If the call window was still loading, the name appears in the dialog a second or two later. Enter to accept, empty for none, Cancel to not start.
 2. The note appears at once and fills a few seconds behind the conversation. You can keep it open in Obsidian.
-3. The menu bar icon → **Stop meeting transcript** when the call ends. The last phrases are finished, then remote voices are told apart: `[Співрозмовники]` becomes `[Person 1]`, `[Person 2]`, … ("Meeting: detecting speakers…" in the menu meanwhile).
+3. The menu bar icon → **Stop meeting transcript** when the call ends. The last phrases are finished, then remote voices are told apart: `[Participants]` becomes `[Person 1]`, `[Person 2]`, … ("Meeting: detecting speakers…" in the menu meanwhile).
 4. Name the people in the window: **Meetings** (or **Name people** on the "Transcript ready" panel). See below.
 
 ### Meetings in the window
@@ -239,8 +239,8 @@ Yes, the release candidate is ready.
 - Your voice comes from the microphone and is labelled with your name (`meetingMyName`, or your macOS account name). Everything the Mac plays is the call.
 - Dictation (⌥Space) works during a meeting; what you dictate doesn't get into the transcript. To turn the hotkey off while a meeting records, use Settings → Meetings → Block dictation during a meeting.
 - The time in each header is the clock by default. Settings → Meetings → Transcript → **Time on each line** can write the time from Start instead (`[Ivan] 00:00:12`), or both (`[Ivan] 2026-10-26 14:05:12 · 00:00:12`), in notes started after the change. The window shows each line's time as its header has it, without the date. Shepit keeps the exact start of each meeting it records, so either time can be worked out from the other; for a note added with Add notes… or recovered after a crash, only the front matter's minute is known.
-- Edit the note freely while it's written: Shepit only ever appends, and after the call changes only header lines that still read exactly `[Співрозмовники] <time>`, keeping their time.
-- If you delete the note mid-call it is created again. If Shepit quits mid-call (it asks first) the note ends with `⚠ Запис перервано о HH:MM:SS`.
+- Edit the note freely while it's written: Shepit only ever appends, and after the call changes only header lines that still read exactly `[Participants] <time>`, keeping their time. A note's own words (`[Participants]`, the ⚠ lines, "Me") are English whatever the interface; a note written before 0.11 keeps its `[Співрозмовники]` and reads as before.
+- If you delete the note mid-call it is created again. If Shepit quits mid-call (it asks first) the note ends with `⚠ Recording interrupted at HH:MM:SS`.
 - A session stops by itself after 30 minutes with no speech, or after 4 hours.
 
 **Limitations:**
@@ -254,7 +254,7 @@ Yes, the release candidate is ready.
 
 ## Settings
 
-Everything is in the window's **Settings** section (**Settings…**, ⌘,), on seven pages, each starting with a line on what it is for: General, Hotkeys, Dictation (with the panel shown while you speak), Meetings (with Calls), Engines and models (every model on this Mac, what it is for and what uses it), History and privacy, Appearance. A switch or a menu is saved at once; a text field (your name, the folders, the file name, the panel's titles, a rule's text, the style prompt) shows **Save** while you change it, Enter saves too and Esc puts the saved text back. **History and privacy** has Clear history… (clearing also deletes kept audio of failed attempts) and Clear statistics…; both ask first. **Hotkeys** can also record a shortcut that starts or stops a meeting transcript (`meetingHotkey`); a shortcut another Shepit hotkey already uses is refused. **Appearance** has the theme and the accent colour.
+Everything is in the window's **Settings** section (**Settings…**, ⌘,), on seven pages, each starting with a line on what it is for: General, Hotkeys, Dictation (with the panel shown while you speak), Meetings (with Calls), Engines and models (every model on this Mac, what it is for and what uses it), History and privacy, Appearance. A switch or a menu is saved at once; a text field (your name, the folders, the file name, the panel's titles, a rule's text, the style prompt) shows **Save** while you change it, Enter saves too and Esc puts the saved text back. **History and privacy** has Clear history… (clearing also deletes kept audio of failed attempts) and Clear statistics…; both ask first. **Hotkeys** can also record a shortcut that starts or stops a meeting transcript (`meetingHotkey`); a shortcut another Shepit hotkey already uses is refused. **Appearance** has the interface language (Same as macOS, English or Українська; it changes after Restart Shepit), the theme and the accent colour. macOS's own prompts for Microphone and System Audio Recording follow macOS's language for Shepit (System Settings → General → Language & Region → Applications), not Shepit's choice.
 
 The window reads and writes `~/.config/dictation/settings.json`, which you can also edit by hand (**Settings → General → Open settings file**). Hand edits apply within 2 seconds. Only the fields you set are stored; anything missing uses the default. If the file has an error (wrong value or broken JSON), Shepit keeps working with the last good settings, and the menu and the window name the field and what's allowed — the window is read-only until the file is fixed.
 
@@ -314,6 +314,7 @@ Benchmark details: `docs/features/specs/2026-10-18-native-app/02-engines.md` §7
 | `callOfferSeconds` | `15` | `0`, or 5–120 | Seconds until the offer panel hides; `0` keeps it until you press a button |
 | `callAutoStartSeconds` | `5` | 3–60 | Length of the Auto countdown |
 | `callAutoStopSeconds` | `10` | 3–120 | Seconds from the call's end until the transcript stops, unless you press Keep recording |
+| `interfaceLanguage` | `"system"` | `"system"`, `"en"`, `"uk"` | The language Shepit's menus, window and panels speak; `system` is Ukrainian when macOS's first language is Ukrainian (or Shepit's own line in System Settings → General → Language & Region → Applications is), English otherwise. It takes effect when Shepit starts. A note's own words stay English, and the speech languages are set apart |
 | `theme` | `"system"` | `"system"`, `"light"`, `"dark"` | Light or dark for the window, the call panels and the dialogs; `system` follows macOS |
 | `accentColor` | `"system"` | `"system"`, `"blue"`, `"purple"`, `"pink"`, `"red"`, `"orange"`, `"yellow"`, `"green"`, `"graphite"` | Accent colour; `system` follows macOS |
 | `rememberVoices` | `false` | `true`, `false` | Keep a voice sample of each transcript line on this Mac, so people you name are recognised in later meetings (set in the window's People section) |
@@ -382,7 +383,7 @@ A meeting takes the dictionary and the switch at Start; a change applies from th
 | First words cut off / worse recognition with Bluetooth headphones | Using their microphone switches Bluetooth to a low-quality headset mode, which also takes ~0.5 s to start. Choose MacBook Pro Microphone in Settings → Dictation; your music stays in high quality |
 | Meeting note has only your voice | System Settings → Privacy & Security → Screen & System Audio Recording → turn on Shepit (Shepit says so after 2 min of your speech with a silent call) |
 | "Start meeting transcript (download the model in Settings)" | Settings → Meetings → Download voice detection, and the meetings engine in Engines and models |
-| Speakers stay `[Співрозмовники]` | Settings → Meetings → Download speaker detection; it applies to the next meeting |
+| Speakers stay `[Participants]` | Settings → Meetings → Download speaker detection; it applies to the next meeting |
 | Lost text | Everything is in the window's **Dictations** section (with the period menu → All history for older ones). Audio of failed attempts is kept for 24 h in `~/.local/share/dictation/failed/` |
 
 ## Update
@@ -451,12 +452,15 @@ A transcript file opened with **Import names…** is only read: its path and tex
 
 ```bash
 make test                         # all tests: Swift (app/), installer, signing, accuracy tools
+make strings                      # bring app/Resources/Localizable.xcstrings in step with the code
 scripts/build-app.sh              # build, sign and install Shepit.app
 tools/accuracy/record.sh          # record your own test clips (run in a normal terminal window)
 tools/accuracy/evaluate.py --engines whispercpp:large-v3-turbo parakeet apple   # compare engines on those clips
 ```
 
 Releases: a merge into `main` that raises `CFBundleShortVersionString` in `app/Resources/Info.plist` makes the tag `v<version>` and a GitHub release with the notes in `docs/releases/<version>.md` (`.github/workflows/release.yml`).
+
+Every string shown is in English in the code and has its Ukrainian in `app/Resources/Localizable.xcstrings`; `make test` fails on one without. After adding strings: `make strings`, then `python3 scripts/strings.py todo` lists what needs Ukrainian and `fill MAP.json` writes it (counts with their four forms). Details in `docs/architecture.md`, Interface language.
 
 The code is a SwiftPM package in `app/`: `ShepitCore` (settings, dictionary, controller, statistics — pure logic), `ShepitEngines` (the four speech engines), `Shepit` (the app). A plain `swift build --package-path app` on a fresh clone needs `scripts/build-whisper-lib.sh` first. Design: `docs/features/specs/2026-10-18-native-app/`.
 

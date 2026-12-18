@@ -4,16 +4,16 @@ extension AppSnapshot {
     /// The dictation status, first in the menu and on Home: "Ready — whisper.cpp large-v3-turbo".
     public var statusLine: String {
         switch state {
-        case .recording: return "Recording… (Esc to cancel)"
-        case .transcribing: return "Transcribing…"
+        case .recording: return String(localized: "Recording… (Esc to cancel)")
+        case .transcribing: return String(localized: "Transcribing…")
         case .idle: break
         }
         let engine = settings.engine(for: .dictation).title
         switch load {
-        case .loading: return "Loading \(engine)…"
-        case .failed(let detail): return StatusText.shorten("Error: \(detail)")
-        case .unloaded: return "Model unloaded — loads on next use"
-        case .loaded: return "Ready — \(engine)"
+        case .loading: return String(localized: "Loading \(engine)…")
+        case .failed(let detail): return StatusText.shorten(String(localized: "Error: \(detail)"))
+        case .unloaded: return String(localized: "Model unloaded — loads on next use")
+        case .loaded: return String(localized: "Ready — \(engine)")
         }
     }
 }
@@ -34,22 +34,25 @@ extension EngineChoice {
 public enum StatusText {
     /// "90 seconds", "5 minutes", "1 hour".
     public static func seconds(_ seconds: Int) -> String {
-        seconds > 0 && seconds % 3600 == 0 ? count(seconds / 3600, "hour")
-            : seconds > 0 && seconds % 60 == 0 ? count(seconds / 60, "minute") : count(seconds, "second")
+        seconds > 0 && seconds % 3600 == 0 ? hourCount(seconds / 3600)
+            : seconds > 0 && seconds % 60 == 0 ? counted(seconds / 60, one: "1 minute", other: "\(seconds / 60) minutes") : secondCount(seconds)
     }
 
     /// "6 hours", "1 day", "1 week".
     public static func hours(_ hours: Int) -> String {
-        hours > 0 && hours % 168 == 0 ? count(hours / 168, "week") : hours > 0 && hours % 24 == 0 ? count(hours / 24, "day") : count(hours, "hour")
+        hours > 0 && hours % 168 == 0 ? counted(hours / 168, one: "1 week", other: "\(hours / 168) weeks")
+            : hours > 0 && hours % 24 == 0 ? dayCount(hours / 24) : hourCount(hours)
     }
 
     /// "30 days", "1 year".
     public static func days(_ days: Int) -> String {
-        days > 0 && days % 365 == 0 ? count(days / 365, "year") : count(days, "day")
+        days > 0 && days % 365 == 0 ? counted(days / 365, one: "1 year", other: "\(days / 365) years") : dayCount(days)
     }
 
-    /// "1 second", "2 seconds".
-    public static func count(_ number: Int, _ unit: String) -> String { number == 1 ? "1 \(unit)" : "\(number) \(unit)s" }
+    /// "1 second", "90 seconds": always in seconds.
+    public static func secondCount(_ n: Int) -> String { counted(n, one: "1 second", other: "\(n) seconds") }
+    static func hourCount(_ n: Int) -> String { counted(n, one: "1 hour", other: "\(n) hours") }
+    static func dayCount(_ n: Int) -> String { counted(n, one: "1 day", other: "\(n) days") }
 
     static let maxLine = 90
 
@@ -66,6 +69,6 @@ public enum StatusText {
 
     /// "2 phrases waiting"; nil when none wait.
     static func phrasesWaiting(_ count: Int) -> String? {
-        count > 0 ? "\(count) phrase\(count == 1 ? "" : "s") waiting" : nil
+        count > 0 ? counted(count, one: "1 phrase waiting", other: "\(count) phrases waiting") : nil
     }
 }

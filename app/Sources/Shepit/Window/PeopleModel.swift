@@ -148,7 +148,7 @@ final class PeopleModel {
     /// suggested again.
     func name(_ person: PeoplePage.Person, suggestions: [PeoplePage.Suggestion], checked: Set<Int>) async {
         let keys = Dictionary(uniqueKeysWithValues: suggestions.map { ($0.id, $0.key) })
-        await apply("Can't name \(person.name)", notes: meetings.filter { checked.contains($0.id) }) {
+        await apply(String(localized: "Can't name \(person.name)"), notes: meetings.filter { checked.contains($0.id) }) {
             try store.nameSuggested(person.id, named: keys.filter { checked.contains($0.key) },
                                     declined: keys.filter { !checked.contains($0.key) })
         }
@@ -174,14 +174,14 @@ final class PeopleModel {
     }
 
     private func save(_ person: PeoplePage.Person, _ name: String) async {
-        await apply("Can't rename \(person.name)", notes: (try? store.meetings(of: person.id)) ?? []) {
+        await apply(String(localized: "Can't rename \(person.name)"), notes: (try? store.meetings(of: person.id)) ?? []) {
             try store.rename(person: person.id, to: name)
         }
     }
 
     /// Merge into…: `person`'s meetings go to `other`, who is chosen next.
     func merge(_ person: PeoplePage.Person, into other: PeoplePage.Person) async {
-        if await apply("Can't merge \(person.name)", notes: (try? store.meetings(of: person.id)) ?? [], {
+        if await apply(String(localized: "Can't merge \(person.name)"), notes: (try? store.meetings(of: person.id)) ?? [], {
             try store.merge(person: person.id, into: other.id, myName: settings().myName())
         }) {
             selection = other.id
@@ -193,8 +193,8 @@ final class PeopleModel {
         self.question = nil
         guard yes else { return }
         switch question {
-        case .deleteVoice(let person): await apply("Voices not deleted") { try store.deleteVoice(person.id) }
-        case .deleteAll: await apply("Voices not deleted") { try store.deleteAllVoices() }
+        case .deleteVoice(let person): await apply(String(localized: "Voices not deleted")) { try store.deleteVoice(person.id) }
+        case .deleteAll: await apply(String(localized: "Voices not deleted")) { try store.deleteAllVoices() }
         case .merge(let person, let other), .taken(let person, _, let other): await merge(person, into: other)
         }
     }

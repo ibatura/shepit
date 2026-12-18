@@ -9,9 +9,16 @@ public struct MenuItem: Equatable, Sendable {
     public var action: AppAction?
     public var submenu: [MenuItem]?
 
-    public static let separator = MenuItem(title: "-")
+    public static let separator = MenuItem(verbatim: "-")
 
-    public init(title: String, enabled: Bool = true, checked: Bool = false, tooltip: String? = nil,
+    public init(title: LocalizedStringResource, enabled: Bool = true, checked: Bool = false, tooltip: String? = nil,
+                keyEquivalent: String = "", action: AppAction? = nil, submenu: [MenuItem]? = nil) {
+        self.init(verbatim: String(localized: title), enabled: enabled, checked: checked, tooltip: tooltip,
+                  keyEquivalent: keyEquivalent, action: action, submenu: submenu)
+    }
+
+    /// A title already in the interface language, or one not translated (a dictation's text).
+    public init(verbatim title: String, enabled: Bool = true, checked: Bool = false, tooltip: String? = nil,
                 keyEquivalent: String = "", action: AppAction? = nil, submenu: [MenuItem]? = nil) {
         self.title = title
         self.enabled = enabled
@@ -54,7 +61,7 @@ public enum MenuModel {
         let icon = icon(view)
         var parts = ["Shepit: \(view.statusLine)"]
         if icon.mark == .problem, let hotkey = view.hotkeyProblem { parts.append(hotkey) } // a failed load is in the status line
-        if icon.meeting { parts.append("Meeting transcript running") }
+        if icon.meeting { parts.append(String(localized: "Meeting transcript running")) }
         return parts.joined(separator: " · ")
     }
 
@@ -63,10 +70,11 @@ public enum MenuModel {
         switch state {
         case .recording(let elapsed, let waiting):
             // A long calendar subject must not widen the whole menu; the clock stays visible.
-            let parts = ["⏺ Recording", title.map { StatusText.shorten($0, to: 40) }, StatusText.clock(elapsed), StatusText.phrasesWaiting(waiting)]
+            let parts = [String(localized: "⏺ Recording"), title.map { StatusText.shorten($0, to: 40) }, StatusText.clock(elapsed), StatusText.phrasesWaiting(waiting)]
             return parts.compactMap { $0 }.joined(separator: " · ")
-        case .finishing(let left): return "Meeting: finishing (\(left) left)"
-        case .detectingSpeakers: return "Meeting: detecting speakers…"
+        case .finishing(let left):
+            return counted(left, one: "Meeting: finishing (1 left)", other: "Meeting: finishing (\(left) left)")
+        case .detectingSpeakers: return String(localized: "Meeting: detecting speakers…")
         case .idle, .done, .interrupted: return nil
         }
     }
@@ -93,21 +101,21 @@ public enum MenuModel {
 
     /// Settings review design §6: ⚠ problems, Meeting, Dictation, Shepit, each group led by its state.
     public static func build(_ view: AppSnapshot) -> [MenuItem] {
-        var problems = (view.configErrors + [view.hotkeyProblem].compactMap { $0 }).map { MenuItem(title: StatusText.shorten("⚠ \($0)"), enabled: false) }
+        var problems = (view.configErrors + [view.hotkeyProblem].compactMap { $0 }).map { MenuItem(verbatim: StatusText.shorten("⚠ \($0)"), enabled: false) }
         if !view.accessibilityGranted {
             problems.append(MenuItem(title: "⚠ Accessibility not granted — click to allow (needed to paste)", action: .grantAccessibility))
         }
         if view.microphoneDenied {
             problems.append(MenuItem(title: "⚠ Microphone access denied — click to open Settings", action: .grantMicrophone))
         }
-        var meeting = view.meeting.flatMap { meetingLine($0.state, title: $0.title) }.map { [MenuItem(title: $0, enabled: false)] } ?? []
+        var meeting = view.meeting.flatMap { meetingLine($0.state, title: $0.title) }.map { [MenuItem(verbatim: $0, enabled: false)] } ?? []
         meeting += [meetingItem(view),
                     languages("Meeting language", view.settings.meetingLanguage, enabled: view.meeting?.state.isActive != true, action: AppAction.setMeetingLanguage)]
         var dictation = [MenuItem(title: "Dictation: \(view.statusLine)", enabled: false),
                          MenuItem(title: "Copy last dictation", enabled: !view.history.isEmpty, action: view.history.first.map { .copyText($0.text) })]
         if view.settings.historyMenuItems > 0 {
             let entries = view.history.prefix(view.settings.historyMenuItems).map {
-                MenuItem(title: recentLabel($0, now: view.now), tooltip: $0.text, action: .copyText($0.text))
+                MenuItem(verbatim: recentLabel($0, now: view.now), tooltip: $0.text, action: .copyText($0.text))
             }
             dictation.append(MenuItem(title: "Recent dictations", submenu: entries.isEmpty ? [MenuItem(title: "No dictations yet", enabled: false)] : entries))
         }
@@ -122,9 +130,9 @@ public enum MenuModel {
         return Array([problems, meeting, dictation, shepit].filter { !$0.isEmpty }.joined(separator: [.separator]))
     }
 
-    private static func languages(_ title: String, _ current: String, enabled: Bool, action: (String) -> AppAction) -> MenuItem {
+    private static func languages(_ title: LocalizedStringResource, _ current: String, enabled: Bool, action: (String) -> AppAction) -> MenuItem {
         MenuItem(title: title, enabled: enabled, submenu: Settings.languages.map {
-            MenuItem(title: $0.title, checked: $0.value == current, action: action($0.value))
+            MenuItem(verbatim: $0.title, checked: $0.value == current, action: action($0.value))
         })
     }
 

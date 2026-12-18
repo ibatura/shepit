@@ -14,6 +14,9 @@ public enum CallApp: String, Sendable, CaseIterable {
         }
     }
 
+    /// "Teams call": the name of a call that has none of its own.
+    public var callName: String { String(localized: "\(title) call") }
+
     /// The title of a stored app name, or the name itself when this version doesn't know it.
     public static func title(of stored: String) -> String { CallApp(rawValue: stored)?.title ?? stored }
 }
@@ -390,7 +393,7 @@ public struct CallOffer: Sendable {
         func left(_ total: Int, _ since: Date) -> Int { max(0, Int((Double(total) - now.timeIntervalSince(since)).rounded(.up))) }
         if let since = session?.endingSince { return .ended(stopsIn: left(settings.callAutoStopSeconds, since)) }
         if let call, case .offered(let since, let auto) = call.phase, let app = call.app {
-            let title = call.title ?? "\(app.title) call"
+            let title = call.title ?? app.callName
             if auto { return .autoStart(title: title, app: app, startsIn: left(settings.callAutoStartSeconds, since)) }
             return .offer(title: title, app: app, hidesIn: settings.callOfferSeconds == 0 ? nil : left(settings.callOfferSeconds, since))
         }
@@ -403,9 +406,9 @@ extension CallOffer {
     /// one line, and a long title cut the numbers off (the author, 2026-11-20).
     public static func readyDetail(title: String?, duration: TimeInterval, speakers: Int?, recognised: Int = 0) -> String {
         let minutes = max(1, Int((duration / 60).rounded()))
-        let people = speakers.flatMap { $0 > 0 ? "\($0) \($0 == 1 ? "person" : "people")" : nil }
-        let known = recognised > 0 ? "\(recognised) recognised" : nil // voices design §9
-        return ["\(minutes) min", people, known, title].compactMap { $0 }.joined(separator: " · ")
+        let people = speakers.flatMap { $0 > 0 ? counted($0, one: "1 person", other: "\($0) people") : nil }
+        let known = recognised > 0 ? counted(recognised, one: "1 recognised", other: "\(recognised) recognised") : nil // voices design §9
+        return [String(localized: "\(minutes) min", comment: "not a count: min is short for minutes"), people, known, title].compactMap { $0 }.joined(separator: " · ")
     }
 }
 
@@ -420,16 +423,17 @@ extension CallOffer.Panel {
     public var text: Text {
         switch self {
         case .offer(let title, let app, let hidesIn):
-            Text(title: title, status: hidesIn.map { "\(app.title) · hides in \($0) s" } ?? app.title, seconds: hidesIn,
-                 main: "Start transcript", other: "Not this call")
+            Text(title: title, status: hidesIn.map { String(localized: "\(app.title) · hides in \($0) s", comment: "not a count: s is seconds") } ?? app.title,
+                 seconds: hidesIn, main: String(localized: "Start transcript"), other: String(localized: "Not this call"))
         case .autoStart(let title, let app, let startsIn):
-            Text(title: title, status: "\(app.title) · transcript starts in \(startsIn) s", seconds: startsIn,
-                 main: "Start now", other: "Don't record")
+            Text(title: title, status: String(localized: "\(app.title) · transcript starts in \(startsIn) s", comment: "not a count: s is seconds"),
+                 seconds: startsIn, main: String(localized: "Start now"), other: String(localized: "Don't record"))
         case .ended(let stopsIn):
-            Text(title: "Call ended", status: "Transcript stops in \(stopsIn) s", seconds: stopsIn,
-                 main: "Keep recording", other: "Stop now")
+            Text(title: String(localized: "Call ended"), status: String(localized: "Transcript stops in \(stopsIn) s", comment: "not a count: s is seconds"),
+                 seconds: stopsIn, main: String(localized: "Keep recording"), other: String(localized: "Stop now"))
         case .ready(let detail):
-            Text(title: "Transcript ready", status: detail, seconds: nil, main: "Name people", other: "Close")
+            Text(title: String(localized: "Transcript ready"), status: detail, seconds: nil,
+                 main: String(localized: "Name people"), other: String(localized: "Close"))
         }
     }
 }

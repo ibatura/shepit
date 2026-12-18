@@ -41,6 +41,7 @@
   "callOfferSeconds": 15,
   "callAutoStartSeconds": 5,
   "callAutoStopSeconds": 10,
+  "interfaceLanguage": "system",
   "theme": "system",
   "accentColor": "system",
   "rememberVoices": false,

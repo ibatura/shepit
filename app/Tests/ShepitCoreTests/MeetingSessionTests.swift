@@ -167,7 +167,7 @@ struct MeetingSessionTests {
         talk(r)
         await r.session.settle()
         let body = header("Ivan Batura", "18:22:30", "00:00:00", lineTime) + "\nмій текст\n"
-            + header("Співрозмовники", "18:22:31", "00:00:01", lineTime) + "\nїхній текст\n"
+            + header("Participants", "18:22:31", "00:00:01", lineTime) + "\nїхній текст\n"
         #expect(r.body == body)
         // The window's live entries are what the note reads back as, line numbers aside.
         func unnumbered(_ entries: [MeetingNote.Entry]) -> [MeetingNote.Entry] { entries.map { var e = $0; e.line = 0; return e } }
@@ -186,7 +186,7 @@ struct MeetingSessionTests {
         #expect(r.body.isEmpty) // my phrase started after the call's open phrase
         r.call.push(seconds(1))
         await r.session.settle()
-        #expect(r.body == "[Співрозмовники] 2026-07-31 18:22:30\nїхній текст\n[Ivan Batura] 2026-07-31 18:22:30\nмій текст\n")
+        #expect(r.body == "[Participants] 2026-07-31 18:22:30\nїхній текст\n[Ivan Batura] 2026-07-31 18:22:30\nмій текст\n")
     }
 
     @Test func callAudioIsKeptOnlyUntilTheSessionEnds() async throws {
@@ -420,7 +420,7 @@ struct MeetingSessionTests {
         try r.session.start()
         talk(r)
         await r.session.stop()
-        #expect(r.body.contains("[Співрозмовники] 2026-07-31 18:22:31"))
+        #expect(r.body.contains("[Participants] 2026-07-31 18:22:31"))
         #expect(notices().contains("Speakers not detected: model broke"))
         #expect(!FileManager.default.fileExists(atPath: r.config.sessionDir.path))
         #expect(r.session.state == .done(speakers: nil))
@@ -454,7 +454,7 @@ struct MeetingSessionTests {
         r.call.push(seconds(0.5) + seconds(1, 0.2) + seconds(1) + seconds(1, 0.3) + seconds(1))
         r.mic.push(seconds(4.5))
         await r.session.stop()
-        #expect(r.body == "[Співрозмовники] 2026-07-31 18:22:32\nїхній текст\n")
+        #expect(r.body == "[Participants] 2026-07-31 18:22:32\nїхній текст\n")
     }
 
     @Test func speechWhileMutedInTheCallAppIsLeftOut() async throws {
@@ -484,7 +484,7 @@ struct MeetingSessionTests {
         r.call.push(seconds(1) + glitch + seconds(1) + seconds(1, 0.3) + seconds(1))
         r.mic.push(seconds(4.1))
         await r.session.stop()
-        #expect(r.body == "[Співрозмовники] 2026-07-31 18:22:31\nїхній текст\n")
+        #expect(r.body == "[Participants] 2026-07-31 18:22:31\nїхній текст\n")
     }
 
     @Test func aFailedChunkLeavesAVisibleGap() async throws {
@@ -497,7 +497,7 @@ struct MeetingSessionTests {
         r.call.push(seconds(1) + seconds(1, 0.7) + seconds(1))
         r.mic.push(seconds(3))
         await r.session.stop()
-        #expect(r.body == "[Співрозмовники] 2026-07-31 18:22:30\n⚠ не вдалося розпізнати\n")
+        #expect(r.body == "[Participants] 2026-07-31 18:22:30\n⚠ not recognised\n")
         #expect(record?.failedChunks == 1 && record?.app == nil)
         #expect(record?.wordsCall == 0)
     }
@@ -512,7 +512,7 @@ struct MeetingSessionTests {
         await r.session.settle()
         r.mic.push(seconds(0.5) + seconds(1, 0.5) + seconds(1))
         await r.session.settle()
-        #expect(r.body == "⚠ Звук дзвінка перестав записуватися о 18:22:31\n[Ivan Batura] 2026-07-31 18:22:30\nмій текст\n")
+        #expect(r.body == "⚠ Call audio stopped recording at 18:22:31\n[Ivan Batura] 2026-07-31 18:22:30\nмій текст\n")
         #expect(notices().contains("call audio stopped: gone"))
         #expect(r.session.state != .done(speakers: nil))
     }
@@ -579,7 +579,7 @@ struct MeetingSessionTests {
         await r.session.settle()
         r.clock.now += 65
         r.session.interrupt()
-        #expect(r.body.hasSuffix("⚠ Запис перервано о 18:23:35\n"))
+        #expect(r.body.hasSuffix("⚠ Recording interrupted at 18:23:35\n"))
         #expect(r.mic.stopped && r.call.stopped)
         #expect(!FileManager.default.fileExists(atPath: r.config.sessionDir.path))
         #expect(!FileManager.default.fileExists(atPath: r.config.stateDir.appending(path: MeetingSession.activeMeetingFile).path))
@@ -598,7 +598,7 @@ struct MeetingSessionTests {
         try Data("/old.md\n".utf8).write(to: state.appending(path: "last-meeting")) // left by an earlier version
         let at = calendar.date(from: DateComponents(year: 2026, month: 7, day: 31, hour: 9, minute: 1, second: 2))!
         #expect(MeetingSession.recover(stateDir: state, sessionsRoot: sessions, now: at, calendar: calendar) == note)
-        #expect(try String(contentsOf: note, encoding: .utf8) == "---\n---\n[A] t\nx\n⚠ Запис перервано о 09:01:02\n")
+        #expect(try String(contentsOf: note, encoding: .utf8) == "---\n---\n[A] t\nx\n⚠ Recording interrupted at 09:01:02\n")
         #expect(try FileManager.default.contentsOfDirectory(atPath: sessions.path) == ["other"])
         #expect(!FileManager.default.fileExists(atPath: state.appending(path: MeetingSession.activeMeetingFile).path))
         #expect(!FileManager.default.fileExists(atPath: state.appending(path: "last-meeting").path))
@@ -666,7 +666,7 @@ struct MeetingSessionTests {
         r.session.interrupt()
         await r.session.stop()
         await r.session.settle()
-        #expect(r.body == "[Ivan Batura] 2026-07-31 18:22:30\nмій текст\n⚠ Запис перервано о 18:22:30\n")
+        #expect(r.body == "[Ivan Batura] 2026-07-31 18:22:30\nмій текст\n⚠ Recording interrupted at 18:22:30\n")
         #expect(r.session.state == .interrupted)
     }
 

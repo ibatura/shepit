@@ -3,13 +3,15 @@ import ShepitCore
 
 /// A picker over a setting with a fixed list (`Settings.modes`, `.languages`, `.themes`).
 struct ChoicePicker: View {
-    let title: String
+    let title: LocalizedStringResource
     let choices: [ShepitCore.Settings.Choice]
     let selection: Binding<String>
 
     var body: some View {
-        Picker(title, selection: selection) {
+        Picker(selection: selection) {
             ForEach(choices, id: \.value) { Text($0.title).tag($0.value) }
+        } label: {
+            Text(title)
         }
     }
 }
@@ -17,14 +19,17 @@ struct ChoicePicker: View {
 /// A number setting as a pop-up menu of set values, not a − + stepper (the author, 2026-11-23); a value from the file
 /// that is none of them is among them too.
 struct NumberMenu: View {
-    let title: String
+    let title: LocalizedStringResource
     let values: [Int]
     let selection: Binding<Int>
+    /// Each value's text, looked up by the caller.
     let text: (Int) -> String
 
     var body: some View {
-        Picker(title, selection: selection) {
+        Picker(selection: selection) {
             ForEach(Self.values(values, current: selection.wrappedValue), id: \.self) { Text(text($0)).tag($0) }
+        } label: {
+            Text(title)
         }
     }
 
@@ -34,7 +39,17 @@ struct NumberMenu: View {
 /// A control with the README's one-line hint under it.
 struct Hinted<Content: View>: View {
     let hint: String
-    @ViewBuilder let content: Content
+    let content: Content
+
+    init(hint: LocalizedStringResource, @ViewBuilder content: () -> Content) {
+        self.init(verbatim: String(localized: hint), content: content)
+    }
+
+    /// A hint the caller built from looked-up pieces.
+    init(verbatim hint: String, @ViewBuilder content: () -> Content) {
+        self.hint = hint
+        self.content = content()
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
@@ -103,8 +118,8 @@ struct SettingField: View {
 
 /// A small caption over a block, as in the mockups ("People", "Transcript (read only)").
 struct Caption: View {
-    let text: String
-    init(_ text: String) { self.text = text }
+    let text: LocalizedStringResource
+    init(_ text: LocalizedStringResource) { self.text = text }
 
     var body: some View {
         Text(text).font(.subheadline).foregroundStyle(.secondary).padding(.top, 6)
@@ -114,18 +129,18 @@ struct Caption: View {
 /// A checkbox with a hint on hover. A `Toggle`'s checkbox is an AppKit button over SwiftUI's view, so `.help` on it
 /// never shows (2026-12-04); this sets the button's own tooltip, which shows when it is disabled too.
 struct HintedCheckbox: NSViewRepresentable {
-    let title: String
+    let title: LocalizedStringResource
     @Binding var isOn: Bool
-    let hint: String
+    let hint: LocalizedStringResource
 
     func makeNSView(context: Context) -> NSButton {
-        NSButton(checkboxWithTitle: title, target: context.coordinator, action: #selector(Coordinator.toggled(_:)))
+        NSButton(checkboxWithTitle: String(localized: title), target: context.coordinator, action: #selector(Coordinator.toggled(_:)))
     }
 
     func updateNSView(_ button: NSButton, context: Context) {
         context.coordinator.isOn = $isOn
-        button.title = title
-        button.toolTip = hint
+        button.title = String(localized: title)
+        button.toolTip = String(localized: hint)
         button.state = isOn ? .on : .off
         button.isEnabled = context.environment.isEnabled // `.disabled` doesn't reach an AppKit view by itself
     }

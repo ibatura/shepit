@@ -205,7 +205,7 @@ struct PeopleModelTests {
         model.selection = model.people[1].id
         model.period = .preset(.all)
         #expect(model.talk.map(\.value) == ["1", "–", "1", "33%"])
-        #expect(model.meetingRows.map(\.talk) == ["– · 1 words"])
+        #expect(model.meetingRows.map(\.talk) == ["– · 1 word"])
         model.period = .preset(.today)
         #expect(model.talk.map(\.value) == ["0", "–", "–", "–"])
         #expect(model.meetingRows.isEmpty)

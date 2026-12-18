@@ -114,12 +114,12 @@ public final class MeetingStore {
 
     /// An entry's words; none for a line that wasn't recognised.
     static func words(_ text: String) -> Int {
-        text == MeetingQueue.failedText ? 0 : DictationStore.words(text)
+        MeetingQueue.isFailedText(text) ? 0 : DictationStore.words(text)
     }
 
     /// A file with no entry headers.
     public struct NotATranscript: LocalizedError {
-        public var errorDescription: String? { "not a meeting transcript (no entries)" }
+        public var errorDescription: String? { String(localized: "not a meeting transcript (no entries)") }
     }
 
     /// Adds the meeting of a note (§4). What the session knows (`start`, `duration`) wins, and its lines' talk time and voice samples are kept; otherwise the start is the front
@@ -132,8 +132,11 @@ public final class MeetingStore {
         let times = parsed.entries.filter { $0.label != nil }.compactMap { MeetingNote.date(key: $0.timestamp, start: anchor, calendar: calendar) }
         guard let first = times.first else { throw NotATranscript() }
         let begin = anchor ?? first
+        let has = { (label: String) in parsed.entries.contains { $0.label == label } }
+        // A note written before 0.11 called an unnamed you "Я" (interface language design §6).
+        let you = you.flatMap { has($0) ? $0 : $0 == Settings.unnamed && has("Я") ? "Я" : nil }
         return try add(path: note.path, start: begin, duration: duration ?? max(0, (times.max() ?? begin).timeIntervalSince(begin)),
-                       title: parsed.title, app: parsed.app, you: parsed.entries.contains { $0.label == you } ? you : nil,
+                       title: parsed.title, app: parsed.app, you: you,
                        entries: parsed.entries, samples: samples, seconds: seconds)
     }
 
@@ -286,7 +289,7 @@ public final class MeetingStore {
         public var reason: String
         public var paths: [String]
         public var errorDescription: String? {
-            "\(reason)\nThese notes could not be put back and keep the new names: \(paths.joined(separator: ", "))"
+            String(localized: "\(reason)\nThese notes could not be put back and keep the new names: \(paths.joined(separator: ", "))")
         }
     }
 

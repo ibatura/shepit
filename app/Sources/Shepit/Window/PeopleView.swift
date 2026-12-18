@@ -44,8 +44,9 @@ struct PeopleView: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Remember voices").fontWeight(.semibold)
-                Text("Keeps a voice print for each person you name, so they are named in later meetings. Stored on this Mac only."
-                     + (settings.settings.rememberVoices ? "" : " While off, no voice is saved or recognised; saved voices stay until deleted."))
+                Text(settings.settings.rememberVoices
+                     ? "Keeps a voice print for each person you name, so they are named in later meetings. Stored on this Mac only."
+                     : "Keeps a voice print for each person you name, so they are named in later meetings. Stored on this Mac only. While off, no voice is saved or recognised; saved voices stay until deleted.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
@@ -97,7 +98,7 @@ struct PeopleView: View {
                             Menu("Merge into") {
                                 ForEach(model.people.filter { $0.id != person.id }) { other in
                                     // The detail tells apart two people with one name (Keep both).
-                                    Button("\(other.name) · \(other.detail)") { model.question = .merge(person, into: other) }
+                                    Button(other.name + " · " + other.detail) { model.question = .merge(person, into: other) }
                                 }
                             }
                             .fixedSize()
@@ -176,19 +177,20 @@ struct PeopleView: View {
     private func text(_ question: PeopleModel.Question) -> (title: String, message: String, button: String, destructive: Bool) {
         switch question {
         case .deleteVoice(let person):
-            ("Delete the voice of \(person.name)?",
-             "\(person.name) stays in the meetings. A new voice is saved when they are named in a later meeting.",
-             "Delete voice", true)
+            (String(localized: "Delete the voice of \(person.name)?"),
+             String(localized: "\(person.name) stays in the meetings. A new voice is saved when they are named in a later meeting."),
+             String(localized: "Delete voice"), true)
         case .deleteAll:
-            ("Delete all voices?",
-             "Every saved voice sample is deleted, also of people with no name. Names in meetings stay. With Remember voices on, later meetings save voices again.",
-             "Delete all", true)
+            (String(localized: "Delete all voices?"),
+             String(localized: "Every saved voice sample is deleted, also of people with no name. Names in meetings stay. With Remember voices on, later meetings save voices again."),
+             String(localized: "Delete all"), true)
         case .merge(let person, let other):
-            ("Merge \(person.name) into \(other.name)?",
-             "Every meeting with \(person.name) goes to \(other.name), and the notes get the name \(other.name). \(person.name) is removed from People.",
-             "Merge", false)
+            (String(localized: "Merge \(person.name) into \(other.name)?"),
+             String(localized: "Every meeting with \(person.name) goes to \(other.name), and the notes get the name \(other.name). \(person.name) is removed from People."),
+             String(localized: "Merge"), false)
         case .taken(let person, _, let other):
-            ("\(other.name) is already in People", "Merge \(person.name) into \(other.name)?", "Merge", false)
+            (String(localized: "\(other.name) is already in People"), String(localized: "Merge \(person.name) into \(other.name)?"),
+             String(localized: "Merge"), false)
         }
     }
 }
@@ -222,7 +224,7 @@ private struct SuggestionsSheet: View {
                                              set: { if $0 { checked.insert(suggestion.id) } else { checked.remove(suggestion.id) } })) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(suggestion.title).lineLimit(1)
-                                Text("\(suggestion.date) · \(suggestion.key)").font(.caption).foregroundStyle(.secondary)
+                                Text(verbatim: "\(suggestion.date) · \(suggestion.key)").font(.caption).foregroundStyle(.secondary)
                             }
                         }
                     }
