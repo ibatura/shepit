@@ -27,6 +27,7 @@ In the author's order, set with them on their backlog page on 2026-12-09: small 
 22. **Hide sensitive data on screen** (under "New ideas"; the author, 2026-12-15).
 23. **Russian on mixed calls** (under "New ideas"; the author, 2026-12-15).
 24. **When each person spoke** (under "New ideas"; the author, 2026-12-15).
+25. **Why Wispr Flow's meeting transcripts are better: the analysis** (under "New ideas"; the author, 2026-12-18; its place in the order is still to be set).
 
 Later, in the author's order: a new name for Shepit, a name for a Zoom call, auto language mixing Ukrainian and English, Telegram calls (low priority, the author 2026-12-04). Everything else on the page is not sorted yet.
 
@@ -645,6 +646,32 @@ From the author, 2026-12-16:
     - The whole of "Ask for the microphone again" above, no longer a Next item of its own. The bug above may be its cause.
   - **Tests:** the `UserDefaults` files the tests leave in `~/Library/Preferences` ("Back and forward: left open").
   - **Left out on purpose** (not bugs, or set aside by the author): checks that wait for calls, structure leftovers, performance points (they belong to Next item 5), "Set aside", Auto mixing Ukrainian and English, one voice split into two `Person N` (stays in Next item 14), entries cut mid-sentence (stays in Next item 8).
+
+From the author, 2026-12-18:
+
+- **Why Wispr Flow's meeting transcripts are better: the analysis** (Next item 25). The author ran one meeting through both, and Flow's transcript is better. Find out what is wrong in Shepit's, why, and what would fix it. The result is a list of causes, each with its measured effect and a fix; the fixes become tasks of their own.
+  - **What the first comparison says** (one hour, Ukrainian with some Russian, 2026-12-14; the report stays outside the repository, as it quotes the call):
+    - Shepit's note has 5,691 words, Flow's 6,597: about 14% fewer.
+    - Shepit's sentences are cut into two to four entries (733 in an hour).
+    - English that nobody said: "and more" 16 times, and whole invented sentences.
+    - Names and Ukrainian words are spelled worse, and Russian comes out worse still.
+    - Who spoke can't be trusted in either. Shepit is better at times and the note's front matter; Flow has neither.
+    - There was no corrected text to compare with, so these are differences, not error rates.
+  - **The models aren't the same.** As Wispr describes it, Flow transcribes only in its cloud, on speech models of its own (Canto), and after a meeting a second pass goes over the whole recording and corrects the live text. Shepit stays local, so the analysis looks for what can be done on the Mac. Ukrainian isn't on the list of languages Flow's Notetaker supports, yet it did better, so the way the audio is handled may matter as much as the model.
+  - **What Shepit does today that could explain it** (from the code, not measured yet):
+    - **No second pass.** The text written live is final. At Stop the call's audio is still on disk (`call.wav`, used for speaker detection), so a pass over the whole of it is possible there. Of the microphone only about the first 10 minutes of speech are kept.
+    - **Short phrases, each on its own.** `PhraseCutter` ends a phrase at a 0.6 s pause and drops one with under 0.4 s of speech. The engine gets no text from the phrase before, while Whisper works on 30 s at a time.
+    - **Voice detection twice** with whisper.cpp: `PhraseCutter` cuts by Silero, then `params.vad` runs it again inside the phrase. Quiet words can go at either step.
+    - **Auto knows only Ukrainian and English.** Russian is read as Ukrainian, and a short piece can be taken for English, which may be where the invented English comes from.
+    - **One guess per phrase:** greedy decoding at temperature 0. WhisperKit's retry at a higher temperature is off (`temperatureFallbackCount: 0`).
+    - **Nothing checks the result:** the model's own doubt (no-speech and average probability) isn't read. Only a short list of fillers is dropped.
+    - **Words left out on purpose** count as lost too: while muted or dictating, and your phrases that repeat the call's.
+  - **How to find out:**
+    1. Take that meeting's engine and model from `stats.sqlite`, and its meeting language.
+    2. Choose a recording that isn't confidential, as Flow sends it to its cloud: Ukrainian with Russian and English, several people, 10 minutes. Correct its text by hand.
+    3. Measure the word error rate of Flow and Shepit against that text, and count dropped and invented words (`tools/accuracy/evaluate.py` has the word error rate).
+    4. Change one thing at a time in Shepit: the whole recording in one pass, longer phrases, the text before as context, one voice detection, large-v3 against large-v3-turbo, a fixed language against Auto, the retry.
+  - Related, kept apart: "Recognition as good as SuperWhisper's" (Next item 4: the same question about an app with local models; the measurements serve both), "Whisper's inventions on near-silence" (Next item 3), "Entries cut mid-sentence" (Next item 8), "Russian on mixed calls" (Next item 23).
 
 ### The main window (decided 2026-11-11)
 
