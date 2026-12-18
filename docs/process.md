@@ -1,6 +1,6 @@
 # How we work on Shepit
 
-How every part of Shepit is made, from an idea to a release. `CLAUDE.md` links here; read this before planning or building. The process lives in this file only: plans and memory point here instead of copying it, and a change to the process is made here.
+How every part of Shepit is made, from an idea to a release. `CLAUDE.md` links here; read this before planning or building. The process lives in this file, and the agents' briefs in `.claude/agents/` (§7): plans and memory point here instead of copying it, and a change to the process is made here.
 
 The author decides three things: what is built (the spec), how it looks (the gates) and what is fixed after a review. Claude does the rest.
 
@@ -66,7 +66,7 @@ On a branch of its own (never on `main`), one task at a time:
 1. **Docs:** the README; `examples/settings.json` when keys changed; the part's manual checks in `docs/manual-test-checklist.md`; `docs/future-ideas.md` (the item built, "<Part>: left open"); the part in `docs/architecture.md`. `CLAUDE.md` changes only when a rule or a pointer changes, never for the state of the work.
 2. **Version:** agreed with the author; `CFBundleShortVersionString` in `app/Resources/Info.plist`, the notes in `docs/releases/<version>.md`, and the version's line at the top of `CHANGELOG.md`: what it added, in a few words.
 3. **Reviews of the whole branch** (`git diff main...HEAD`), in one round with one pick (the author, 2026-12-18). The task reviews of §4 stay as they are.
-   1. Once the docs and the version are done, Claude spawns the **code reviewer** and the **security reviewer** (§7) at the same time, without waiting to be asked. In the same message it asks the author to run `/thermo-nuclear-code-quality-review`; only the author can start it.
+   1. Once the docs and the version are done, Claude spawns the **code reviewer**, the **everyday reviewer** and, where the branch touches what it looks at, the **security reviewer** (§7) at the same time, without waiting to be asked. A reviewer left out is named in Progress with why. In the same message it asks the author to run `/thermo-nuclear-code-quality-review`; only the author can start it.
    2. When all of them have reported, Claude shows the author one numbered list, by review, most severe first, with its opinion on each finding (fix it or leave it, and why). A review that ends earlier gets no list of its own, and a point two reviews found is listed once.
    3. The author picks once; Claude fixes what was picked, runs `make test` and commits. When a fix changes logic, the task reviewer reads the fixes' diff, as in §4.
 4. **Manual checks of the branch:** each one is marked ✅ or ❌, or moves to "Need to test later" with its reason, or is removed with the author's OK.
@@ -81,30 +81,23 @@ On a branch of its own (never on `main`), one task at a time:
 
 ## 7. Agents
 
-- **Every agent spawned for Shepit runs on Sonnet 5.5**: the Agent tool with `model: "sonnet"` and `effort: "high"`. Sonnet 5.5's guidance starts routine agentic coding at `medium` and keeps `high` as the floor where judgement is the work; reviews and critique are. This file is the author's request for these agents and that effort (2026-11-24).
-- **Agents only read and report.** They don't edit files, commit, push or install. What they find comes back to the main session, which decides and fixes.
+Each agent's brief is a file in `.claude/agents/`, with its model, effort and tools; Claude spawns it by its name. A change to a brief is made in its file.
+
+| Agent | When | What it looks for |
+|---|---|---|
+| `plan-critic` | the plan is written (§3) | what is really wrong with the plan |
+| `plan-improver` | together with the critic (§3) | a shorter and surer way to the same result |
+| `task-reviewer` | after each task (§4), and on fixes that change logic (§5) | the task's diff: complete, smallest, no bugs |
+| `code-reviewer` | the end of every branch (§5) | correctness of the whole branch |
+| `everyday-reviewer` | the end of a branch that changes what the app does (§5) | situations nobody tried, failures that say nothing |
+| `security-reviewer` | the end of a branch that touches the network, files or databases Shepit writes, permissions, logs, or files the user picks (§5) | security and privacy |
+
+- **Every agent spawned for Shepit runs on Sonnet 5.5** at `effort: "high"`. Sonnet 5.5's guidance starts routine agentic coding at `medium` and keeps `high` as the floor where judgement is the work; reviews and critique are. This file is the author's request for these agents and that effort (2026-11-24; the everyday reviewer, 2026-12-18).
+- **An agent missing from the session's list** (a worktree session reads `.claude/agents/` from the main checkout, which may be on an older commit): a general-purpose agent with `model: "sonnet"` and `effort: "high"`, told to follow that file.
+- **Agents only read and report.** They have no tools for editing files; Bash is for reading, tests and experiments in a temporary folder. They don't commit, push or install. What they find comes back to the main session, which decides and fixes.
 - **Each finding:** `file:line` (or the plan's task), what is wrong, a concrete case where it goes wrong, how sure the agent is, and a fix. Most severe first; nothing about style unless the brief asks.
-- **Every brief names** the spec, the plan, the diff or files to read, the rules in `CLAUDE.md` (all local, no iCloud defaults, the author's `settings.json` untouched, call content confidential), and the report format above.
-
-### The plan critic
-
-> Read the spec and the plan. Your job is to find everything really wrong with the plan, and to be as harsh as the facts allow: tasks in the wrong order, steps missing, a task that can't be done as written, anything the spec asks for that no task builds, tests that would not catch the mistake they are for, risks nobody named, and places where the plan contradicts the code as it is now (read the code it touches). Only real problems, each with the case where it bites. Don't propose a new design; say what breaks.
-
-### The plan improver
-
-> Read the spec and the plan. Find what is best in the plan and make it better: a shorter way to the same result, work that can be dropped or merged, existing code to reuse (read the code it touches), an order that reaches the first thing the author can look at sooner, tests that cover more with less, and anything that makes a task easier to carry out exactly as written. Each suggestion with what it saves or what it makes surer.
-
-### The task reviewer
-
-> Load the `ponytail` skill and review the task's diff by its rules: the smallest complete change, nothing nobody asked for, existing helpers used, nothing left half done (callers, tests, fixtures). Then check that the diff does what the task and the spec's sections say, find bugs (edge cases, wrong state, what breaks for a caller), check that new branches have tests, and go through the plan's review focus where it touches this task. On a task the plan marks risky, read every caller of what changed. Run `EXPLAIN QUERY PLAN` on every SQL statement the task adds or changes, against a file made from the store's schema and upgrades, and report a scan of a whole table or a temporary B-tree that the code doesn't call a read by design.
-
-### The code reviewer (end of branch)
-
-> Review the whole branch, `git diff main...HEAD`, for correctness: bugs, data loss, wrong state between parts, races, what breaks for an old settings file or database. Use the `code-review` skill on the branch if it runs for you; if not, review by hand to the same brief.
-
-### The security reviewer (end of branch)
-
-> Review the whole branch, `git diff main...HEAD`, for security and privacy: anything sent over the network, user data written outside its setting's folder or to a synced folder, call content or file paths in logs, files and databases written with loose permissions or without care, input from files the user picks. Use the `security-review` skill on the branch if it runs for you; if not, review by hand to the same brief.
+- **The rules every review checks** are in `CLAUDE.md`: all local, no iCloud defaults, the author's `settings.json` untouched, call content confidential.
+- **What Claude tells the agent** when it spawns it: the spec, the plan, the diff or files to read, and the plan's review focus.
 
 ## 8. Tests and checks
 
@@ -118,7 +111,7 @@ On a branch of its own (never on `main`), one task at a time:
 |---|---|
 | What every session needs, and only what stays true from one branch to the next | `CLAUDE.md` |
 | Where the work stands: what is merged, what is built now, what comes next | `docs/future-ideas.md` ("Next"), and the plan's Progress for the part being built |
-| This process | `docs/process.md` |
+| This process | `docs/process.md`; the agents' briefs: `.claude/agents/` |
 | How the code fits together | `docs/architecture.md` |
 | Ideas, the build order, left open, set aside | `docs/future-ideas.md` |
 | Designs | `docs/features/specs/` |
