@@ -635,7 +635,14 @@ From the author, 2026-12-16:
   - **Dictations:** AppKit's reentrant table warning, Clear history at the moment a search starts, an app's missing icon remembered until restart, a closed window keeping the search ("Dictations look: left open"; no longer part of Next item 13); the old `history.log` left on disk ("Dictations and Dictionary: left open").
   - **Dictionary:** what was its own Next item, "Dictionary rule fixes" (a rule that takes away a sentence's capital letter, a refused rule's error that stays, a long phrase cut with no hint, «Foo» and «foo», a line break in a hand-edited replace value), and a rule refused by a hand edit of the last 2 s ("Dictionary look: left open"); a term twice in a hand-edited file, and text dragged in that equals a term ("Dictionary section" under "Dictations and Dictionary: left open").
   - **Window:** a minimized window's old Home ("Window shell: left open"); an arrow that names a step a click then skips ("Back and forward: left open").
-  - **Microphone:** the whole of "Ask for the microphone again" above, no longer a Next item of its own.
+  - **Microphone:**
+    - **On a new install, a meeting can't start until you have dictated once** (the author, 2026-12-18; in 0.13.0). Only a dictation asks macOS for the microphone.
+      - **Why:** `AudioRecorder.start` (a dictation) asks while the answer is undetermined; `AudioRecorder.startStream` (a meeting) only fails. The alert sends the user to System Settings → Privacy & Security → Microphone, but an app that has never asked isn't listed there. Home and the 🎙 menu say nothing either: they warn only once access is denied.
+      - **What:** starting a meeting asks for the microphone, and the transcript starts once it is allowed. Until Shepit has asked, Home's "Needs attention" and the 🎙 menu have a button that asks, so the answer can be given before the first call (the author's idea). `Permissions.requestMicrophone` can already ask, but nothing calls it before a denial.
+      - **To settle in the plan:** what a transcript started by the call panel does while macOS's prompt waits for an answer.
+      - README's one-time setup ("Make your first dictation") and its "no microphone access" row change with it.
+      - Related: "A first-run wizard" above (Next item 6), which would ask for every permission at once.
+    - The whole of "Ask for the microphone again" above, no longer a Next item of its own. The bug above may be its cause.
   - **Tests:** the `UserDefaults` files the tests leave in `~/Library/Preferences` ("Back and forward: left open").
   - **Left out on purpose** (not bugs, or set aside by the author): checks that wait for calls, structure leftovers, performance points (they belong to Next item 5), "Set aside", Auto mixing Ukrainian and English, one voice split into two `Person N` (stays in Next item 14), entries cut mid-sentence (stays in Next item 8).
 
