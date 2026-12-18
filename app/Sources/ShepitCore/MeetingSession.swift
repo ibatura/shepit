@@ -269,7 +269,7 @@ public final class MeetingSession {
             }
         } catch {
             capturing = false
-            try? FileManager.default.removeItem(at: config.noteFile) // only front matter so far
+            writer.remove() // only front matter so far
             callWAV = nil
             micWAV = nil
             streams = [:]
@@ -700,7 +700,7 @@ public final class MeetingSession {
     /// False, and nothing changes, when there are entries or the session is not done.
     @discardableResult public func removeEmptyNote() -> Bool {
         guard case .done = state, written.isEmpty else { return false }
-        try? FileManager.default.removeItem(at: config.noteFile)
+        writer.remove()
         return true
     }
 

@@ -98,6 +98,27 @@ struct MeetingsModelTests {
         #expect(on.notice == .init(title: "Nobody recognised", message: "Everyone here has a name."))
     }
 
+    /// Locate note… (known bugs design §4.5): the same file through a link or in another letter case.
+    @Test func aNoteAnotherMeetingHasIsToldByItsFile() async throws {
+        let (model, store, id, file, dir) = try rig()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try store.rename(id, title: "Daily")
+        _ = try store.add(path: dir.appending(path: "gone.md").path, start: Date(), duration: nil, title: "Lost", app: nil, you: nil, entries: [])
+        model.reload()
+        let lost = try #require(model.meetings.first { $0.title == "Lost" }), link = dir.appending(path: "link.md")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: file)
+        for other in [file, link, dir.appending(path: "N.md")] {
+            model.notice = nil
+            model.use(other, for: lost)
+            #expect(model.notice == .init(title: "Can't use this note", message: "It is already in the list as “Daily”."), "\(other.path)")
+        }
+        let copy = dir.appending(path: "copy.md")
+        try FileManager.default.copyItem(at: file, to: copy)
+        model.notice = nil
+        model.use(copy, for: lost)
+        #expect(try model.notice == nil && store.meeting(lost.id)?.path == copy.path)
+    }
+
     // Detect again (known bugs design §4.2)
 
     @MainActor private struct Detector {

@@ -369,11 +369,19 @@ final class MeetingsModel {
         guard let meeting = open?.meeting,
               let url = choose(message: String(localized: "Where is the note of “\(MeetingPage.title(meeting.title, meeting.app))”?"), prompt: String(localized: "Use this note"),
                                several: false, in: URL(fileURLWithPath: meeting.path).deletingLastPathComponent())?.first else { return }
-        if url.path == live?.note {
+        use(url, for: meeting)
+    }
+
+    /// The note chosen for a meeting, unless it is another one's: the same file, also through a link or in another letter
+    /// case (known bugs design §4.5).
+    func use(_ url: URL, for meeting: MeetingStore.Meeting) {
+        let chosen = Self.identity(url.path)
+        let same = { (path: String) in path == url.path || (chosen != nil && chosen?.isEqual(Self.identity(path)) == true) }
+        if let note = live?.note, same(note) {
             notice = Notice(title: String(localized: "Can't use this note"), message: String(localized: "It is the transcript being recorded now."))
             return
         }
-        if let other = meetings.first(where: { $0.path == url.path && $0.id != meeting.id }) {
+        if let other = meetings.first(where: { $0.id != meeting.id && same($0.path) }) {
             notice = Notice(title: String(localized: "Can't use this note"),
                             message: String(localized: "It is already in the list as “\(MeetingPage.title(other.title, other.app))”."))
             return
@@ -449,6 +457,11 @@ final class MeetingsModel {
     }
 
     private func file(_ path: String) -> String { URL(fileURLWithPath: path).lastPathComponent }
+
+    /// What tells a file from every other, whatever its path reads; nil for a missing one.
+    private static func identity(_ path: String) -> NSObjectProtocol? {
+        (try? URL(fileURLWithPath: path).resolvingSymlinksInPath().resourceValues(forKeys: [.fileResourceIdentifierKey]))?.fileResourceIdentifier
+    }
 
     /// A file chooser for `.md` notes (or files of `types`), opening in `folder` when it exists; nil when cancelled.
     private func choose(message: String, prompt: String, several: Bool, types: [String] = ["md"], in folder: URL) -> [URL]? {
