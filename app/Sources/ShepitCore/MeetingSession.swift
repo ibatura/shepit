@@ -321,7 +321,7 @@ public final class MeetingSession {
         if first > end { block = [Float](repeating: 0, count: first - end) + block } // a gap: keep indexes aligned
         else if first < end { block = Array(block.dropFirst(min(block.count, end - first))) }
         if Self.keepToSound(&block), noisyStreams.insert(stream).inserted {
-            NSLog("Shepit meeting: %@ audio had samples that aren't sound at %.1f s; they were made silent",
+            NSLog("Shepit meeting: %@ audio had samples that aren't sound at %.1f s; they were made silent or cut to full scale",
                   stream == .call ? "call" : "microphone", Double(end) / 16_000)
         }
         if stream == .call {

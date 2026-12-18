@@ -52,9 +52,7 @@ extension AppHost {
         switch effect {
         case .lookFor(let app):
             Task.detached {
-                // A Meet tab is seen by the titles of browser windows and tabs; Slack's huddle by its window's mute button.
-                let windows = MeetingApps.scan(limit: 2, depth: app == .meet ? .titles : .mute, only: app).windows
-                let found = MeetingTitle.detect(windows).app == app
+                let found = MeetingApps.sees(app)
                 await MainActor.run { _ = self.callEvent(.found(app, found)) }
             }
         case .lookForName:

@@ -8,8 +8,6 @@ import ShepitCore
 /// asks, and a moment later: a lookup right at Start saw an empty call window (2026-11-04). So Shepit asks them
 /// to keep it built (AXManualAccessibility) at launch, when one of them starts, and at Start.
 enum MeetingApps {
-    static let callApps = ["Microsoft Teams", MeetingTitle.zoom, MeetingTitle.slack]
-
     /// What one look found. AXUIElement is a CF reference, usable from any thread.
     struct Scan: @unchecked Sendable {
         var windows: [MeetingTitle.Window] = []
@@ -41,7 +39,7 @@ enum MeetingApps {
 
     /// The running meeting apps, or only those of `only`.
     private static func apps(only: CallApp? = nil) -> [(NSRunningApplication, String)] {
-        let names = only.map(names(of:)) ?? MeetingTitle.browsers + callApps
+        let names = only.map(names(of:)) ?? CallApp.allCases.flatMap(names(of:))
         return NSWorkspace.shared.runningApplications.compactMap { app in
             // Regular apps only: helper processes ("Google Chrome Helper (Renderer)", dozens of them) have no
             // windows and each one could hold the lookup for the whole AX timeout — that made Start take 6–8 s.
@@ -59,6 +57,12 @@ enum MeetingApps {
             AXUIElementSetMessagingTimeout(element, 0.3)
             AXUIElementSetAttributeValue(element, "AXManualAccessibility" as CFString, kCFBooleanTrue)
         }
+    }
+
+    /// Whether a checked holder's call is in its app's windows: a Meet tab by the titles of browser windows and tabs,
+    /// Slack's huddle by its window's mute button (Slack calls design §4.2).
+    static func sees(_ app: CallApp) -> Bool {
+        MeetingTitle.detect(scan(limit: 2, depth: app == .meet ? .titles : .mute, only: app).windows).app == app
     }
 
     /// How far a look goes: window and tab titles only; also the call's mute button; also the name on a Meet page.

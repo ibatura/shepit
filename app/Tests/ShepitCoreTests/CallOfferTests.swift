@@ -28,7 +28,7 @@ struct CallOfferTests {
         #expect(CallSource(bundleID: "com.microsoft.teams2.modulehost") == .app(.teams))
         #expect(CallSource(bundleID: "us.zoom.xos") == .app(.zoom))
         #expect(CallSource(bundleID: "com.google.Chrome.helper") == .checked(.meet))
-        #expect(CallSource(bundleID: "com.microsoft.edgemac") == .browser)
+        #expect(CallSource(bundleID: "com.microsoft.edgemac") == .checked(.meet))
         // Slack's helper holds the microphone in a huddle (Slack calls design §4, probe of 2026-12-11).
         #expect(CallSource(bundleID: "com.tinyspeck.slackmacgap.helper") == .checked(.slack))
         #expect(CallSource(bundleID: "com.tinyspeck.slackmacgap") == .checked(.slack))
