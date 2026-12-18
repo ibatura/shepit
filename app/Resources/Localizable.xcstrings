@@ -11,18 +11,18 @@
         }
       }
     },
-    "%@\nThese notes could not be put back and keep the new names: %@" : {
+    "%@\nThese notes could not be put back as they were: %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@\nThese notes could not be put back and keep the new names: %2$@"
+            "value" : "%1$@\nThese notes could not be put back as they were: %2$@"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@\nЦі нотатки не вдалося повернути, і вони зберігають нові імена: %2$@"
+            "value" : "%1$@\nЦі нотатки не вдалося повернути до попереднього стану: %2$@"
           }
         }
       }

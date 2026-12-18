@@ -94,14 +94,16 @@ public final class MeetingStore {
     /// nil when a meeting with this path is already listed.
     public func add(path: String, start: Date, duration: TimeInterval?, title: String?, app: String?, you: String?, language: String? = nil,
                     entries: [MeetingNote.Entry], samples: [Place: VoiceSample] = [:], seconds: [Place: Double] = [:]) throws -> Int? {
-        try sqlite.transaction {
-            try sqlite.run("INSERT OR IGNORE INTO meetings (path, title, app, start, duration, you, language) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                           [path, title, app, start.timeIntervalSince1970, duration, you, language])
+        try transaction {
+            // Only the same path reads as listed: any other refusal is an error.
+            try sqlite.run("""
+                INSERT INTO meetings (path, title, app, start, duration, you, language) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (path) DO NOTHING
+                """, [path, title, app, start.timeIntervalSince1970, duration, you, language])
             guard sqlite.changes == 1 else { return nil }
             let id = try sqlite.rows("SELECT last_insert_rowid()") { $0.int(0) }[0]
             let labelled = entries.filter { $0.label != nil }
             for (entry, place) in zip(labelled, MeetingNote.places(labelled.map(\.timestamp))) {
-                try sqlite.run("INSERT OR IGNORE INTO people (meeting, key) VALUES (?, ?)", [id, entry.label])
+                try sqlite.run("INSERT INTO people (meeting, key) VALUES (?, ?) ON CONFLICT (meeting, key) DO NOTHING", [id, entry.label])
                 if sqlite.changes == 1, let label = entry.label {
                     // A label that is a name ("[Olena]" in a note added by hand) is that person.
                     try link(id, key: label, to: label == you ? youID() : personID(named: label))
@@ -199,7 +201,7 @@ public final class MeetingStore {
     }
 
     public func remove(_ meeting: Int) throws {
-        try sqlite.transaction {
+        try transaction {
             for table in ["lines", "people", "samples", "declined"] { try sqlite.run("DELETE FROM \(table) WHERE meeting = ?", [meeting]) }
             try sqlite.run("DELETE FROM meetings WHERE id = ?", [meeting])
             try dropUnlistedPersons()
@@ -288,13 +290,13 @@ public final class MeetingStore {
         public var errorDescription: String? { "\(path)\n\(reason)" }
     }
 
-    /// A change that failed after some notes were written, of which `paths` could not be put back: they keep the new
-    /// names while the store doesn't.
+    /// A change that failed after some notes were written, of which `paths` could not be put back: they keep the change
+    /// while the store doesn't.
     public struct NotesNotPutBack: LocalizedError {
         public var reason: String
         public var paths: [String]
         public var errorDescription: String? {
-            String(localized: "\(reason)\nThese notes could not be put back and keep the new names: \(paths.joined(separator: ", "))")
+            String(localized: "\(reason)\nThese notes could not be put back as they were: \(paths.joined(separator: ", "))")
         }
     }
 
@@ -307,32 +309,26 @@ public final class MeetingStore {
         try transaction {
             let before = try meetings.map { (people: try people($0.id), lines: try lines($0.id)) }
             let value = try body()
-            var written: [(note: URL, text: String)] = []
-            do {
-                for (meeting, before) in zip(meetings, before) {
-                    let after = (people: try people(meeting.id), lines: try lines(meeting.id))
-                    let note = URL(fileURLWithPath: meeting.path)
-                    guard FileManager.default.fileExists(atPath: note.path) else { continue }
-                    do {
-                        let text = try String(contentsOf: note, encoding: .utf8)
-                        let changed = MeetingPage.relabelled(text, before: before, after: after)
-                        guard changed != text else { continue }
-                        try Data(changed.utf8).write(to: note, options: .atomic)
-                        written.append((note, text))
-                    } catch {
-                        throw NoteNotChanged(path: meeting.path, reason: error.localizedDescription)
-                    }
+            for (meeting, before) in zip(meetings, before) {
+                let after = (people: try people(meeting.id), lines: try lines(meeting.id))
+                let note = URL(fileURLWithPath: meeting.path)
+                guard FileManager.default.fileExists(atPath: note.path) else { continue }
+                do {
+                    let text = try String(contentsOf: note, encoding: .utf8)
+                    try write(MeetingPage.relabelled(text, before: before, after: after), to: note, was: text)
+                } catch {
+                    throw NoteNotChanged(path: meeting.path, reason: error.localizedDescription)
                 }
-            } catch {
-                var notPutBack: [String] = []
-                for (note, text) in written.reversed() {
-                    do { try Data(text.utf8).write(to: note, options: .atomic) } catch { notPutBack.append(note.path) }
-                }
-                guard notPutBack.isEmpty else { throw NotesNotPutBack(reason: error.localizedDescription, paths: notPutBack) }
-                throw error
             }
             return value
         }
+    }
+
+    /// Writes a changed note inside a transaction, which puts it back if it fails.
+    private func write(_ text: String, to note: URL, was old: String) throws {
+        guard text != old else { return }
+        try Data(text.utf8).write(to: note, options: .atomic)
+        undo.append((note.path, { try Data(old.utf8).write(to: note, options: .atomic) }))
     }
 
     /// Deletes lines from a meeting (the author, 2026-11-19): their entries leave the note, and their rows, with words and
@@ -358,8 +354,7 @@ public final class MeetingStore {
                     }
                 }
             }
-            guard kept != text else { return }
-            do { try Data(kept.utf8).write(to: note, options: .atomic) } catch { throw NoteNotChanged(path: meeting.path, reason: error.localizedDescription) }
+            do { try write(kept, to: note, was: text) } catch { throw NoteNotChanged(path: meeting.path, reason: error.localizedDescription) }
         }
     }
 
@@ -367,7 +362,11 @@ public final class MeetingStore {
     public func remove(_ meeting: Meeting, trash: Bool) throws {
         try transaction {
             try remove(meeting.id)
-            if trash { try FileManager.default.trashItem(at: URL(fileURLWithPath: meeting.path), resultingItemURL: nil) }
+            guard trash else { return }
+            let note = URL(fileURLWithPath: meeting.path)
+            var trashed: NSURL?
+            try FileManager.default.trashItem(at: note, resultingItemURL: &trashed)
+            if let trashed { undo.append((note.path, { try FileManager.default.moveItem(at: trashed as URL, to: note) })) }
         }
     }
 
@@ -383,23 +382,34 @@ public final class MeetingStore {
                                                  calendar: calendar) { fm.fileExists(atPath: $0.path) }
             if target != note { try relink(meeting.id, path: target.path) }
             let text = try String(contentsOf: note, encoding: .utf8)
-            let titled = MeetingNote.settingTitle(text, title)
-            if titled != text { try Data(titled.utf8).write(to: note, options: .atomic) }
+            try write(MeetingNote.settingTitle(text, title), to: note, was: text)
             guard target != note else { return }
-            do {
-                try fm.moveItem(at: note, to: target)
-            } catch {
-                if titled != text { try? Data(text.utf8).write(to: note, options: .atomic) }
-                throw error
-            }
+            try fm.moveItem(at: note, to: target)
+            undo.append((note.path, { try fm.moveItem(at: target, to: note) }))
         }
         // Best effort: the names file only prefills the name dialog.
         try? MeetingNames.save(MeetingNames.renaming(MeetingNames.load(namesFile), start: meeting.start, to: title, app: meeting.app), to: namesFile)
     }
 
-    /// Runs `body` as one change: all of it is kept, or none when it throws.
+    /// What puts back the files a transaction wrote, oldest first, each with its note's path.
+    private var undo: [(note: String, step: () throws -> Void)] = []
+
+    /// Runs `body` as one change: all of it is kept, or none when it throws or can't be committed (another connection
+    /// reads for too long). The notes it wrote go back too (known bugs design §4.5): each level of a nested one puts back
+    /// its own, and what it keeps is the outer one's to put back.
     public func transaction<T>(_ body: () throws -> T) throws -> T {
-        try sqlite.transaction(body)
+        let before = undo.count
+        do {
+            let value = try sqlite.transaction(body)
+            if !sqlite.inTransaction { undo = [] }
+            return value
+        } catch {
+            let steps = undo[before...].reversed()
+            undo.removeSubrange(before...)
+            let notPutBack = steps.filter { step in (try? step.step()) == nil }.map(\.note)
+            guard notPutBack.isEmpty else { throw NotesNotPutBack(reason: error.localizedDescription, paths: notPutBack) }
+            throw error
+        }
     }
 
     /// Version 1's layout; later versions are `upgrades`.
@@ -417,8 +427,6 @@ public final class MeetingStore {
           meeting INTEGER NOT NULL, timestamp TEXT NOT NULL, ord INTEGER NOT NULL, original TEXT NOT NULL, current TEXT NOT NULL,
           PRIMARY KEY (meeting, timestamp, ord))
         """,
-        "CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)",
-        "INSERT INTO schema_version (version) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM schema_version)",
     ]
 
     /// Version 2 (voices design §7): persons, voice samples, talk time and words per line. Names already given, and labels

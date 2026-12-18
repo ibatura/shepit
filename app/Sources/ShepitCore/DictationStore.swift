@@ -136,7 +136,5 @@ public final class DictationStore {
           id INTEGER PRIMARY KEY, time REAL NOT NULL, app_name TEXT, app_bundle_id TEXT, text TEXT NOT NULL, words INTEGER NOT NULL)
         """,
         "CREATE INDEX IF NOT EXISTS dictations_time ON dictations (time)",
-        "CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)",
-        "INSERT INTO schema_version (version) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM schema_version)",
     ]
 }

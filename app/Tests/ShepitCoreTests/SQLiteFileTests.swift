@@ -84,6 +84,46 @@ struct SQLiteFileTests {
         #expect(try sqlite.rows("SELECT twice(a) FROM t ORDER BY rowid") { $0.text(0) ?? "NULL" } == ["abab", "NULL", "NULL"])
     }
 
+    /// Known bugs design §4.5: a background read opens its own connection while a change on the main thread may hold the
+    /// write lock for long (a note in iCloud Drive).
+    @Test func anOpenAndAReadDontWaitForAnotherConnectionsWrite() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let upgrades = ["ALTER TABLE t ADD COLUMN b INTEGER"]
+        let writer = open(upgrades)
+        try writer.run("INSERT INTO t (a) VALUES (1)")
+        try writer.transaction {
+            try writer.run("INSERT INTO t (a) VALUES (2)")
+            let reader = open(upgrades)
+            reader.busyTimeout = 0 // any wait would fail
+            #expect(try reader.rows("SELECT a FROM t") { $0.int(0) } == [1])
+        }
+    }
+
+    /// Clear history… at the moment a search starts: the file is there when the read looks, and gone when it opens it.
+    @Test func aReadNeverCreatesTheFile() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = file
+        for _ in 0..<300 {
+            try open([]).run("INSERT INTO t (a) VALUES (1)")
+            DispatchQueue.concurrentPerform(iterations: 2) { i in
+                if i == 0 { try? FileManager.default.removeItem(at: file) }
+                else { _ = try? SQLiteFile(file: file, schema: []).rows("SELECT 1") { $0.int(0) } }
+            }
+            guard !FileManager.default.fileExists(atPath: file.path) else {
+                Issue.record("a read made the file again")
+                return
+            }
+        }
+    }
+
+    @Test func everyFileHasItsVersionRow() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try open([]).run("INSERT INTO t (a) VALUES (1)")
+        try open([]).run("INSERT INTO t (a) VALUES (2)")
+        #expect(try read("SELECT version FROM schema_version") == [1])
+    }
+
     /// Query plans design §7.5: a transaction that reads, then writes, waits for another connection's write instead of
     /// failing at once with "database is locked" (SQLite skips the busy timeout for a reader that asks for the write lock).
     @Test func aTransactionWaitsForAnotherConnectionsWrite() throws {
