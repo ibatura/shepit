@@ -165,6 +165,7 @@ extension AppHost {
     /// picked for this meeting; without it, the call's (meeting languages spec §5).
     func startMeeting(title: String?, app: CallApp?, mute muteButton: MuteButton? = nil, fromCall: Bool = false, language: String? = nil) {
         guard !meetingActive, meetingMissing == nil else { return }
+        let title = title.flatMap(MeetingPage.name) // one line, as a window title may not be: the note, Home and the names agree
         let settings = settings
         let start = Date()
         meetingNamesBefore = nil
