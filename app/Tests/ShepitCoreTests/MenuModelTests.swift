@@ -115,6 +115,8 @@ struct MenuModelTests {
         let items = MenuModel.build(view { $0.accessibilityGranted = false; $0.microphoneDenied = true })
         #expect(items[0].action == .grantAccessibility)
         #expect(items[1].action == .grantMicrophone)
+        let notAsked = MenuModel.build(view { $0.microphoneNotAsked = true })
+        #expect(notAsked[0].title == "⚠ Shepit hasn't asked for the microphone yet — click to allow" && notAsked[0].action == .grantMicrophone)
     }
 
     @Test func actionItemsCarryTheirActions() {

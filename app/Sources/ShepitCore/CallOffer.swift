@@ -76,6 +76,8 @@ public struct CallOffer: Sendable {
         /// Home's Start for the call that runs now (`current`), with its offer on screen or not.
         case startCurrent
         case sessionStarted(byPanel: Bool)
+        /// The start asked for (`Effect.start`) can't happen, or its call is over: an offer's comes back.
+        case startRefused
         /// Stop was pressed or the session stopped by itself: it is finishing.
         case sessionStopping
         case sessionFinished(entries: Int, detail: String)
@@ -186,8 +188,9 @@ public struct CallOffer: Sendable {
     private var earlier: [Call] = []
     private var session: Session?
     private var ready: (until: Date, detail: String)?
-    /// A start asked of the host and not confirmed yet.
-    private var starting: (outcome: Outcome, app: CallApp)?
+    /// A start asked of the host and not confirmed or refused yet: macOS's microphone prompt can take a while. `outcome`:
+    /// how its offer ended; nil for Home's Start of a call answered before.
+    private var starting: (outcome: Outcome?, app: CallApp)?
     /// Since when the pointer is on the panel, and how long it held the countdowns before: `panelTime`.
     private var pointerSince: Date?
     private var pointerHeld: TimeInterval = 0
@@ -252,7 +255,7 @@ public struct CallOffer: Sendable {
         lastEvent = now
         var effects: [Effect] = []
         earlier = earlier.filter { !$0.ended(now) && follows($0.source, settings) }
-        if newer?.ended(now) == true { newer = nil }
+        if let next = newer, next.ended(now) || !follows(next.source, settings) { newer = nil }
         switch event {
         case .took(let source, let pid):
             holders[pid] = source
@@ -301,7 +304,7 @@ public struct CallOffer: Sendable {
             guard call?.phase == .checking(next: nil), app == call?.source.kind else { break }
             if found {
                 call?.source = .app(app)
-                effects += offer(now, settings)
+                if follows(.app(app), settings) { effects += offer(now, settings) } // not one turned Off during the look
             } else {
                 call?.phase = retry
                 if let pid = call?.pid { notCalls.insert(pid) }
@@ -330,7 +333,8 @@ public struct CallOffer: Sendable {
             if case .offered = call?.phase {
                 effects.append(start(app, .started, settings)) // counted like its offer's Start
             } else {
-                effects.append(.start(title: call?.title, app: app, language: language(settings))) // the offer was answered already, or never shown
+                starting = starting ?? (nil, app) // the offer was answered already, or never shown; or this start waited for a prompt
+                effects.append(.start(title: call?.title, app: app, language: language(settings)))
             }
         case .pressedOther:
             switch panel {
@@ -350,7 +354,7 @@ public struct CallOffer: Sendable {
             if call?.app != nil { call?.picked = language }
         case .sessionStarted(let byPanel):
             // Counted as started only now: a start that failed (model missing, folder error) never gets here.
-            if byPanel, let starting { effects.append(.record(starting.outcome, app: starting.app)) }
+            if byPanel, let starting, let outcome = starting.outcome { effects.append(.record(outcome, app: starting.app)) }
             starting = nil
             let confirmed = call?.app != nil && call?.phase != .pending
             session = Session(ours: byPanel || confirmed)
@@ -359,6 +363,11 @@ public struct CallOffer: Sendable {
             default: break
             }
             ready = nil
+        case .startRefused:
+            // Also after an automatic start, as an offer: a countdown would run into the same refusal.
+            let offered = Phase.offered(since: panelTime(now), auto: false)
+            if starting?.outcome != nil, session == nil, let app = call?.app, app == starting?.app, call?.phase == .quiet { call?.phase = offered }
+            starting = nil
         case .sessionStopping:
             session?.end = .stopping
         case .sessionFinished(let entries, let detail):

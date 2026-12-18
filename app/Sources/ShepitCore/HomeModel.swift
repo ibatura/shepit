@@ -77,6 +77,10 @@ public enum HomeModel {
             warnings.append(Home.Warning(text: String(localized: "Microphone access denied"),
                                          button: Home.Button(title: String(localized: "Open System Settings"), action: .grantMicrophone)))
         }
+        if view.microphoneNotAsked {
+            warnings.append(Home.Warning(text: String(localized: "Shepit hasn't asked for the microphone yet"),
+                                         button: Home.Button(title: String(localized: "Allow…"), action: .grantMicrophone)))
+        }
         let missing = missingModels(view)
         if !missing.models.isEmpty {
             warnings.append(Home.Warning(text: String(localized: "Not downloaded: \(missing.models.joined(separator: ", "))"),

@@ -106,6 +106,7 @@ extension AppHost {
         guard !meetingActive, meetingMissing == nil, !startingByHand else { return }
         startingByHand = true
         defer { startingByHand = false }
+        guard await Permissions.askMicrophone() else { return showAlert(Permissions.noMicrophone) }
         let settings = settings
         let front = NSWorkspace.shared.frontmostApplication
         // The call that runs now, if Shepit follows one: with another app's call open too (a huddle), only its windows name
@@ -241,6 +242,7 @@ extension AppHost {
         } catch {
             restoreMeetingNames() // a transcript that never started leaves no name behind
             showAlert(error.localizedDescription)
+            if fromCall { callEvent(.startRefused) }
             return
         }
         session.onNotice = { [weak self] in self?.panel.message(verbatim: $0, symbol: .warning) }

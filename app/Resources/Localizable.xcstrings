@@ -1509,6 +1509,16 @@
         }
       }
     },
+    "Allow the microphone" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дозвольте мікрофон"
+          }
+        }
+      }
+    },
     "Allow…" : {
       "localizations" : {
         "uk" : {
@@ -6313,6 +6323,16 @@
         }
       }
     },
+    "Shepit hasn't asked for the microphone yet" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shepit ще не просив доступу до мікрофона"
+          }
+        }
+      }
+    },
     "Shepit itself: starting at login, sounds, and its files." : {
       "localizations" : {
         "uk" : {
@@ -7148,6 +7168,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Час у заголовку кожного рядка нових нотаток. «Від початку» рахує від «Почати»"
+          }
+        }
+      }
+    },
+    "The transcript starts once it is allowed." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Транскрипт почнеться, щойно ви його дозволите."
           }
         }
       }
@@ -8821,6 +8851,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "⚠ Не завантажено — %@"
+          }
+        }
+      }
+    },
+    "⚠ Shepit hasn't asked for the microphone yet — click to allow" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⚠ Shepit ще не просив доступу до мікрофона — натисніть, щоб дозволити"
           }
         }
       }

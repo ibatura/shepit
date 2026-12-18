@@ -41,6 +41,10 @@ struct HomeModelTests {
             Home.Warning(text: "Accessibility not granted (needed to paste)", button: .init(title: "Allow…", action: .grantAccessibility)),
             Home.Warning(text: "Microphone access denied", button: .init(title: "Open System Settings", action: .grantMicrophone)),
         ])
+        // Never asked: it isn't in System Settings' list yet, so Shepit asks (known bugs design §7).
+        #expect(home { $0.microphoneNotAsked = true }.warnings == [
+            Home.Warning(text: "Shepit hasn't asked for the microphone yet", button: .init(title: "Allow…", action: .grantMicrophone)),
+        ])
     }
 
     // Settings review design §5: a model a job uses that isn't on this Mac.

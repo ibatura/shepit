@@ -220,6 +220,7 @@ final class AppHost: ControllerHost {
         view.history = lookups.history
         view.accessibilityGranted = lookups.accessibilityGranted
         view.microphoneDenied = lookups.microphoneDenied
+        view.microphoneNotAsked = lookups.microphoneNotAsked
         view.recentMeetings = lookups.recentMeetings
         return view
     }
@@ -231,6 +232,7 @@ final class AppHost: ControllerHost {
         var history: [DictationStore.Entry] = []
         var accessibilityGranted = true
         var microphoneDenied = false
+        var microphoneNotAsked = false
         var recentMeetings: [MeetingStore.Meeting] = []
     }
 
@@ -243,6 +245,7 @@ final class AppHost: ControllerHost {
         lookups = Lookups(downloaded: ModelCatalog.downloadedChoices(), meetingModels: MeetingModel.allCases.filter { $0.isDownloaded() },
                           history: recentHistory,
                           accessibilityGranted: Permissions.accessibilityGranted, microphoneDenied: Permissions.microphoneDenied,
+                          microphoneNotAsked: Permissions.microphoneNotAsked,
                           recentMeetings: (try? meetingStore.meetings(limit: HomeModel.recentCount)) ?? [])
     }
 

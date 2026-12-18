@@ -82,10 +82,18 @@ extension AppHost {
                 }
             }
         case .start(let title, let app, let language):
+            // A start that can't happen says why, and the offer comes back (known bugs design §4.4).
             if startingByHand {
-                break // the name dialog is open: that Start decides
+                NSApp.modalWindow?.orderFrontRegardless() // that Start's name dialog, if it is open: it decides
+                callEvent(.startRefused)
+            } else if meetingActive {
+                panel.message("Transcript is finishing", symbol: .info)
+                callEvent(.startRefused)
             } else if let missing = meetingMissing {
                 panel.message("Meeting transcript not started", detail: missing, symbol: .warning)
+                callEvent(.startRefused)
+            } else if Permissions.microphoneNotAsked {
+                startOnceAllowed(app)
             } else {
                 startMeeting(title: title, app: app, fromCall: true, language: language)
             }
@@ -98,6 +106,16 @@ extension AppHost {
             showWindow(.meetings)
         case .record(let outcome, let app):
             recordStats { try $0.insertOffer(OfferRow(time: Date(), app: app, outcome: outcome)) }
+        }
+    }
+
+    /// The first meeting on a new Mac (known bugs design §7): the start waits for macOS's microphone prompt, then goes on
+    /// with the call as it is by then. Refused, it fails as any other and says where to allow it.
+    private func startOnceAllowed(_ app: CallApp) {
+        panel.message("Allow the microphone", detail: String(localized: "The transcript starts once it is allowed."), symbol: .info)
+        Task {
+            _ = await Permissions.askMicrophone()
+            callEvent(callOffer.current?.app == app ? .startCurrent : .startRefused) // refused: the call is over
         }
     }
 }

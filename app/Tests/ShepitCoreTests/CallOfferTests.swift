@@ -105,6 +105,55 @@ struct CallOfferTests {
         #expect(m.send(.sessionStarted(byPanel: true), at: 30) == [])
     }
 
+    /// A start the host refuses (the name dialog is open, no model, no microphone) gives the offer back (known bugs design
+    /// §4.4), after an automatic one too, as an offer: a countdown would only run into the same refusal.
+    @Test(arguments: [CallMode.offer, .auto]) func aRefusedStartGivesTheOfferBack(mode: CallMode) {
+        var m = Machine()
+        m.settings.callModes[.teams] = mode
+        m.teamsCall()
+        if mode == .auto { m.send(.tick, at: 8) } else { m.send(.pressedMain, at: 8) }
+        #expect(m.log.contains(.start(title: nil, app: .teams)) && m.panel == nil)
+        m.send(.startRefused, at: 9)
+        #expect(m.panel == .offer(title: "Teams call", app: .teams, hidesIn: 15))
+        #expect(m.send(.pressedMain, at: 10) == [.start(title: nil, app: .teams)])
+        #expect(m.send(.sessionStarted(byPanel: true), at: 11) == [.record(.started, app: .teams)])
+    }
+
+    @Test func aRefusedStartFromHomeBringsNoOfferForAnAnsweredCall() {
+        var m = Machine()
+        m.teamsCall()
+        m.send(.pressedOther, at: 4)
+        #expect(m.send(.startCurrent, at: 10) == [.start(title: nil, app: .teams)])
+        m.send(.startRefused, at: 11)
+        #expect(m.panel == nil && m.offer.current?.app == .teams)
+    }
+
+    /// macOS's microphone prompt can stay up for long: the call may be over when it is answered.
+    @Test func aStartWhoseCallEndedIsForgotten() {
+        var m = Machine()
+        m.teamsCall()
+        m.send(.pressedMain, at: 4)
+        m.send(.released(pid: 1), at: 20)
+        m.send(.tick, at: 23)
+        m.send(.startRefused, at: 30)
+        #expect(m.panel == nil && m.offer.current == nil)
+        m.send(.took(.app(.zoom), pid: 2), at: 100)
+        m.send(.tick, at: 103)
+        m.send(.pressedOther, at: 104)
+        m.send(.startCurrent, at: 105)
+        #expect(m.send(.sessionStarted(byPanel: true), at: 105) == []) // not counted as the Teams offer's
+    }
+
+    /// The prompt answered: the host asks for the call that runs, and it still counts as its offer's start.
+    @Test func aStartThatWaitedForThePromptIsCountedOnce() {
+        var m = Machine()
+        m.teamsCall()
+        m.send(.pressedMain, at: 4)
+        m.send(.named("Weekly sync"), at: 6)
+        #expect(m.send(.startCurrent, at: 20) == [.start(title: "Weekly sync", app: .teams)])
+        #expect(m.send(.sessionStarted(byPanel: true), at: 20) == [.record(.started, app: .teams)])
+    }
+
     /// A browser counts with a Meet tab, Slack with a huddle window (Slack calls design §4).
     @Test(arguments: [CallApp.meet, .slack]) func aCheckedHolderCountsOnceItsCallIsSeen(app: CallApp) {
         var m = Machine()
@@ -669,7 +718,7 @@ struct CallOfferTests {
         var m = huddleOpen(dismissed: false)
         m.send(.took(.app(.teams), pid: teams), at: asked ? 11 : 9)
         #expect(m.send(.pressedMain, at: 10) == [.start(title: "Olena", app: .slack)])
-        if !asked { m.send(.sessionStarted(byPanel: true), at: 10) } // else macOS's prompt is up meanwhile
+        if !asked { m.send(.sessionStarted(byPanel: true), at: 10) } // else macOS's microphone prompt is up meanwhile
         m.send(.tick, at: 15)
         #expect(m.offer.current?.app == .slack && m.panel == nil)
         m.send(.sessionStarted(byPanel: true), at: 20)
@@ -973,16 +1022,16 @@ struct CallOfferTests {
 
     /// Off means no offers (known bugs design §4.1): the app's call still ends the transcript started by hand for it,
     /// and is followed only while that one runs.
-    @Test(arguments: [0.0, 5]) func anAppSetToOffIsFollowedOnlyForTheEndOfATranscript(callAt: Double) {
+    @Test(arguments: [false, true]) func anAppSetToOffIsFollowedOnlyForTheEndOfATranscript(callFirst: Bool) {
         var m = Machine()
         m.settings.callModes = [.zoom: .offer]
-        m.send(.took(.app(.teams), pid: 1), at: callAt)
-        if callAt == 0 {
-            m.send(.tick, at: 3)
+        if callFirst {
+            m.teamsCall()
             #expect(m.panel == nil && m.log.isEmpty && m.offer.current == nil && !m.offer.needsTick)
         }
         m.send(.sessionStarted(byPanel: false), at: 5)
-        m.send(.tick, at: 8)
+        if !callFirst { m.send(.took(.app(.teams), pid: 1), at: 10) }
+        m.send(.tick, at: 13)
         #expect(m.panel == nil && m.log.isEmpty)
         m.send(.released(pid: 1), at: 100)
         m.send(.tick, at: 103)
@@ -1024,6 +1073,13 @@ struct CallOfferTests {
         m.settings.callModes[.teams] = .off
         #expect(m.send(.tick, at: 5) == [.record(.hidden, app: .teams)])
         #expect(m.panel == nil && m.offer.current == nil && !m.offer.needsTick)
+        // While its look is out: no offer was shown, so none is counted.
+        var n = Machine()
+        n.send(.took(.checked(.meet), pid: 7), at: 0)
+        n.send(.tick, at: 3)
+        n.settings.callModes[.meet] = .off
+        #expect(n.send(.found(.meet, true), at: 4) == [])
+        #expect(n.offer.current == nil && !n.offer.needsTick)
     }
 
     /// Chrome on a page that isn't Meet is looked at every 10 s: a look whose answer takes a while must not start the stop

@@ -43,7 +43,7 @@ Other engines are optional and can also be downloaded later in **Settings → En
 **3. One-time setup in macOS:**
 
 1. **System Settings → Privacy & Security → Accessibility** → turn on **Shepit**. It needs this to paste. If Shepit isn't in the list, click **+** and choose `Shepit.app` in your home folder → **Applications**. Without this permission the text is put on the clipboard and Shepit says so.
-2. Make your first dictation (below). macOS asks for **Microphone** access for Shepit — click **Allow**.
+2. Open Shepit's window (the menu bar icon → **Open Shepit**): **Home** says "Shepit hasn't asked for the microphone yet". Press **Allow…** and, when macOS asks, **Allow**. The first dictation or meeting transcript asks too, and a transcript started on the call panel starts by itself once you allow it.
 3. For meeting transcripts: on the first **Start meeting transcript** macOS asks to let Shepit record system audio — click **Allow**. It's in **System Settings → Privacy & Security → Screen & System Audio Recording → System Audio Recording Only → Shepit**. Without it the call is recorded as silence (only your own voice gets into the note).
 
 ## Use
@@ -394,7 +394,7 @@ A meeting takes the dictionary and the switch at Start; a change applies from th
 | Nothing happens on the hotkey | Open the menu bar menu: "Hotkey taken" means another app uses the same shortcut — change it in Settings → Hotkeys |
 | `brew: command not found` during install | Install [Homebrew](https://brew.sh), or install cmake another way, then run `scripts/install.sh` again |
 | Text isn't pasted, "Text copied — allow Accessibility" | System Settings → Privacy & Security → Accessibility → turn on Shepit. If it's on but doesn't work: remove Shepit with **−**, add it again with **+** from `~/Applications`. The text is on the clipboard and in history meanwhile |
-| "no microphone access" | System Settings → Privacy & Security → Microphone → turn on Shepit |
+| "no microphone access" | System Settings → Privacy & Security → Microphone → turn on Shepit. If Shepit isn't in the list, it hasn't asked yet: Home and the menu bar menu have a button that asks |
 | An orange dot on the menu bar icon | Open the menu to read the error. "Not downloaded" → Settings → Engines and models → Download; otherwise quit Shepit and open it again |
 | No draft text in the panel | The draft engine isn't downloaded (Settings → Engines and models), or Settings → Dictation → Live draft is off |
 | English words come out in Cyrillic | Add them to `terms` and a `replace` rule (see Dictionary) |
