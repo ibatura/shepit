@@ -267,3 +267,4 @@ Left as they are:
 - 2026-12-19: the plan approved by the author («Починай»).
 - 2026-12-19: Task 1 done: every model test takes `testDefaults()`, a suite in the temporary folder; `make test` leaves no new file in `~/Library/Preferences` (reviewed with Task 2).
 - 2026-12-19: Task 2 done: a call confirmed while a transcript records is its call, whoever started it; only a confirmed call's end begins the stop countdown, so `End.kept` and `Session.awaitsCall` are gone; an app set to Off is followed only while a transcript runs.
+- 2026-12-19: Task 3 done: `newer` (another app's call on its way) and `earlier` (the calls that gave their place); one `wait` for both the call's and the newer one's 3 s and looks; `nextHolder` says who comes after a call. A random run of 40 × 400 events checks what always holds. Start by hand during a call Shepit follows walks only that app's windows, and the name lookup stops when the call's app changes.

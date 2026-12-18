@@ -41,6 +41,8 @@ final class AppHost: ControllerHost {
     let callPanel = CallPanel()
     var callTicker: TimerBox?
     var callNameLookup: Task<Void, Never>?
+    /// The app whose call `callNameLookup` looks for.
+    var callNameApp: CallApp?
     /// Start from the menu is under way (its scan, its name dialog): an automatic start stays out.
     var startingByHand = false
     private lazy var settingsModel = SettingsModel(store: settingsStore, dictionaryStore: dictionaryStore)

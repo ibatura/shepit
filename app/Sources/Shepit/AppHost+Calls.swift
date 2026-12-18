@@ -38,8 +38,8 @@ extension AppHost {
         } else {
             callPanel.hide()
         }
-        // A name found after the call is gone must not land on the next call.
-        if callOffer.current == nil { callNameLookup?.cancel() }
+        // A name found after its call is gone, or after another took its place, must not land on that one.
+        if callOffer.current?.app != callNameApp { callNameLookup?.cancel() }
         // The timer runs only while time alone can change something.
         if callOffer.needsTick {
             // Also under a dialog or an open menu: the next call's offer and the stop countdown don't wait for it.
@@ -66,6 +66,7 @@ extension AppHost {
             let names = MeetingNames.load(Paths.dataDir.appending(path: MeetingNames.fileName))
             if let remembered = MeetingNames.repeating(names, at: Date(), app: app.rawValue) { callEvent(.remembered(remembered)) }
             callNameLookup?.cancel()
+            callNameApp = app
             callNameLookup = Task {
                 // The name the app shows wins. The call window's tree can still be building: look up to 5 times, as Start does.
                 for attempt in 0..<5 {

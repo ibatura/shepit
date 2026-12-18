@@ -108,11 +108,15 @@ extension AppHost {
         defer { startingByHand = false }
         let settings = settings
         let front = NSWorkspace.shared.frontmostApplication
+        // The call that runs now, if Shepit follows one: with another app's call open too (a huddle), only its windows name
+        // this meeting (known bugs design §4.1).
+        let known = callOffer.current?.app
         let first = await Task.detached {
             MeetingApps.keepAccessibilityBuilt()
-            return MeetingApps.scan(limit: 2)
+            return MeetingApps.scan(limit: 2, only: known)
         }.value
         var detected = first.detected
+        if detected.app == nil { detected.app = known }
         var muteButton = first.mute
         var title = detected.title
         // For what Start found and, in the dialog, for what a later look adds (meeting languages spec §5, §6).
@@ -131,7 +135,7 @@ extension AppHost {
                     var best: MeetingApps.Scan?
                     for _ in 0..<5 {
                         try? await Task.sleep(for: .seconds(1))
-                        let scan = MeetingApps.scan(limit: 2)
+                        let scan = MeetingApps.scan(limit: 2, only: known)
                         let named = scan.detected.title != nil, muted = scan.mute != nil
                         if (needName && named) || (needMute && muted) { best = scan }
                         if (!needName || named) && (!needMute || muted) { return scan }
@@ -244,8 +248,9 @@ extension AppHost {
         meetingTimer = TimerBox(repeating: 1) { [weak session] in session?.tick() }
         let recorder = recorder
         meetingMuted = nil
-        // The call panel knows the app; a Start by hand only guessed it from window titles, so its later looks walk every app.
-        meetingMute = MuteWatch(muteButton, app: fromCall ? app : nil) { [weak self, weak session] muted in
+        // The call panel knows the app, and so does a Start by hand during a call Shepit follows; otherwise it was only
+        // guessed from window titles, and the later looks walk every app.
+        meetingMute = MuteWatch(muteButton, app: fromCall || callOffer.current?.app == app ? app : nil) { [weak self, weak session] muted in
             session?.micMuted(muted, at: recorder.streamPosition)
             self?.meetingMuted = muted
         }

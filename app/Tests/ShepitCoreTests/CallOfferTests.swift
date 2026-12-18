@@ -556,17 +556,247 @@ struct CallOfferTests {
         #expect(!m.log.contains(.stop))
     }
 
-    @Test func aSecondAppIsIgnoredUntilTheFirstCallEnds() {
+    // MARK: Two calls open (known bugs design §4.1)
+
+    private let huddle = Int32(7), teams = Int32(1)
+
+    /// A huddle seen at 4 and its offer dismissed at 5.
+    private func huddleOpen(dismissed: Bool = true) -> Machine {
+        var m = Machine()
+        m.send(.took(.checked(.slack), pid: huddle), at: 0)
+        m.send(.tick, at: 3)
+        m.send(.found(.slack, true), at: 4)
+        m.send(.named("Olena"), at: 4.5)
+        if dismissed { m.send(.pressedOther, at: 5) }
+        m.log = []
+        return m
+    }
+
+    @Test func aCallJoinedDuringAnOpenHuddleTakesItsPlaceAndGivesItBack() {
+        var m = huddleOpen()
+        m.settings.languageForEachMeeting = true
+        m.send(.languageChosen("en"), at: 6)
+        m.send(.took(.app(.teams), pid: teams), at: 100)
+        m.send(.tick, at: 102)
+        #expect(m.offer.current == .init(name: "Olena", app: .slack) && m.panel == nil)
+        #expect(m.send(.tick, at: 103) == [.lookForName])
+        #expect(m.panel == .offer(title: "Teams call", app: .teams, hidesIn: 15))
+        #expect(m.offer.current == .init(name: nil, app: .teams))
+        m.send(.pressedOther, at: 105)
+        m.send(.released(pid: teams), at: 200)
+        m.send(.tick, at: 203)
+        #expect(m.offer.current == .init(name: "Olena", app: .slack) && m.panel == nil && !m.offer.needsTick)
+        #expect(m.send(.startCurrent, at: 204) == [.start(title: "Olena", app: .slack, language: "en")])
+        var n = m
+        n.send(.released(pid: huddle), at: 210)
+        n.send(.tick, at: 213)
+        #expect(n.offer.current == nil && !n.offer.needsTick)
+    }
+
+    @Test func theFirstCallKeepsItsOfferUntilTheNewerOneCounts() {
+        var m = huddleOpen(dismissed: false)
+        m.settings.callOfferSeconds = 0
+        m.send(.took(.app(.teams), pid: teams), at: 10)
+        m.send(.tick, at: 12)
+        #expect(m.panel == .offer(title: "Olena", app: .slack, hidesIn: nil))
+        #expect(m.send(.tick, at: 13) == [.record(.hidden, app: .slack), .lookForName])
+        #expect(m.panel == .offer(title: "Teams call", app: .teams, hidesIn: nil))
+        m.send(.released(pid: teams), at: 20)
+        m.send(.tick, at: 23)
+        #expect(m.panel == nil && m.offer.current?.app == .slack) // comes back as answered
+    }
+
+    @Test func theNewerCallStartsOnItsOwnWhenItsAppIsAuto() {
+        var m = huddleOpen()
+        m.settings.callModes[.teams] = .auto
+        m.send(.took(.app(.teams), pid: teams), at: 100)
+        m.send(.tick, at: 103)
+        #expect(m.panel == .autoStart(title: "Teams call", app: .teams, startsIn: 5))
+        #expect(m.send(.tick, at: 108) == [.start(title: nil, app: .teams)])
+    }
+
+    @Test func anotherAppLettingTheMicrophoneGoInItsThreeSecondsChangesNothing() {
+        var m = huddleOpen()
+        m.send(.took(.app(.teams), pid: teams), at: 100)
+        m.send(.released(pid: teams), at: 102)
+        for t in 103...110 { m.send(.tick, at: Double(t)) }
+        #expect(m.log.isEmpty && m.offer.current?.app == .slack && !m.offer.needsTick)
+    }
+
+    /// Chrome on a page that isn't Meet is looked at every 10 s; the huddle stays the call meanwhile.
+    @Test func aBrowserBesideAnOpenHuddleTakesItsPlaceOnlyOnceItsMeetIsSeen() {
+        var m = huddleOpen()
+        m.send(.took(.checked(.meet), pid: 8), at: 100)
+        #expect(m.send(.tick, at: 103) == [.lookFor(.meet)])
+        #expect(m.offer.current?.app == .slack)
+        #expect(m.send(.found(.meet, false), at: 104) == [])
+        #expect(m.offer.current?.app == .slack && m.offer.needsTick)
+        #expect(m.send(.tick, at: 113) == [])
+        #expect(m.send(.tick, at: 114) == [.lookFor(.meet)])
+        #expect(m.send(.found(.meet, true), at: 115) == [.lookForName])
+        #expect(m.panel == .offer(title: "Google Meet call", app: .meet, hidesIn: 15))
+    }
+
+    @Test func aTeamsCallDoesntWaitForAnUnseenBrowser() {
+        var m = huddleOpen()
+        m.send(.took(.checked(.meet), pid: 8), at: 100)
+        m.send(.tick, at: 103) // Chrome is being looked at
+        m.send(.took(.app(.teams), pid: teams), at: 103.5)
+        m.send(.tick, at: 106.5)
+        #expect(m.panel == .offer(title: "Teams call", app: .teams, hidesIn: 15))
+        #expect(m.send(.found(.meet, true), at: 107) == []) // late: it isn't the one that waits
+        #expect(m.offer.current?.app == .teams)
+    }
+
+    @Test func aTranscriptOfTheFirstCallIsntTouchedByASecond() {
+        var m = huddleOpen()
+        m.send(.startCurrent, at: 10)
+        m.send(.sessionStarted(byPanel: true), at: 10)
+        m.send(.took(.app(.teams), pid: teams), at: 100)
+        m.send(.tick, at: 110)
+        #expect(m.panel == nil && m.offer.current?.app == .slack)
+        m.send(.released(pid: huddle), at: 200)
+        m.send(.tick, at: 203)
+        #expect(m.panel == .ended(stopsIn: 10))
+        m.send(.tick, at: 206) // Teams counts: the transcript goes on with it
+        #expect(m.panel == nil && m.offer.current?.app == .teams)
+        m.send(.released(pid: teams), at: 300)
+        m.send(.tick, at: 303)
+        #expect(m.panel == .ended(stopsIn: 10))
+    }
+
+    @Test(arguments: [false, true]) func aStartPressedWhileASecondCallIsOnItsWayIsTheFirstCalls(asked: Bool) {
+        var m = huddleOpen(dismissed: false)
+        m.send(.took(.app(.teams), pid: teams), at: asked ? 11 : 9)
+        #expect(m.send(.pressedMain, at: 10) == [.start(title: "Olena", app: .slack)])
+        if !asked { m.send(.sessionStarted(byPanel: true), at: 10) } // else macOS's prompt is up meanwhile
+        m.send(.tick, at: 15)
+        #expect(m.offer.current?.app == .slack && m.panel == nil)
+        m.send(.sessionStarted(byPanel: true), at: 20)
+        m.send(.tick, at: 30)
+        #expect(m.offer.current?.app == .slack && m.log.contains(.record(.started, app: .slack)))
+    }
+
+    @Test(arguments: [false, true]) func theEndOfTheNewerCallStopsItsTranscriptAlthoughTheFirstGoesOn(keep: Bool) {
+        var m = huddleOpen()
+        m.send(.took(.app(.teams), pid: teams), at: 100)
+        m.send(.tick, at: 103)
+        m.send(.pressedMain, at: 104)
+        m.send(.sessionStarted(byPanel: true), at: 104)
+        m.send(.released(pid: teams), at: 200)
+        m.send(.tick, at: 203)
+        #expect(m.panel == .ended(stopsIn: 10))
+        guard keep else {
+            #expect(m.send(.tick, at: 213) == [.stop])
+            return
+        }
+        m.send(.pressedMain, at: 205)
+        m.send(.tick, at: 250)
+        #expect(m.panel == nil)
+        m.send(.released(pid: huddle), at: 300) // recorded on with the huddle: its end asks
+        m.send(.tick, at: 303)
+        #expect(m.panel == .ended(stopsIn: 10))
+    }
+
+    @Test(arguments: [CallApp.teams, .slack]) func aShortReleaseOfEitherCallKeepsItsPlace(app: CallApp) {
+        var m = huddleOpen()
+        m.send(.took(.app(.teams), pid: teams), at: 100)
+        m.send(.tick, at: 103)
+        m.send(.pressedOther, at: 104)
+        m.log = []
+        let pid = app == .slack ? huddle : teams, source = app == .slack ? CallSource.checked(.slack) : .app(.teams)
+        m.send(.released(pid: pid), at: 110)
+        m.send(.tick, at: 111)
+        m.send(.took(source, pid: pid), at: 112)
+        m.send(.tick, at: 120)
+        #expect(m.offer.current?.app == .teams && m.log.isEmpty)
+        m.send(.released(pid: teams), at: 130)
+        m.send(.tick, at: 133)
+        #expect(m.offer.current?.app == .slack && m.log.isEmpty) // still answered
+    }
+
+    @Test func aHuddleJoinedAnewDuringANewerCallIsANewCall() {
+        var m = huddleOpen()
+        m.send(.took(.app(.teams), pid: teams), at: 100)
+        m.send(.tick, at: 103)
+        m.send(.pressedOther, at: 104)
+        m.send(.released(pid: huddle), at: 110)
+        m.send(.took(.checked(.slack), pid: huddle), at: 120)
+        #expect(m.send(.tick, at: 123) == [.lookFor(.slack)])
+        #expect(m.send(.found(.slack, true), at: 124) == [.lookForName])
+        #expect(m.panel == .offer(title: "Slack call", app: .slack, hidesIn: 15))
+    }
+
+    @Test func aSecondAppsCallTakesThePlaceOfTheFirst() {
         var m = Machine()
         m.teamsCall()
         m.send(.pressedOther, at: 4)
         m.send(.took(.app(.zoom), pid: 2), at: 10)
-        m.send(.tick, at: 20)
-        #expect(m.panel == nil)
-        m.send(.released(pid: 1), at: 30)
-        m.send(.tick, at: 33)
-        m.send(.tick, at: 36)
+        m.send(.tick, at: 13)
         #expect(m.panel == .offer(title: "Zoom call", app: .zoom, hidesIn: 15))
+    }
+
+    private struct Seeded: RandomNumberGenerator {
+        var state: UInt64
+        mutating func next() -> UInt64 { // splitmix64
+            state &+= 0x9E37_79B9_7F4A_7C15
+            var z = state
+            z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+            z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+            return z ^ (z >> 31)
+        }
+    }
+
+    /// What holds whatever three holders, the buttons and a transcript do.
+    @Test(arguments: 0..<40) func whatAlwaysHolds(seed: Int) {
+        var random = Seeded(state: UInt64(seed)), m = Machine()
+        m.settings.callModes = [.teams: seed % 3 == 0 ? .auto : .offer, .meet: .offer, .slack: seed % 4 == 0 ? .off : .offer, .zoom: .offer]
+        let sources: [Int32: CallSource] = [1: .app(.teams), 2: .checked(.meet), 3: .checked(.slack)]
+        var held: Set<Int32> = [], looks: [CallApp] = [], starting = false, records = false, stopping = false
+        for step in 1...400 {
+            let t = Double(step), pid = Int32.random(in: 1...3, using: &random)
+            let event: CallOffer.Event
+            switch Int.random(in: 0..<12, using: &random) {
+            case 0, 1: event = held.contains(pid) ? .released(pid: pid) : .took(sources[pid]!, pid: pid)
+            case 2 where !looks.isEmpty: event = .found(looks.removeFirst(), Bool.random(using: &random))
+            case 3: event = .pressedMain
+            case 4: event = .pressedOther
+            case 5 where starting: event = .sessionStarted(byPanel: true)
+            case 6 where !records && !starting: event = .sessionStarted(byPanel: false)
+            case 7 where records && !stopping: event = .sessionStopping
+            case 8 where stopping: event = .sessionFinished(entries: 1, detail: "")
+            default: event = .tick
+            }
+            switch event {
+            case .took: held.insert(pid)
+            case .released: held.remove(pid)
+            case .sessionStarted: (starting, records) = (false, true)
+            case .sessionStopping: stopping = true
+            case .sessionFinished: (records, stopping) = (false, false)
+            default: break
+            }
+            for effect in m.send(event, at: t) {
+                switch effect {
+                case .lookFor(let app): looks.append(app)
+                case .start:
+                    #expect(!records, "a start at \(t) beside a transcript")
+                    starting = true
+                case .stop:
+                    #expect(records && !stopping)
+                    stopping = true
+                default: break
+                }
+            }
+            if let current = m.offer.current {
+                #expect(sources.contains { $0.value.kind == current.app && held.contains($0.key) }, "\(current) isn't held at \(t)")
+            }
+            if case .offer(_, let app, _) = m.panel { #expect(!records && m.settings.callMode(for: app) != .off) }
+        }
+        // Everything lets go: nothing is left to wait for.
+        if records { m.send(.sessionFinished(entries: 1, detail: ""), at: 500) }
+        for pid in held { m.send(.released(pid: pid), at: 501) }
+        for t in 502...520 { m.send(.tick, at: Double(t)) }
+        #expect(m.offer.current == nil && m.panel == nil && !m.offer.needsTick)
     }
 
     @Test(arguments: [CallApp.meet, .slack]) func aCheckedHolderNotSeenDoesNotHoldUpAnAppsCall(app: CallApp) {
@@ -585,8 +815,10 @@ struct CallOfferTests {
         seen.send(.tick, at: 3)
         seen.send(.found(app, true), at: 4)
         seen.send(.took(.app(.teams), pid: 1), at: 5)
-        seen.send(.tick, at: 9)
-        #expect(seen.panel == .offer(title: "\(app.title) call", app: app, hidesIn: 10))
+        seen.send(.tick, at: 7)
+        #expect(seen.panel == .offer(title: "\(app.title) call", app: app, hidesIn: 12))
+        seen.send(.tick, at: 8)
+        #expect(seen.panel == .offer(title: "Teams call", app: .teams, hidesIn: 15))
     }
 
     @Test func aBreakRestartsTheThreeSeconds() {
@@ -656,10 +888,19 @@ struct CallOfferTests {
         m.send(.pressedOther, at: 4)
         m.send(.took(.checked(app), pid: 2), at: 10)
         m.send(.took(.app(.zoom), pid: 9), at: 11)
-        m.send(.released(pid: 1), at: 30)
-        m.send(.tick, at: 33)
-        m.send(.tick, at: 36)
+        m.send(.released(pid: 1), at: 12)
+        m.send(.tick, at: 14)
         #expect(m.panel == .offer(title: "Zoom call", app: .zoom, hidesIn: 15))
+        // The same with the first call's end before Zoom's 3 s: they count on, not over again.
+        var n = Machine()
+        n.teamsCall()
+        n.send(.pressedOther, at: 4)
+        n.send(.released(pid: 1), at: 10)
+        n.send(.took(.checked(app), pid: 2), at: 11)
+        n.send(.took(.app(.zoom), pid: 9), at: 12)
+        n.send(.tick, at: 13)
+        n.send(.tick, at: 15)
+        #expect(n.panel == .offer(title: "Zoom call", app: .zoom, hidesIn: 15))
     }
 
     @Test func anEmptyTranscriptOfACallIsRemoved() {
