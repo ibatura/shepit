@@ -11,17 +11,18 @@ private func settings(_ change: (inout Settings) -> Void) -> Settings {
 struct CallRulesTests {
     @Test func withoutCallModesEachAppsChoiceComesFromTheOldKeys() {
         func modes(_ raw: [String: Any]) -> [CallMode]? { validateSettings(raw).0.map { CallApp.allCases.map($0.callMode) } }
-        #expect(modes([:]) == [.offer, .offer, .offer])
-        #expect(modes(["callAutoStart": true]) == [.auto, .auto, .auto])
-        #expect(modes(["callApps": ["Teams"]]) == [.offer, .off, .off])
+        #expect(modes([:]) == [.offer, .offer, .offer, .offer])
+        #expect(modes(["callAutoStart": true]) == [.auto, .auto, .auto, .auto])
+        #expect(modes(["callApps": ["Teams"]]) == [.offer, .off, .off, .off])
         // An old file gave a call no panel with offers off, Start automatically or not.
-        #expect(modes(["callOffer": false]) == [.off, .off, .off])
-        #expect(modes(["callOffer": false, "callAutoStart": true]) == [.off, .off, .off])
+        #expect(modes(["callOffer": false]) == [.off, .off, .off, .off])
+        #expect(modes(["callOffer": false, "callAutoStart": true]) == [.off, .off, .off, .off])
     }
 
-    @Test func callModesWinOverTheOldKeysAndAMissingAppIsOff() {
+    // A file older than an app reads it as Offer (Slack calls design §2.1).
+    @Test func callModesWinOverTheOldKeysAndAMissingAppIsOffer() {
         let modes = validateSettings(["callModes": ["Teams": "auto", "Zoom": "offer"], "callOffer": false]).0
-        #expect(modes.map { CallApp.allCases.map($0.callMode) } == [.auto, .offer, .off])
+        #expect(modes.map { CallApp.allCases.map($0.callMode) } == [.auto, .offer, .offer, .offer])
     }
 
     @Test func theFirstMatchingRuleOfTheAppDecides() {

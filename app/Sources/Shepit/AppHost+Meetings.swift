@@ -165,6 +165,7 @@ extension AppHost {
     /// picked for this meeting; without it, the call's (meeting languages spec §5).
     func startMeeting(title: String?, app: CallApp?, mute muteButton: MuteButton? = nil, fromCall: Bool = false, language: String? = nil) {
         guard !meetingActive, meetingMissing == nil else { return }
+        let title = title.flatMap(MeetingPage.name) // one line, as a window title may not be: the note, Home and the names agree
         let settings = settings
         let start = Date()
         meetingNamesBefore = nil
@@ -243,7 +244,8 @@ extension AppHost {
         meetingTimer = TimerBox(repeating: 1) { [weak session] in session?.tick() }
         let recorder = recorder
         meetingMuted = nil
-        meetingMute = MuteWatch(muteButton) { [weak self, weak session] muted in
+        // The call panel knows the app; a Start by hand only guessed it from window titles, so its later looks walk every app.
+        meetingMute = MuteWatch(muteButton, app: fromCall ? app : nil) { [weak self, weak session] muted in
             session?.micMuted(muted, at: recorder.streamPosition)
             self?.meetingMuted = muted
         }

@@ -21,7 +21,8 @@ public enum MeetingNote {
     public static func frontMatter(start: Date, title: String?, app: String?, language: String? = nil, calendar: Calendar = .current) -> String {
         let c = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: start)
         var lines = ["---", "date: \(date(c))", #"time: "\#(two(c.hour)):\#(two(c.minute))""#]
-        if let title, !title.isEmpty { lines.append("title: \(quoted(title))") }
+        // One line: a window title with a line break must not start a front matter line of its own.
+        if let title = title.map(oneLine), !title.isEmpty { lines.append("title: \(quoted(title))") }
         if let app, !app.isEmpty { lines.append("app: \(app)") }
         if let language { lines.append("language: \(languageNames[language] ?? language)") }
         lines += ["tags: [transcript]", "---"]

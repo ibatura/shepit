@@ -2,14 +2,12 @@ import AppKit
 import ShepitCore
 
 /// Meeting apps seen through Accessibility (which Shepit already has for pasting): window and tab titles of
-/// Teams, Zoom and browsers, and the call's mute button (spec §5.4 "Meeting name"; Task 11).
+/// Teams, Zoom, Slack and browsers, and the call's mute button (spec §5.4 "Meeting name"; Task 11).
 ///
-/// Teams, Chrome and other Chromium/Electron apps build their accessibility tree only once an assistive app
+/// Teams, Slack, Chrome and other Chromium/Electron apps build their accessibility tree only once an assistive app
 /// asks, and a moment later: a lookup right at Start saw an empty call window (2026-11-04). So Shepit asks them
 /// to keep it built (AXManualAccessibility) at launch, when one of them starts, and at Start.
 enum MeetingApps {
-    static let callApps = ["Microsoft Teams", MeetingTitle.zoom]
-
     /// What one look found. AXUIElement is a CF reference, usable from any thread.
     struct Scan: @unchecked Sendable {
         var windows: [MeetingTitle.Window] = []
@@ -28,15 +26,30 @@ enum MeetingApps {
     /// Apps whose shown name differs from the one `MeetingTitle` uses: Zoom's bundle is "zoom.us" but
     /// macOS names the running app "Zoom", so Zoom was never looked at (2026-11-06).
     static let byBundle = ["us.zoom.xos": MeetingTitle.zoom]
+    /// Call apps a name alone doesn't prove: another app that calls itself "Slack…" gets no tree built and no windows
+    /// read (end-of-branch security review, 2026-12-18).
+    static let bundles = [MeetingTitle.slack: CallSource.slackBundle]
 
-    private static func apps() -> [(NSRunningApplication, String)] {
-        let names = MeetingTitle.browsers + callApps
+    /// The names a call app's windows go by: a Meet call is in a browser.
+    private static func names(of app: CallApp) -> [String] {
+        switch app {
+        case .teams: ["Microsoft Teams"]
+        case .zoom: [MeetingTitle.zoom]
+        case .meet: MeetingTitle.browsers
+        case .slack: [MeetingTitle.slack]
+        }
+    }
+
+    /// The running meeting apps, or only those of `only`.
+    private static func apps(only: CallApp? = nil) -> [(NSRunningApplication, String)] {
+        let names = only.map(names(of:)) ?? CallApp.allCases.flatMap(names(of:))
         return NSWorkspace.shared.runningApplications.compactMap { app in
             // Regular apps only: helper processes ("Google Chrome Helper (Renderer)", dozens of them) have no
             // windows and each one could hold the lookup for the whole AX timeout — that made Start take 6–8 s.
             guard app.activationPolicy == .regular,
                   let name = app.bundleIdentifier.flatMap({ byBundle[$0] }) ?? app.localizedName,
-                  names.contains(where: { name.hasPrefix($0) }) else { return nil }
+                  let match = names.first(where: { name.hasPrefix($0) }),
+                  bundles[match].map({ app.bundleIdentifier?.hasPrefix($0) == true }) ?? true else { return nil }
             return (app, name)
         }
     }
@@ -50,15 +63,23 @@ enum MeetingApps {
         }
     }
 
+    /// Whether a checked holder's call is in its app's windows: a Meet tab by the titles of browser windows and tabs,
+    /// Slack's huddle by its window's mute button (Slack calls design §4.2).
+    static func sees(_ app: CallApp) -> Bool {
+        MeetingTitle.detect(scan(limit: 2, depth: app == .meet ? .titles : .mute, only: app).windows).app == app
+    }
+
     /// How far a look goes: window and tab titles only; also the call's mute button; also the name on a Meet page.
     enum Depth { case titles, mute, name }
 
-    /// Titles of windows and browser tabs, and the mute button of a call (Teams, Zoom, or a Meet tab), within `limit`.
-    static func scan(limit: TimeInterval, depth: Depth = .name) -> Scan {
+    /// Titles of windows and browser tabs, and the mute button of a call (Teams, Zoom, Slack, or a Meet tab), within
+    /// `limit`. `only`: the windows of that call app alone, so another app's windows don't use up the time (Slack calls
+    /// design §4.2); nil when the app isn't known, as at Start by hand.
+    static func scan(limit: TimeInterval, depth: Depth = .name, only: CallApp? = nil) -> Scan {
         let deadline = Date().addingTimeInterval(limit)
         var scan = Scan()
         var callRoots: [(element: AXUIElement, window: Int)] = []
-        for (app, name) in apps() {
+        for (app, name) in apps(only: only) {
             let element = AXUIElementCreateApplication(app.processIdentifier)
             AXUIElementSetMessagingTimeout(element, 0.3)
             var value: CFTypeRef?
@@ -106,7 +127,7 @@ enum MeetingApps {
                     scan.meetName = barTexts(around: element).flatMap(MeetingTitle.meetPageName)
                 }
             }
-            if scan.mute == nil, role == kAXButtonRole || role == kAXCheckBoxRole || role == kAXMenuItemRole, MuteButton.label(element) != nil {
+            if scan.mute == nil, MeetingTitle.isMuteControl(role: role, app: scan.windows[window].app), MuteButton.label(element) != nil {
                 scan.mute = MuteButton(element: element)
                 scan.windows[window].inCall = true
             }
@@ -177,7 +198,7 @@ enum MeetingApps {
     }
 }
 
-/// A call's mute control (Teams, Zoom, Meet).
+/// A call's mute control (Teams, Zoom, Meet, Slack).
 final class MuteButton: @unchecked Sendable {
     let element: AXUIElement
     init(element: AXUIElement) { self.element = element }
@@ -201,7 +222,8 @@ final class MuteButton: @unchecked Sendable {
 final class MuteWatch: @unchecked Sendable {
     private let timer: DispatchSourceTimer
 
-    init(_ found: MuteButton?, onChange: @escaping @MainActor (Bool) -> Void) {
+    /// `app`: the call's app, whose windows alone are looked at; nil walks every meeting app.
+    init(_ found: MuteButton?, app: CallApp?, onChange: @escaping @MainActor (Bool) -> Void) {
         timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "dev.shepit.mutewatch"))
         var button = found
         var last: Bool?
@@ -214,7 +236,7 @@ final class MuteWatch: @unchecked Sendable {
             if button == nil {
                 guard tick % (looks < 20 ? 6 : 60) == 0 else { return }
                 looks += 1
-                button = MeetingApps.scan(limit: 2, depth: .mute).mute
+                button = MeetingApps.scan(limit: 2, depth: .mute, only: app).mute
                 return
             }
             let state = button?.muted

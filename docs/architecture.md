@@ -54,15 +54,20 @@ A SwiftPM package in `app/`:
 | Dictionary look | 2026-12-07 | v0.9.0 | `2026-12-04-dictionary-look` |
 | Meeting page and private data | 2026-12-10 | v0.10.0 | `2026-12-09-meeting-page` |
 | Interface language | 2026-12-14 | v0.11.0 | `2026-12-11-interface-language` |
+| Slack calls | 2026-12-18 | v0.13.0 | `2026-12-11-slack-calls` |
 
 ### Meeting transcripts and names
 
-- A meeting's name: the Teams window title, the Meet tab title or page bar, or the name remembered for a repeat (`meeting-names.json`). Zoom shows no topic. Mute state is read from all three apps.
+- A meeting's name: the Teams window title, the Meet tab title or page bar, the first part of Slack's huddle window title (the channel, or the person in a DM), or the name remembered for a repeat (`meeting-names.json`). Zoom shows no topic. Mute state is read from all four apps; in Slack's windows only a button counts as the mute control, since two of its checkboxes also read "Mute…".
+- `MeetingSession.receive` keeps each block to sound before the voice detector, the WAVs and the recognizer: NaN and infinities become silence, and the rest is held within full scale. A single such sample breaks FluidAudio's Silero VAD for good (every later frame reads as speech). The first such block of each stream is logged, with its time and no content.
 
 ### Call offer
 
 - `CallWatch` polls which app holds the microphone; `CallOffer` (ShepitCore) decides; `CallPanel` shows the panel; `AppHost+Calls.swift` wires them.
-- A call's end is the app releasing the microphone for 3 s. Teams, Zoom and Meet in Chrome keep it while muted (checked on calls, 2026-11-13 and 2026-11-23).
+- A call's end is the app releasing the microphone for 3 s. Teams, Zoom, Meet in Chrome and Slack keep it while muted (checked on calls, 2026-11-13, 2026-11-23 and 2026-12-11).
+- `CallSource`: an app's microphone is its call (Teams, Zoom); a checked holder's counts only once its call is seen (`.checked`): a browser with a Meet tab, or Slack's helper (`com.tinyspeck.slackmacgap…`) with a huddle window. Slack's helper also holds the microphone for a voice clip and while its Audio & video settings are open, which show no huddle. After 3 s `CallOffer` asks `.lookFor(app)`, again every 10 s while the holder keeps the microphone; a checked holder whose call isn't seen gives way to a holder of another kind, at once while it only waits for its next look; a holder still holding the microphone that was looked at less than 10 s ago comes back to its wait, not to a new look. Slack's windows are read only in the app whose bundle ID is Slack's. A look's answer names its app, and only the current call's counts.
+- A confirmed call with no name that is taken again after a release asks for its name again (Slack lets the microphone go for a moment on joining).
+- A look for a call whose app is known (the check, the name lookup, a panel transcript's mute watch) walks only that app's windows (`MeetingApps.scan(only:)`); Start by hand, which doesn't know the app, walks every app.
 - A call that starts while the last transcript is finishing gets its offer once it has (`CallOffer`'s held phase).
 - Each app's choice (Auto, Offer, Off) and the rules by name: see Settings review.
 - The panel's countdowns (the offer's hide, Auto's start, the stop, Transcript ready) run on `CallOffer.panelTime`, which stands while the pointer is on the panel or within 20 points of it (`CallPanel.hasPointer`, passed with every event), 10 s at most each time it comes. The pointer is seen only with each event, about once a second, so it counts from the event before. A Start pressed in an offer's last second was lost to the tick that hid it (2026-12-16).

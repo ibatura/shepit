@@ -73,4 +73,40 @@ struct MeetingTitleTests {
         for label in ["Mute mic", "Turn off microphone (⌘ + d)", "Mute audio", "Mute my audio"] { #expect(MeetingTitle.micMuted(byLabel: label) == false, "\(label)") }
         for label in ["Camera", "Leave", "Microsoft Teams", ""] { #expect(MeetingTitle.micMuted(byLabel: label) == nil, "\(label)") }
     }
+
+    // Slack calls design §5: the huddle window is "<name> - <workspace> - Slack" and has the mute button.
+    @Test func slackHuddleWindowGivesTheName() {
+        #expect(MeetingTitle.detect([w("Slack", "Olena K. - Acme - Slack", inCall: true)]) == ("Olena K.", .slack))
+        #expect(MeetingTitle.detect([w("Slack", "design-review - Acme - Slack", inCall: true)]) == ("design-review", .slack))
+        // The main window has the huddle bar but no mute button: it never names the call.
+        #expect(MeetingTitle.detect([w("Slack", "Olena K. (DM) - Acme - 13 new items - Slack [Main]")]) == (nil, nil))
+        #expect(MeetingTitle.detect([w("Slack", "Olena K. (DM) - Acme - Slack [Main]"),
+                                     w("Slack", "Olena K. - Acme - Slack", inCall: true)]) == ("Olena K.", .slack))
+    }
+
+    @Test func aSlackHuddleWithNoNameInItsTitleIsStillSlack() {
+        for title in [" - Acme - Slack", "Slack", ""] {
+            #expect(MeetingTitle.detect([w("Slack", title, inCall: true)]) == (nil, .slack), "\(title)")
+        }
+    }
+
+    @Test func aSlackHuddleWinsOverATeamsMeetingChat() {
+        let windows = [w("Microsoft Teams", "Weekly sync | Microsoft Teams"), w("Slack", "Olena K. - Acme - Slack", inCall: true)]
+        #expect(MeetingTitle.detect(windows) == ("Olena K.", .slack))
+        // Teams' own call window still goes first.
+        #expect(MeetingTitle.detect([w("Slack", "Olena K. - Acme - Slack", inCall: true),
+                                     w("Microsoft Teams", "Weekly sync", inCall: true)]) == ("Weekly sync", .teams))
+    }
+
+    @Test func slackMuteLabelsAndControls() {
+        #expect(MeetingTitle.micMuted(byLabel: "Mute microphone") == false)
+        #expect(MeetingTitle.micMuted(byLabel: "Unmute microphone") == true)
+        // Slack's "Mute conversation" and "Mute my microphone" (Audio & video settings) are checkboxes: not the huddle's mic.
+        for app in ["Slack", "Microsoft Teams", "zoom.us", "Google Chrome"] { #expect(MeetingTitle.isMuteControl(role: "AXButton", app: app), "\(app)") }
+        for role in ["AXCheckBox", "AXMenuItem"] {
+            #expect(!MeetingTitle.isMuteControl(role: role, app: "Slack"), "\(role)")
+            for app in ["Microsoft Teams", "zoom.us"] { #expect(MeetingTitle.isMuteControl(role: role, app: app), "\(role) \(app)") }
+        }
+        #expect(!MeetingTitle.isMuteControl(role: "AXStaticText", app: "Microsoft Teams"))
+    }
 }

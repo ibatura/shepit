@@ -35,7 +35,7 @@
   "languageForEachMeeting": false,
   "meetingDictionary": true,
   "meetingLineTime": "clock",
-  "callModes": { "Teams": "offer", "Zoom": "offer", "Meet": "offer" },
+  "callModes": { "Teams": "offer", "Zoom": "offer", "Meet": "offer", "Slack": "offer" },
   "callLanguages": {},
   "callRules": [
     { "app": "Teams", "match": "contains", "text": "Daily scrum", "then": "auto" }

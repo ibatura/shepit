@@ -72,7 +72,7 @@ public struct CallRule: Hashable, Sendable {
 }
 
 extension Settings {
-    /// The app's choice; an app missing from `callModes` is Off.
+    /// The app's choice; an app missing from `callModes` is Off (settings read from a file have every app).
     public func callMode(for app: CallApp) -> CallMode { callModes[app] ?? .off }
 
     /// Whether the app's choice can turn on the call's name: it has a rule with some text.

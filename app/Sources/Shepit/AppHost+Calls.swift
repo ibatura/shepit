@@ -55,12 +55,10 @@ extension AppHost {
 
     private func run(_ effect: CallOffer.Effect) {
         switch effect {
-        case .lookForMeet:
+        case .lookFor(let app):
             Task.detached {
-                // Titles of browser windows and tabs only; a Teams window must not hide a Meet tab.
-                let windows = MeetingApps.scan(limit: 2, depth: .titles).windows.filter { MeetingTitle.browsers.contains($0.app) }
-                let found = MeetingTitle.detect(windows).app == .meet
-                await MainActor.run { _ = self.callEvent(.meetFound(found)) }
+                let found = MeetingApps.sees(app)
+                await MainActor.run { _ = self.callEvent(.found(app, found)) }
             }
         case .lookForName:
             guard let app = callOffer.current?.app else { return }
@@ -73,12 +71,8 @@ extension AppHost {
                 for attempt in 0..<5 {
                     if attempt > 0 { try? await Task.sleep(for: .seconds(1)) }
                     if Task.isCancelled { return }
-                    let found = await Task.detached {
-                        // Only the windows of the call's own kind: a Teams window must not hide the Meet call's name.
-                        var scan = MeetingApps.scan(limit: 2)
-                        scan.windows = scan.windows.filter { MeetingTitle.browsers.contains($0.app) == (app == .meet) }
-                        return scan.detected
-                    }.value
+                    // Only the call's own app: a Teams window must not hide the Meet call's name.
+                    let found = await Task.detached { MeetingApps.scan(limit: 2, only: app).detected }.value
                     if Task.isCancelled { return }
                     if found.app == app, let name = found.title {
                         self.callEvent(.named(name))

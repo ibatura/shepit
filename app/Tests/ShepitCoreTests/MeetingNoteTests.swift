@@ -27,6 +27,12 @@ struct MeetingNoteTests {
         """)
     }
 
+    @Test func aTitleWithALineBreakStaysOnItsLine() {
+        let front = MeetingNote.frontMatter(start: at(14, 30, 5), title: "Weekly\ntags: [x]", app: "Slack", calendar: calendar)
+        #expect(front.contains(#"title: "Weekly tags: [x]""#))
+        #expect(MeetingNote.parse(front, calendar: calendar).title == "Weekly tags: [x]")
+    }
+
     @Test func frontMatterWithALanguageAfterTheApp() {
         let front = MeetingNote.frontMatter(start: at(9, 5, 0), title: nil, app: "Teams", language: "en", calendar: calendar)
         #expect(front == """

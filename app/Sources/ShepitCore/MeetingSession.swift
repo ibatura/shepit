@@ -309,12 +309,32 @@ public final class MeetingSession {
 
     // MARK: Audio → phrases
 
+    /// Streams that brought samples that aren't sound; logged once each.
+    private var noisyStreams: Set<MeetingStream> = []
+
+    /// Keeps a block to sound: NaN and infinities become silence, the rest stays within full scale. An audio glitch
+    /// can bring such samples, and one of them breaks Silero for good: every later frame of that stream reads as
+    /// speech (0.97). True if a sample wasn't a number or was far beyond full scale.
+    static func keepToSound(_ block: inout [Float]) -> Bool {
+        var broken = false
+        for index in block.indices where !(block[index].magnitude <= 1) { // NaN fails every comparison
+            let sample = block[index]
+            if !sample.isFinite || sample.magnitude > 4 { broken = true }
+            block[index] = sample.isFinite ? min(max(sample, -1), 1) : 0
+        }
+        return broken
+    }
+
     private func receive(_ stream: MeetingStream, _ samples: [Float], _ first: Int) {
         guard capturing, let s = streams[stream], !s.closed else { return }
         var block = samples
         let end = s.base + s.buffer.count
         if first > end { block = [Float](repeating: 0, count: first - end) + block } // a gap: keep indexes aligned
         else if first < end { block = Array(block.dropFirst(min(block.count, end - first))) }
+        if Self.keepToSound(&block), noisyStreams.insert(stream).inserted {
+            NSLog("Shepit meeting: %@ audio had samples that aren't sound at %.1f s; they were made silent or cut to full scale",
+                  stream == .call ? "call" : "microphone", Double(end) / 16_000)
+        }
         if stream == .call {
             if !callHasSound, block.contains(where: { $0 != 0 }) { callHasSound = true }
             if !callAudioBroken {

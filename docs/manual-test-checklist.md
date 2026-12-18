@@ -419,13 +419,31 @@ Design: `docs/features/specs/2026-12-14-meeting-languages-design.md` §4–§7 a
 | F12 | Stop a transcript that kept its language, and one whose language changed two or three times while it recorded; open each in Meetings and its note | Under the chips, a strip: one stretch for the first, one per language for the second, as long as each lasted, with its name where it fits and the start times under it; hovering a narrow stretch names it and its times; the note's front matter has `language: English`, or `language: Ukrainian → English (10:12) → Ukrainian (10:31)`; with the switch off, a new note has no `language` line and its meeting no strip | Round 5's chip ✅ 2026-12-15; the author asked for names, times and the strip (spec round 6). Installed fd7cea7: the note's line ✅ (`English → Ukrainian (22:37) → English (22:39)`), but the strip began with Ukrainian, since English lasted less than the note's minute; fixed (each stretch at least 8 points). Installed e25137b: the strip ✅ 2026-12-15 (English, Ukrainian, English) |
 | F13 | Shepit in Ukrainian with Language for each meeting on: Settings → Meetings and Calls, a call panel's language button and menu, the name dialog at Start, the 🎙 menu while a transcript records, Home, the running transcript's page, a finished meeting's strip; then that meeting's note | Every word of this part Ukrainian («Основна мова», «Мова програми», «Мова цієї зустрічі: …», «Мова: …», the languages as «Українська», «Англійська»); the note's `language` line stays English (`language: English → Ukrainian (10:12)`) and the strip reads it | |
 
+## Calls: Slack huddles
+
+Date: 2026-12-11
+
+Design: `docs/features/specs/2026-12-11-slack-calls-design.md` §4–§7 and §10. On the installed app with real huddles (plan Task 4). Real calls: the app, the name the panel shows and counts only; a note's `app:` and `title:` lines.
+
+| # | Scenario | Expected | Result |
+|---|---|---|---|
+| H1 | Slack set to Offer; join a huddle in a DM | Within about 15 s the panel offers a transcript named after the other person, "Slack"; Start records it | Pass (2026-12-14): the person's name and "Slack"; the panel within 20 s of the huddle's microphone (a 1 s release 8 s in was held over), Start at 20 s |
+| H2 | A huddle in a channel (a private one, alone) | The panel's name is the channel's | Pass (2026-12-14) |
+| H3 | Slack set to Auto; then Offer with a rule "contains <part of the name>" → Auto | Auto counts down and starts; the rule starts it the same way | Pass (2026-12-18): Auto counted down and started; Offer with a rule "contains <part of the name>" → Auto started the same way. Alone and silent, so both transcripts were empty and left no note, as designed |
+| H4 | During a transcript of a huddle: minimize the huddle window; then close it (not Leave) | Minimized: the mute state still follows the button. Closed: whether the huddle goes on, and whether the offer and the mute state still work | Pass. Closed (2026-12-14): the huddle goes on, and the transcript kept the other side to the end. Mute state (2026-12-18): Home followed Slack with the huddle window minimized (Slack's ⌘⇧Space brings the window back up) and with it closed (the huddle bar in the main window) |
+| H5 | Muted in the huddle for 30 s, then unmuted | No "Call ended"; Home shows muted; the note leaves out your microphone while muted | Pass for Home and Call ended (2026-12-14): muted shown, the huddle's microphone held all along; the note has nothing of yours while muted. But the other person is missing from the note after the first minute: see the Progress of the plan |
+| H6 | Leave the huddle | "Call ended" counts down and the transcript stops; the note says `app: Slack`; Statistics count it under Slack | Pass for the stop and the note (2026-12-14): Leave, the huddle's microphone let go, the transcript stopped 7 s later, the note says `app: Slack` with a title; Statistics count it under Slack |
+| H7 | No huddle: record a voice clip (don't send it); open Settings → Audio & video in Slack | No panel | Pass (2026-12-18) |
+| H9 | After the install, Settings → Meetings → Calls | Slack is listed and set to Offer; the author's other apps as they were | Pass (2026-12-14) |
+| H10 | Teams open (not in a call); in a huddle, Start meeting transcript in the 🎙 menu | The name dialog has the huddle's name; the note says `app: Slack` | Pass for the name (2026-12-18): with Teams open, the name dialog had the channel's name. The note was empty (alone, silent) and so left none, as designed; `app: Slack` was seen at H6 |
+
 ## Need to test later
 
 Checks the author put off, each with its reason. Each keeps its number from its section above.
 
 ### In everyday use
 
-The author checks these while using Shepit, not in one sitting. L4–L10: the author looked through them briefly on 2026-11-16, without renaming or removing anything. V1 and V8: left for everyday use on 2026-11-20.
+The author checks these while using Shepit, not in one sitting. L4–L10: the author looked through them briefly on 2026-11-16, without renaming or removing anything. V1 and V8: left for everyday use on 2026-11-20. H8 (Slack huddles): waits for the next Teams call, from 2026-12-18.
 
 | # | Scenario | Expected | Result |
 |---|---|---|---|
@@ -441,6 +459,7 @@ The author checks these while using Shepit, not in one sitting. L4–L10: the au
 | K10 | Meetings on a Monday | Yesterday is Sunday and there is no This week; Last week holds the week before | |
 | K11 | Dictations left open past midnight, then a dictation | The new day is Today, the one before Yesterday, and the dictation is on top under Today | |
 | I14 | A Meet call where the author speaks, then Import names… with its Meet Caption Saver `.txt` | How the file names the author (counts only); You is left as you are | Waits for such a call (2026-12-03): in the sample the author didn't speak |
+| H8 | A Teams call with Slack open (not in a huddle) | The offer and the mute state are Teams', as before | Waits for a Teams call (2026-12-18). A Meet call with Slack open got Meet's offer, and its note and Statistics say Meet |
 
 ### Meeting page (put off on 2026-12-10)
 

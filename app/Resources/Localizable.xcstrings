@@ -8755,6 +8755,16 @@
         }
       }
     },
+    "⚠ %@ calls are found by their windows: turn on Shepit in System Settings → Privacy & Security → Accessibility." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⚠ Дзвінки %@ Shepit знаходить за їхніми вікнами: увімкніть Shepit у Системних параметрах → Приватність і безпека → Доступність."
+          }
+        }
+      }
+    },
     "⚠ %@ can't be set to English — it detects the language itself" : {
       "localizations" : {
         "uk" : {
@@ -8791,16 +8801,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "⚠ Немає дозволу в Доступності — натисніть, щоб дозволити (потрібен, щоб вставляти)"
-          }
-        }
-      }
-    },
-    "⚠ Google Meet calls are found by the browser's tab titles: turn on Shepit in System Settings → Privacy & Security → Accessibility." : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "⚠ Дзвінки Google Meet Shepit знаходить за назвами вкладок браузера: увімкніть Shepit у Системних параметрах → Приватність і безпека → Доступність."
           }
         }
       }

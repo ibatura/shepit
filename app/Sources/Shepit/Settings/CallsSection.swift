@@ -35,8 +35,12 @@ struct CallsSection: View {
         } header: {
             Text("Calls")
         } footer: {
-            if settings.callMode(for: .meet) != .off, !AXIsProcessTrusted() {
-                Text("⚠ Google Meet calls are found by the browser's tab titles: turn on Shepit in System Settings → Privacy & Security → Accessibility.")
+            // Meet's tab and Slack's huddle window are what make their microphone a call (Slack calls design §4).
+            let seen = [CallApp.meet, .slack].filter { settings.callMode(for: $0) != .off }
+            if !seen.isEmpty, !AXIsProcessTrusted() {
+                // "Google Meet and Slack", the "and" in the interface's language.
+                let apps = seen.map(\.title).formatted(.list(type: .and).locale(InterfaceLanguage.shownLocale))
+                Text("⚠ \(apps) calls are found by their windows: turn on Shepit in System Settings → Privacy & Security → Accessibility.")
                     .font(.caption).foregroundStyle(.orange)
             }
         }
