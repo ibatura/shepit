@@ -7,13 +7,14 @@ What comes next, and what was set aside and why. Reviewed with the author on 202
 In the author's order, set with them on their backlog page on 2026-12-09: small items gathered into tasks of one branch each, numbered from 0. Every part follows `docs/process.md`.
 
 3. **Known bugs, fixed together** (under "New ideas"; the author, 2026-12-16; the three newest seen on v0.10.0): every known bug, by area, on one branch; its plan splits it into tasks.
-4. **Recognition as good as SuperWhisper's** (under "New ideas"; the author, 2026-12-14).
-5. **Faster code throughout Shepit** (under "New ideas"; the author, 2026-12-14).
-6. **First-run wizard** ("A first-run wizard" under "New ideas").
-7. **Built-in manual, also for LLMs** ("A manual, or help inside Shepit" under "New ideas").
-8. **Cleaner meeting transcripts**: "Entries cut mid-sentence" (under "New ideas"; close to Join lines, `v0.8.0`, which joins the two halves of one person's phrase in the window, while the end of a phrase under another person stays here), and the check on call recordings with the prompt fix it may call for ("Dictionary look: left open"). "Whisper's inventions on near-silence" moved to Next item 3 (the author, 2026-12-16).
-9. **Quiet start from the menu bar** ("Start from the 🎙 menu without the window" under "New ideas"), with one name lookup for the menu's Start and the call panel ("Structure" under "Call offer: left open").
-10. **Google Meet in Canary, Safari, Firefox and Opera**, not Chrome Beta ("Google Meet in other browsers" under "New ideas"), with one list of browsers, and a browser with no Meet tab no longer looked at every 10 s ("Call offer: left open"), and Slack in a browser ("Slack calls" under "New ideas"; the author, 2026-12-11), with browsers switched on or off in Settings (the author, 2026-12-11), and one rules file per call app (the author, 2026-12-11).
+4. **Why Wispr Flow's meeting transcripts are better: the analysis** (under "New ideas"; the author, 2026-12-18: the next task after the bugs).
+5. **Recognition as good as SuperWhisper's** (under "New ideas"; the author, 2026-12-14).
+6. **Faster code throughout Shepit** (under "New ideas"; the author, 2026-12-14).
+7. **First-run wizard** ("A first-run wizard" under "New ideas").
+8. **Built-in manual, also for LLMs** ("A manual, or help inside Shepit" under "New ideas").
+9. **Cleaner meeting transcripts**: "Entries cut mid-sentence" (under "New ideas"; close to Join lines, `v0.8.0`, which joins the two halves of one person's phrase in the window, while the end of a phrase under another person stays here), and the check on call recordings with the prompt fix it may call for ("Dictionary look: left open"). "Whisper's inventions on near-silence" moved to Next item 3 (the author, 2026-12-16).
+10. **Quiet start from the menu bar** ("Start from the 🎙 menu without the window" under "New ideas"), with one name lookup for the menu's Start and the call panel ("Structure" under "Call offer: left open").
+11. **Google Meet in Canary, Safari, Firefox and Opera**, not Chrome Beta ("Google Meet in other browsers" under "New ideas"), with one list of browsers, and a browser with no Meet tab no longer looked at every 10 s ("Call offer: left open"), and Slack in a browser ("Slack calls" under "New ideas"; the author, 2026-12-11), with browsers switched on or off in Settings (the author, 2026-12-11), and one rules file per call app (the author, 2026-12-11).
 12. **Engines and models: who uses what, what's missing**: "Engines and models: whose model is whose" and "Models: what is chosen, and whether it can work" (under "New ideas").
 13. **Dictations: lighter search**: the search's reads ("Search" and "A search's read holds the file" under "Dictations look: left open"). AppKit's table warning and the section's small bugs moved to Next item 3 (the author, 2026-12-16).
 14. **Better speaker recognition: by app, then other models** ("Recognising people better" under "New ideas"), with "Lines speaker detection could not place" (under "New ideas") and "One voice split into two `Person N`" ("Voices: left open").
@@ -27,7 +28,6 @@ In the author's order, set with them on their backlog page on 2026-12-09: small 
 22. **Hide sensitive data on screen** (under "New ideas"; the author, 2026-12-15).
 23. **Russian on mixed calls** (under "New ideas"; the author, 2026-12-15).
 24. **When each person spoke** (under "New ideas"; the author, 2026-12-15).
-25. **Why Wispr Flow's meeting transcripts are better: the analysis** (under "New ideas"; the author, 2026-12-18; its place in the order is still to be set).
 
 Later, in the author's order: a new name for Shepit, a name for a Zoom call, auto language mixing Ukrainian and English, Telegram calls (low priority, the author 2026-12-04). Everything else on the page is not sorted yet.
 
@@ -79,7 +79,7 @@ Each gets its own spec and plan.
 Found by the reviews of the branch and not changed; none blocks the merge except the first, which needs a check on a call.
 
 - **Mute in Zoom and Meet (check before relying on it).** A call's end is the app releasing the microphone for 3 s. If Zoom or Meet releases it while the author is muted, the transcript stops mid-call. Teams keeps it (a 32-minute call, 2026-11-13). Check: start a transcript, mute for 30 s, see whether "Call ended" appears. Teams checked this way by the author on 2026-11-13 (a 63-second call, no stop while muted, the note has no pre-join name), Zoom on 2026-11-23 (a 73-second call, muted and unmuted, no stop). The author's second call that night was a Teams meeting (68 s, no stop either), and the store, the note and `stats.sqlite` all say Teams. Meet on 2026-11-23 in Chrome (Task 9 of the settings review): Chrome kept the microphone from the offer until the author left, muted or not.
-- Arc, Edge and Brave: their helper bundle IDs were never probed (`Shepit call-watch` during a Meet call shows them); the match is a case-sensitive prefix. Now part of "Google Meet in other browsers" under "New ideas" (Next item 10).
+- Arc, Edge and Brave: their helper bundle IDs were never probed (`Shepit call-watch` during a Meet call shows them); the match is a case-sensitive prefix. Now part of "Google Meet in other browsers" under "New ideas" (Next item 11).
 - A browser holding the microphone with no Meet tab is looked at every 10 s for as long as it holds it.
 - The Teams pre-join title is ignored in English only ("Meeting join"). Now in "Known bugs, fixed together" (Next item 3).
 - Removing an empty call transcript leaves a folder that was created for it (`meetingFileName` with folders). Now in "Known bugs, fixed together" (Next item 3).
@@ -304,7 +304,7 @@ Found by the reviews of the branch and not changed: the author had all five poin
 - **A language picked in the 🎙 menu during a transcript started by hand** before its call was seen records in that language, but isn't kept for the call: Home's Start after Stop takes the app's or rule's language (the price of keeping a pick off an unseen holder).
 - **A transcript started by hand** doesn't know its app, so its mute watch walks every app's windows, as before.
 - **Slack's accessibility tree is kept built** even with Slack set to Off, as Teams' is.
-- **Slack in a browser:** with Next item 10.
+- **Slack in a browser:** with Next item 11.
 
 ### New ideas (the author, 2026-11-15; not ordered yet)
 
@@ -513,7 +513,7 @@ From the author, 2026-12-04, after the same gate (dictated: Slack with medium pr
   - **Works today:** a transcript started by hand records the microphone and everything the Mac plays, so a huddle can be recorded. No panel, no name and no mute state; the note has no `app:` line.
   - **The app needs:** a `CallApp` case (its raw value is the `app:` line, the `callModes` key and the stored app; Settings, Statistics and the Calls section list `CallApp.allCases`, so they follow); a case in `CallSource.init(bundleID:)`; the app's name in `MeetingApps.callApps` so its windows are scanned; a title reading in `MeetingTitle.detect` (a huddle may have no title of its own, then the call is "Slack call", as Zoom's is); mute labels, if Slack's button reads as one to `MeetingTitle.micMuted(byLabel:)`. A settings file written before has no Slack in `callModes`, and a missing app reads as Off (`Settings.callMode(for:)`); a new file defaults to Offer. To decide: which of the two an existing file gets.
   - **To find out** (`Shepit call-watch` during a huddle and a call): the bundle ID of the process that holds the microphone (a helper's, as for Teams) and whether it holds it while muted; whether a huddle's window has a title and a name, and whether Slack's accessibility tree is built (Electron: `AXManualAccessibility`); the label of its mute button; whether a huddle opened in a channel counts as a call, and a microphone test does not.
-  - **Slack in a browser:** the microphone belongs to the browser's helper, and a browser counts only with a Meet tab (`CallSource.checked(.meet)`, `.lookFor(.meet)`). It needs a second kind of tab to look for, as Teams in a browser does. To find out: the tab title of a huddle. Related: "Google Meet in other browsers" below. The author, 2026-12-11: later, with Next item 10, not on branch `slack-calls`.
+  - **Slack in a browser:** the microphone belongs to the browser's helper, and a browser counts only with a Meet tab (`CallSource.checked(.meet)`, `.lookFor(.meet)`). It needs a second kind of tab to look for, as Teams in a browser does. To find out: the tab title of a huddle. Related: "Google Meet in other browsers" below. The author, 2026-12-11: later, with Next item 11, not on branch `slack-calls`.
 - **Telegram calls** (low priority, the author 2026-12-04; "Later" under Next, not in the numbered list). Wanted already in "Offer to record when a call starts" ("FaceTime and Telegram if possible").
   - **Works today:** a transcript started by hand records the call, as above. No panel, no name, no mute state, no `app:` line.
   - **The app needs:** the same as Slack, for the Telegram desktop app: a `CallApp` case, a `CallSource` match and, if its call window has a title, a name. A call with one person has no meeting name, so the panel would say "Telegram call".
@@ -524,7 +524,7 @@ From the author, 2026-12-04, after the same gate (dictated: Slack with medium pr
 
 From the author, 2026-12-08 (dictated):
 
-- **Google Meet in other browsers** (Next item 10). A Meet call in a Chromium browser other than Google Chrome, with Chrome running too, brings no offer; Safari and Firefox likely bring none either. A transcript started by hand records the call today.
+- **Google Meet in other browsers** (Next item 11). A Meet call in a Chromium browser other than Google Chrome, with Chrome running too, brings no offer; Safari and Firefox likely bring none either. A transcript started by hand records the call today.
   - **Which browsers** (the author, 2026-12-08): Chrome Canary, Safari, Firefox and Opera; not Chrome Beta. Edge, Brave, Arc and Chromium, already in both lists, stay as they are. Canary's helper already matches `com.google.Chrome`, so for Canary only its name is missing from the second list.
   - **Why, from the code** (not yet seen on a call): a browser's call is found in two steps, each with its own fixed list.
     - The process that holds the microphone must start with one of `CallSource.browsers`' bundle IDs: Chrome (its Beta and Canary too), Edge, Brave, Arc, Chromium. Any other browser's microphone (Safari, Firefox, Opera, Vivaldi, newer Chromium browsers) is not a call at all.
@@ -544,7 +544,7 @@ From the author, 2026-12-08 (dictated):
 - ~~**A person just given a line is highlighted**~~ (done on branch `meeting-page`, 2026-12-10). After Give this line to → New person, the new person is highlighted, as a click on them in People does, so their line stands out; each new person is added to those highlighted, so two new people are two highlighted.
   - **Today:** the highlighted people are a set (`highlighted` in `FinishedMeeting`), so several can be highlighted already; it lasts while the meeting is open. `giveToNewPerson` doesn't return the new person's key (`MeetingStore.newPerson` makes it).
   - **Decided** (the author, 2026-12-08): only a new person is highlighted. Giving a line to someone already in the meeting changes no highlight; the line only stays where it was (item 3).
-- **Start from the 🎙 menu without the window** (Next item 9). Start meeting transcript in the 🎙 menu brings Shepit to the front and asks the meeting name, which takes the author away from the call. Wanted: Start from the menu starts at once, takes the name by itself and leaves the author where they were; Start in the window (Home's Start transcript) asks the name in the window, as now.
+- **Start from the 🎙 menu without the window** (Next item 10). Start meeting transcript in the 🎙 menu brings Shepit to the front and asks the meeting name, which takes the author away from the call. Wanted: Start from the menu starts at once, takes the name by itself and leaves the author where they were; Start in the window (Home's Start transcript) asks the name in the window, as now.
   - **Today:** the menu's Start meeting transcript, Home's Start transcript while no call is seen, and the meeting hotkey all run `startMeeting()` (`AppHost+Meetings.swift`). With `meetingAskTitle` on (the default) and `{title}` in the file name, it calls `NSApp.activate()` and asks in an `NSAlert` ("Meeting name", with the name found or last time's name filled in and recent names under ▾), then gives the front back to the app that had it. Home's Start for a call it sees (`.startCall`) already starts without asking, through the call offer.
   - **The name by itself:** as the call offer's `.lookForName` does it: last time's name of a repeating meeting at once, then the name the app shows, looked for up to 5 times a second apart. With `meetingAskTitle` off, Start today takes only the name its first look finds: no repeating meeting's name, no later look.
   - **To settle:** whether the meeting hotkey works as the menu (no window) or as the window; whether the window asks in the same dialog or a sheet on the window; what becomes of `meetingAskTitle`; how a name found after the start reaches the note and its file name; what the menu's Start does when no call is seen and nothing names it.
@@ -577,12 +577,12 @@ From the author, 2026-12-09 (dictated):
 
 From the author, 2026-12-14, on their backlog page:
 
-- **Recognition as good as SuperWhisper's** (Next item 4). SuperWhisper gets better text out of simpler models than Shepit does: why?
+- **Recognition as good as SuperWhisper's** (Next item 5). SuperWhisper gets better text out of simpler models than Shepit does: why?
   - **First, compare:** the same recordings through both, and what differs: the decoding settings, the prompt, voice activity detection, how the audio is cut and prepared, and the model's variant.
   - **Then:** raise the quality of Shepit's transcripts by what the comparison finds.
   - To think through: which recordings (a call's audio is deleted once its transcript is ready, so the comparison needs recordings kept for it); SuperWhisper on its local models only, since call content is confidential.
-  - Related, kept apart: "Whisper's inventions on near-silence" above (Next item 3), "Cleaner meeting transcripts" (Next item 8: "Entries cut mid-sentence" above) and "Investigate: the meeting language Auto mixes Ukrainian and English" above.
-- **Faster code throughout Shepit** (Next item 5). Go through the code and make Shepit run better and faster.
+  - Related, kept apart: "Whisper's inventions on near-silence" above (Next item 3), "Cleaner meeting transcripts" (Next item 9: "Entries cut mid-sentence" above) and "Investigate: the meeting language Auto mixes Ukrainian and English" above.
+- **Faster code throughout Shepit** (Next item 6). Go through the code and make Shepit run better and faster.
   - **Measure first:** start-up, model loading, a dictation from the hotkey to the paste, a meeting's Stop, opening the window's sections, and memory. Then fix what costs the most.
   - Slow points already noted elsewhere, which stay where they are: Dictations' search ("Search" and "A search's read holds the file" under "Dictations look: left open", in Next item 13); the live draft that transcribes the last 20 s every 2 s ("Cheaper live preview" under "Set aside"); the two speaker detections run one after the other at Stop ("Voices: left open"); a main-thread write that waits for a long read ("Query plans: left open").
 
@@ -594,12 +594,12 @@ From the author, 2026-12-15, on their backlog page:
 - **Russian on mixed calls** (Next item 23). When one person on a call speaks Russian and the others Ukrainian, the Russian is recognised very badly.
   - **First, find out why** on real recordings: the meeting language set to Ukrainian, Auto keeping one language for a whole stretch, or the model.
   - **Then, what helps:** Russian among the meeting languages; a language of its own for the call's stream and for the microphone's; the language found for each phrase.
-  - Related, kept apart: "Recognition as good as SuperWhisper's" (Next item 4) and "Investigate: the meeting language Auto mixes Ukrainian and English" above. The meeting languages are also being changed on branch `claude/next-meeting-language-e74e64`.
+  - Related, kept apart: "Recognition as good as SuperWhisper's" (Next item 5) and "Investigate: the meeting language Auto mixes Ukrainian and English" above. The meeting languages are also being changed on branch `claude/next-meeting-language-e74e64`.
 - **Ask for the microphone again** (Next item 3). Sometimes Shepit has asked for the microphone but isn't listed in System Settings → Privacy & Security → Microphone, so there is nothing to switch on.
   - **What:** when access is missing, Shepit shows a button that asks again, or says how to get Shepit back on the list.
   - **First, find out why it goes missing:** a changed signature, or a request that was never shown. macOS shows its prompt only while the answer is undetermined.
   - To weigh: resetting the entry with `tccutil` against the rule that security settings are changed by the user.
-  - Related: the permissions in "A first-run wizard" above (Next item 6).
+  - Related: the permissions in "A first-run wizard" above (Next item 7).
 - **When each person spoke** (Next item 24). A meeting's page shows only each person's share in People, so the meeting's course can't be seen.
   - **What:** a timeline with a line per person in their avatar's colour, marking the stretches when they spoke. At a glance: who opened, who answered whom, the long monologues.
   - The percentage in People gets a hover hint that says what it is: today, the person's words out of all the meeting's words (`MeetingPage.PersonRow.share`).
@@ -642,14 +642,14 @@ From the author, 2026-12-16:
       - **What:** starting a meeting asks for the microphone, and the transcript starts once it is allowed. Until Shepit has asked, Home's "Needs attention" and the 🎙 menu have a button that asks, so the answer can be given before the first call (the author's idea). `Permissions.requestMicrophone` can already ask, but nothing calls it before a denial.
       - **To settle in the plan:** what a transcript started by the call panel does while macOS's prompt waits for an answer.
       - README's one-time setup ("Make your first dictation") and its "no microphone access" row change with it.
-      - Related: "A first-run wizard" above (Next item 6), which would ask for every permission at once.
+      - Related: "A first-run wizard" above (Next item 7), which would ask for every permission at once.
     - The whole of "Ask for the microphone again" above, no longer a Next item of its own. The bug above may be its cause.
   - **Tests:** the `UserDefaults` files the tests leave in `~/Library/Preferences` ("Back and forward: left open").
-  - **Left out on purpose** (not bugs, or set aside by the author): checks that wait for calls, structure leftovers, performance points (they belong to Next item 5), "Set aside", Auto mixing Ukrainian and English, one voice split into two `Person N` (stays in Next item 14), entries cut mid-sentence (stays in Next item 8).
+  - **Left out on purpose** (not bugs, or set aside by the author): checks that wait for calls, structure leftovers, performance points (they belong to Next item 6), "Set aside", Auto mixing Ukrainian and English, one voice split into two `Person N` (stays in Next item 14), entries cut mid-sentence (stays in Next item 9).
 
 From the author, 2026-12-18:
 
-- **Why Wispr Flow's meeting transcripts are better: the analysis** (Next item 25). The author ran one meeting through both, and Flow's transcript is better. Find out what is wrong in Shepit's, why, and what would fix it. The result is a list of causes, each with its measured effect and a fix; the fixes become tasks of their own.
+- **Why Wispr Flow's meeting transcripts are better: the analysis** (Next item 4). The author ran one meeting through both, and Flow's transcript is better. Find out what is wrong in Shepit's, why, and what would fix it. The result is a list of causes, each with its measured effect and a fix; the fixes become tasks of their own.
   - **What the first comparison says** (one hour, Ukrainian with some Russian, 2026-12-14; the report stays outside the repository, as it quotes the call):
     - Shepit's note has 5,691 words, Flow's 6,597: about 14% fewer.
     - Shepit's sentences are cut into two to four entries (733 in an hour).
@@ -671,7 +671,7 @@ From the author, 2026-12-18:
     2. Choose a recording that isn't confidential, as Flow sends it to its cloud: Ukrainian with Russian and English, several people, 10 minutes. Correct its text by hand.
     3. Measure the word error rate of Flow and Shepit against that text, and count dropped and invented words (`tools/accuracy/evaluate.py` has the word error rate).
     4. Change one thing at a time in Shepit: the whole recording in one pass, longer phrases, the text before as context, one voice detection, large-v3 against large-v3-turbo, a fixed language against Auto, the retry.
-  - Related, kept apart: "Recognition as good as SuperWhisper's" (Next item 4: the same question about an app with local models; the measurements serve both), "Whisper's inventions on near-silence" (Next item 3), "Entries cut mid-sentence" (Next item 8), "Russian on mixed calls" (Next item 23).
+  - Related, kept apart: "Recognition as good as SuperWhisper's" (Next item 5: the same question about an app with local models; the measurements serve both), "Whisper's inventions on near-silence" (Next item 3), "Entries cut mid-sentence" (Next item 9), "Russian on mixed calls" (Next item 23).
 
 ### The main window (decided 2026-11-11)
 
