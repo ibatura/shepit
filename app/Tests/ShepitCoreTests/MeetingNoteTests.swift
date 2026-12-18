@@ -292,6 +292,11 @@ struct MeetingNoteTests {
         #expect(MeetingNote.settingLanguage(without, [("uk", at(14, 31, 0))], calendar: calendar).contains("language: Ukrainian\n"))
     }
 
+    /// Code review, 2026-12-18: a language added to Settings only would reach the note as its bare code (`language: de`).
+    @Test func everyLanguageHasItsNameInNotes() {
+        #expect(Set(MeetingNote.languageNames.keys) == Set(Settings.languages.map(\.value)))
+    }
+
 }
 
 struct MeetingFillerTests {
