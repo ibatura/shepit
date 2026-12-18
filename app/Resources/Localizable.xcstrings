@@ -93,6 +93,22 @@
         }
       }
     },
+    "%@ from %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ from %2$@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ з %2$@"
+          }
+        }
+      }
+    },
     "%@ h" : {
       "localizations" : {
         "uk" : {
@@ -1273,6 +1289,16 @@
         }
       }
     },
+    "A rule's language, if it has one, wins over its app's." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мова правила, якщо її задано, переважає мову програми."
+          }
+        }
+      }
+    },
     "A transcript of a call stops by itself unless you press Keep recording" : {
       "localizations" : {
         "uk" : {
@@ -1539,6 +1565,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Програма"
+          }
+        }
+      }
+    },
+    "App's language" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мова програми"
           }
         }
       }
@@ -2811,6 +2847,16 @@
         }
       }
     },
+    "Each call app and rule can have its own language, and you can pick one for a meeting on the call panel, at Start and in the 🎙 menu" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кожна програма для дзвінків і кожне правило можуть мати свою мову, а для зустрічі її можна вибрати на панелі дзвінка, на старті й у меню 🎙"
+          }
+        }
+      }
+    },
     "Each voice needs %lld samples: the people without a name have fewer." : {
       "localizations" : {
         "uk" : {
@@ -3165,6 +3211,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Папка"
+          }
+        }
+      }
+    },
+    "For meetings that no call app or rule gives a language. Auto-detect handles calls that switch between Ukrainian and English" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для зустрічей, яким ні програма дзвінків, ні правило не задає мови. «Автовизначення» впорається з дзвінками, де переходять з української на англійську й назад"
           }
         }
       }
@@ -3751,6 +3807,26 @@
         }
       }
     },
+    "Language" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мова"
+          }
+        }
+      }
+    },
+    "Language for each meeting" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мова для кожної зустрічі"
+          }
+        }
+      }
+    },
     "Language of the meeting. Auto-detect handles calls that switch between Ukrainian and English" : {
       "localizations" : {
         "uk" : {
@@ -3761,12 +3837,32 @@
         }
       }
     },
+    "Language: %@" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мова: %@"
+          }
+        }
+      }
+    },
     "Languages" : {
       "localizations" : {
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Мови"
+          }
+        }
+      }
+    },
+    "Languages: %@" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мови: %@"
           }
         }
       }
@@ -3927,6 +4023,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Найдовша"
+          }
+        }
+      }
+    },
+    "Main language" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Основна мова"
           }
         }
       }
@@ -7110,6 +7216,16 @@
         }
       }
     },
+    "This meeting's language: %@" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мова цієї зустрічі: %@"
+          }
+        }
+      }
+    },
     "This transcript doesn't line up with this meeting." : {
       "localizations" : {
         "uk" : {
@@ -8249,12 +8365,12 @@
         }
       }
     },
-    "must be a list of rules, each with app (%@), match (contains, is), text and then (auto, offer, off)" : {
+    "must be a list of rules, each with app (%@), match (contains, is), text and then (auto, offer, off), and optionally language (uk, en, auto)" : {
       "localizations" : {
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "має бути списком правил, кожне з app (%@), match (contains, is), text і then (auto, offer, off)"
+            "value" : "має бути списком правил, кожне з app (%@), match (contains, is), text і then (auto, offer, off), а за бажанням і language (uk, en, auto)"
           }
         }
       }
@@ -8331,6 +8447,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "має бути обʼєктом, де програмі (%@) відповідає auto, offer чи off"
+          }
+        }
+      }
+    },
+    "must be an object from an app (%@) to uk, en or auto" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "має бути обʼєктом, де програмі (%@) відповідає uk, en чи auto"
           }
         }
       }

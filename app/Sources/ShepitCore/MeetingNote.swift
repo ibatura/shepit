@@ -10,14 +10,20 @@ public enum MeetingNote {
     /// The call side in a new note and in one written before 0.11, which said "Співрозмовники".
     public static func isCallLabel(_ label: String) -> Bool { label == callLabel || label == "Співрозмовники" }
 
+    /// Each language's name in the `language` line, English like the note's other words; a code not here is written as it is.
+    public static let languageNames = ["uk": "Ukrainian", "en": "English", "auto": "Auto-detect"]
+
     /// Which time an entry's header shows (`meetingLineTime`): the clock, the clock and the time from the start, or the latter.
     public enum LineTime: String, CaseIterable, Sendable { case clock, both, start }
 
-    public static func frontMatter(start: Date, title: String?, app: String?, calendar: Calendar = .current) -> String {
+    /// `language`: the code the meeting starts in (`en`), while Language for each meeting is on; written as its name
+    /// (meeting languages spec §7).
+    public static func frontMatter(start: Date, title: String?, app: String?, language: String? = nil, calendar: Calendar = .current) -> String {
         let c = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: start)
         var lines = ["---", "date: \(date(c))", #"time: "\#(two(c.hour)):\#(two(c.minute))""#]
         if let title, !title.isEmpty { lines.append("title: \(quoted(title))") }
         if let app, !app.isEmpty { lines.append("app: \(app)") }
+        if let language { lines.append("language: \(languageNames[language] ?? language)") }
         lines += ["tags: [transcript]", "---"]
         return lines.joined(separator: "\n") + "\n"
     }
@@ -94,6 +100,8 @@ public enum MeetingNote {
         public var start: Date?
         public var title: String?
         public var app: String?
+        /// The languages the meeting used, as its `language` line has them: `English`, or `Ukrainian → English (10:12)`.
+        public var language: String?
         public var entries: [Entry]
         /// The line number the body starts at, after the front matter; 0 for a note without one.
         public var body: Int
@@ -124,7 +132,8 @@ public enum MeetingNote {
         for i in entries.indices { entries[i].text = entries[i].text.trimmingCharacters(in: .whitespacesAndNewlines) }
         let start = fields["date"].flatMap { day in fields["time"].flatMap { date(day + " " + $0, calendar: calendar) } }
         return Parsed(start: start, title: fields["title"].flatMap { $0.isEmpty ? nil : $0 },
-                      app: fields["app"].flatMap { $0.isEmpty ? nil : $0 }, entries: entries, body: body)
+                      app: fields["app"].flatMap { $0.isEmpty ? nil : $0 }, language: fields["language"].flatMap { $0.isEmpty ? nil : $0 },
+                      entries: entries, body: body)
     }
 
     /// Where an entry is in the note: its header's timestamp and its order among the headers of that second.
@@ -179,15 +188,32 @@ public enum MeetingNote {
     /// The front matter's `title` line set to `title`: added after `time` when missing, removed for no name.
     /// Nothing else changes; a note without front matter is returned as it is.
     public static func settingTitle(_ note: String, _ title: String?) -> String {
+        let name = title.map(oneLine) ?? ""
+        return setting(note, "title", name.isEmpty ? nil : quoted(name)) { $0.firstIndex { $0.hasPrefix("time:") }.map { $0 + 1 } }
+    }
+
+    /// The front matter's `language` line set to the languages a meeting used, in order, by name, each after the first
+    /// with the clock time it started: `Ukrainian → English (10:12)`. Added before `tags` when missing (meeting
+    /// languages spec §7). A note without front matter is returned as it is.
+    public static func settingLanguage(_ note: String, _ languages: [(code: String, from: Date)], calendar: Calendar = .current) -> String {
+        let time = DateFormatter.english("HH:mm", calendar)
+        let line = languages.enumerated().map { i, used in
+            (languageNames[used.code] ?? used.code) + (i == 0 ? "" : " (\(time.string(from: used.from)))")
+        }.joined(separator: " → ")
+        return setting(note, "language", line) { $0.firstIndex { $0.hasPrefix("tags:") } }
+    }
+
+    /// The front matter's `key` line set to `value`, or removed for nil. A new line goes in where `place` says among the
+    /// front matter's lines, else at its end.
+    private static func setting(_ note: String, _ key: String, _ value: String?, place: (ArraySlice<String>) -> Int?) -> String {
         var lines = note.components(separatedBy: "\n")
         let bare = lines.map { $0.hasSuffix("\r") ? String($0.dropLast()) : $0 }
         guard bare.first == "---", let close = bare.dropFirst().firstIndex(of: "---") else { return note }
-        let name = title.map(oneLine) ?? ""
-        let line = name.isEmpty ? nil : "title: \(quoted(name))" + (lines[0].hasSuffix("\r") ? "\r" : "")
-        if let i = bare[1..<close].firstIndex(where: { $0.hasPrefix("title:") }) {
+        let line = value.map { "\(key): \($0)" + (lines[0].hasSuffix("\r") ? "\r" : "") }
+        if let i = bare[1..<close].firstIndex(where: { $0.hasPrefix("\(key):") }) {
             if let line { lines[i] = line } else { lines.remove(at: i) }
         } else if let line {
-            lines.insert(line, at: bare[1..<close].firstIndex { $0.hasPrefix("time:") }.map { $0 + 1 } ?? close)
+            lines.insert(line, at: place(bare[1..<close]) ?? close)
         }
         return lines.joined(separator: "\n")
     }

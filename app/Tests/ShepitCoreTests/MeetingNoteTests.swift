@@ -27,6 +27,22 @@ struct MeetingNoteTests {
         """)
     }
 
+    @Test func frontMatterWithALanguageAfterTheApp() {
+        let front = MeetingNote.frontMatter(start: at(9, 5, 0), title: nil, app: "Teams", language: "en", calendar: calendar)
+        #expect(front == """
+        ---
+        date: 2026-07-31
+        time: "09:05"
+        app: Teams
+        language: English
+        tags: [transcript]
+        ---
+
+        """)
+        #expect(MeetingNote.parse(front + "[Me] 2026-07-31 09:05:10\nhi\n", calendar: calendar).language == "English")
+        #expect(MeetingNote.parse(MeetingNote.frontMatter(start: at(9, 5, 0), title: nil, app: "Teams", calendar: calendar), calendar: calendar).language == nil)
+    }
+
     @Test func frontMatterWithoutTitleAndApp() {
         #expect(MeetingNote.frontMatter(start: at(9, 5, 0), title: nil, app: "", calendar: calendar) == """
         ---
@@ -258,6 +274,27 @@ struct MeetingNoteTests {
         #expect(MeetingNote.settingTitle(body, "New") == body)
         let crlf = without.replacingOccurrences(of: "\n", with: "\r\n")
         #expect(MeetingNote.settingTitle(crlf, "Two\nlines") == withTitle.replacingOccurrences(of: "Old", with: "Two lines").replacingOccurrences(of: "\n", with: "\r\n"))
+    }
+
+    /// Meeting languages spec §7, round 6: names, an arrow, and each change's clock time.
+    @Test func settingTheLanguageReplacesItOrAddsItBeforeTheTags() {
+        let body = "[Me] 2026-07-31 14:30:05\nlanguage: not front matter\n"
+        let without = "---\ndate: 2026-07-31\ntime: \"14:30\"\napp: Teams\ntags: [transcript]\n---\n" + body
+        let line = "Auto-detect → English (14:42) → Ukrainian (15:01)"
+        let with = without.replacingOccurrences(of: "app: Teams\n", with: "app: Teams\nlanguage: \(line)\n")
+        let used = [("auto", at(14, 30, 5)), ("en", at(14, 42, 10)), ("uk", at(15, 1, 0))]
+        #expect(MeetingNote.settingLanguage(without, used, calendar: calendar) == with)
+        #expect(MeetingNote.settingLanguage(with.replacingOccurrences(of: line, with: "English"), used, calendar: calendar) == with)
+        #expect(MeetingNote.settingLanguage(body, used, calendar: calendar) == body)
+        let crlf = { (note: String) in note.replacingOccurrences(of: "\n", with: "\r\n") }
+        #expect(MeetingNote.settingLanguage(crlf(without), used, calendar: calendar) == crlf(with))
+        #expect(MeetingNote.parse(with, calendar: calendar).language == line)
+        #expect(MeetingNote.settingLanguage(without, [("uk", at(14, 31, 0))], calendar: calendar).contains("language: Ukrainian\n"))
+    }
+
+    /// Code review, 2026-12-18: a language added to Settings only would reach the note as its bare code (`language: de`).
+    @Test func everyLanguageHasItsNameInNotes() {
+        #expect(Set(MeetingNote.languageNames.keys) == Set(Settings.languages.map(\.value)))
     }
 
 }

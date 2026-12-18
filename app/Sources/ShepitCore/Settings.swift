@@ -134,7 +134,12 @@ public struct Settings: Equatable, Sendable {
     /// Meetings take dictation's style prompt, terms and replace rules (`MeetingDictionary`).
     public var meetingDictionary: Bool
     public var meetingMyName: String
+    /// The main meeting language: for every meeting with the switch below off, else for those no call app or rule
+    /// gives a language (`callLanguage(app:name:)`).
     public var meetingLanguage: String
+    /// Language for each meeting: call apps and rules can have a language, and each meeting's can be picked (meeting
+    /// languages spec §4).
+    public var languageForEachMeeting: Bool
     /// The time on each line of new notes: "clock", "both", "start" (`MeetingNote.LineTime`).
     public var meetingLineTime: String
     /// Seconds until the offer panel hides; 0 keeps it until a button is pressed.
@@ -144,6 +149,8 @@ public struct Settings: Equatable, Sendable {
     /// Each app's choice; an app missing from it is Off. An old file's `callApps`, `callOffer` and `callAutoStart` are
     /// read into it (settings review design §7.2).
     public var callModes: [CallApp: CallMode]
+    /// Each app's language; an app missing from it has the main language. Used only with `languageForEachMeeting`.
+    public var callLanguages: [CallApp: String]
     /// Rules by meeting name, in order (`callChoice(app:name:)`).
     public var callRules: [CallRule]
     /// Light or dark for the window, the call panels and the dialogs: "system", "light", "dark".
@@ -164,6 +171,8 @@ public struct Settings: Equatable, Sendable {
     public static let modes: [Choice] = [("toggle", String(localized: "Toggle")), ("hold", String(localized: "Hold to talk"))]
     /// `language` and `meetingLanguage`.
     public static let languages: [Choice] = [("uk", String(localized: "Ukrainian")), ("en", String(localized: "English")), ("auto", String(localized: "Auto-detect"))]
+    /// "English" for "en"; a value that is none of `languages` as it is.
+    public static func languageTitle(_ value: String) -> String { languages.first { $0.value == value }?.title ?? value }
     public static let lineTimes: [Choice] = [("clock", String(localized: "Clock (14:05:12)")), ("start", String(localized: "From the start (00:00:12)")),
                                              ("both", String(localized: "Clock and from the start (14:05:12 · 00:00:12)"))]
     public static let themes: [Choice] = [("system", String(localized: "Same as macOS")), ("light", String(localized: "Light")), ("dark", String(localized: "Dark"))]
@@ -202,11 +211,13 @@ public struct Settings: Equatable, Sendable {
         meetingDictionary: Bool = true,
         meetingMyName: String = "",
         meetingLanguage: String = "auto",
+        languageForEachMeeting: Bool = false,
         meetingLineTime: String = "clock",
         callOfferSeconds: Int = 15,
         callAutoStartSeconds: Int = 5,
         callAutoStopSeconds: Int = 10,
         callModes: [CallApp: CallMode] = Dictionary(uniqueKeysWithValues: CallApp.allCases.map { ($0, .offer) }),
+        callLanguages: [CallApp: String] = [:],
         callRules: [CallRule] = [],
         theme: String = "system",
         interfaceLanguage: String = "system",
@@ -245,11 +256,13 @@ public struct Settings: Equatable, Sendable {
         self.meetingDictionary = meetingDictionary
         self.meetingMyName = meetingMyName
         self.meetingLanguage = meetingLanguage
+        self.languageForEachMeeting = languageForEachMeeting
         self.meetingLineTime = meetingLineTime
         self.callOfferSeconds = callOfferSeconds
         self.callAutoStartSeconds = callAutoStartSeconds
         self.callAutoStopSeconds = callAutoStopSeconds
         self.callModes = callModes
+        self.callLanguages = callLanguages
         self.callRules = callRules
         self.theme = theme
         self.interfaceLanguage = interfaceLanguage

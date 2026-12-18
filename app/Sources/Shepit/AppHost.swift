@@ -212,6 +212,7 @@ final class AppHost: ControllerHost {
         view.now = Date()
         view.meeting = liveMeeting()
         view.call = callOffer.current
+        view.call?.language = callOffer.language(settings)
         view.downloaded = lookups.downloaded
         view.meetingModels = lookups.meetingModels
         view.history = lookups.history
@@ -317,6 +318,13 @@ final class AppHost: ControllerHost {
         switch action {
         case .setLanguage(let language): update("language", language)
         case .setMeetingLanguage(let language): update("meetingLanguage", language)
+        case .setThisMeetingLanguage(let language):
+            guard case .recording = meeting?.state else { break } // a click that lands after Stop: the item was greyed
+            meeting?.language = language
+            if callOffer.current?.app == meeting?.app {
+                callEvent(.languageChosen(language)) // Home's Start for the same call, after a Stop, starts in it too
+            }
+            refreshStatus()
         case .addToDictionary: Task { await addToDictionary() }
         case .openWindow: showWindow()
         case .openSettings: showWindow(.settings)

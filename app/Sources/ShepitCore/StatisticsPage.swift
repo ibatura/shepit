@@ -115,7 +115,7 @@ public enum StatisticsPage {
 
     /// "uk+en" → "Ukrainian + English"; a code Shepit has no name for stays as it is.
     private static func language(_ key: String) -> String {
-        key.split(separator: "+").map { code in Settings.languages.first { $0.value == code }?.title ?? String(code) }.joined(separator: " + ")
+        key.split(separator: "+").map { Settings.languageTitle(String($0)) }.joined(separator: " + ")
     }
 
     // MARK: Meetings (§5.3)

@@ -65,12 +65,14 @@ public enum MenuModel {
         return parts.joined(separator: " · ")
     }
 
-    /// The meeting's line under the status line (window shell design §7); nil when no meeting runs.
-    public static func meetingLine(_ state: MeetingState, title: String? = nil) -> String? {
+    /// The meeting's line under the status line (window shell design §7); nil when no meeting runs. `language`: with
+    /// Language for each meeting on (meeting languages spec §7).
+    public static func meetingLine(_ state: MeetingState, title: String? = nil, language: String? = nil) -> String? {
         switch state {
         case .recording(let elapsed, let waiting):
             // A long calendar subject must not widen the whole menu; the clock stays visible.
-            let parts = [String(localized: "⏺ Recording"), title.map { StatusText.shorten($0, to: 40) }, StatusText.clock(elapsed), StatusText.phrasesWaiting(waiting)]
+            let parts = [String(localized: "⏺ Recording"), title.map { StatusText.shorten($0, to: 40) }, StatusText.clock(elapsed),
+                         language.map(Settings.languageTitle), StatusText.phrasesWaiting(waiting)]
             return parts.compactMap { $0 }.joined(separator: " · ")
         case .finishing(let left):
             return counted(left, one: "Meeting: finishing (1 left)", other: "Meeting: finishing (\(left) left)")
@@ -108,9 +110,17 @@ public enum MenuModel {
         if view.microphoneDenied {
             problems.append(MenuItem(title: "⚠ Microphone access denied — click to open Settings", action: .grantMicrophone))
         }
-        var meeting = view.meeting.flatMap { meetingLine($0.state, title: $0.title) }.map { [MenuItem(verbatim: $0, enabled: false)] } ?? []
-        meeting += [meetingItem(view),
-                    languages("Meeting language", view.settings.meetingLanguage, enabled: view.meeting?.state.isActive != true, action: AppAction.setMeetingLanguage)]
+        var meeting = view.meeting.flatMap { meetingLine($0.state, title: $0.title, language: $0.language) }.map { [MenuItem(verbatim: $0, enabled: false)] } ?? []
+        meeting.append(meetingItem(view))
+        if let state = view.meeting?.state, state.isActive, let language = view.meeting?.language {
+            // In place of the greyed Meeting language, while it records (meeting languages spec §6).
+            let recording = if case .recording = state { true } else { false }
+            meeting.append(languages("This meeting's language: \(Settings.languageTitle(language))", language, enabled: recording,
+                                     action: AppAction.setThisMeetingLanguage))
+        } else {
+            meeting.append(languages("Meeting language", view.settings.meetingLanguage, enabled: view.meeting?.state.isActive != true,
+                                     action: AppAction.setMeetingLanguage))
+        }
         var dictation = [MenuItem(title: "Dictation: \(view.statusLine)", enabled: false),
                          MenuItem(title: "Copy last dictation", enabled: !view.history.isEmpty, action: view.history.first.map { .copyText($0.text) })]
         if view.settings.historyMenuItems > 0 {

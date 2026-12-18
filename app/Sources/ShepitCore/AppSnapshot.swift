@@ -5,6 +5,8 @@ public enum AppAction: Equatable, Sendable {
     /// The dictation language.
     case setLanguage(String)
     case setMeetingLanguage(String)
+    /// The running transcript's language, from now on, and its call's (meeting languages spec §6).
+    case setThisMeetingLanguage(String)
     case addToDictionary
     case openWindow
     case openSettings
@@ -69,6 +71,8 @@ public struct LiveMeeting: Equatable, Sendable {
     public var title: String?
     /// The app it was started for; nil when unknown.
     public var app: CallApp?
+    /// The language its phrases are recognised in; nil with Language for each meeting off.
+    public var language: String?
     /// Words recognized so far on both sides.
     public var words: Int
     /// nil while the call app's mute button can't be read.
@@ -78,11 +82,12 @@ public struct LiveMeeting: Equatable, Sendable {
     /// The note being written: Add notes… and Locate note… leave it alone until it is finished.
     public var note: String?
 
-    public init(state: MeetingState, title: String? = nil, app: CallApp? = nil, words: Int = 0, muted: Bool? = nil,
+    public init(state: MeetingState, title: String? = nil, app: CallApp? = nil, language: String? = nil, words: Int = 0, muted: Bool? = nil,
                 entries: [MeetingNote.Entry] = [], note: String? = nil) {
         self.state = state
         self.title = title
         self.app = app
+        self.language = language
         self.words = words
         self.muted = muted
         self.entries = entries
