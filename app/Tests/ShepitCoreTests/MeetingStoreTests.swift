@@ -129,7 +129,7 @@ struct MeetingStoreTests {
     @Test func namesAreTheSameIgnoringCaseAccentsAndScript() {
         #expect(Names.key("ОЛЕНА") == Names.key("Olena") && Names.key(" Oléna ") == Names.key("olena"))
         #expect(Names.key("Олена") != Names.key("Олег"))
-        #expect([" ", "Person 3", MeetingNote.callLabel].allSatisfy { Names.key($0) == nil })
+        #expect([" ", "Person 3", "Participants", "Співрозмовники"].allSatisfy { Names.key($0) == nil })
     }
 
     @Test func aNameLinksToThePersonWithItOrMakesOne() throws {
@@ -226,7 +226,7 @@ struct MeetingStoreTests {
         // c (added by hand): labels "olena" and the live label.
         try v1.run("""
             INSERT INTO people (meeting, key, name) VALUES (1, 'Me', NULL), (1, 'Person 1', 'Олена'), (1, 'Person 2', 'Person 5'),
-              (2, 'Іван', 'Ivan B.'), (2, 'Person 1', 'ОЛЕНА'), (3, 'olena', NULL), (3, '\(MeetingNote.callLabel)', NULL)
+              (2, 'Іван', 'Ivan B.'), (2, 'Person 1', 'ОЛЕНА'), (3, 'olena', NULL), (3, 'Співрозмовники', NULL)
             """)
         try v1.run("INSERT INTO lines VALUES (1, '2026-07-31 10:00:01', 0, 'Person 1', 'Person 2')")
 
@@ -237,7 +237,7 @@ struct MeetingStoreTests {
         #expect(try store.people(1) == [.init(key: "Me", name: nil, person: 1), .init(key: "Person 1", name: "ОЛЕНА", person: olena),
                                         .init(key: "Person 2", name: "Person 5")]) // a name that is no person's stays
         #expect(try store.people(2) == [.init(key: "Іван", name: "Ivan B.", person: 1), .init(key: "Person 1", name: "ОЛЕНА", person: olena)])
-        #expect(try store.people(3) == [.init(key: "olena", name: "ОЛЕНА", person: olena), .init(key: MeetingNote.callLabel, name: nil)])
+        #expect(try store.people(3) == [.init(key: "olena", name: "ОЛЕНА", person: olena), .init(key: "Співрозмовники", name: nil)])
         #expect(try SQLiteFile(file: file, schema: []).rows("SELECT count(*) FROM persons") { $0.int(0) } == [2]) // You and Olena
         #expect(try store.knownNames() == ["Ivan B.", "ОЛЕНА", "Me"]) // "you" labels are names, as before
     }
@@ -316,6 +316,22 @@ struct MeetingStoreTests {
         #expect(try store.meetings() == [.init(id: id, path: note.path, title: "Sync", app: "Zoom", start: start, duration: 750, you: "Ivan")])
         #expect(try store.lines(id).map(\.original) == ["Person 1", "Ivan"])
         #expect(try store.add(note: note, you: "Ivan", calendar: calendar) == nil) // listed already
+    }
+
+    @Test func anOldNotesUnnamedYouIsStillYou() throws {
+        let (store, dir) = store()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let old = dir.appending(path: "old.md"), named = dir.appending(path: "named.md"), both = dir.appending(path: "both.md")
+        try Data("[Person 1] 2026-07-31 10:00:05\nhi\n[Я] 2026-07-31 10:00:09\nbye\n".utf8).write(to: old)
+        try Data("[Person 1] 2026-08-01 10:00:05\nhi\n[Я] 2026-08-01 10:00:09\nbye\n".utf8).write(to: named)
+        try Data("[Я] 2026-08-02 10:00:05\nhi\n[Me] 2026-08-02 10:00:09\nbye\n".utf8).write(to: both)
+        let oldID = try #require(try store.add(note: old, you: "Me"))
+        _ = try #require(try store.add(note: named, you: "Ivan")) // "Я" is someone else's label when you have a name
+        _ = try #require(try store.add(note: both, you: "Me")) // "Me" wins where the note has it
+        #expect(try store.meetings().map(\.you) == ["Me", nil, "Я"])
+        let you = try #require(try store.people(oldID).first { $0.key == "Я" }?.person)
+        #expect(try store.people(try #require(try store.meetings().first?.id)).first { $0.key == "Me" }?.person == you) // one You
     }
 
     @Test func whatTheSessionKnowsWinsAndAMissingYouIsNone() throws {

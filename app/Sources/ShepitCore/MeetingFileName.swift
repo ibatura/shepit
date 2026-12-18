@@ -10,18 +10,18 @@ public enum MeetingFileName {
 
     /// nil when valid, else the problem in the settings-error style ("must …").
     public static func validate(_ template: String) -> String? {
-        guard (1...200).contains(template.count) else { return "must have 1 to 200 characters" }
+        guard (1...200).contains(template.count) else { return String(localized: "must have 1 to 200 characters") }
         for match in template.matches(of: placeholderPattern) where !placeholders.contains(String(match.1)) {
-            return "has unknown placeholder {\(match.1)}; allowed: " + placeholders.map { "{\($0)}" }.joined(separator: " ")
+            return String(localized: "has unknown placeholder {\(String(match.1))}; allowed: \(placeholders.map { "{\($0)}" }.joined(separator: " "))")
         }
         let outside = template.replacing(placeholderPattern, with: "")
-        if outside.contains(where: { $0 == "{" || $0 == "}" }) { return "has a { or } that is not part of a placeholder" }
+        if outside.contains(where: { $0 == "{" || $0 == "}" }) { return String(localized: "has a { or } that is not part of a placeholder") }
         if outside.contains(where: forbidden.contains) {
-            return #"must not contain any of \ : * ? " < > | # ^ [ ] outside placeholders"#
+            return String(localized: #"must not contain any of \ : * ? " < > | # ^ [ ] outside placeholders"#)
         }
-        if template.hasPrefix("/") { return "must not start with /" }
+        if template.hasPrefix("/") { return String(localized: "must not start with /") }
         let parts = template.split(separator: "/", omittingEmptySubsequences: false)
-        if parts.contains(where: { $0.isEmpty || $0 == "." || $0 == ".." }) { return "must not have empty, . or .. folder parts" }
+        if parts.contains(where: { $0.isEmpty || $0 == "." || $0 == ".." }) { return String(localized: "must not have empty, . or .. folder parts") }
         return nil
     }
 

@@ -222,9 +222,9 @@ public enum Stats {
 
     /// Apps by number of successful dictations: the top `limit`, the rest as "Other".
     public static func topApps(_ rows: [DictationRow], limit: Int = 8) -> [Count] {
-        let sorted = mostFirst(Dictionary(grouping: rows.filter(\.succeeded)) { $0.appName ?? "Unknown" }.mapValues(\.count))
+        let sorted = mostFirst(Dictionary(grouping: rows.filter(\.succeeded)) { $0.appName ?? String(localized: "Unknown") }.mapValues(\.count))
         let rest = sorted.dropFirst(limit).reduce(0) { $0 + $1.count }
-        return sorted.prefix(limit) + (rest > 0 ? [Count(name: "Other", count: rest)] : [])
+        return sorted.prefix(limit) + (rest > 0 ? [Count(name: String(localized: "Other"), count: rest)] : [])
     }
 
     /// Successful dictations per [weekday][hour], weekday 0 = Monday, in each dictation's own local time.
@@ -276,7 +276,7 @@ public enum Stats {
         let edges: [TimeInterval] = [15 * 60, 30 * 60, 60 * 60]
         var counts = [0, 0, 0, 0]
         for meeting in meetings { counts[edges.filter { meeting.duration >= $0 }.count] += 1 } // the group is the edges passed
-        let names = ["Under 15 min", "15–30 min", "30–60 min", "Over an hour"]
+        let names = [String(localized: "Under 15 min"), String(localized: "15–30 min"), String(localized: "30–60 min"), String(localized: "Over an hour")]
         return Lengths(average: meetings.isEmpty ? 0 : meetings.reduce(0) { $0 + $1.duration } / Double(meetings.count),
                        longest: meetings.map(\.duration).max() ?? 0, groups: zip(names, counts).map(Count.init))
     }

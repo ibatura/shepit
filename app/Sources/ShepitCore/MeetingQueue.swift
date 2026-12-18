@@ -47,7 +47,10 @@ public struct MeetingEntry: Equatable, Sendable {
 /// (Task 11, Test4). An entry is held until nothing can still start within `echoWindow` after it, and a mic
 /// entry whose words were said on the call within `echoWindow` is dropped.
 public struct MeetingQueue: Sendable {
-    public static let failedText = "⚠ не вдалося розпізнати"
+    public static let failedText = "⚠ not recognised"
+
+    /// A line that couldn't be recognised, in a new note or in one written before 0.11 (interface language design §6).
+    public static func isFailedText(_ text: String) -> Bool { text == failedText || text == "⚠ не вдалося розпізнати" }
 
     public let echoWindow: TimeInterval
     /// Call entries already released, for echoes released later (last minute only).

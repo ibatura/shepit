@@ -37,8 +37,8 @@ public enum StatisticsPage {
 
     public static func overview(_ rows: Stats.Rows, previous: Stats.Rows?, unit: Calendar.Component, wpm: Int,
                                 calendar: Calendar = .current) -> Overview {
-        func tile(_ title: String, _ value: String, link: String? = nil, _ number: (Stats.Rows) -> Double) -> Tile {
-            Tile(title: title, value: value, change: previous.flatMap { change(number(rows), number($0)) }, link: link)
+        func tile(_ title: String.LocalizationValue, _ value: String, link: String? = nil, _ number: (Stats.Rows) -> Double) -> Tile {
+            Tile(title: String(localized: title), value: value, change: previous.flatMap { change(number(rows), number($0)) }, link: link)
         }
         let meetings = rows.meetings
         return Overview(
@@ -46,7 +46,7 @@ public enum StatisticsPage {
                 tile("Dictations", Stats.dictations(rows.dictations).formatted()) { Double(Stats.dictations($0.dictations)) },
                 tile("Words", Stats.words(rows.dictations).formatted()) { Double(Stats.words($0.dictations)) },
                 tile("Meetings · hours", "\(meetings.count) · \(hours(Stats.meetingHours(meetings)))") { Stats.meetingHours($0.meetings) },
-                tile("Time saved", duration(Stats.timeSaved(rows.dictations, wpm: wpm)), link: "at \(wpm) wpm") {
+                tile("Time saved", duration(Stats.timeSaved(rows.dictations, wpm: wpm)), link: String(localized: "at \(wpm) wpm", comment: "not a count: wpm is words per minute")) {
                     Stats.timeSaved($0.dictations, wpm: wpm)
                 },
             ],
@@ -95,7 +95,9 @@ public enum StatisticsPage {
         }
         let languages = Stats.languages(rows), detected = languages.reduce(0) { $0 + $1.count }
         let fixes = Stats.fixes(rows), failures = Stats.failures(rows)
-        func failure(_ name: String, _ count: Int) -> Line { Line(name: name, value: "\(percent(failures.share(count))) · \(count)") }
+        func failure(_ name: String.LocalizationValue, _ count: Int) -> Line {
+            Line(name: String(localized: name), value: "\(percent(failures.share(count))) · \(count)")
+        }
         return Dictation(
             dictations: Stats.dictations(rows), attempts: failures.attempts,
             speed: Stats.speedByEngine(rows).map {
@@ -105,10 +107,10 @@ public enum StatisticsPage {
             apps: Stats.topApps(rows).map { Bar(name: $0.name, value: Double($0.count), label: "\($0.count)") },
             heatmap: Stats.heatmap(rows),
             languages: languages.map { Line(name: language($0.name), value: "\(percent(Double($0.count) / Double(detected))) · \($0.count)") },
-            fixes: [Line(name: "Fixes made", value: "\(fixes.count)")]
-                + (fixes.topTerms.isEmpty ? [] : [Line(name: "Most corrected", value: fixes.topTerms.map { "\($0.name) ×\($0.count)" }.joined(separator: ", "))]),
+            fixes: [Line(name: String(localized: "Fixes made"), value: "\(fixes.count)")]
+                + (fixes.topTerms.isEmpty ? [] : [Line(name: String(localized: "Most corrected"), value: fixes.topTerms.map { "\($0.name) ×\($0.count)" }.joined(separator: ", "))]),
             failures: [failure("Cancelled", failures.cancelled), failure("Failed", failures.failed), failure("Nothing recognized", failures.empty)],
-            attemptsNote: "Of \(count(failures.attempts, "attempt")) in this period.")
+            attemptsNote: counted(failures.attempts, one: "Of 1 attempt in this period.", other: "Of \(failures.attempts) attempts in this period."))
     }
 
     /// "uk+en" → "Ukrainian + English"; a code Shepit has no name for stays as it is.
@@ -149,42 +151,48 @@ public enum StatisticsPage {
         return Meetings(
             count: meetings.count,
             tiles: [
-                Tile(title: "Meetings", value: "\(meetings.count)",
+                Tile(title: String(localized: "Meetings"), value: "\(meetings.count)",
                      change: before.flatMap { change(Double(meetings.count), Double($0.count)) }),
-                Tile(title: "Hours", value: hours(Stats.meetingHours(meetings)),
+                Tile(title: String(localized: "Hours"), value: hours(Stats.meetingHours(meetings)),
                      change: before.flatMap { change(Stats.meetingHours(meetings), Stats.meetingHours($0)) }),
                 // A share and an average change by their difference: 40% → 44% is "▲ 4 pts", not "▲ 10%".
-                Tile(title: "Your share of words", value: share.map(percent) ?? "–",
-                     change: difference(share, before.flatMap(Stats.yourShare)) { "\(Int(($0 * 100).rounded())) pts" }),
-                Tile(title: "People per meeting", value: people.map { String(format: "%.1f", $0) } ?? "–",
-                     change: difference(people, before.flatMap(Stats.peoplePerMeeting)) { String(format: "%.1f", $0) }),
+                Tile(title: String(localized: "Your share of words"), value: share.map(percent) ?? "–",
+                     change: difference(share, before.flatMap(Stats.yourShare)) {
+                         String(localized: "\(Int(($0 * 100).rounded())) pts", comment: "not a count: pts is short for percentage points")
+                     }),
+                Tile(title: String(localized: "People per meeting"), value: people.map { decimal($0, digits: 1) } ?? "–",
+                     change: difference(people, before.flatMap(Stats.peoplePerMeeting)) { decimal($0, digits: 1) }),
             ],
             apps: Stats.meetingsByApp(meetings).map {
-                Bar(name: $0.app?.title ?? "Unknown", value: Double($0.count), label: "\($0.count) · \(hours($0.hours))")
+                Bar(name: $0.app?.title ?? String(localized: "Unknown"), value: Double($0.count), label: "\($0.count) · \(hours($0.hours))")
             },
-            length: [Line(name: "Average", value: duration(lengths.average)), Line(name: "Longest", value: duration(lengths.longest))],
+            length: [Line(name: String(localized: "Average"), value: duration(lengths.average)),
+                     Line(name: String(localized: "Longest"), value: duration(lengths.longest))],
             lengths: lengths.groups.map { Bar(name: $0.name, value: Double($0.count), label: "\($0.count)") },
-            detection: [Line(name: "Ran in", value: "\(detection.meetings) of \(count(meetings.count, "meeting"))")]
-                + (detection.meetings > 0 ? [Line(name: "Median time", value: duration(detection.medianSeconds))] : [])
-                + [Line(name: "Failed chunks", value: detection.failedChunks == 0 ? "None"
-                        : "\(detection.failedChunks) in \(count(detection.meetingsWithFailedChunks, "meeting"))")],
+            // The first number is text, so each sentence's plural follows its count of meetings alone.
+            detection: [Line(name: String(localized: "Ran in"), value: counted(meetings.count, one: "\(String(detection.meetings)) of 1 meeting",
+                                                                                  other: "\(String(detection.meetings)) of \(meetings.count) meetings"))]
+                + (detection.meetings > 0 ? [Line(name: String(localized: "Median time"), value: duration(detection.medianSeconds))] : [])
+                + [Line(name: String(localized: "Failed chunks"), value: detection.failedChunks == 0 ? String(localized: "None")
+                        : counted(detection.meetingsWithFailedChunks, one: "\(String(detection.failedChunks)) in 1 meeting",
+                                  other: "\(String(detection.failedChunks)) in \(detection.meetingsWithFailedChunks) meetings"))],
             offers: offers(rows.offers))
     }
 
     private static func offers(_ rows: [OfferRow]) -> Offers? {
         guard !rows.isEmpty else { return nil }
         let apps = CallApp.allCases.filter { app in rows.contains { $0.app == app } }
-        return Offers(columns: ["All"] + apps.map(\.title), rows: CallOffer.Outcome.allCases.map { outcome in
+        return Offers(columns: [String(localized: "All")] + apps.map(\.title), rows: CallOffer.Outcome.allCases.map { outcome in
             OfferLine(outcome: title(outcome), counts: ([nil] + apps.map(Optional.some)).map { Stats.offers(rows, ending: outcome, in: $0) })
         })
     }
 
     private static func title(_ outcome: CallOffer.Outcome) -> String {
         switch outcome {
-        case .started: "Started"
-        case .startedAutomatically: "Started automatically"
-        case .dismissed: "Dismissed"
-        case .hidden: "Hidden by time"
+        case .started: String(localized: "Started")
+        case .startedAutomatically: String(localized: "Started automatically")
+        case .dismissed: String(localized: "Dismissed")
+        case .hidden: String(localized: "Hidden by time")
         }
     }
 
@@ -192,34 +200,34 @@ public enum StatisticsPage {
 
     /// A bucket in a tooltip: "16 Nov, 14:00", "16 Nov", "Week of 9 Nov", "Nov 2026".
     public static func title(_ start: Date, _ unit: Calendar.Component, calendar: Calendar = .current) -> String {
-        let format = switch unit {
-        case .hour: "d MMM, HH:mm"
-        case .day: "d MMM"
-        case .weekOfYear: "'Week of' d MMM"
-        default: "MMM yyyy"
+        let shown = { DateFormatter.shown($0, calendar) }
+        return switch unit {
+        case .hour: shown("d MMM, HH:mm").string(from: start)
+        case .day: shown("d MMM").string(from: start)
+        case .weekOfYear: String(localized: "Week of \(shown("d MMM").string(from: start))")
+        default: shown("MMM yyyy").title(from: start)
         }
-        return DateFormatter.english(format, calendar).string(from: start)
     }
 
-    /// "hour", "day", "week", "month".
+    /// "hour", "day", "week", "month": shown after "per" and "in a" only, where Ukrainian puts each in one case («за день»).
     static func name(_ unit: Calendar.Component) -> String {
         switch unit {
-        case .hour: "hour"
-        case .day: "day"
-        case .weekOfYear: "week"
-        default: "month"
+        case .hour: String(localized: "hour", comment: "a chart's bucket after «per»: за годину")
+        case .day: String(localized: "day", comment: "a chart's bucket after «per»: за день")
+        case .weekOfYear: String(localized: "week", comment: "a chart's bucket after «per»: за тиждень")
+        default: String(localized: "month", comment: "a chart's bucket after «per»: за місяць")
         }
     }
 
     /// "▲ 12% vs previous"; nil when there was nothing before.
     static func change(_ current: Double, _ previous: Double) -> String? {
-        Stats.delta(current: current, previous: previous).map { arrow($0 >= 0) + percent(abs($0)) + " vs previous" }
+        Stats.delta(current: current, previous: previous).map { String(localized: "\(arrow($0 >= 0) + percent(abs($0))) vs previous") }
     }
 
     /// "▲ 4 pts vs previous"; nil when either is missing.
     static func difference(_ current: Double?, _ previous: Double?, _ text: (Double) -> String) -> String? {
         guard let current, let previous else { return nil }
-        return arrow(current >= previous) + text(abs(current - previous)) + " vs previous"
+        return String(localized: "\(arrow(current >= previous) + text(abs(current - previous))) vs previous")
     }
 
     private static func arrow(_ up: Bool) -> String { up ? "▲ " : "▼ " }
@@ -228,18 +236,22 @@ public enum StatisticsPage {
 
     /// "0 h", "0.6 h", "14 h".
     static func hours(_ value: Double) -> String {
-        value == 0 ? "0 h" : value < 10 ? String(format: "%.1f h", value) : "\(Int(value.rounded())) h"
+        value > 0 && value < 10 ? String(localized: "\(decimal(value, digits: 1)) h")
+            : String(localized: "\(Int(value.rounded())) h", comment: "not a count: h is short for hours")
     }
 
     /// "21 s", "49 min", "1 h 33 min".
     static func duration(_ seconds: Double) -> String {
         let minutes = Int(seconds / 60)
-        if minutes >= 60 { return "\(minutes / 60) h \(minutes % 60) min" }
-        return minutes > 0 ? "\(minutes) min" : "\(Int(seconds)) s"
+        if minutes >= 60 { return String(localized: "\(minutes / 60) h \(minutes % 60) min", comment: "not a count: h and min are short for hours and minutes") }
+        return minutes > 0 ? String(localized: "\(minutes) min", comment: "not a count: min is short for minutes")
+            : String(localized: "\(Int(seconds)) s", comment: "not a count: s is seconds")
     }
 
-    private static func seconds(_ value: Double, digits: Int) -> String { String(format: "%.\(digits)f s", value) }
+    private static func seconds(_ value: Double, digits: Int) -> String { String(localized: "\(decimal(value, digits: digits)) s") }
 
-    /// "1 meeting", "3 meetings".
-    private static func count(_ n: Int, _ noun: String) -> String { "\(n) \(noun)\(n == 1 ? "" : "s")" }
+    /// "0.6" in English, «0,6» in Ukrainian.
+    private static func decimal(_ value: Double, digits: Int) -> String {
+        String(format: "%.\(digits)f", locale: InterfaceLanguage.shownLocale, value)
+    }
 }

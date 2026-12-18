@@ -130,9 +130,9 @@ struct MeetingNoteTests {
     }
 
     @Test func noticeLines() {
-        #expect(MeetingNote.interruptedLine(at: at(15, 4, 9), calendar: calendar) == "⚠ Запис перервано о 15:04:09\n")
-        #expect(MeetingNote.stoppedLine(.mine, at: at(15, 4, 9), calendar: calendar) == "⚠ Мікрофон перестав записувати о 15:04:09\n")
-        #expect(MeetingNote.stoppedLine(.call, at: at(15, 4, 9), calendar: calendar) == "⚠ Звук дзвінка перестав записуватися о 15:04:09\n")
+        #expect(MeetingNote.interruptedLine(at: at(15, 4, 9), calendar: calendar) == "⚠ Recording interrupted at 15:04:09\n")
+        #expect(MeetingNote.stoppedLine(.mine, at: at(15, 4, 9), calendar: calendar) == "⚠ The microphone stopped recording at 15:04:09\n")
+        #expect(MeetingNote.stoppedLine(.call, at: at(15, 4, 9), calendar: calendar) == "⚠ Call audio stopped recording at 15:04:09\n")
     }
 
     // Writer
@@ -208,14 +208,15 @@ struct MeetingNoteTests {
 
     """
 
-    @Test func parseReadsFrontMatterAndEntries() {
-        let note = MeetingNote.parse(written, calendar: calendar)
+    @Test(arguments: ["⚠ not recognised", "⚠ не вдалося розпізнати"])
+    func parseReadsFrontMatterAndEntries(failed: String) {
+        let note = MeetingNote.parse(written.replacingOccurrences(of: "⚠ не вдалося розпізнати", with: failed), calendar: calendar)
         #expect(note.start == calendar.date(from: DateComponents(year: 2026, month: 7, day: 31, hour: 14, minute: 30)))
         #expect(note.title == #"Say "hi" \ bye"#)
         #expect(note.app == "Teams")
         #expect(note.entries == [
             .init(label: "Ivan Batura", timestamp: "2026-07-31 14:30:05", text: "# not a heading", line: 7),
-            .init(label: "Person 1", timestamp: "2026-07-31 14:30:09", text: "⚠ не вдалося розпізнати", line: 9),
+            .init(label: "Person 1", timestamp: "2026-07-31 14:30:09", text: failed, line: 9),
             .init(label: nil, timestamp: "", text: "⚠ Мікрофон перестав записувати о 14:31:00", line: 11),
             .init(label: "Person 2", timestamp: "2026-07-31 14:31:02", text: "1. first\nsecond line added in Obsidian", line: 12),
         ])

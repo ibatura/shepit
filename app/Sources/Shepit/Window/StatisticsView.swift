@@ -14,7 +14,7 @@ struct StatisticsView: View {
         VStack(spacing: 0) {
             HStack {
                 Picker("View", selection: $model.tab) {
-                    ForEach(StatisticsModel.Tab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    ForEach(StatisticsModel.Tab.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
@@ -111,7 +111,8 @@ struct StatBars: View {
 /// The small grey text under a block.
 struct StatCaption: View {
     let text: String
-    init(_ text: String) { self.text = text }
+    init(_ text: LocalizedStringResource) { self.text = String(localized: text) }
+    init(verbatim text: String) { self.text = text }
 
     var body: some View {
         Text(text).font(.caption).foregroundStyle(.secondary)

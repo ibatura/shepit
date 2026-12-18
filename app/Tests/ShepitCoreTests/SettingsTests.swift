@@ -346,6 +346,7 @@ struct SettingsTests {
     @Test func appearanceAndMeetingHotkeyDefaults() {
         let settings = validateSettings([:]).0
         #expect(settings?.theme == "system")
+        #expect(settings?.interfaceLanguage == "system")
         #expect(settings?.accentColor == .system)
         #expect(settings?.meetingHotkey == nil)
     }
@@ -358,8 +359,15 @@ struct SettingsTests {
 
     @Test func appearanceAndMeetingHotkeyValuesAreAccepted() {
         for theme in ["system", "light", "dark"] { #expect(validateSettings(["theme": theme]).0?.theme == theme) }
+        for language in InterfaceLanguage.allCases.map(\.rawValue) {
+            #expect(validateSettings(["interfaceLanguage": language]).0?.interfaceLanguage == language)
+        }
+        #expect(ShepitCore.Settings.interfaceLanguages.map(\.value) == InterfaceLanguage.allCases.map(\.rawValue))
         for color in AccentColor.allCases { #expect(validateSettings(["accentColor": color.rawValue]).0?.accentColor == color) }
         #expect(AccentColor.allCases.map(\.rawValue) == ["system", "blue", "purple", "pink", "red", "orange", "yellow", "green", "graphite"])
+        // The shown names, apart from what settings.json keeps (interface language design §5.2).
+        #expect(AccentColor.allCases.map(\.title) == ["Same as macOS"] + AccentColor.allCases.dropFirst().map(\.rawValue.capitalized))
+        #expect(CallRule.Match.allCases.map(\.title) == CallRule.Match.allCases.map(\.rawValue))
         let hotkey: [String: Any] = ["mods": ["ctrl", "alt"], "key": "m"]
         #expect(validateSettings(["meetingHotkey": hotkey]).0?.meetingHotkey == Hotkey(mods: ["ctrl", "alt"], key: "m"))
         let (settings, errors) = validateSettings(["meetingHotkey": NSNull()])
@@ -373,8 +381,9 @@ struct SettingsTests {
     }
 
     @Test func appearanceAndMeetingHotkeyValuesAreRejected() {
-        #expect(validateSettings(["theme": "sepia", "accentColor": "#FF0000", "meetingHotkey": "m"]).1 == [
+        #expect(validateSettings(["theme": "sepia", "accentColor": "#FF0000", "meetingHotkey": "m", "interfaceLanguage": "fr"]).1 == [
             #"settings.json: "accentColor" must be one of: system, blue, purple, pink, red, orange, yellow, green, graphite"#,
+            #"settings.json: "interfaceLanguage" must be one of: system, en, uk"#,
             #"settings.json: "meetingHotkey" must be an object like {"mods": ["alt"], "key": "space"}"#,
             #"settings.json: "theme" must be one of: system, light, dark"#,
         ])
@@ -404,7 +413,7 @@ struct SettingsTests {
         settings.meetingMyName = "Іван\n Батура"
         #expect(settings.myName(fullName: "Ivan Batura") == "Іван Батура") // one line, as the headers write it
         settings.meetingMyName = " "
-        #expect(settings.myName(fullName: "") == "Я")
+        #expect(settings.myName(fullName: "") == "Me")
     }
 
     @Test func liveDraftNeedsTheSettingAndTheCard() {

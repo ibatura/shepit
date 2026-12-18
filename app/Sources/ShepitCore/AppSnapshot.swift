@@ -23,6 +23,8 @@ public enum AppAction: Equatable, Sendable {
     /// About Shepit: macOS's About panel with the version and the build's commit.
     case about
     case quit
+    /// Restart Shepit, to speak the interface language just chosen (interface language design §4.3).
+    case restart
 }
 
 /// The app's state as the menu, its title and the window show it, gathered by the app (`AppHost.snapshot`).
@@ -56,7 +58,7 @@ public struct AppSnapshot: Sendable {
 
     /// A meeting needs its engine's model and voice detection; speaker detection only names the voices.
     public static func meetingMissing(engine: Bool, voiceDetection: Bool) -> String? {
-        engine && voiceDetection ? nil : "download the model in Settings"
+        engine && voiceDetection ? nil : String(localized: "download the model in Settings")
     }
 }
 

@@ -7,14 +7,14 @@ public enum Period: String, CaseIterable, Sendable {
 
     public var title: String {
         switch self {
-        case .today: "Today"
-        case .week: "Last 7 days"
-        case .month: "Last month"
-        case .months3: "Last 3 months"
-        case .months6: "Last 6 months"
-        case .months9: "Last 9 months"
-        case .year: "Last year"
-        case .all: "All history"
+        case .today: String(localized: "Today")
+        case .week: String(localized: "Last 7 days")
+        case .month: String(localized: "Last month")
+        case .months3: String(localized: "Last 3 months")
+        case .months6: String(localized: "Last 6 months")
+        case .months9: String(localized: "Last 9 months")
+        case .year: String(localized: "Last year")
+        case .all: String(localized: "All history")
         }
     }
 
@@ -77,7 +77,7 @@ public enum StatsPeriod: Hashable, Sendable {
         case .preset(let period):
             return period.title
         case .custom(let from, let through):
-            let day = DateFormatter.english("d MMM", calendar), dayAndYear = DateFormatter.english("d MMM yyyy", calendar)
+            let day = DateFormatter.shown("d MMM", calendar), dayAndYear = DateFormatter.shown("d MMM yyyy", calendar)
             if calendar.isDate(from, inSameDayAs: through) { return dayAndYear.string(from: through) }
             let first = calendar.isDate(from, equalTo: through, toGranularity: .year) ? day : dayAndYear
             return "\(first.string(from: from)) – \(dayAndYear.string(from: through))"

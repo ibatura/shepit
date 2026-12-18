@@ -15,8 +15,8 @@ public enum SpeakerTranscript {
 
         public var errorDescription: String? {
             switch self {
-            case .notATranscript: "Shepit reads the .vtt that Teams and Zoom save and the .txt that Meet Caption Saver saves; this file is neither."
-            case .noSpeakers: "This transcript has no speaker names."
+            case .notATranscript: String(localized: "Shepit reads the .vtt that Teams and Zoom save and the .txt that Meet Caption Saver saves; this file is neither.")
+            case .noSpeakers: String(localized: "This transcript has no speaker names.")
             }
         }
     }

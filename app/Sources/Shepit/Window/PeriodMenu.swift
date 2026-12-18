@@ -48,10 +48,10 @@ private struct CustomRange: View {
         .padding(16)
     }
 
-    private func calendar(_ title: String, _ date: Binding<Date>, in range: ClosedRange<Date>) -> some View {
+    private func calendar(_ title: LocalizedStringResource, _ date: Binding<Date>, in range: ClosedRange<Date>) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title).font(.headline)
-            DatePicker(title, selection: date, in: range, displayedComponents: .date)
+            DatePicker(selection: date, in: range, displayedComponents: .date) { Text(title) }
                 .datePickerStyle(.graphical)
                 .labelsHidden()
         }
