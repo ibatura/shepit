@@ -29,7 +29,7 @@ struct MeetingsModelTests {
         try Data(note.utf8).write(to: file)
         let store = MeetingStore(file: dir.appending(path: "meetings.sqlite"))
         let id = try #require(try store.add(note: file, you: "Ivan"))
-        let defaults = try #require(UserDefaults(suiteName: "meetings-model-\(UUID().uuidString)"))
+        let defaults = testDefaults()
         let model = MeetingsModel(store: store, settings: { .defaults }, defaults: defaults)
         model.reload()
         return (model, store, id, file, dir)
@@ -91,7 +91,7 @@ struct MeetingsModelTests {
         #expect(off.notice == nil && off.edits == 0)
         let remembering = { var settings = ShepitCore.Settings.defaults; settings.rememberVoices = true; return settings }()
         let on = MeetingsModel(store: store, settings: { remembering },
-                               defaults: try #require(UserDefaults(suiteName: "meetings-model-\(UUID().uuidString)")))
+                               defaults: testDefaults())
         on.reload()
         #expect(on.remembersVoices)
         await on.recogniseAgain(id)
@@ -102,7 +102,7 @@ struct MeetingsModelTests {
 
     @Test func joinLinesIsOnAtFirstAndRemembered() throws {
         let store = MeetingStore(file: FileManager.default.temporaryDirectory.appending(path: "meetings-model-\(UUID().uuidString)/m.sqlite"))
-        let defaults = try #require(UserDefaults(suiteName: "meetings-model-\(UUID().uuidString)"))
+        let defaults = testDefaults()
         let model = MeetingsModel(store: store, settings: { .defaults }, defaults: defaults)
         #expect(model.joinLines)
         model.joinLines = false

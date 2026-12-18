@@ -221,10 +221,8 @@ struct SettingsModelTests {
     }
 
     @Test func theWindowRemembersItsSections() throws {
-        let name = "shepit-test-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: name))
-        defer { defaults.removePersistentDomain(forName: name) }
-        let store = MeetingStore(file: FileManager.default.temporaryDirectory.appending(path: "\(name).sqlite")) // never written
+        let defaults = testDefaults()
+        let store = MeetingStore(file: FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).sqlite")) // never written
         func navigation() -> WindowNavigation {
             WindowNavigation(meetings: MeetingsModel(store: store, settings: { .defaults }, defaults: defaults),
                              people: PeopleModel(store: store, settings: { .defaults }, defaults: defaults), defaults: defaults)

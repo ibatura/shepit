@@ -264,3 +264,5 @@ Left as they are:
 
 - 2026-12-18: the spec approved by the author; this plan and J1–J16 written.
 - 2026-12-18: the plan reviewed by the critic and the improver ("What the plan review found"): two gates, the databases before the kept audio, 15 tasks.
+- 2026-12-19: the plan approved by the author («Починай»).
+- 2026-12-19: Task 1 done: every model test takes `testDefaults()`, a suite in the temporary folder; `make test` leaves no new file in `~/Library/Preferences` (reviewed with Task 2).
