@@ -27,6 +27,7 @@ In the author's order, set with them on their backlog page on 2026-12-09: small 
 22. **Hide sensitive data on screen** (under "New ideas"; the author, 2026-12-15).
 23. **Russian on mixed calls** (under "New ideas"; the author, 2026-12-15).
 24. **When each person spoke** (under "New ideas"; the author, 2026-12-15).
+25. **A new call while the last transcript is still being finished** (under "New ideas"; the author, 2026-12-18; its place in the order is still to be set).
 
 Later, in the author's order: a new name for Shepit, a name for a Zoom call, auto language mixing Ukrainian and English, Telegram calls (low priority, the author 2026-12-04). Everything else on the page is not sorted yet.
 
@@ -623,6 +624,10 @@ From the author, 2026-12-16:
     - **«Увага на екран» at the end of two Ukrainian meetings** (new, v0.10.0), which nobody said. Most likely Whisper inventing words on the near-silence at the end. To find on the end of a recording, then drop there: the filler list, the silent tail, or the model's no-speech probability.
     - "Whisper's inventions on near-silence" above, moved here from "Cleaner meeting transcripts".
     - **Start from the panel refused silently** (found on 2026-12-16; older than the branches in work): while a transcript is still finishing, or the name dialog is open, `startMeeting` returns at once. The panel's Start does nothing, says nothing, and the offer doesn't come back.
+    - **A Teams call joined during an open Slack huddle gets no panel** (the author, 2026-12-18; in 0.13.0, seen in the code, not in use yet). While one call is confirmed, another app's call is only remembered (`CallOffer`, `case .took`): no panel, no Start on Home, nothing in the log, until the first call ends. The same after Not this call.
+      - It was decided so with the call offer (2026-11-12), but since 0.13.0 a huddle counts as a call, and one can stay open for hours.
+      - A transcript started by hand with both open can take the wrong name and app: `MeetingTitle.detect` looks for a Teams call first, then a Slack huddle, then Zoom or Meet.
+      - To weigh: a new call takes the place of a confirmed one that has no transcript running. H8 (a Teams call with Slack open) checks it.
     - "Call offer: left open": speech in the first seconds after Start on a pre-join screen; the Teams pre-join title ignored in English only; the "Transcript ready" and "Call ended" panels shown with offers off; an empty transcript leaving its folder.
     - "Meetings: left open": notes edited by other tools; Locate note… comparing paths as written; `INSERT OR IGNORE` in `MeetingStore.add`.
     - "Query plans: left open": a failed `COMMIT` that doesn't put the notes back; the write lock taken on every open of a connection.
@@ -670,6 +675,16 @@ From the author, 2026-12-18:
     3. Run it through Shepit, Flow and SuperWhisper (local models only). Measure each one's word error rate against that text, and count dropped and invented words (`tools/accuracy/evaluate.py` has the word error rate).
     4. Change one thing at a time in Shepit: the whole recording in one pass, longer phrases, the text before as context, one voice detection, large-v3 against large-v3-turbo, a fixed language against Auto, the retry.
   - Related, kept apart: "Whisper's inventions on near-silence" (Next item 3), "Entries cut mid-sentence" (Next item 8), "Russian on mixed calls" (Next item 23), "Investigate: the meeting language Auto mixes Ukrainian and English".
+- **A new call while the last transcript is still being finished** (Next item 25). With calls back to back, the next one can't be recorded while Shepit still recognises the last phrases, tells the speakers apart and names them, so its start is lost. The author: finish the old transcript in the background and let the new one start at once.
+  - **Today:** there is one `MeetingSession` (`AppHost.meeting`), and it counts as active while it finishes (`.finishing`, `.detectingSpeakers`). `startMeeting` returns at once then, and the call panel holds a new call's offer until the transcript is done (the author, 2026-11-19).
+  - **What makes it possible:** at Stop both recordings end at once. What is left is the queue of phrases, speaker detection and the names, which need neither the microphone nor the call's sound.
+  - **To settle in the spec:**
+    - one recognition engine for two transcripts: whose phrases go first;
+    - speaker detection at the same time as live recognition, both on the Neural Engine: how much slower the new transcript gets;
+    - `active-meeting` names one meeting today;
+    - what the 🎙 menu, Home and the call panel show for two;
+    - quitting while one is still finishing.
+  - Related: "Start from the panel refused silently" (Next item 3) only makes Shepit say why it can't start; this takes the reason away. The speaker detections run one after the other at Stop ("Faster code throughout Shepit", Next item 5): a shorter finish makes the gap smaller.
 
 ### The main window (decided 2026-11-11)
 
