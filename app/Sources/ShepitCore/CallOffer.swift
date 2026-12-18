@@ -26,6 +26,9 @@ public enum CallApp: String, Sendable, CaseIterable {
 public enum CallSource: Equatable, Sendable {
     case app(CallApp), checked(CallApp)
 
+    /// Slack's app and its helpers (Slack 4.52): the helper holds the microphone, the app has the windows.
+    public static let slackBundle = "com.tinyspeck.slackmacgap"
+
     static let browsers = ["com.google.Chrome", "com.microsoft.edgemac", "com.brave.Browser",
                            "company.thebrowser.Browser", "org.chromium.Chromium"]
 
@@ -38,7 +41,7 @@ public enum CallSource: Equatable, Sendable {
             self = .app(.zoom)
         } else if Self.browsers.contains(where: bundleID.hasPrefix) {
             self = .checked(.meet)
-        } else if bundleID.hasPrefix("com.tinyspeck.slackmacgap") { // its helper holds the microphone (2026-12-11)
+        } else if bundleID.hasPrefix(Self.slackBundle) { // its helper holds the microphone (2026-12-11)
             self = .checked(.slack)
         } else {
             return nil
@@ -160,6 +163,9 @@ public struct CallOffer: Sendable {
     private enum End: Equatable { case open, counting(since: Date), kept, stopping }
 
     private var holders: [Int32: CallSource] = [:]
+    /// When each checked holder was last looked at: one that gives way and comes back waits for its retry instead of a
+    /// new look, so two unseen holders don't keep Accessibility busy (review after the merge, 2026-12-18).
+    private var lastLook: [Int32: Date] = [:]
     private var call: Call?
     private var session: Session?
     private var ready: (until: Date, detail: String)?
@@ -250,6 +256,7 @@ public struct CallOffer: Sendable {
             }
         case .released(let pid):
             holders[pid] = nil
+            lastLook[pid] = nil
             if call?.pid == pid, call?.releasedAt == nil { call?.releasedAt = now }
         case .found(let app, let found):
             // Only the answer the current call waits for: a late one for another holder changes nothing.
@@ -342,6 +349,9 @@ public struct CallOffer: Sendable {
 
     private mutating func begin(_ pid: Int32, _ source: CallSource, _ now: Date) {
         call = Call(pid: pid, source: source, since: now)
+        if source.app == nil, let last = lastLook[pid], now < last + Self.lookRetry {
+            call?.phase = .checking(next: last + Self.lookRetry) // looked at a moment ago: back to its wait
+        }
     }
 
     private mutating func start(_ app: CallApp, _ outcome: Outcome, _ settings: Settings) -> Effect {
@@ -410,10 +420,12 @@ public struct CallOffer: Sendable {
                     effects += offer(now, settings)
                 } else {
                     call?.phase = .checking(next: nil)
+                    lastLook[current.pid] = now
                     effects.append(.lookFor(current.source.kind))
                 }
             case .checking(let next?) where now >= next:
                 call?.phase = .checking(next: nil)
+                lastLook[current.pid] = now
                 effects.append(.lookFor(current.source.kind))
             case .naming(let since) where now.timeIntervalSince(since) >= Self.namingWait:
                 decide(now, settings)

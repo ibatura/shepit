@@ -26,6 +26,9 @@ enum MeetingApps {
     /// Apps whose shown name differs from the one `MeetingTitle` uses: Zoom's bundle is "zoom.us" but
     /// macOS names the running app "Zoom", so Zoom was never looked at (2026-11-06).
     static let byBundle = ["us.zoom.xos": MeetingTitle.zoom]
+    /// Call apps a name alone doesn't prove: another app that calls itself "Slack…" gets no tree built and no windows
+    /// read (end-of-branch security review, 2026-12-18).
+    static let bundles = [MeetingTitle.slack: CallSource.slackBundle]
 
     /// The names a call app's windows go by: a Meet call is in a browser.
     private static func names(of app: CallApp) -> [String] {
@@ -45,7 +48,8 @@ enum MeetingApps {
             // windows and each one could hold the lookup for the whole AX timeout — that made Start take 6–8 s.
             guard app.activationPolicy == .regular,
                   let name = app.bundleIdentifier.flatMap({ byBundle[$0] }) ?? app.localizedName,
-                  names.contains(where: { name.hasPrefix($0) }) else { return nil }
+                  let match = names.first(where: { name.hasPrefix($0) }),
+                  bundles[match].map({ app.bundleIdentifier?.hasPrefix($0) == true }) ?? true else { return nil }
             return (app, name)
         }
     }

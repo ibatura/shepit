@@ -199,6 +199,24 @@ struct CallOfferTests {
         #expect(m.panel == .offer(title: "\(second.title) call", app: second, hidesIn: 15))
     }
 
+    /// Two unseen holders of different kinds pass the call between them, and each is still looked at every 10 s at most.
+    @Test func twoUnseenHoldersAreEachLookedAtEveryTenSeconds() {
+        var m = Machine()
+        m.send(.took(.checked(.meet), pid: 7), at: 0)
+        #expect(m.send(.tick, at: 3) == [.lookFor(.meet)])
+        m.send(.found(.meet, false), at: 3.5)
+        m.send(.took(.checked(.slack), pid: 8), at: 5)
+        #expect(m.send(.tick, at: 8) == [.lookFor(.slack)])
+        #expect(m.send(.found(.slack, false), at: 8.5) == []) // Meet's turn again, but it was looked at 5.5 s ago
+        for second in 9...12 { #expect(m.send(.tick, at: Double(second)) == []) }
+        #expect(m.send(.tick, at: 13) == [.lookFor(.meet)])
+        m.send(.found(.meet, false), at: 13.5)
+        for second in 14...17 { #expect(m.send(.tick, at: Double(second)) == []) }
+        #expect(m.send(.tick, at: 18) == [.lookFor(.slack)])
+        #expect(m.send(.found(.slack, true), at: 18.5) == [.lookForName])
+        #expect(m.panel == .offer(title: "Slack call", app: .slack, hidesIn: 15))
+    }
+
     /// While the first one's look runs, the other kind waits for its answer, then is looked at in its turn.
     @Test(arguments: zip([CallApp.meet, .slack], [CallApp.slack, .meet]))
     func anotherKindWaitsForALookThatRuns(first: CallApp, second: CallApp) {
