@@ -45,12 +45,12 @@ Date: ____  Engine: whisper.cpp large-v3-turbo  Headphones: ____
 | M5 | ⌥Space dictation during a meeting | Pasted as usual, not slower; that speech is not in the transcript || ✅
 | M6 | Switch output (headphones ↔ speakers) mid-call | Call audio continues after ~1 s; note keeps filling; on speakers the call is not repeated under your name (at most a few misheard lines) || ✅
 | M7 | Turn off the Bluetooth headphones mid-call | Both streams continue on other devices, or a `⚠ … stopped` line and a notice; nothing hangs ||
-| M8 | Quit Shepit mid-call | Asks first; Quit → note ends with `⚠ Запис перервано о …`; no audio left in `$TMPDIR/dictation` || ✅
+| M8 | Quit Shepit mid-call | Asks first; Quit → note ends with `⚠ Recording interrupted at …` (`⚠ Запис перервано о …` before 0.11); no audio left in `$TMPDIR/dictation` || ✅
 | M9 | 1-hour call | "phrases waiting" stays low; speaker detection after Stop < 2 min; memory sane ||
 | M10 | Copy last meeting transcript | Clipboard has the note without front matter || ✅
 | M11 | Rename speakers… in the last note; same name for two Persons | Headers renamed and merged; text untouched || ✅
 | M12 | Rename speakers in another note… on an older note | File chooser opens in the meetings folder; renamed || ✅
-| M13 | Delete the speaker model (Settings → Meetings), run a meeting | Start works; notice that speakers won't be detected; labels stay `Співрозмовники` || ✅
+| M13 | Delete the speaker model (Settings → Meetings), run a meeting | Start works; notice that speakers won't be detected; labels stay `Participants` (`Співрозмовники` before 0.11) || ✅
 | M14 | Delete the voice detection model | Start disabled with "(download the model in Settings)"; Download in Settings → Meetings fixes it || ✅
 | M15 | Turn System Audio Recording off, run a meeting with 2+ min of your speech | Notice that call audio may not be recorded; your phrases are in the note || — skipped
 | M16 | Settings → Meetings: type an invalid file name (`a:b`), then a valid one with `/` | Inline error, nothing saved; valid one shows the example and saves on Enter || ✅
@@ -113,7 +113,7 @@ Design: `docs/features/specs/2026-11-14-meetings-design.md`. M10–M12 above tes
 | L2 | Name two people; look at the note in Obsidian; in another meeting type «Іван» in a name field | Only the `[name] time` lines of those people changed; text and front matter untouched; while typing, a list opens with the matching names, «Іван» finds «Ivan Batura» || ✅ 2026-11-16
 | L3 | Type the name another person has; Cancel, then again and Merge; Merge into; Reset people… | The merge question; Cancel keeps both; Merge and Merge into give all lines to one person; Reset brings every line back and keeps the names || ❌ 2026-11-16: after Cancel the picked name stayed in the field and was saved again on the next focus change (a second question); fixed in the next commit, to check again
 | L11 | Name people on the "Transcript ready" panel; the recording card during a transcript | The window opens on that meeting; the card opens the running one || ✅ 2026-11-16
-| L12 | Quit Shepit during a transcript, start it again | The meeting is in the list; the note ends with "Запис перервано" || ✅ 2026-11-16
+| L12 | Quit Shepit during a transcript, start it again | The meeting is in the list; the note ends with "Recording interrupted" ("Запис перервано" before 0.11) || ✅ 2026-11-16
 | L13 | Open the 🎙 menu | No Copy last meeting transcript, Rename speakers or Open meetings folder; Start / Stop meeting transcript is there ||
 | L14 | Reveal in Finder and Copy path from a meeting's right-click menu and its ⋯ menu; the same on a meeting whose note is not found | Finder shows the note's folder with the file selected; the path is on the clipboard with the Copied notice; Reveal in Finder is off for a note not found ||
 | L15 | In a finished meeting, click two people (initials, share or an empty spot), then Only highlighted people; click one of them again | Both people's lines are highlighted, each in their colour; the checkbox leaves only their lines; a second click turns one off; the name field still edits on a click ||
@@ -378,6 +378,25 @@ Design: `docs/features/specs/2026-12-09-meeting-page-design.md` §4–§9. E1–
 | E9 | After the install and a meeting | `~/.local/share/dictation` is `drwx------`, the databases and the meeting's note `-rw-------` (`stat -f %Sp` on named files, so no note's name is printed) | 2026-12-10 after the install: the data folder `drwx------`; `meetings.sqlite`, `stats.sqlite`, `meeting-names.json` `-rw-------`; `dictations.sqlite` still `-rw-r--r--` (not opened yet since launch); an existing `meetings` folder keeps `drwxr-xr-x`, as §7 says. The rest put off (below) |
 | E10 | Rename a meeting; Add notes… of a note and of one already listed | The note and its file are renamed; one added, one skipped, as before | Not checked: the author saw no need (2026-12-10); `MeetingsModelTests` covers Rename and Add notes… with a note already listed |
 
+## Interface language
+
+Date: 2026-12-11
+
+Design: `docs/features/specs/2026-12-11-interface-language-design.md` §4–§7 and §10. Seen on the installed app at the plan's gates: U1, U2 for Settings, U3 and U10 (Task 4); U2 complete, U4 and U5 with the menus, panels, Home and Statistics (Task 6); all of them in both languages at the last gate (Task 8). At every gate: no text cut off, as Ukrainian runs longer. Real meetings: counts and short fragments only. Task 6's gate was folded into Task 8's, as the author asked to see every page at once; at Task 8's gate the author gave one answer for all ten.
+
+| # | Scenario | Expected | Result |
+|---|---|---|---|
+| U1 | Settings → Appearance with an existing `settings.json` | Interface language is the first row, at Same as macOS; English and Українська are each written in their own language | Installed app (`c42ec9b`), 2026-12-14: the author went through the app in both languages: «Все гаразд» |
+| U2 | Choose Українська, then Restart Shepit | The restart line shows; Shepit opens again in Ukrainian: the window and every Settings page, the 🎙 menu, the app menu, About (Settings at the first gate, the menus at the second) | Installed app (`c42ec9b`), 2026-12-14: the author went through the app in both languages: «Все гаразд» |
+| U3 | Restart Shepit during a dictation, during a meeting transcript and while its speakers are detected | Greyed, with the reason in its hint; usable again once each ends | Installed app (`c42ec9b`), 2026-12-14: the author went through the app in both languages: «Все гаразд» |
+| U4 | The call panel (`Shepit panel-test`, then a real call) and the dictation panel's states and notices (`Shepit overlay-test`), in Ukrainian | Every word Ukrainian; brand names as they are. Both commands follow the choice in `settings.json` | Installed app (`c42ec9b`), 2026-12-14: the author went through the app in both languages: «Все гаразд» |
+| U5 | Dictations, Meetings, People and Statistics in Ukrainian | Dates as "11 грудня (пʼятниця)", a month as "Грудень 2026"; 1, 3, 5 and 21 of a counted thing in their right forms | Installed app (`c42ec9b`), 2026-12-14: the author went through the app in both languages: «Все гаразд» |
+| U6 | A new transcript in the Ukrainian interface; then a meeting with an old `[Співрозмовники]` note, one of them ending with `⚠ Запис перервано о …` | The new note has `[Participants]` and English ⚠ lines; the old one reads as before: not a person, alone with Join lines, left out of Import names | Installed app (`c42ec9b`), 2026-12-14: the author went through the app in both languages: «Все гаразд» |
+| U7 | Back to English, Restart Shepit | Everything English; nothing Ukrainian left but the examples of the spec's §5.6 | Installed app (`c42ec9b`), 2026-12-14: the author went through the app in both languages: «Все гаразд» |
+| U8 | Same as macOS, and Shepit set to Ukrainian in System Settings → General → Language & Region → Applications; then English chosen in Shepit | Ukrainian after Shepit restarts; with English chosen, Shepit stays English | Installed app (`c42ec9b`), 2026-12-14: the author went through the app in both languages: «Все гаразд» |
+| U9 | The permission prompts | `uk.lproj/InfoPlist.strings` in the installed bundle has the three; each prompt in Ukrainian when macOS next shows it while macOS's language for Shepit is Ukrainian (U8's way), in English while it is English, whatever Shepit's own choice (Shepit's permissions are changed only by the author) | Installed app (`c42ec9b`), 2026-12-14: the author went through the app in both languages: «Все гаразд»; `uk.lproj/InfoPlist.strings` has the three keys (Claude, 2026-12-14) |
+| U10 | Settings → Dictation and Settings → Meetings; change the interface language, then a speech language | They say Dictation language and Meeting language; changing one kind of language never changes the other | Installed app (`c42ec9b`), 2026-12-14: the author went through the app in both languages: «Все гаразд» |
+
 ## Meeting languages
 
 Date: 2026-12-14
@@ -398,6 +417,7 @@ Design: `docs/features/specs/2026-12-14-meeting-languages-design.md` §4–§7 a
 | F10 | With languages set, turn the switch off, then on again | Off: every place as in F1, and a transcript gets the main language; on: the apps' and rules' languages are back | ✅ 2026-12-15: Settings (debug build), and the transcript on the installed app |
 | F11 | While a transcript records with the switch on: Meetings → the running transcript; change the language in the 🎙 menu | Its page has a Language tile after Your microphone, and the list's running row ends with the language; both follow the change | ✅ 2026-12-15 (installed, Google Meet test calls) |
 | F12 | Stop a transcript that kept its language, and one whose language changed two or three times while it recorded; open each in Meetings and its note | Under the chips, a strip: one stretch for the first, one per language for the second, as long as each lasted, with its name where it fits and the start times under it; hovering a narrow stretch names it and its times; the note's front matter has `language: English`, or `language: Ukrainian → English (10:12) → Ukrainian (10:31)`; with the switch off, a new note has no `language` line and its meeting no strip | Round 5's chip ✅ 2026-12-15; the author asked for names, times and the strip (spec round 6). Installed fd7cea7: the note's line ✅ (`English → Ukrainian (22:37) → English (22:39)`), but the strip began with Ukrainian, since English lasted less than the note's minute; fixed (each stretch at least 8 points). Installed e25137b: the strip ✅ 2026-12-15 (English, Ukrainian, English) |
+| F13 | Shepit in Ukrainian with Language for each meeting on: Settings → Meetings and Calls, a call panel's language button and menu, the name dialog at Start, the 🎙 menu while a transcript records, Home, the running transcript's page, a finished meeting's strip; then that meeting's note | Every word of this part Ukrainian («Основна мова», «Мова програми», «Мова цієї зустрічі: …», «Мова: …», the languages as «Українська», «Англійська»); the note's `language` line stays English (`language: English → Ukrainian (10:12)`) and the strip reads it | |
 
 ## Need to test later
 

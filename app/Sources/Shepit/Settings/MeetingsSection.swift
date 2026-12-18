@@ -30,7 +30,7 @@ struct MeetingsSection: View {
             let each = model.settings.languageForEachMeeting
             Hinted(hint: each ? "For meetings that no call app or rule gives a language. Auto-detect handles calls that switch between Ukrainian and English"
                               : "Language of the meeting. Auto-detect handles calls that switch between Ukrainian and English") {
-                ChoicePicker(title: each ? "Main language" : "Language", choices: ShepitCore.Settings.languages,
+                ChoicePicker(title: each ? "Main language" : "Meeting language", choices: ShepitCore.Settings.languages,
                              selection: model.binding("meetingLanguage", \.meetingLanguage))
             }
             Hinted(hint: "Each call app and rule can have its own language, and you can pick one for a meeting on the call panel, at Start and in the 🎙 menu") {
@@ -50,7 +50,7 @@ struct MeetingsSection: View {
             let engine = model.settings.engine(for: .meetings)
             LabeledContent("Recognition") {
                 HStack {
-                    Text(engine.title + (ModelCatalog.isDownloaded(engine) ? "" : " — not downloaded"))
+                    Text(ModelCatalog.isDownloaded(engine) ? engine.title : String(localized: "\(engine.title) — not downloaded"))
                     goToEngines("Choose the engine in Engines and models")
                 }
             }
@@ -65,9 +65,9 @@ struct MeetingsSection: View {
     }
 
     /// The link is an icon of its own beside the value, not the value itself (the author, 2026-11-23).
-    private func goToEngines(_ help: String) -> some View {
+    private func goToEngines(_ help: LocalizedStringResource) -> some View {
         Button(action: openEngines) { Image(systemName: "arrow.forward.circle") }
-            .buttonStyle(.borderless).help(help).accessibilityLabel(help)
+            .buttonStyle(.borderless).help(Text(help)).accessibilityLabel(Text(help))
     }
 }
 
@@ -77,7 +77,7 @@ struct FolderRow: View {
     let key: String
     let path: KeyPath<ShepitCore.Settings, String>
     let url: (ShepitCore.Settings) -> URL
-    let hint: String
+    let hint: LocalizedStringResource
 
     var body: some View {
         Hinted(hint: hint) {
@@ -95,7 +95,7 @@ struct FolderRow: View {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.canCreateDirectories = true
-        panel.prompt = "Use this folder"
+        panel.prompt = String(localized: "Use this folder")
         let current = url(model.settings)
         if FileManager.default.fileExists(atPath: current.path) { panel.directoryURL = current }
         guard panel.runModal() == .OK, let url = panel.url else { return }
@@ -121,10 +121,10 @@ private struct FileNameRow: View {
                 if let error {
                     Text("⚠ The file name \(error)").foregroundStyle(.orange)
                 } else {
-                    Text("Example: " + MeetingFileName.relativePath(draft, start: Self.exampleDate, title: "Weekly sync", app: "Teams"))
+                    Text("Example: \(MeetingFileName.relativePath(draft, start: Self.exampleDate, title: String(localized: "Weekly sync"), app: "Teams"))")
                         .foregroundStyle(.secondary)
                 }
-                Text("Placeholders: " + MeetingFileName.placeholders.map { "{\($0)}" }.joined(separator: " ") + ". A / makes subfolders.")
+                Text("Placeholders: \(MeetingFileName.placeholders.map { "{\($0)}" }.joined(separator: " ")). A / makes subfolders.")
                     .foregroundStyle(.secondary)
             }
             .font(.caption)

@@ -25,9 +25,9 @@ public enum EngineTask: String, CaseIterable, Sendable {
     /// The job's name, in Engines and models and on Home.
     public var title: String {
         switch self {
-        case .dictation: "Dictation"
-        case .preview: "Live draft"
-        case .meetings: "Meetings"
+        case .dictation: String(localized: "Dictation")
+        case .preview: String(localized: "Live draft")
+        case .meetings: String(localized: "Meetings")
         }
     }
 }
@@ -51,6 +51,21 @@ public struct Hotkey: Equatable, Sendable {
 /// The accent colours Shepit offers; `system` follows macOS.
 public enum AccentColor: String, CaseIterable, Sendable {
     case system, blue, purple, pink, red, orange, yellow, green, graphite
+
+    /// Its name for VoiceOver; the raw value is what settings.json keeps.
+    public var title: String {
+        switch self {
+        case .system: String(localized: "Same as macOS")
+        case .blue: String(localized: "Blue")
+        case .purple: String(localized: "Purple")
+        case .pink: String(localized: "Pink")
+        case .red: String(localized: "Red")
+        case .orange: String(localized: "Orange")
+        case .yellow: String(localized: "Yellow")
+        case .green: String(localized: "Green")
+        case .graphite: String(localized: "Graphite")
+        }
+    }
 
     /// macOS's number for the colour (the per-app `AppleAccentColor` preference); nil follows macOS.
     public var code: Int? {
@@ -140,6 +155,8 @@ public struct Settings: Equatable, Sendable {
     public var callRules: [CallRule]
     /// Light or dark for the window, the call panels and the dialogs: "system", "light", "dark".
     public var theme: String
+    /// The language Shepit speaks: "system" (Same as macOS), "en" or "uk" (`InterfaceLanguage`); it takes effect at launch.
+    public var interfaceLanguage: String
     public var accentColor: AccentColor
     /// Keep a voice sample per transcript line and recognise people by voice (voices design §4); biometric, off by default.
     public var rememberVoices: Bool
@@ -151,14 +168,16 @@ public struct Settings: Equatable, Sendable {
     /// A value of a setting with a fixed list, and its title in the pickers and the menu.
     public typealias Choice = (value: String, title: String)
     /// `mode`, in the pickers' order.
-    public static let modes: [Choice] = [("toggle", "Toggle"), ("hold", "Hold to talk")]
+    public static let modes: [Choice] = [("toggle", String(localized: "Toggle")), ("hold", String(localized: "Hold to talk"))]
     /// `language` and `meetingLanguage`.
-    public static let languages: [Choice] = [("uk", "Ukrainian"), ("en", "English"), ("auto", "Auto-detect")]
+    public static let languages: [Choice] = [("uk", String(localized: "Ukrainian")), ("en", String(localized: "English")), ("auto", String(localized: "Auto-detect"))]
     /// "English" for "en"; a value that is none of `languages` as it is.
     public static func languageTitle(_ value: String) -> String { languages.first { $0.value == value }?.title ?? value }
-    public static let lineTimes: [Choice] = [("clock", "Clock (14:05:12)"), ("start", "From the start (00:00:12)"),
-                                             ("both", "Clock and from the start (14:05:12 · 00:00:12)")]
-    public static let themes: [Choice] = [("system", "Same as macOS"), ("light", "Light"), ("dark", "Dark")]
+    public static let lineTimes: [Choice] = [("clock", String(localized: "Clock (14:05:12)")), ("start", String(localized: "From the start (00:00:12)")),
+                                             ("both", String(localized: "Clock and from the start (14:05:12 · 00:00:12)"))]
+    public static let themes: [Choice] = [("system", String(localized: "Same as macOS")), ("light", String(localized: "Light")), ("dark", String(localized: "Dark"))]
+    /// `interfaceLanguage`: English and Українська each in its own language, so either is found in both interfaces.
+    public static let interfaceLanguages: [Choice] = [("system", String(localized: "Same as macOS")), ("en", "English"), ("uk", "Українська")]
 
     public init(
         mode: String,
@@ -201,6 +220,7 @@ public struct Settings: Equatable, Sendable {
         callLanguages: [CallApp: String] = [:],
         callRules: [CallRule] = [],
         theme: String = "system",
+        interfaceLanguage: String = "system",
         accentColor: AccentColor = .system,
         rememberVoices: Bool = false,
         meetingHotkey: Hotkey? = nil
@@ -245,6 +265,7 @@ public struct Settings: Equatable, Sendable {
         self.callLanguages = callLanguages
         self.callRules = callRules
         self.theme = theme
+        self.interfaceLanguage = interfaceLanguage
         self.accentColor = accentColor
         self.rememberVoices = rememberVoices
         self.meetingHotkey = meetingHotkey
@@ -253,11 +274,12 @@ public struct Settings: Equatable, Sendable {
     /// Why the hotkey `key` can't have these keys ("That is the dictation hotkey"); nil when no other hotkey has them.
     /// The cancel key counts too: it is registered while a dictation records.
     public func hotkeyClash(_ keys: Hotkey, for key: String) -> String? {
-        let hotkeys: [(key: String, hotkey: Hotkey?, name: String)] = [
-            ("hotkey", hotkey, "dictation hotkey"), ("addWordHotkey", addWordHotkey, "add-word hotkey"),
-            ("meetingHotkey", meetingHotkey, "meeting transcript hotkey"), ("cancelKey", Hotkey(mods: [], key: cancelKey), "cancel key"),
+        let hotkeys: [(key: String, hotkey: Hotkey?, clash: String.LocalizationValue)] = [
+            ("hotkey", hotkey, "That is the dictation hotkey"), ("addWordHotkey", addWordHotkey, "That is the add-word hotkey"),
+            ("meetingHotkey", meetingHotkey, "That is the meeting transcript hotkey"),
+            ("cancelKey", Hotkey(mods: [], key: cancelKey), "That is the cancel key"),
         ]
-        return hotkeys.first { $0.key != key && $0.hotkey?.sameKeys(as: keys) == true }.map { "That is the \($0.name)" }
+        return hotkeys.first { $0.key != key && $0.hotkey?.sameKeys(as: keys) == true }.map { String(localized: $0.clash) }
     }
 
     /// The engine set for a task; the default one when the file names none.
@@ -290,8 +312,11 @@ public struct Settings: Equatable, Sendable {
         let own = MeetingNote.oneLine(meetingMyName)
         if !own.isEmpty { return own }
         let full = MeetingNote.oneLine(fullName)
-        return full.isEmpty ? "Я" : full
+        return full.isEmpty ? Self.unnamed : full
     }
+
+    /// The microphone's label with no name to give; notes written before 0.11 said "Я" (interface language design §6).
+    public static let unnamed = "Me"
 
     public static let defaults = Settings(
         mode: "toggle",

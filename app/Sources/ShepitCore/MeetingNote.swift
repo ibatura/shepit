@@ -3,8 +3,15 @@ import Foundation
 /// Text of the meeting note (spec §5.4 "Content"): front matter, then a header and one text line per entry. The header is
 /// `[label] YYYY-MM-DD HH:MM:SS`, `… · HH:MM:SS` or `[label] HH:MM:SS` (transcript format design §4).
 public enum MeetingNote {
-    /// The label of the call side until speakers are told apart (spec §5.4).
-    public static let callLabel = "Співрозмовники"
+    /// The label of the call side until speakers are told apart (spec §5.4). A note's own words are English, whatever
+    /// the interface language (interface language design §6).
+    public static let callLabel = "Participants"
+
+    /// The call side in a new note and in one written before 0.11, which said "Співрозмовники".
+    public static func isCallLabel(_ label: String) -> Bool { label == callLabel || label == "Співрозмовники" }
+
+    /// Each language's name in the `language` line, English like the note's other words; a code not here is written as it is.
+    public static let languageNames = ["uk": "Ukrainian", "en": "English", "auto": "Auto-detect"]
 
     /// Which time an entry's header shows (`meetingLineTime`): the clock, the clock and the time from the start, or the latter.
     public enum LineTime: String, CaseIterable, Sendable { case clock, both, start }
@@ -16,7 +23,7 @@ public enum MeetingNote {
         var lines = ["---", "date: \(date(c))", #"time: "\#(two(c.hour)):\#(two(c.minute))""#]
         if let title, !title.isEmpty { lines.append("title: \(quoted(title))") }
         if let app, !app.isEmpty { lines.append("app: \(app)") }
-        if let language { lines.append("language: \(Settings.languageTitle(language))") }
+        if let language { lines.append("language: \(languageNames[language] ?? language)") }
         lines += ["tags: [transcript]", "---"]
         return lines.joined(separator: "\n") + "\n"
     }
@@ -52,12 +59,12 @@ public enum MeetingNote {
     }
 
     public static func interruptedLine(at time: Date, calendar: Calendar = .current) -> String {
-        "⚠ Запис перервано о \(clock(calendar.dateComponents([.hour, .minute, .second], from: time)))\n"
+        "⚠ Recording interrupted at \(clock(calendar.dateComponents([.hour, .minute, .second], from: time)))\n"
     }
 
     public static func stoppedLine(_ stream: MeetingStream, at time: Date, calendar: Calendar = .current) -> String {
-        let what = stream == .mine ? "Мікрофон перестав записувати" : "Звук дзвінка перестав записуватися"
-        return "⚠ \(what) о \(clock(calendar.dateComponents([.hour, .minute, .second], from: time)))\n"
+        let what = stream == .mine ? "The microphone stopped recording" : "Call audio stopped recording"
+        return "⚠ \(what) at \(clock(calendar.dateComponents([.hour, .minute, .second], from: time)))\n"
     }
 
     /// A YAML double-quoted string.
@@ -115,7 +122,7 @@ public enum MeetingNote {
         for (i, line) in lines.enumerated().dropFirst(body) {
             if let (label, key, _, shown) = Speakers.header(line) {
                 entries.append(Entry(label: label, timestamp: key, text: "", line: i, shown: shown))
-            } else if line.hasPrefix("⚠"), line != MeetingQueue.failedText || entries.last.map({ $0.label == nil || !$0.text.isEmpty }) ?? true {
+            } else if line.hasPrefix("⚠"), !MeetingQueue.isFailedText(line) || entries.last.map({ $0.label == nil || !$0.text.isEmpty }) ?? true {
                 // A failed chunk right under its header is that entry's text; any other ⚠ line is a line of its own.
                 entries.append(Entry(label: nil, timestamp: "", text: line, line: i))
             } else if let last = entries.indices.last, entries[last].label != nil {
@@ -191,7 +198,7 @@ public enum MeetingNote {
     public static func settingLanguage(_ note: String, _ languages: [(code: String, from: Date)], calendar: Calendar = .current) -> String {
         let time = DateFormatter.english("HH:mm", calendar)
         let line = languages.enumerated().map { i, used in
-            Settings.languageTitle(used.code) + (i == 0 ? "" : " (\(time.string(from: used.from)))")
+            (languageNames[used.code] ?? used.code) + (i == 0 ? "" : " (\(time.string(from: used.from)))")
         }.joined(separator: " → ")
         return setting(note, "language", line) { $0.firstIndex { $0.hasPrefix("tags:") } }
     }

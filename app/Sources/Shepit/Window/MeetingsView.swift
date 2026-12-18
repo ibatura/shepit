@@ -113,20 +113,24 @@ struct MeetingsView: View {
         case .merge(_, let person, _, let name):
             let shown: String
             if case .page(let page) = model.open?.content { shown = page.people.first { $0.key == person }?.name ?? person } else { shown = person }
-            return ("\(name) is already in this meeting", "Merge \(shown) into \(name)?", "Merge", false)
+            return (String(localized: "\(name) is already in this meeting"), String(localized: "Merge \(shown) into \(name)?"),
+                    String(localized: "Merge"), false)
         case .deleteLines(_, let name, let lines):
-            return ("Delete all lines of \(name)?",
-                    "\(lines.count == 1 ? "1 line leaves" : "\(lines.count) lines leave") the note and Shepit, with their voice samples. This can't be undone.",
-                    "Delete", true)
+            return (String(localized: "Delete all lines of \(name)?"),
+                    counted(lines.count, one: "1 line leaves the note and Shepit, with their voice samples. This can't be undone.",
+                            other: "\(lines.count) lines leave the note and Shepit, with their voice samples. This can't be undone."),
+                    String(localized: "Delete"), true)
         case .reset:
-            return ("Reset people?", "Every line goes back to the person speaker detection gave it. Names given to people stay.", "Reset", false)
+            return (String(localized: "Reset people?"),
+                    String(localized: "Every line goes back to the person speaker detection gave it. Names given to people stay."),
+                    String(localized: "Reset"), false)
         case .remove(let meeting):
-            return ("Remove “\(MeetingPage.title(meeting.title, meeting.app))” from the list?",
-                    "The note stays. Names given here and Reset people are lost; Add notes… adds the note again with the labels it has.",
-                    "Remove", true)
+            return (String(localized: "Remove “\(MeetingPage.title(meeting.title, meeting.app))” from the list?"),
+                    String(localized: "The note stays. Names given here and Reset people are lost; Add notes… adds the note again with the labels it has."),
+                    String(localized: "Remove"), true)
         case .trash(let meeting):
-            return ("Move “\(URL(fileURLWithPath: meeting.path).lastPathComponent)” to the Trash?", "The meeting is removed from the list too.",
-                    "Move to Trash", true)
+            return (String(localized: "Move “\(URL(fileURLWithPath: meeting.path).lastPathComponent)” to the Trash?"),
+                    String(localized: "The meeting is removed from the list too."), String(localized: "Move to Trash"), true)
         }
     }
 }
@@ -168,7 +172,7 @@ private struct EntryRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             if let name {
-                Text("\(name) · \(time)").font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                Text(verbatim: "\(name) · \(time)").font(.caption).foregroundStyle(.secondary).monospacedDigit()
                 Text(text)
             } else {
                 Text(text).foregroundStyle(.secondary).italic()
@@ -339,7 +343,7 @@ private struct FinishedMeeting: View {
             .frame(width: 230)
             Spacer()
             let share = "\(Int((person.share * 100).rounded()))%"
-            Text(person.isYou ? "you · \(share)" : share).foregroundStyle(.secondary).monospacedDigit().onTapGesture(perform: highlight)
+            Text(person.isYou ? String(localized: "you · \(share)") : share).foregroundStyle(.secondary).monospacedDigit().onTapGesture(perform: highlight)
             if !person.mergeTargets.isEmpty {
                 Menu("Merge into") {
                     ForEach(person.mergeTargets, id: \.self) { target in
@@ -392,7 +396,7 @@ private struct FinishedMeeting: View {
             else if let person = first.person, highlighted.contains(person) { color(of: person, in: page).opacity(0.18) }
             else { .clear }
         return VStack(alignment: .leading, spacing: 2) {
-            Text("\(first.name ?? "") · \(first.time)").font(.caption).foregroundStyle(.secondary).monospacedDigit()
+            Text(verbatim: "\(first.name ?? "") · \(first.time)").font(.caption).foregroundStyle(.secondary).monospacedDigit()
             Text(run.map { page.rows[$0].text }.joined(separator: " "))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -643,7 +647,7 @@ private struct LanguageStripView: View {
         }
         .frame(height: 40)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Languages: " + stretches.map { $0.from.isEmpty ? $0.title : "\($0.title) from \($0.from)" }.joined(separator: ", "))
+        .accessibilityLabel(String(localized: "Languages: \(stretches.map { $0.from.isEmpty ? $0.title : String(localized: "\($0.title) from \($0.from)") }.joined(separator: ", "))"))
     }
 
     /// Each language a colour of its own; a name Shepit doesn't know, grey.
@@ -685,7 +689,7 @@ private struct RunningMeeting: View {
                 case .finishing(let left): "\(left)"
                 default: "–"
                 } }())
-                tile("Your microphone", value: live.muted.map { $0 ? "Muted" : "On" } ?? "–")
+                tile("Your microphone", value: live.muted.map { $0 ? String(localized: "Muted") : String(localized: "On") } ?? "–")
                 if let language = live.language { tile("Language", value: ShepitCore.Settings.languageTitle(language)) } // meeting languages spec §7
             }
             Caption("Live transcript")
@@ -707,7 +711,7 @@ private struct RunningMeeting: View {
         .padding(20)
     }
 
-    private func tile(_ title: String, value: String) -> some View {
+    private func tile(_ title: LocalizedStringResource, value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.caption).foregroundStyle(.secondary)
             Text(value).font(.title3).fontWeight(.semibold).monospacedDigit()

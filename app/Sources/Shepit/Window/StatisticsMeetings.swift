@@ -34,14 +34,14 @@ struct StatisticsMeetings: View {
         Section {
             Grid(alignment: .leading, horizontalSpacing: 20, verticalSpacing: 6) {
                 GridRow {
-                    Text("")
+                    Text(verbatim: "")
                     ForEach(offers.columns, id: \.self) { Text($0).gridColumnAlignment(.trailing) }
                 }
                 .font(.caption).foregroundStyle(.secondary)
                 ForEach(offers.rows, id: \.outcome) { row in
                     GridRow {
                         Text(row.outcome)
-                        ForEach(Array(row.counts.enumerated()), id: \.offset) { Text("\($0.element)").monospacedDigit() }
+                        ForEach(Array(row.counts.enumerated()), id: \.offset) { Text(verbatim: String($0.element)).monospacedDigit() }
                     }
                 }
             }

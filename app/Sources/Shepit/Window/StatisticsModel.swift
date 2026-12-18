@@ -9,8 +9,17 @@ import ShepitCore
 @MainActor
 @Observable
 final class StatisticsModel {
+    /// The raw value is what is remembered; `title` is shown.
     enum Tab: String, CaseIterable {
         case overview = "Overview", dictation = "Dictation", meetings = "Meetings"
+
+        var title: LocalizedStringResource {
+            switch self {
+            case .overview: "Overview"
+            case .dictation: "Dictation"
+            case .meetings: "Meetings"
+            }
+        }
     }
 
     /// The three views as the section draws them, and the bars of their charts over time.

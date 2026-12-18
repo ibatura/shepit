@@ -11,17 +11,17 @@ public enum DictionaryStoreError: Error, Equatable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .brokenDictionary:
-            "dictionary.json has errors; fix it first (Open Shepit → Open dictionary file)"
+            String(localized: "dictionary.json has errors; fix it first (Open Shepit → Open dictionary file)")
         case .emptyRight:
-            "the correct spelling is empty"
+            String(localized: "the correct spelling is empty")
         case .emptyRule:
-            "A replace rule needs both what was heard and the correct spelling"
+            String(localized: "A replace rule needs both what was heard and the correct spelling")
         case .ruleExists(let heard):
-            "Another rule already replaces “\(heard)”"
+            String(localized: "Another rule already replaces “\(heard)”")
         case .validation(let errors):
             errors.joined(separator: "\n")
         case .write(let message):
-            "could not save dictionary.json: \(message)"
+            String(localized: "could not save dictionary.json: \(message)")
         }
     }
 }
@@ -47,7 +47,7 @@ public final class DictionaryStore {
             raw = object
         case .failure(let error):
             dictionaryIsValid = false
-            errors = ["dictionary.json: \(error.message)"]
+            errors = [String(localized: "dictionary.json: \(error.message)")]
             return false
         }
         let (validated, validationErrors) = validateDictionary(raw)

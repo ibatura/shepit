@@ -14,7 +14,7 @@ enum JSONFile {
             let data = try Data(contentsOf: file)
             let decoded = try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
             guard let object = decoded as? [String: Any], JSONSerialization.isValidJSONObject(object) else {
-                return .failure(ReadError(message: "file must contain JSON object"))
+                return .failure(ReadError(message: String(localized: "file must contain JSON object")))
             }
             return .success(object)
         } catch {
@@ -25,7 +25,7 @@ enum JSONFile {
     /// Writes via a temp file + rename, so a failed write never leaves a half-written file.
     static func writeAtomically(_ raw: [String: Any], to file: URL) throws {
         guard JSONSerialization.isValidJSONObject(raw) else {
-            throw SettingsStoreError.write("could not encode \(file.lastPathComponent)")
+            throw SettingsStoreError.write(String(localized: "could not encode \(file.lastPathComponent)"))
         }
         let data = try JSONSerialization.data(withJSONObject: raw, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
         let file = file.resolvingSymlinksInPath() // a dotfiles symlink stays a symlink
@@ -52,7 +52,7 @@ enum JSONFile {
         if details.contains("JSON parse") {
             let line = details.range(of: #"line (\d+)"#, options: .regularExpression)
                 .flatMap { Int(details[$0].dropFirst("line ".count)) } ?? 1
-            return "parse error at line \(line)"
+            return String(localized: "parse error at line \(line)", comment: "not a count: a line number")
         }
         return error.localizedDescription
     }

@@ -87,7 +87,7 @@ struct MeetingQueueTests {
         let call = try #require(callNext)
         queue.failed(call.id)
         let entries = queue.ready()
-        #expect(entries == [MeetingEntry(stream: .call, wallStart: at(2), offsets: 2..<6, text: "⚠ не вдалося розпізнати", failed: true)])
+        #expect(entries == [MeetingEntry(stream: .call, wallStart: at(2), offsets: 2..<6, text: "⚠ not recognised", failed: true)])
     }
 
     @Test func aStoppedStreamNoLongerBlocks() throws {

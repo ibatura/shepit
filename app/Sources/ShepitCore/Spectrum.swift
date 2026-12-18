@@ -73,7 +73,7 @@ public enum Microphones {
     public static func pick(_ configured: String, available: [String]) -> Pick {
         guard !configured.isEmpty else { return Pick(device: nil, notice: nil) }
         if available.contains(configured) { return Pick(device: configured, notice: nil) }
-        return Pick(device: nil, notice: #"Microphone "\#(configured)" not found — using the system default"#)
+        return Pick(device: nil, notice: String(localized: #"Microphone "\#(configured)" not found — using the system default"#))
     }
 
     /// The pickers' list: the connected devices, and the configured one while it is not connected

@@ -128,7 +128,7 @@ private struct GroupBlock<Content: View>: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(group.title).font(.headline)
-                if let count = group.count { Text("· \(count)").foregroundStyle(.secondary) }
+                if let count = group.count { Text(verbatim: "· \(count)").foregroundStyle(.secondary) }
                 Text(group.engines).font(.caption).foregroundStyle(.secondary)
                     .padding(.horizontal, 7).padding(.vertical, 1)
                     .background(Color(nsColor: .quaternarySystemFill), in: Capsule())

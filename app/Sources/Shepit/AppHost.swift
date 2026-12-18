@@ -25,6 +25,8 @@ final class AppHost: ControllerHost {
     private var preview: LivePreview!
     private(set) lazy var controller = Controller(host: self)
     var menu: MenuController?
+    /// Restart Shepit was pressed: Shepit opens again once this process has gone (`AppDelegate.applicationWillTerminate`).
+    var restartRequested = false
     /// The current or last meeting (AppHost+Meetings.swift).
     var meeting: MeetingSession?
     var meetingTimer: TimerBox?
@@ -261,8 +263,9 @@ final class AppHost: ControllerHost {
         guard await engine.capabilities.check(language) != nil else { return nil }
         let name = choice.title
         return language == .auto
-            ? "⚠ \(name) can't detect the language — choose Ukrainian or English in General"
-            : "⚠ \(name) can't be set to \(language == .uk ? "Ukrainian" : "English") — it detects the language itself"
+            ? String(localized: "⚠ \(name) can't detect the language — choose Ukrainian or English as the Dictation language")
+            : language == .uk ? String(localized: "⚠ \(name) can't be set to Ukrainian — it detects the language itself")
+            : String(localized: "⚠ \(name) can't be set to English — it detects the language itself")
     }
 
     /// The login item follows `launchAtLogin` (default on) — set up on the first start after install.
@@ -276,9 +279,9 @@ final class AppHost: ControllerHost {
         do {
             if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
         } catch {
-            return "Could not change the login item: \(error.localizedDescription)"
+            return String(localized: "Could not change the login item: \(error.localizedDescription)")
         }
-        return SMAppService.mainApp.status == .requiresApproval ? "Allow Shepit in System Settings → General → Login Items" : nil
+        return SMAppService.mainApp.status == .requiresApproval ? String(localized: "Allow Shepit in System Settings → General → Login Items") : nil
     }
 
     private func clearStatistics() {
@@ -294,13 +297,13 @@ final class AppHost: ControllerHost {
 
     /// Clear history… and Clear statistics… are pressed in the window, so they ask in a sheet on it, as every Delete…
     /// there does (the author, 2026-11-23); a dialog of its own if no window is in front.
-    private func askToClear(_ title: String, _ message: String, clear: @escaping @MainActor () -> Void) {
+    private func askToClear(_ title: LocalizedStringResource, _ message: LocalizedStringResource, clear: @escaping @MainActor () -> Void) {
         let alert = NSAlert()
-        alert.messageText = title
-        alert.informativeText = message
+        alert.messageText = String(localized: title)
+        alert.informativeText = String(localized: message)
         alert.alertStyle = .warning
-        alert.addButton(withTitle: "Clear")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: String(localized: "Clear"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         guard let window = NSApp.keyWindow else {
             NSApp.activate()
             if alert.runModal() == .alertFirstButtonReturn { clear() }
@@ -344,6 +347,11 @@ final class AppHost: ControllerHost {
             NSApp.activate()
             NSApp.orderFrontStandardAboutPanel(nil)
         case .quit: NSApp.terminate(nil)
+        case .restart:
+            // The button may be a moment old (a minimised window isn't refreshed): never in the middle of a dictation.
+            guard InterfaceLanguage.restartBlocked(snapshot()) == nil else { return }
+            restartRequested = true
+            NSApp.terminate(nil)
         }
     }
 
@@ -384,17 +392,17 @@ final class AppHost: ControllerHost {
         field.frame = NSRect(x: 0, y: 0, width: 300, height: 24)
         alert.accessoryView = field
         alert.window.initialFirstResponder = field
-        alert.addButton(withTitle: "Add")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: String(localized: "Add"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         switch AddWord.parse(selected: selected, input: field.stringValue) {
         case .error(let message):
-            panel.message(message, symbol: .warning)
+            panel.message(verbatim: message, symbol: .warning)
         case .rule(let wrong, let right):
             do {
                 try dictionaryStore.addRule(wrong: wrong, right: right)
                 settingsModel.refresh() // the open Dictionary section shows it at once
-                panel.message(wrong.isEmpty ? "+ \(right)" : "\(wrong) → \(right)", symbol: .dictionary)
+                panel.message(verbatim: wrong.isEmpty ? "+ \(right)" : "\(wrong) → \(right)", symbol: .dictionary)
             } catch {
                 showAlert(error.localizedDescription)
             }
@@ -414,7 +422,7 @@ final class AppHost: ControllerHost {
     var mode: String { settings.mode }
     var maxRecordingSeconds: Double { Double(settings.maxRecordingSeconds) }
     var dictationBlocked: String? {
-        settings.meetingBlocksDictation && meetingActive ? "Dictation is off while a meeting is recording (Settings → Meetings)" : nil
+        settings.meetingBlocksDictation && meetingActive ? String(localized: "Dictation is off while a meeting is recording (Settings → Meetings)") : nil
     }
 
     func now() -> Date { Date() }
@@ -464,8 +472,8 @@ final class AppHost: ControllerHost {
     func overlay(_ event: OverlayEvent) {
         switch event {
         // The dictation's own notices (dictation look design §6); they show with the panel off too.
-        case .message(let text): panel.message(text, symbol: .warning, endsDictation: true)
-        case .aside(let text): panel.message(text, symbol: .warning)
+        case .message(let text): panel.message(verbatim: text, symbol: .warning, endsDictation: true)
+        case .aside(let text): panel.message(verbatim: text, symbol: .warning)
         case _ where !settings.overlay: break
         case .recording(let at): panel.recording(at)
         case .transcribing: panel.transcribing()
@@ -487,7 +495,7 @@ final class AppHost: ControllerHost {
     func bindCancel(_ on: Bool) { hotkeys.setCancelEnabled(on) }
     func recordingStarted() {
         // "…not found — using the system default": over the recording for a while, or alone with the panel off.
-        if let microphoneNotice { panel.message(microphoneNotice, symbol: .warning) }
+        if let microphoneNotice { panel.message(verbatim: microphoneNotice, symbol: .warning) }
         preview.start()
     }
     func recordingEnded() {

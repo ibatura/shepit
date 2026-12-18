@@ -57,7 +57,7 @@ final class ModelDownloads {
                 if apple {
                     try await installAppleAssets(language: language)
                 } else {
-                    guard let manifests else { throw RecorderError("model manifests aren't bundled in this build") }
+                    guard let manifests else { throw RecorderError(String(localized: "model manifests aren't bundled in this build")) }
                     let jobs = try Self.jobs(for: item, manifests: manifests)
                     try await downloader.install(jobs) { value in
                         Task { @MainActor in if self.running == item { self.progress[item] = max(self.progress[item] ?? 0, value) } }
@@ -84,7 +84,7 @@ final class ModelDownloads {
     /// `inUse` is asked at the moment of deleting, since settings may have changed while the dialog was open.
     func delete(_ item: DownloadItem, inUse: Bool) {
         guard !inUse else {
-            errors[item] = "In use — choose another engine for those tasks first"
+            errors[item] = String(localized: "In use — choose another engine for those tasks first")
             return
         }
         guard running != item, let manifests, let job = try? Self.jobs(for: item, manifests: manifests).first else { return }
@@ -107,7 +107,7 @@ final class ModelDownloads {
 
     /// Apple's speech assets come from macOS, for the dictation language (both when it's auto).
     private func installAppleAssets(language: String) async throws {
-        guard #available(macOS 26, *) else { throw RecorderError("Apple Speech needs macOS 26") }
+        guard #available(macOS 26, *) else { throw RecorderError(String(localized: "Apple Speech needs macOS 26")) }
         let languages: [Language] = Language(rawValue: language).map { $0 == .auto ? [.uk, .en] : [$0] } ?? [.uk]
         for language in languages {
             guard let module = await AppleSpeechEngine.module(for: language),

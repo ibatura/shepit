@@ -219,10 +219,10 @@ enum CallPanelTest {
         func count(from: Int, to: Int) -> [Int] { Array(stride(from: from, through: to, by: -1)) }
         let states: [CallOffer.Panel] =
             count(from: 40, to: 10).map { .offer(title: "Weekly sync", app: .teams, hidesIn: $0) }
-            + Array(repeating: .offer(title: "Zoom call", app: .zoom, hidesIn: nil), count: 3)
-            + count(from: 20, to: 0).map { .autoStart(title: "Meet call", app: .meet, startsIn: $0) }
+            + Array(repeating: .offer(title: CallApp.zoom.callName, app: .zoom, hidesIn: nil), count: 3)
+            + count(from: 20, to: 0).map { .autoStart(title: CallApp.meet.callName, app: .meet, startsIn: $0) }
             + count(from: 10, to: 5).map { .ended(stopsIn: $0) }
-            + Array(repeating: .ready(detail: "42 min · 3 people"), count: 4)
+            + Array(repeating: .ready(detail: CallOffer.readyDetail(title: nil, duration: 42 * 60, speakers: 3)), count: 4)
         let run = Run(panel: panel, states: states)
         run.ticker = TimerBox(repeating: 1, underDialogs: true) { run.step() }
         run.step()

@@ -60,7 +60,7 @@ public enum HomeModel {
              dictations: view.history.prefix(recentCount).map {
                  Home.Dictation(text: $0.text, detail: [DictationPage.when($0.time, now: view.now), $0.appName].compactMap { $0 }.joined(separator: " · "))
              },
-             noDictations: view.settings.saveHistory ? "No dictations yet" : "History is off (Settings → History and privacy)",
+             noDictations: view.settings.saveHistory ? String(localized: "No dictations yet") : String(localized: "History is off (Settings → History and privacy)"),
              meetings: view.recentMeetings.prefix(recentCount).map {
                  Home.Meeting(id: $0.id, title: MeetingPage.title($0.title, $0.app),
                               detail: [$0.app.map(CallApp.title(of:)), MeetingPage.minutes($0.duration)].compactMap { $0 }.joined(separator: " · "))
@@ -70,19 +70,21 @@ public enum HomeModel {
     private static func warnings(_ view: AppSnapshot) -> [Home.Warning] {
         var warnings = view.hotkeyProblem.map { [Home.Warning(text: $0)] } ?? []
         if !view.accessibilityGranted {
-            warnings.append(Home.Warning(text: "Accessibility not granted (needed to paste)", button: Home.Button(title: "Allow…", action: .grantAccessibility)))
+            warnings.append(Home.Warning(text: String(localized: "Accessibility not granted (needed to paste)"),
+                                         button: Home.Button(title: String(localized: "Allow…"), action: .grantAccessibility)))
         }
         if view.microphoneDenied {
-            warnings.append(Home.Warning(text: "Microphone access denied", button: Home.Button(title: "Open System Settings", action: .grantMicrophone)))
+            warnings.append(Home.Warning(text: String(localized: "Microphone access denied"),
+                                         button: Home.Button(title: String(localized: "Open System Settings"), action: .grantMicrophone)))
         }
         let missing = missingModels(view)
         if !missing.models.isEmpty {
-            warnings.append(Home.Warning(text: "Not downloaded: \(missing.models.joined(separator: ", "))",
-                                         button: Home.Button(title: "Download…", action: .openModels)))
+            warnings.append(Home.Warning(text: String(localized: "Not downloaded: \(missing.models.joined(separator: ", "))"),
+                                         button: Home.Button(title: String(localized: "Download…"), action: .openModels)))
         }
         if !missing.apple.isEmpty {
-            warnings.append(Home.Warning(text: "Apple Speech needs macOS 26 (\(missing.apple.joined(separator: ", ")))",
-                                         button: Home.Button(title: "Choose another…", action: .openModels)))
+            warnings.append(Home.Warning(text: String(localized: "Apple Speech needs macOS 26 (\(missing.apple.joined(separator: ", ")))"),
+                                         button: Home.Button(title: String(localized: "Choose another…"), action: .openModels)))
         }
         return warnings
     }
@@ -111,21 +113,22 @@ public enum HomeModel {
 
     /// What happens when a call starts, by the apps' choices; rules by name can change it for some calls.
     private static func callHint(_ settings: Settings) -> String {
-        let hint = switch Set(CallApp.allCases.map(settings.callMode)).subtracting([.off]) {
-        case []: "Call offers are off"
-        case [.auto]: "Shepit starts a transcript when a call starts"
-        default: "Shepit offers a transcript when a call starts"
-        }
         let rules = CallApp.allCases.contains { settings.callMode(for: $0) != .off && settings.hasCallRules(for: $0) }
-        return rules ? hint + ", or as a rule by its name says" : hint
+        return switch Set(CallApp.allCases.map(settings.callMode)).subtracting([.off]) {
+        case []: String(localized: "Call offers are off")
+        case [.auto]: rules ? String(localized: "Shepit starts a transcript when a call starts, or as a rule by its name says")
+            : String(localized: "Shepit starts a transcript when a call starts")
+        default: rules ? String(localized: "Shepit offers a transcript when a call starts, or as a rule by its name says")
+            : String(localized: "Shepit offers a transcript when a call starts")
+        }
     }
 
     private static func card(_ view: AppSnapshot) -> Home.Card? {
         let headline: String
         switch view.meeting?.state ?? .idle {
-        case .recording(let elapsed, _): headline = "Recording \(StatusText.clock(elapsed))"
-        case .finishing: headline = "Finishing"
-        case .detectingSpeakers: headline = "Detecting speakers"
+        case .recording(let elapsed, _): headline = String(localized: "Recording \(StatusText.clock(elapsed))")
+        case .finishing: headline = String(localized: "Finishing")
+        case .detectingSpeakers: headline = String(localized: "Detecting speakers")
         case .idle, .done, .interrupted: return nil
         }
         let language = view.meeting?.language.map(Settings.languageTitle)
@@ -136,21 +139,23 @@ public enum HomeModel {
         switch view.meeting?.state ?? .idle {
         case .recording(let elapsed, let waiting):
             let parts = [view.meeting?.app?.title, StatusText.clock(elapsed), StatusText.phrasesWaiting(waiting)]
-            return Home.MeetingRow(recording: true, title: view.meeting?.title ?? "Meeting transcript",
-                                   hint: parts.compactMap { $0 }.joined(separator: " · "), button: Home.Button(title: "Stop", action: .stopMeeting))
-        case .finishing(let left): return Home.MeetingRow(title: "Finishing the transcript (\(left) left)")
-        case .detectingSpeakers: return Home.MeetingRow(title: "Detecting speakers…")
+            return Home.MeetingRow(recording: true, title: view.meeting?.title ?? String(localized: "Meeting transcript"),
+                                   hint: parts.compactMap { $0 }.joined(separator: " · "),
+                                   button: Home.Button(title: String(localized: "Stop"), action: .stopMeeting))
+        case .finishing(let left):
+            return Home.MeetingRow(title: counted(left, one: "Finishing the transcript (1 left)", other: "Finishing the transcript (\(left) left)"))
+        case .detectingSpeakers: return Home.MeetingRow(title: String(localized: "Detecting speakers…"))
         case .idle, .done, .interrupted: break
         }
         // Without the model Start is off, but the row still names the call that runs (spec §10).
-        let missing = view.meetingMissing.map { "To start a transcript, \($0)" }
+        let missing = view.meetingMissing.map { String(localized: "To start a transcript, \($0)") }
         if let call = view.call {
             let hint = [call.name == nil ? nil : call.app.title, call.language.map(Settings.languageTitle), missing].compactMap { $0 }.joined(separator: " · ")
-            return Home.MeetingRow(title: call.name ?? "\(call.app.title) call", hint: hint.isEmpty ? nil : hint,
-                                   button: Home.Button(title: "Start transcript", action: missing == nil ? .startCall : nil))
+            return Home.MeetingRow(title: call.name ?? call.app.callName, hint: hint.isEmpty ? nil : hint,
+                                   button: Home.Button(title: String(localized: "Start transcript"), action: missing == nil ? .startCall : nil))
         }
-        return Home.MeetingRow(title: "No call right now",
+        return Home.MeetingRow(title: String(localized: "No call right now"),
                                hint: missing ?? callHint(view.settings),
-                               button: Home.Button(title: "Start transcript", action: missing == nil ? .startMeeting : nil))
+                               button: Home.Button(title: String(localized: "Start transcript"), action: missing == nil ? .startMeeting : nil))
     }
 }

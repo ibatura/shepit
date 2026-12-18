@@ -1,9 +1,20 @@
 import AppKit
 import Foundation
 import ServiceManagement
+import ShepitCore
 
 // No top-level `await` here: it would run this whole file as an async job on the main queue, and
 // the app's run loop could then never drain the main queue — every @MainActor Task would hang.
+
+// The interface language before anything else, for every command: the first string looked up fixes the language for the
+// whole run (interface language design §4.2). Set in the argument domain only, so nothing is written to the preferences.
+InterfaceLanguage.launched = InterfaceLanguage.read(settingsData: try? Data(contentsOf: Paths.settingsFile))
+do {
+    var domain = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+    domain["AppleLanguages"] = InterfaceLanguage.launched.languages(macOS: Locale.preferredLanguages)
+    UserDefaults.standard.setVolatileDomain(domain, forName: UserDefaults.argumentDomain)
+}
+
 let arguments = Array(CommandLine.arguments.dropFirst())
 
 /// Runs a CLI subcommand on the main actor and exits with its status.
