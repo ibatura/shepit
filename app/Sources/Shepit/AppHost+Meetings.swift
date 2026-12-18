@@ -87,7 +87,8 @@ extension AppHost {
     func liveMeeting() -> LiveMeeting? {
         guard let session = meeting, session.state.isActive else { return nil }
         // The menu-bar icon asks every second; only the open window shows the entries.
-        return LiveMeeting(state: session.state, title: session.title, app: session.app, words: session.wordCount, muted: meetingMuted,
+        return LiveMeeting(state: session.state, title: session.title, app: session.app,
+                           language: settings.languageForEachMeeting ? session.language : nil, words: session.wordCount, muted: meetingMuted,
                            entries: mainWindow.isOpen ? session.liveEntries : [], note: session.config.noteFile.path)
     }
 
@@ -114,6 +115,11 @@ extension AppHost {
         var detected = first.detected
         var muteButton = first.mute
         var title = detected.title
+        // For what Start found and, in the dialog, for what a later look adds (meeting languages spec §5, §6).
+        let language: @MainActor ((title: String?, app: CallApp?)) -> String? = { [unowned self] in
+            callOffer.language(app: $0.app, name: $0.title, settings)
+        }
+        var picked = language(detected)
         let names = MeetingNames.load(Paths.dataDir.appending(path: MeetingNames.fileName))
         if settings.meetingAskTitle, settings.meetingFileName.contains("{title}") {
             // The call window's tree can still be building: keep looking while the dialog is open.
@@ -135,21 +141,29 @@ extension AppHost {
             }
             // A repeating meeting (same time last week, or daily) is named like last time, unless the app named it.
             let guess = detected.title ?? MeetingNames.repeating(names, at: Date(), app: detected.app?.rawValue) ?? ""
-            guard let answer = askMeetingName(guess, recent: MeetingNames.recent(names), later: later) else { return } // Cancel: no session, no file
+            let found = detected
+            guard let answer = askMeetingName(guess, recent: MeetingNames.recent(names), later: later, language: picked,
+                                              follow: { language(Self.kept(found, $0.detected)) }) else { return } // Cancel: no session, no file
             if let scan = later.result {
-                let found = scan.detected
-                if detected.app == nil || (detected.title == nil && found.app == detected.app) { detected = found }
+                detected = Self.kept(detected, scan.detected)
                 muteButton = muteButton ?? scan.mute
             }
-            title = answer.isEmpty ? nil : answer
+            title = answer.name.isEmpty ? nil : answer.name
+            picked = answer.language
         }
         front?.activate()
-        startMeeting(title: title, app: detected.app, mute: muteButton)
+        startMeeting(title: title, app: detected.app, mute: muteButton, language: picked)
+    }
+
+    /// What Start keeps of a later look: all of it when Start found no app, or the same app without a name.
+    private static func kept(_ detected: (title: String?, app: CallApp?), _ found: (title: String?, app: CallApp?)) -> (title: String?, app: CallApp?) {
+        detected.app == nil || (detected.title == nil && found.app == detected.app) ? found : detected
     }
 
     /// Starts a transcript with the name and app as given, without asking (call offer design §5.4).
-    /// Without `mute`, `MuteWatch` looks for the button itself. `fromCall`: started by the call panel.
-    func startMeeting(title: String?, app: CallApp?, mute muteButton: MuteButton? = nil, fromCall: Bool = false) {
+    /// Without `mute`, `MuteWatch` looks for the button itself. `fromCall`: started by the call panel. `language`: one
+    /// picked for this meeting; without it, the call's (meeting languages spec §5).
+    func startMeeting(title: String?, app: CallApp?, mute muteButton: MuteButton? = nil, fromCall: Bool = false, language: String? = nil) {
         guard !meetingActive, meetingMissing == nil else { return }
         let settings = settings
         let start = Date()
@@ -168,16 +182,20 @@ extension AppHost {
         let relative = MeetingFileName.relativePath(settings.meetingFileName, start: start, title: title, app: app?.rawValue)
         let note = MeetingFileName.unique(relative, in: folder) { FileManager.default.fileExists(atPath: $0.path) }
         let engine = settings.engine(for: .meetings)
-        var config = MeetingConfig(noteFile: note, frontMatter: MeetingNote.frontMatter(start: start, title: title, app: app?.rawValue),
+        let language = language ?? settings.callLanguage(app: app, name: title)
+        // The note names its language only while the switch is on (meeting languages spec §7).
+        let named = settings.languageForEachMeeting ? language : nil
+        var config = MeetingConfig(noteFile: note, frontMatter: MeetingNote.frontMatter(start: start, title: title, app: app?.rawValue, language: named),
                                    myName: settings.myName(),
                                    sessionDir: Self.meetingSessionsRoot.appending(path: "meeting-\(UUID().uuidString)", directoryHint: .isDirectory),
                                    stateDir: Paths.dataDir, engine: engine)
         config.title = title
         config.app = app
+        config.language = language
         config.rememberVoices = settings.rememberVoices
         config.lineTime = MeetingNote.LineTime(rawValue: settings.meetingLineTime) ?? .clock
         let session = MeetingSession(config: config, mic: MicSource(recorder: recorder, device: settings.microphone),
-                                     call: CallTapSource(), services: meetingServices(language: settings.meetingLanguage))
+                                     call: CallTapSource(), services: meetingServices())
         session.onState = { [weak self] state in
             self?.refreshStatus() // every second while it records: the clock
             switch state {
@@ -230,7 +248,10 @@ extension AppHost {
             session?.micMuted(muted, at: recorder.streamPosition)
             self?.meetingMuted = muted
         }
-        panel.message("Meeting transcript started", detail: startNotices.items.joined(separator: " "), symbol: .started)
+        // With Language for each meeting on, the language before any notice (meeting languages spec §7).
+        let shown = named.map { String(localized: "Language: \(ShepitCore.Settings.languageTitle($0))") } ?? ""
+        panel.message("Meeting transcript started", detail: [shown, startNotices.items.joined(separator: " ")].filter { !$0.isEmpty }.joined(separator: " · "),
+                      symbol: .started)
         refreshStatus()
         callEvent(.sessionStarted(byPanel: fromCall))
     }
@@ -261,28 +282,34 @@ extension AppHost {
     }
 
     /// Recognition for meetings: the `meetings` engine, segment times, and what `MeetingDictionary` gives (dictation's prompt
-    /// and the replace rules while `meetingDictionary` is on). Taken at Start, like the engine (spec §6: changes apply to the next session).
-    private func meetingServices(language: String) -> MeetingServices {
+    /// and the replace rules while `meetingDictionary` is on). Taken at Start, like the engine (spec §6: changes apply to the next
+    /// session); the language is the session's, for each phrase.
+    private func meetingServices() -> MeetingServices {
         let models = models
         let meeting = MeetingDictionary(dictionaryStore.dictionary, on: settings.meetingDictionary)
-        let template = meeting.apply(to: request([], language: language, segments: true))
+        // Never dictation's `language`: each phrase sets the session's below.
+        let template = meeting.apply(to: request([], language: settings.meetingLanguage, segments: true))
         let windows = settings.rememberVoices // voices are kept only while it is on (voices design §4)
         let speakers: (@Sendable ([Float]) async throws -> Diarization)? =
             MeetingModel.diarization.isDownloaded() ? { @Sendable samples in try await Diarizer.run(samples, windows: windows) } : nil
         return MeetingServices(
             makeVAD: { SileroDetector(vad: try SileroVAD()) },
-            transcribe: { samples, leaning in
+            transcribe: { samples, leaning, language in
                 var request = template
                 request.samples = samples
                 request.leaning = leaning
+                request.language = Language(rawValue: language) ?? .auto
                 return try await meeting.finish(MeetingLanguage.transcribe(request) { try await models.transcribe(.meetings, $0) })
             },
             speakers: speakers)
     }
 
     /// The meeting-name dialog: prefilled with the detected name; Enter accepts, Cancel returns nil. A name
-    /// found by `later` while the dialog is open fills the field, unless something was typed already.
-    private func askMeetingName(_ detected: String, recent: [String], later: LaterScan) -> String? {
+    /// found by `later` while the dialog is open fills the field, unless something was typed already. With a `language`,
+    /// a Language row under the name (meeting languages spec §6), which `follow` moves with the later look until it is
+    /// picked by hand.
+    private func askMeetingName(_ detected: String, recent: [String], later: LaterScan, language: String?,
+                                follow: @escaping @MainActor (MeetingApps.Scan) -> String?) -> (name: String, language: String?)? {
         NSApp.activate()
         let alert = NSAlert()
         alert.messageText = String(localized: "Meeting name")
@@ -294,7 +321,28 @@ extension AppHost {
         field.addItems(withObjectValues: recent)
         field.numberOfVisibleItems = 12
         field.completes = true
-        alert.accessoryView = field
+        let languages = ShepitCore.Settings.languages
+        let popup = language.map { language in
+            let popup = NSPopUpButton(frame: .zero, pullsDown: false)
+            popup.addItems(withTitles: languages.map(\.title))
+            popup.selectItem(at: languages.firstIndex { $0.value == language } ?? 0)
+            popup.setAccessibilityLabel(String(localized: "Language"))
+            return popup
+        }
+        let firstLanguage = popup?.indexOfSelectedItem
+        if let popup {
+            let label = NSTextField(labelWithString: String(localized: "Language"))
+            label.sizeToFit()
+            popup.sizeToFit()
+            label.setFrameOrigin(NSPoint(x: 0, y: (popup.frame.height - label.frame.height) / 2))
+            popup.setFrameOrigin(NSPoint(x: label.frame.maxX + 8, y: 0))
+            field.setFrameOrigin(NSPoint(x: 0, y: popup.frame.height + 8))
+            let rows = NSView(frame: NSRect(x: 0, y: 0, width: field.frame.width, height: field.frame.maxY))
+            [field, label, popup].forEach(rows.addSubview)
+            alert.accessoryView = rows
+        } else {
+            alert.accessoryView = field
+        }
         alert.window.initialFirstResponder = field
         alert.addButton(withTitle: String(localized: "Start"))
         alert.addButton(withTitle: String(localized: "Cancel"))
@@ -306,12 +354,17 @@ extension AppHost {
                     field.stringValue = name
                     field.currentEditor()?.selectAll(nil)
                 }
+                // Unless picked by hand, as the name above.
+                if let popup, popup.indexOfSelectedItem == firstLanguage, let language = follow(scan),
+                   let index = languages.firstIndex(where: { $0.value == language }) {
+                    popup.selectItem(at: index)
+                }
             }
         }
         let response = alert.runModal()
         filler?.cancel()
         guard response == .alertFirstButtonReturn else { return nil }
-        return field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        return (field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines), popup.map { languages[$0.indexOfSelectedItem].value })
     }
 
     func openMeetingsFolder() {

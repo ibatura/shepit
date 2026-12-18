@@ -27,8 +27,14 @@ struct MeetingsSection: View {
                     SettingField(saved: model.settings.meetingMyName, drafts: model.drafts, keep: "meetingMyName", prompt: model.settings.myName()) { model.set("meetingMyName", $0) }
                 }
             }
-            Hinted(hint: "Language of the meeting. Auto-detect handles calls that switch between Ukrainian and English") {
-                ChoicePicker(title: "Meeting language", choices: ShepitCore.Settings.languages, selection: model.binding("meetingLanguage", \.meetingLanguage))
+            let each = model.settings.languageForEachMeeting
+            Hinted(hint: each ? "For meetings that no call app or rule gives a language. Auto-detect handles calls that switch between Ukrainian and English"
+                              : "Language of the meeting. Auto-detect handles calls that switch between Ukrainian and English") {
+                ChoicePicker(title: each ? "Main language" : "Meeting language", choices: ShepitCore.Settings.languages,
+                             selection: model.binding("meetingLanguage", \.meetingLanguage))
+            }
+            Hinted(hint: "Each call app and rule can have its own language, and you can pick one for a meeting on the call panel, at Start and in the 🎙 menu") {
+                Toggle("Language for each meeting", isOn: model.binding("languageForEachMeeting", \.languageForEachMeeting))
             }
             Hinted(hint: "The style prompt and terms as hints, and replace rules, from the next meeting. Your drop phrases are for dictation only") {
                 Toggle("Use the dictionary and style prompt", isOn: model.binding("meetingDictionary", \.meetingDictionary))

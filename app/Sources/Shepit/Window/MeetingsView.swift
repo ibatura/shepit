@@ -246,6 +246,7 @@ private struct FinishedMeeting: View {
                     }
                     .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
                 }
+                if let strip = MeetingPage.languageStrip(meeting) { LanguageStripView(strip: strip) }
                 switch open.content {
                 case .missing:
                     Text("The note was moved, renamed or deleted:").padding(.top, 12)
@@ -610,6 +611,56 @@ struct NameField: NSViewRepresentable {
     }
 }
 
+/// The meeting's languages over its time (meeting languages spec §7, round 6): a stretch per language, its name where it
+/// fits, its start time under it, the end at the right; hovering names a stretch too narrow for its name.
+private struct LanguageStripView: View {
+    let strip: MeetingPage.LanguageStrip
+
+    var body: some View {
+        let stretches = strip.stretches
+        GeometryReader { geometry in
+            let widths = strip.widths(geometry.size.width)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 0) {
+                    ForEach(stretches.indices, id: \.self) { i in
+                        ViewThatFits { Text(stretches[i].title).lineLimit(1).padding(.horizontal, 6); Color.clear }
+                            .font(.caption)
+                            .frame(width: widths[i], height: 20, alignment: .leading)
+                            .background(Self.colour(stretches[i].code).opacity(0.3))
+                            .help(stretches[i].from.isEmpty ? stretches[i].title : "\(stretches[i].title) · \(stretches[i].from)–\(stretches[i].to)")
+                    }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 4))
+                // Each start under its stretch where it fits; the end always, at the right.
+                ZStack(alignment: .topLeading) {
+                    ForEach(stretches.indices, id: \.self) { i in
+                        // shortcut: 36 pt kept clear for the end's "09:53" at caption2; measure it if the font changes.
+                        let room = widths[i] - (i == stretches.count - 1 ? 36 : 0)
+                        ViewThatFits { Text(stretches[i].from); Color.clear }
+                            .frame(width: max(0, room), alignment: .leading)
+                            .offset(x: widths[..<i].reduce(0, +))
+                    }
+                    Text(stretches.last?.to ?? "").frame(maxWidth: .infinity, alignment: .trailing)
+                }
+                .font(.caption2).monospacedDigit().foregroundStyle(.secondary)
+            }
+        }
+        .frame(height: 40)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "Languages: \(stretches.map { $0.from.isEmpty ? $0.title : String(localized: "\($0.title) from \($0.from)") }.joined(separator: ", "))"))
+    }
+
+    /// Each language a colour of its own; a name Shepit doesn't know, grey.
+    private static func colour(_ code: String?) -> Color {
+        switch code {
+        case "uk": .teal
+        case "en": .indigo
+        case "auto": .orange
+        default: .gray
+        }
+    }
+}
+
 /// The transcript being recorded (§7, mockup 3).
 private struct RunningMeeting: View {
     let live: LiveMeeting
@@ -639,6 +690,7 @@ private struct RunningMeeting: View {
                 default: "–"
                 } }())
                 tile("Your microphone", value: live.muted.map { $0 ? String(localized: "Muted") : String(localized: "On") } ?? "–")
+                if let language = live.language { tile("Language", value: ShepitCore.Settings.languageTitle(language)) } // meeting languages spec §7
             }
             Caption("Live transcript")
             ScrollViewReader { proxy in

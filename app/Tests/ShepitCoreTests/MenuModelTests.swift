@@ -193,6 +193,25 @@ struct MenuModelTests {
         #expect(MenuModel.icon(view { $0.meeting = .init(state: recording); $0.hotkeyProblem = "Hotkey taken" }) == MenuIcon(mark: .problem, meeting: true))
     }
 
+    // Meeting languages spec §6, §7: with Language for each meeting on, the transcript's language while it records.
+    @Test func thisMeetingsLanguageWhileItRecords() {
+        #expect(MenuModel.meetingLine(.recording(elapsed: 754, waiting: 2), title: "Sync with US", language: "en")
+                == "⏺ Recording · Sync with US · 12:34 · English · 2 phrases waiting")
+        let recording = MenuModel.build(view { $0.meeting = .init(state: .recording(elapsed: 754, waiting: 0), title: "Sync with US", language: "en") })
+        #expect(recording[0].title == "⏺ Recording · Sync with US · 12:34 · English")
+        #expect(find(recording, "Meeting language") == nil)
+        let item = find(recording, "This meeting's language: English")
+        #expect(item?.enabled == true && item?.submenu?.map(\.checked) == [false, true, false])
+        #expect(item?.submenu?.map(\.action) == [.setThisMeetingLanguage("uk"), .setThisMeetingLanguage("en"), .setThisMeetingLanguage("auto")])
+        let finishing = MenuModel.build(view { $0.meeting = .init(state: .finishing(left: 1), language: "en") })
+        #expect(find(finishing, "This meeting's language: English")?.enabled == false)
+        let done = MenuModel.build(view { $0.meeting = .init(state: .done(speakers: 2), language: "en") })
+        #expect(find(done, "Meeting language")?.enabled == true)
+        // The switch off, or turned off while it records: as today.
+        let off = MenuModel.build(view { $0.meeting = .init(state: .recording(elapsed: 754, waiting: 0), title: "Sync with US") })
+        #expect(off[0].title == "⏺ Recording · Sync with US · 12:34" && find(off, "Meeting language")?.enabled == false)
+    }
+
     @Test func meetingStatusLines() {
         #expect(MenuModel.meetingLine(.recording(elapsed: 754, waiting: 2), title: "Weekly sync") == "⏺ Recording · Weekly sync · 12:34 · 2 phrases waiting")
         #expect(MenuModel.meetingLine(.recording(elapsed: 3_725, waiting: 1)) == "⏺ Recording · 1:02:05 · 1 phrase waiting")

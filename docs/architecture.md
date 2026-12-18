@@ -15,7 +15,7 @@ A SwiftPM package in `app/`:
 ## Data
 
 - `settings.json` in `~/.config/dictation/`; every output has a path setting with a local default under `~/.local/share/dictation/`.
-- The SQLite databases share one setting, `databasesFolder`, read at launch: `stats.sqlite` (version 2), `meetings.sqlite` (version 3), `dictations.sqlite`. `SQLiteFile` creates a missing file only on a write and runs numbered upgrades in one transaction. A transaction takes the write lock first (`BEGIN IMMEDIATE`), so it waits for another connection's write instead of failing.
+- The SQLite databases share one setting, `databasesFolder`, read at launch: `stats.sqlite` (version 2), `meetings.sqlite` (version 4), `dictations.sqlite`. `SQLiteFile` creates a missing file only on a write and runs numbered upgrades in one transaction. A transaction takes the write lock first (`BEGIN IMMEDIATE`), so it waits for another connection's write instead of failing.
 - Every query reads part of a table through an index, or reads it all on purpose and says so (query plans design, 2026-11-24). A new or changed query gets `EXPLAIN QUERY PLAN` in its task's review.
 - `dictionary.json`, `meeting-names.json` (remembered names of repeating meetings), the meeting notes in their folder.
 - `CallApp.rawValue` is what files keep; `CallApp.title` is the name on screen ("Google Meet").
@@ -70,6 +70,17 @@ A SwiftPM package in `app/`:
 - A look for a call whose app is known (the check, the name lookup, a panel transcript's mute watch) walks only that app's windows (`MeetingApps.scan(only:)`); Start by hand, which doesn't know the app, walks every app.
 - A call that starts while the last transcript is finishing gets its offer once it has (`CallOffer`'s held phase).
 - Each app's choice (Auto, Offer, Off) and the rules by name: see Settings review.
+- The panel's countdowns (the offer's hide, Auto's start, the stop, Transcript ready) run on `CallOffer.panelTime`, which stands while the pointer is on the panel or within 20 points of it (`CallPanel.hasPointer`, passed with every event), 10 s at most each time it comes. The pointer is seen only with each event, about once a second, so it counts from the event before. A Start pressed in an offer's last second was lost to the tick that hid it (2026-12-16).
+- A press of the panel's buttons leaves a line in the system log (`Shepit call panel: main pressed on Start transcript`), with the button's name and no call's name.
+
+### Meeting languages
+
+- One switch, `Settings.languageForEachMeeting`; off, every meeting gets `meetingLanguage` as before, and the apps' and rules' languages stay in the file unused (meeting languages spec §4).
+- `Settings.callLanguage(app:name:)` (`CallRules.swift`): the language of the first rule that matches the name, else the app's (`callLanguages`), else `meetingLanguage`. The same first rule decides Auto · Offer · Off.
+- A call's pick is `CallOffer`'s: the panel's menu and This meeting's language send `.languageChosen`, and `Call.picked` keeps it; Not this call and Don't record drop it. `CallOffer.language(app:name:_:)` is the one place a meeting's language is worked out: the pick when the call is of that app, else `callLanguage`. The panel's menu, Home, the panel's starts (`Effect.start`) and a start by hand (the name dialog's Language row) all take it.
+- `MeetingSession.language` is read in `pump()` for each phrase it sends, so a change reaches the phrases waiting in the queue; `MeetingServices.transcribe` takes the samples, the stream's leaning and the language.
+- The session keeps each language its phrases used with the clock time of its first phrase (never before the last change's). At Stop, if that differs from the language it started with, `MeetingNote.settingLanguage` sets the note's `language` line (`English → Ukrainian (22:37)`); `frontMatter` wrote the first at Start. The line names its languages in English whatever the interface (`MeetingNote.languageNames`), and the meeting's strip reads them back to codes.
+- `meetings.sqlite` keeps the line in `meetings.language` (version 4), read from the note like the app. `MeetingPage.languageStrip` makes the page's strip from it (a line without times gets equal stretches), and `LanguageStrip.widths` gives each stretch 8 pt at least, since the note keeps only the minute.
 
 ### Window shell
 

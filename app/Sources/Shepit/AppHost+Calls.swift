@@ -25,11 +25,16 @@ extension AppHost {
     /// Feeds the state machine, does what it asks, and shows its panel. Returns the effects.
     @discardableResult
     func callEvent(_ event: CallOffer.Event) -> [CallOffer.Effect] {
-        let effects = callOffer.handle(event, at: Date(), settings: settings)
+        // A press leaves a line, so a lost one can be told from a late one (the author, 2026-12-16). No call names.
+        if event == .pressedMain || event == .pressedOther {
+            NSLog("Shepit call panel: %@ pressed on %@", event == .pressedMain ? "main" : "other", callOffer.panel?.text.main ?? "no panel")
+        }
+        let effects = callOffer.handle(event, at: Date(), settings: settings, pointerOnPanel: callPanel.hasPointer)
         // The panel first: an effect can open a dialog and stay in it.
         if let shown = callOffer.panel {
-            callPanel.show(shown, onMain: { [unowned self] in self.callEvent(.pressedMain) },
-                           onOther: { [unowned self] in self.callEvent(.pressedOther) })
+            callPanel.show(shown, language: callOffer.language(settings), onMain: { [unowned self] in self.callEvent(.pressedMain) },
+                           onOther: { [unowned self] in self.callEvent(.pressedOther) },
+                           onLanguage: { [unowned self] in self.callEvent(.languageChosen($0)) })
         } else {
             callPanel.hide()
         }
@@ -75,13 +80,13 @@ extension AppHost {
                     }
                 }
             }
-        case .start(let title, let app):
+        case .start(let title, let app, let language):
             if startingByHand {
                 break // the name dialog is open: that Start decides
             } else if let missing = meetingMissing {
                 panel.message("Meeting transcript not started", detail: missing, symbol: .warning)
             } else {
-                startMeeting(title: title, app: app, fromCall: true)
+                startMeeting(title: title, app: app, fromCall: true, language: language)
             }
         case .stop:
             Task { await meeting?.stop() }

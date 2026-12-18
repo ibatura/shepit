@@ -39,7 +39,7 @@ case "capture-test":
 case "call-watch":
     CallWatchTest.run()
 case "panel-test":
-    CallPanelTest.run()
+    CallPanelTest.run(theme: arguments.dropFirst().first)
 case "menubar-test":
     MenuBarTest.run()
 case "overlay-test":

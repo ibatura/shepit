@@ -51,7 +51,7 @@ private actor BreakableVAD: VoiceDetector {
 private struct Unrecognizable: Error {}
 
 /// Tells the streams apart by loudness: 0.5 is "my" speech, 0.3 the call's, 0.2 a lone ".", 0.7 can't be recognized.
-private let fakeTranscribe: @Sendable ([Float], String?) async throws -> Transcript = { samples, _ in
+private let fakeTranscribe: @Sendable ([Float], String?, String) async throws -> Transcript = { samples, _, _ in
     let peak = samples.map(abs).max() ?? 0
     if peak > 0.6 { throw Unrecognizable() }
     let text = peak > 0.4 ? "мій текст" : peak > 0.25 ? "їхній текст" : "."
@@ -88,10 +88,11 @@ struct MeetingSessionTests {
     }
 
     private func rig(vad: @escaping @Sendable () -> any VoiceDetector = { FakeVAD() },
+                     transcribe: @escaping @Sendable ([Float], String?, String) async throws -> Transcript = fakeTranscribe,
                      speakers: (@Sendable ([Float]) async throws -> Diarization)? = { _ in Diarization(turns: [SpeakerTurn(speaker: "S3", start: 0, end: 1000)]) },
-                     change: (inout MeetingConfig) -> Void = { _ in }) -> Rig {
+                     second: Int = 30, change: (inout MeetingConfig) -> Void = { _ in }) -> Rig {
         let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
-        let start = calendar.date(from: DateComponents(year: 2026, month: 7, day: 31, hour: 18, minute: 22, second: 30))!
+        let start = calendar.date(from: DateComponents(year: 2026, month: 7, day: 31, hour: 18, minute: 22, second: second))!
         var config = MeetingConfig(noteFile: root.appending(path: "notes/meeting.md"), frontMatter: "---\ntags: [transcript]\n---\n",
                                    myName: "Ivan Batura", sessionDir: root.appending(path: "tmp/meeting-1", directoryHint: .isDirectory),
                                    stateDir: root.appending(path: "state", directoryHint: .isDirectory),
@@ -103,7 +104,7 @@ struct MeetingSessionTests {
         let clock = Clock(start)
         let mic = FakeAudio(), call = FakeAudio()
         let session = MeetingSession(config: config, mic: mic, call: call,
-                                     services: MeetingServices(makeVAD: vad, transcribe: fakeTranscribe, speakers: speakers),
+                                     services: MeetingServices(makeVAD: vad, transcribe: transcribe, speakers: speakers),
                                      now: { clock.now })
         return Rig(session: session, mic: mic, call: call, config: config, clock: clock, root: root)
     }
@@ -174,6 +175,87 @@ struct MeetingSessionTests {
         #expect(unnumbered(r.session.liveEntries) == unnumbered(MeetingNote.parse(r.note).entries))
         await r.session.stop()
         #expect(r.body == body)
+        #expect(r.note.hasPrefix("---\ntags: [transcript]\n---\n")) // no change of language: no line
+    }
+
+    // Meeting languages spec §6, §9: each phrase is recognised in the session's language as it is when the phrase's turn
+    // comes, so a change while it records reaches the phrases still waiting; the phrase being recognised keeps the old one.
+    @Test func aLanguageChangedWhileRecordingReachesThePhrasesAfterIt() async throws {
+        final class Asked: @unchecked Sendable {
+            var languages: [String] = []
+            weak var session: MeetingSession?
+        }
+        let asked = Asked()
+        let r = rig(transcribe: { samples, leaning, language in
+            asked.languages.append(language)
+            await MainActor.run { asked.session?.language = "uk" } // the second time it is uk already
+            return try await fakeTranscribe(samples, leaning, language)
+        }, second: 59, change: { $0.language = "en" }) // with speakers: the line is written after their labels
+        defer { try? FileManager.default.removeItem(at: r.root) }
+        asked.session = r.session
+        #expect(r.session.language == "en")
+        try r.session.start()
+        talk(r) // a phrase on each stream
+        await r.session.settle()
+        #expect(asked.languages == ["en", "uk"])
+        #expect(r.body.contains("мій текст") && r.body.contains("їхній текст"))
+        await r.session.stop()
+        // Every language it used, by name, a change with its first phrase's clock time (spec §7): the call's, at 18:23:01,
+        // not the pick's or the start's (18:22:59).
+        #expect(r.note.hasPrefix("---\nlanguage: English → Ukrainian (18:23)\ntags: [transcript]\n---\n"))
+        #expect(permissions(r.config.noteFile) == 0o600) // the line's rewrite keeps the note owner-only (security review)
+    }
+
+    /// Meeting languages spec §7: the note names the languages its phrases were recognised in, not every pick.
+    @Test func theNoteNamesTheLanguagesItsPhrasesUsed() async throws {
+        let back = rig(speakers: nil, change: { $0.language = "en" })
+        defer { try? FileManager.default.removeItem(at: back.root) }
+        try back.session.start()
+        back.session.language = "uk"
+        back.session.language = "en" // a mis-click put right before any phrase
+        talk(back)
+        await back.session.settle()
+        await back.session.stop()
+        #expect(back.note.hasPrefix("---\ntags: [transcript]\n---\n"))
+
+        let later = rig(speakers: nil, change: { $0.language = "en" })
+        defer { try? FileManager.default.removeItem(at: later.root) }
+        try later.session.start()
+        later.session.language = "uk" // before any phrase: the whole meeting is in Ukrainian
+        talk(later)
+        await later.session.settle()
+        await later.session.stop()
+        #expect(later.note.hasPrefix("---\nlanguage: Ukrainian\ntags: [transcript]\n---\n"))
+
+        // A phrase that gave no words (only "."), here the one in Ukrainian, names no language (code review).
+        final class Back: @unchecked Sendable { weak var session: MeetingSession? }
+        let back2 = Back()
+        let noise = rig(transcribe: { samples, leaning, language in
+            guard language == "uk" else { return try await fakeTranscribe(samples, leaning, language) }
+            await MainActor.run { back2.session?.language = "en" }
+            return Transcript(text: ".", segments: [], detectedLanguage: nil)
+        }, speakers: nil, change: { $0.language = "en" })
+        defer { try? FileManager.default.removeItem(at: noise.root) }
+        back2.session = noise.session
+        try noise.session.start()
+        noise.session.language = "uk"
+        talk(noise)
+        await noise.session.settle()
+        await noise.session.stop()
+        #expect(noise.note.hasPrefix("---\ntags: [transcript]\n---\n"))
+    }
+
+    /// Code review: Shepit quitting mid-meeting names the languages used too, as Stop does.
+    @Test func aQuitNamesTheLanguagesItsPhrasesUsed() async throws {
+        let r = rig(speakers: nil, change: { $0.language = "en" })
+        defer { try? FileManager.default.removeItem(at: r.root) }
+        try r.session.start()
+        r.session.language = "uk"
+        talk(r)
+        await r.session.settle()
+        r.session.interrupt()
+        #expect(r.note.hasPrefix("---\nlanguage: Ukrainian\ntags: [transcript]\n---\n"))
+        #expect(r.body.hasSuffix("⚠ Recording interrupted at 18:22:30\n"))
     }
 
     @Test func anEntryWaitsForTheOtherStreamsOpenPhrase() async throws {

@@ -15,8 +15,15 @@ final class CallPanel {
     /// Counts the slides, so the end of one cut short by a hide does not settle the next.
     private var slides = 0
 
-    func show(_ value: CallOffer.Panel, onMain: @escaping () -> Void, onOther: @escaping () -> Void) {
-        model.show(value, onMain: onMain, onOther: onOther)
+    /// `language` is the meeting's language on the menu left of the buttons, for Offer and Auto; nil shows no menu.
+    func show(_ value: CallOffer.Panel, language: String? = nil, onMain: @escaping () -> Void, onOther: @escaping () -> Void,
+              onLanguage: @escaping (String) -> Void = { _ in }) {
+        let language: String? = switch value {
+        case .offer, .autoStart: language
+        case .ended, .ready: nil // states without the language menu
+        }
+        if language == nil { closeMenus() }
+        model.show(value, language: language, onMain: onMain, onOther: onOther, onLanguage: onLanguage)
         let panel = ensurePanel()
         // SwiftUI draws the new state now, so the card is measured and shown finished: it came in pieces, the card
         // flying in from the top left, when it was shown first and drawn on the next pass (the author, 2026-11-16).
@@ -63,9 +70,26 @@ final class CallPanel {
         return NSRect(x: visible.maxX - size.width - 16, y: visible.maxY - size.height - 16, width: size.width, height: size.height)
     }
 
+    /// Whether the pointer is on the card, or a little way off on its way to it: the countdowns wait then (`CallOffer.handle`).
+    var hasPointer: Bool {
+        guard let panel, panel.isVisible else { return false }
+        return NSMouseInRect(NSEvent.mouseLocation, panel.frame.insetBy(dx: -20, dy: -20), false)
+    }
+
     func hide() {
+        closeMenus()
         panel?.orderOut(nil)
         model.text = nil
+    }
+
+    /// An open language menu closes with the panel, or with the menu button when the state has none (meeting languages
+    /// spec §6).
+    private func closeMenus() {
+        func close(in view: NSView) {
+            (view as? NSPopUpButton)?.menu?.cancelTracking()
+            view.subviews.forEach(close)
+        }
+        close(in: card)
     }
 
     private func ensurePanel() -> NSPanel {
@@ -97,12 +121,16 @@ private final class CallPanelModel: ObservableObject {
     @Published var fraction = 1.0
     /// The countdown's first value in this state: the full width of the bar.
     private var total = 0
+    /// The language on the menu left of the buttons; nil shows no menu.
+    @Published var language: String?
     var onMain: () -> Void = {}
     var onOther: () -> Void = {}
+    var onLanguage: (String) -> Void = { _ in }
 
     private var shown: CallOffer.Panel?
 
-    func show(_ panel: CallOffer.Panel, onMain: @escaping () -> Void, onOther: @escaping () -> Void) {
+    func show(_ panel: CallOffer.Panel, language: String?, onMain: @escaping () -> Void, onOther: @escaping () -> Void,
+              onLanguage: @escaping (String) -> Void) {
         let new = panel.text
         let sameState = switch (shown, panel) {
         case (.offer, .offer), (.autoStart, .autoStart), (.ended, .ended), (.ready, .ready): text?.seconds != nil
@@ -122,8 +150,16 @@ private final class CallPanelModel: ObservableObject {
             let target = Double(max(0, seconds - 1)) / Double(total)
             DispatchQueue.main.async { self.fraction = target }
         }
+        self.language = language
         self.onMain = onMain
         self.onOther = onOther
+        self.onLanguage = onLanguage
+    }
+
+    /// The menu shows the pick at once, before the state machine's next redraw.
+    func choose(_ value: String) {
+        language = value
+        onLanguage(value)
     }
 }
 
@@ -151,6 +187,13 @@ private struct CallPanelView: View {
                     .accessibilityHidden(true) // the status line says the seconds
                 }
                 HStack {
+                    if let language = model.language {
+                        Picker("Language", selection: Binding(get: { language }, set: { model.choose($0) })) {
+                            ForEach(ShepitCore.Settings.languages, id: \.value) { Text($0.title).tag($0.value) }
+                        }
+                        .labelsHidden()
+                        .fixedSize()
+                    }
                     Spacer()
                     Button(text.other) { model.onOther() }
                     Button(text.main) { model.onMain() }.buttonStyle(.borderedProminent)
@@ -163,27 +206,55 @@ private struct CallPanelView: View {
     }
 }
 
-/// `Shepit panel-test`: shows each state of the panel for a few seconds, for looking at it without a call.
+/// `Shepit panel-test [light|dark]`: shows each state of the panel for a few seconds, for looking at it without a call;
+/// light or dark as the Appearance setting does, else as macOS is. It ticks as the app does, on a timer that runs while
+/// a menu is open, and keeps the language picked on the panel.
 enum CallPanelTest {
-    @MainActor static func run() {
+    @MainActor static func run(theme: String?) {
         let application = NSApplication.shared
         application.setActivationPolicy(.accessory)
+        application.appearance = ["light": NSAppearance.Name.aqua, "dark": .darkAqua][theme ?? ""].flatMap(NSAppearance.init(named:))
+        setvbuf(stdout, nil, _IOLBF, 0) // each line as it happens, in a terminal or a log
         let panel = CallPanel()
         func count(from: Int, to: Int) -> [Int] { Array(stride(from: from, through: to, by: -1)) }
         let states: [CallOffer.Panel] =
-            count(from: 15, to: 10).map { .offer(title: "Weekly sync", app: .teams, hidesIn: $0) }
+            count(from: 40, to: 10).map { .offer(title: "Weekly sync", app: .teams, hidesIn: $0) }
             + Array(repeating: .offer(title: CallApp.zoom.callName, app: .zoom, hidesIn: nil), count: 3)
-            + count(from: 5, to: 0).map { .autoStart(title: CallApp.meet.callName, app: .meet, startsIn: $0) }
+            + count(from: 20, to: 0).map { .autoStart(title: CallApp.meet.callName, app: .meet, startsIn: $0) }
             + count(from: 10, to: 5).map { .ended(stopsIn: $0) }
             + Array(repeating: .ready(detail: CallOffer.readyDetail(title: nil, duration: 42 * 60, speakers: 3)), count: 4)
-        Task { @MainActor in
-            for state in states {
-                panel.show(state, onMain: { print("main button: \(state.text.main)") }, onOther: { print("other button: \(state.text.other)") })
-                try? await Task.sleep(for: .seconds(1))
-            }
-            panel.hide()
-            exit(0)
-        }
+        let run = Run(panel: panel, states: states)
+        run.ticker = TimerBox(repeating: 1, underDialogs: true) { run.step() }
+        run.step()
         application.run()
+    }
+
+    @MainActor private final class Run {
+        let panel: CallPanel
+        let states: [CallOffer.Panel]
+        var next = 0
+        var language = "uk"
+        var ticker: TimerBox?
+
+        init(panel: CallPanel, states: [CallOffer.Panel]) {
+            self.panel = panel
+            self.states = states
+        }
+
+        func step() {
+            guard next < states.count else {
+                panel.hide()
+                exit(0)
+            }
+            let state = states[next]
+            next += 1
+            print("\(state.text.title) · \(state.text.status) · \(language)")
+            panel.show(state, language: language, onMain: { print("main button: \(state.text.main)") },
+                       onOther: { print("other button: \(state.text.other)") },
+                       onLanguage: { [unowned self] in
+                           language = $0
+                           print("language picked: \($0)")
+                       })
+        }
     }
 }

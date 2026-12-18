@@ -125,6 +125,7 @@ private let settingFields: [(String, Field<Settings>)] = [
     ("meetingDictionary", boolean(\.meetingDictionary)),
     ("meetingMyName", string(\.meetingMyName)),
     ("meetingLanguage", oneOf(\.meetingLanguage, Settings.languages.map(\.value))),
+    ("languageForEachMeeting", boolean(\.languageForEachMeeting)),
     ("meetingLineTime", oneOf(\.meetingLineTime, Settings.lineTimes.map(\.value))),
     ("callOffer", checked("must be a boolean") { isBoolean($0) ? $0 : nil }),
     ("callOfferSeconds", field(\.callOfferSeconds, "must be 0 or a whole number from 5 to 120") {
@@ -139,7 +140,10 @@ private let settingFields: [(String, Field<Settings>)] = [
     ("callModes", field(\.callModes, "must be an object from an app (\(Settings.callAppNames.joined(separator: ", "))) to auto, offer or off") {
         Settings.callModes(file: $0)
     }),
-    ("callRules", field(\.callRules, "must be a list of rules, each with app (\(Settings.callAppNames.joined(separator: ", "))), match (contains, is), text and then (auto, offer, off)") {
+    ("callLanguages", field(\.callLanguages, "must be an object from an app (\(Settings.callAppNames.joined(separator: ", "))) to uk, en or auto") {
+        Settings.callLanguages(file: $0)
+    }),
+    ("callRules", field(\.callRules, "must be a list of rules, each with app (\(Settings.callAppNames.joined(separator: ", "))), match (contains, is), text and then (auto, offer, off), and optionally language (uk, en, auto)") {
         Settings.callRules(file: $0)
     }),
     ("theme", oneOf(\.theme, Settings.themes.map(\.value))),

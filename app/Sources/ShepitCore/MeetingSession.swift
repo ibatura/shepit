@@ -16,13 +16,14 @@ public protocol VoiceDetector: Sendable {
 public struct MeetingServices: Sendable {
     public var makeVAD: @Sendable () throws -> any VoiceDetector
     /// Recognition of one phrase, segments already passed through the dictionary. The second argument is
-    /// the stream's `LanguageLeaning` for `TranscriptionRequest.leaning`.
-    public var transcribe: @Sendable ([Float], String?) async throws -> Transcript
+    /// the stream's `LanguageLeaning` for `TranscriptionRequest.leaning`; the third is the meeting's language as it is
+    /// when the phrase's turn comes ("uk", "en", "auto").
+    public var transcribe: @Sendable ([Float], String?, String) async throws -> Transcript
     /// nil when the speaker model isn't downloaded: labels stay live. Windows only while Remember voices is on.
     public var speakers: (@Sendable ([Float]) async throws -> Diarization)?
 
     public init(makeVAD: @escaping @Sendable () throws -> any VoiceDetector,
-                transcribe: @escaping @Sendable ([Float], String?) async throws -> Transcript,
+                transcribe: @escaping @Sendable ([Float], String?, String) async throws -> Transcript,
                 speakers: (@Sendable ([Float]) async throws -> Diarization)?) {
         self.makeVAD = makeVAD
         self.transcribe = transcribe
@@ -43,6 +44,8 @@ public struct MeetingConfig: Sendable {
     /// The meeting's name and the app it runs in ("Teams"), when known: shown while it records.
     public var title: String?
     public var app: CallApp?
+    /// The language it starts in; `MeetingSession.language` can change it while it records.
+    public var language = "auto"
     public var frameSamples = 4096
     public var threshold: Float = 0.5
     public var maxSilence: TimeInterval = 30 * 60
@@ -156,6 +159,13 @@ public final class MeetingSession {
     public let config: MeetingConfig
     public var title: String? { config.title }
     public var app: CallApp? { config.app }
+    /// The language each phrase is recognised in when its turn comes: a change reaches the phrases still waiting, and
+    /// the one being recognised keeps the old one (meeting languages spec §6).
+    public var language: String
+    /// The languages its phrases with words were recognised in, in order, each with its first phrase's clock time: the
+    /// note's `language` line at Stop or quit, when they differ from the one it started in. A pick no phrase used, or
+    /// only noise, isn't among them (meeting languages spec §7).
+    private var languages: [(code: String, from: Date)] = []
     private let mic: MeetingAudioSource
     private let call: MeetingAudioSource
     private let services: MeetingServices
@@ -203,6 +213,7 @@ public final class MeetingSession {
     public init(config: MeetingConfig, mic: MeetingAudioSource, call: MeetingAudioSource, services: MeetingServices,
                 now: @escaping () -> Date = Date.init) {
         self.config = config
+        language = config.language
         self.mic = mic
         self.call = call
         self.services = services
@@ -406,16 +417,16 @@ public final class MeetingSession {
     private func pump() {
         guard !interrupted, transcription == nil, let chunk = queue.next() else { return }
         let transcribe = services.transcribe
-        let leaning = leanings[chunk.stream]?.leaning
+        let leaning = leanings[chunk.stream]?.leaning, language = language
         transcription = Task { [weak self] in
             var transcript: Transcript?
-            for _ in 0..<2 where transcript == nil { transcript = try? await transcribe(chunk.samples, leaning) } // one retry
-            self?.recognized(chunk, transcript)
+            for _ in 0..<2 where transcript == nil { transcript = try? await transcribe(chunk.samples, leaning, language) } // one retry
+            self?.recognized(chunk, transcript, language)
         }
         publishState()
     }
 
-    private func recognized(_ chunk: MeetingChunk, _ transcript: Transcript?) {
+    private func recognized(_ chunk: MeetingChunk, _ transcript: Transcript?, _ language: String) {
         transcription = nil
         guard !interrupted else { return }
         if let transcript {
@@ -425,6 +436,11 @@ public final class MeetingSession {
             var segments = transcript.segments.filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
             if segments.isEmpty, !transcript.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 segments = [Segment(text: transcript.text, start: 0, end: duration)]
+            }
+            // Only a phrase with words names its language (spec §7). One at a time, so in the order sent; a later phrase
+            // of the other stream can have started earlier: times never go back.
+            if language != languages.last?.code, segments.contains(where: { Self.hasWords($0.text) }) {
+                languages.append((language, max(wall(chunk.start), languages.last?.from ?? .distantPast)))
             }
             queue.done(chunk.id, entries: segments.map { segment in
                 MeetingEntry(stream: chunk.stream, wallStart: chunk.wallStart.addingTimeInterval(segment.start),
@@ -447,7 +463,7 @@ public final class MeetingSession {
     private func write(_ entries: [MeetingEntry]) {
         for entry in entries {
             let text = entry.text.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard text.contains(where: { $0.isLetter || $0.isNumber }), !MeetingNote.isFiller(text) else { continue }
+            guard Self.hasWords(text) else { continue }
             let label = entry.stream == .mine ? config.myName : config.liveLabel
             let note = MeetingNote.entry(label: label, at: entry.wallStart, sinceStart: entry.offsets.lowerBound, text: text,
                                          lineTime: config.lineTime, calendar: config.calendar)
@@ -466,6 +482,12 @@ public final class MeetingSession {
             if entry.stream == .mine { micSpeech += entry.offsets.upperBound - entry.offsets.lowerBound }
             if !entry.failed { words[entry.stream, default: 0] += text.split(whereSeparator: \.isWhitespace).count }
         }
+    }
+
+    /// Text the note gets: a letter or a digit, and not filler.
+    private static func hasWords(_ text: String) -> Bool {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.contains { $0.isLetter || $0.isNumber } && !MeetingNote.isFiller(text)
     }
 
     private func publishState() {
@@ -580,11 +602,21 @@ public final class MeetingSession {
             }
         }
         cleanUpAudio()
+        writeLanguages()
         let record = MeetingRecord(start: startedAt, duration: now().timeIntervalSince(startedAt), wordsMine: words[.mine] ?? 0,
                                    wordsCall: words[.call] ?? 0, speakers: speakers, engine: config.engine,
                                    diarizationSeconds: diarizationSeconds, failedChunks: failedChunks, app: config.app)
         state = .done(speakers: speakers)
         await onFinished?(record)
+    }
+
+    /// Phrases recognised in a language it didn't start in: the note's `language` line gets them all. A note that can't be
+    /// read or written keeps the line it started with.
+    private func writeLanguages() {
+        guard !languages.isEmpty, languages.map(\.code) != [config.language],
+              let note = try? String(contentsOf: config.noteFile, encoding: .utf8) else { return }
+        let changed = MeetingNote.settingLanguage(note, languages, calendar: config.calendar)
+        if changed != note { try? Data(changed.utf8).write(to: config.noteFile, options: .atomic) }
     }
 
     /// Person N labels into the note; returns how many remote speakers were found.
@@ -648,6 +680,7 @@ public final class MeetingSession {
         interrupted = true
         transcription?.cancel()
         try? writer.append(MeetingNote.interruptedLine(at: now(), calendar: config.calendar))
+        writeLanguages()
         try? callWAV?.finish()
         callWAV = nil
         try? micWAV?.finish()

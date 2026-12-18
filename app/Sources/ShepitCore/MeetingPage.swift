@@ -338,6 +338,67 @@ public enum MeetingPage {
         [meeting.app.map(CallApp.title(of:)), DateFormatter.shown("d MMM yyyy, HH:mm", calendar).string(from: meeting.start), minutes(meeting.duration)].compactMap { $0 }
     }
 
+    /// A meeting's languages as the strip under its facts shows them (meeting languages spec §7, round 6).
+    public struct LanguageStrip: Equatable, Sendable {
+        public struct Stretch: Equatable, Sendable {
+            public var title: String
+            /// `uk`, `en` or `auto`, for its colour; nil for a name Shepit doesn't know.
+            public var code: String?
+            /// Its part of the strip's width, 0 to 1.
+            public var share: Double
+            /// Clock times, "09:17"; empty for a line without times (from before round 6).
+            public var from: String
+            public var to: String
+
+            public init(title: String, code: String?, share: Double, from: String, to: String) {
+                self.title = title
+                self.code = code
+                self.share = share
+                self.from = from
+                self.to = to
+            }
+        }
+        public var stretches: [Stretch]
+
+        /// Each stretch's width in a strip `width` wide: `minimum` each, and the rest by its share, so a language used
+        /// for less than the note's minute (a zero share) still shows and can be hovered.
+        public func widths(_ width: Double, minimum: Double = 8) -> [Double] {
+            let minimum = min(minimum, width / Double(max(1, stretches.count))), left = max(0, width - minimum * Double(stretches.count))
+            return stretches.map { minimum + left * $0.share }
+        }
+    }
+
+    /// From the note's `language` line, `Ukrainian → English (09:17)`: each language from its time (the first from the
+    /// start) to the next one's, the last to the meeting's end. A line from before round 6 (`auto, en`, codes without
+    /// times), or with a time it can't read, gets equal stretches without times. nil for a meeting without a line.
+    public static func languageStrip(_ meeting: MeetingStore.Meeting, calendar: Calendar = .current) -> LanguageStrip? {
+        let line = meeting.language ?? ""
+        let parts = line.components(separatedBy: line.contains("→") ? "→" : ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        guard !parts.isEmpty else { return nil }
+        let start = meeting.start, end = start.addingTimeInterval(max(0, meeting.duration ?? 0))
+        let named = parts.map { part -> (name: String, at: Date?) in
+            guard let m = part.wholeMatch(of: /(.+?)\s*\((\d{1,2}):(\d{2})\)/), let hour = Int(m.2), let minute = Int(m.3) else { return (part, nil) }
+            // The first such clock time from the start's minute on: a meeting past midnight changes on the next day.
+            let at = calendar.nextDate(after: start.addingTimeInterval(-60), matching: DateComponents(hour: hour, minute: minute), matchingPolicy: .nextTime)
+            return (String(m.1), at)
+        }
+        let timed = named.dropFirst().allSatisfy { $0.at != nil }
+        var froms: [Date] = []
+        for (i, part) in named.enumerated() {
+            let at = i == 0 ? start : timed ? part.at! : start.addingTimeInterval(end.timeIntervalSince(start) * Double(i) / Double(named.count))
+            froms.append(min(max(at, froms.last ?? start), end))
+        }
+        let total = end.timeIntervalSince(start), time = DateFormatter.english("HH:mm", calendar)
+        return LanguageStrip(stretches: named.enumerated().map { i, part in
+            let to = i + 1 < froms.count ? froms[i + 1] : end
+            // The note names its languages in English; a line from before round 6 has their codes.
+            let code = MeetingNote.languageNames.first { $0.value == part.name }?.key ?? part.name
+            return .init(title: Settings.languageTitle(code), code: MeetingNote.languageNames[code] == nil ? nil : code,
+                         share: total > 0 ? to.timeIntervalSince(froms[i]) / total : 1 / Double(named.count),
+                         from: timed ? time.string(from: froms[i]) : "", to: timed ? time.string(from: to) : "")
+        })
+    }
+
     static func minutes(_ duration: TimeInterval?) -> String? {
         duration.map { String(localized: "\(max(1, Int(($0 / 60).rounded()))) min", comment: "not a count: min is short for minutes") }
     }
@@ -349,7 +410,9 @@ public enum MeetingPage {
 
     private static func detail(_ running: LiveMeeting) -> String? {
         switch running.state {
-        case .recording(let elapsed, _): [String(localized: "Recording"), StatusText.clock(elapsed), running.app?.title].compactMap { $0 }.joined(separator: " · ")
+        case .recording(let elapsed, _):
+            [String(localized: "Recording"), StatusText.clock(elapsed), running.app?.title, running.language.map(Settings.languageTitle)]
+                .compactMap { $0 }.joined(separator: " · ")
         case .finishing(let left): String(localized: "Finishing (\(left) left)")
         case .detectingSpeakers: String(localized: "Detecting speakers…")
         case .idle, .done, .interrupted: nil

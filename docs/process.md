@@ -64,7 +64,7 @@ On a branch of its own (never on `main`), one task at a time:
 ## 5. End of branch
 
 1. **Docs:** the README; `examples/settings.json` when keys changed; the part's manual checks in `docs/manual-test-checklist.md`; `docs/future-ideas.md` (the item built, "<Part>: left open"); the part in `docs/architecture.md`. `CLAUDE.md` changes only when a rule or a pointer changes, never for the state of the work.
-2. **Version:** agreed with the author; `CFBundleShortVersionString` in `app/Resources/Info.plist` and the notes in `docs/releases/<version>.md`.
+2. **Version:** agreed with the author; `CFBundleShortVersionString` in `app/Resources/Info.plist`, the notes in `docs/releases/<version>.md`, and the version's line at the top of `CHANGELOG.md`: what it added, in a few words.
 3. **Reviews of the whole branch** (`git diff main...HEAD`), in this order:
    1. Once the docs and the version are done, Claude spawns the **code reviewer** and the **security reviewer** (§7) at the same time, without waiting to be asked.
    2. When both have reported, Claude writes its opinion on each finding (fix it or leave it, and why) and shows the author one numbered list, by review, most severe first. The author picks; Claude fixes what was picked, runs `make test` and commits.
@@ -124,7 +124,7 @@ On a branch of its own (never on `main`), one task at a time:
 | Designs | `docs/features/specs/` |
 | Plans and their progress | `docs/features/plans/` |
 | Manual checks and their results | `docs/manual-test-checklist.md` |
-| Release notes | `docs/releases/<version>.md` |
+| Release notes | `docs/releases/<version>.md`; every version in a few words: `CHANGELOG.md` |
 | User docs | `README.md` |
 
 The October plans (phases 1–3) were run with the superpowers skills and still mention them. Since the call offer (2026-11-12) the parts follow this process, which replaces those skills: specs and plans go to `docs/features/`, in the format above.

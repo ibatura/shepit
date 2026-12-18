@@ -9,8 +9,8 @@ struct CallOfferTests {
         var settings = Settings.defaults
         var log: [CallOffer.Effect] = []
 
-        @discardableResult mutating func send(_ event: CallOffer.Event, at seconds: Double) -> [CallOffer.Effect] {
-            let effects = offer.handle(event, at: Date(timeIntervalSinceReferenceDate: seconds), settings: settings)
+        @discardableResult mutating func send(_ event: CallOffer.Event, at seconds: Double, pointer: Bool = false) -> [CallOffer.Effect] {
+            let effects = offer.handle(event, at: Date(timeIntervalSinceReferenceDate: seconds), settings: settings, pointerOnPanel: pointer)
             log += effects
             return effects
         }
@@ -245,6 +245,57 @@ struct CallOfferTests {
         #expect(m.panel == .offer(title: "Teams call", app: .teams, hidesIn: 8))
         #expect(m.send(.tick, at: 18) == [.record(.hidden, app: .teams)])
         #expect(m.panel == nil && !m.offer.needsTick)
+    }
+
+    /// A Start pressed in the offer's last second was lost: the tick hid it between the mouse going down and up
+    /// (the author, 2026-12-16).
+    @Test func anOfferWaitsWhileThePointerIsOnIt() {
+        var m = Machine()
+        m.teamsCall() // offered at 3: hides at 18
+        m.send(.tick, at: 17)
+        #expect(m.send(.tick, at: 18, pointer: true) == []) // first seen now, so on since the tick before
+        #expect(m.panel == .offer(title: "Teams call", app: .teams, hidesIn: 1))
+        m.send(.tick, at: 19, pointer: true)
+        #expect(m.panel == .offer(title: "Teams call", app: .teams, hidesIn: 1))
+        #expect(m.send(.tick, at: 20) == []) // the pointer left: the count goes on from where it stood
+        #expect(m.panel == .offer(title: "Teams call", app: .teams, hidesIn: 1))
+        #expect(m.send(.tick, at: 21) == [.record(.hidden, app: .teams)])
+
+        var pressed = Machine()
+        pressed.teamsCall()
+        pressed.send(.tick, at: 17)
+        pressed.send(.tick, at: 18, pointer: true)
+        #expect(pressed.send(.pressedMain, at: 18.4, pointer: true) == [.start(title: nil, app: .teams)])
+    }
+
+    @Test func thePointerHoldsAnOfferUpForTenSecondsAtMost() {
+        var m = Machine()
+        m.teamsCall()
+        m.send(.tick, at: 17)
+        m.send(.tick, at: 18, pointer: true) // on since 17
+        m.send(.tick, at: 27, pointer: true)
+        #expect(m.panel == .offer(title: "Teams call", app: .teams, hidesIn: 1))
+        #expect(m.send(.tick, at: 28, pointer: true) == [.record(.hidden, app: .teams)])
+    }
+
+    @Test func theStartAndStopCountdownsWaitForThePointerToo() {
+        var m = Machine()
+        m.settings.callModes[.teams] = .auto
+        m.teamsCall() // starts at 8
+        m.send(.tick, at: 7)
+        #expect(m.send(.tick, at: 8, pointer: true) == [])
+        #expect(m.panel == .autoStart(title: "Teams call", app: .teams, startsIn: 1))
+        #expect(m.send(.tick, at: 9) == []) // on from 7 to 9
+        #expect(m.send(.tick, at: 10) == [.start(title: nil, app: .teams)])
+        m.send(.sessionStarted(byPanel: true), at: 10)
+        m.send(.released(pid: 1), at: 100)
+        m.send(.tick, at: 103)
+        #expect(m.panel == .ended(stopsIn: 10))
+        m.send(.tick, at: 112)
+        #expect(m.send(.tick, at: 113, pointer: true) == [])
+        #expect(m.panel == .ended(stopsIn: 1))
+        #expect(m.send(.tick, at: 114) == [])
+        #expect(m.send(.tick, at: 115) == [.stop])
     }
 
     @Test func zeroSecondsKeepsTheOfferUntilAButton() {
@@ -692,6 +743,121 @@ struct CallOfferTests {
                                 CallRule(app: .teams, match: .contains, text: " ", then: .off)]
         m.teamsCall()
         #expect(m.panel == .offer(title: "Teams call", app: .teams, hidesIn: 15))
+    }
+
+    // Meeting languages spec §5, §6: the call's language, worked out when asked from the settings given.
+    @Test func aCallsLanguageIsItsPickElseItsRuleAndApp() {
+        var m = Machine()
+        m.settings.languageForEachMeeting = true
+        m.settings.callLanguages = [.teams: "en"]
+        m.settings.callRules = [CallRule(app: .teams, match: .contains, text: "Retro", then: .offer, language: "uk")]
+        #expect(m.send(.languageChosen("auto"), at: 0) == [] && m.offer.language(m.settings) == nil) // no call: nothing to pick for
+        m.teamsCall()
+        #expect(m.offer.language(m.settings) == "en")
+        m.send(.named("Sprint retro"), at: 4)
+        #expect(m.offer.language(m.settings) == "uk")
+        var off = m.settings
+        off.languageForEachMeeting = false
+        #expect(m.offer.language(off) == nil)
+        m.settings.callLanguages = [:]
+        #expect(m.offer.language(m.settings) == "uk")
+        m.settings.callRules = []
+        #expect(m.offer.language(m.settings) == "auto") // no event: the settings as they are now
+        m.send(.released(pid: 1), at: 5)
+        #expect(m.panel != nil && m.offer.language(m.settings) == "auto") // a moment without the microphone: the panel stays
+        m.send(.tick, at: 8)
+        #expect(m.offer.language(m.settings) == nil)
+
+        var p = Machine() // a pick stays when a name comes later
+        p.settings = m.settings
+        p.settings.callRules = [CallRule(app: .teams, match: .contains, text: "Retro", then: .offer, language: "uk")]
+        p.teamsCall()
+        p.send(.named("Weekly"), at: 4)
+        p.send(.languageChosen("en"), at: 5)
+        p.send(.named("Sprint retro"), at: 6)
+        #expect(p.offer.language(p.settings) == "en")
+    }
+
+    // Meeting languages spec §5, §6: a start by hand gets the pick of the call running now when it is of the same app,
+    // else what its app and rules give for the name found; the panel's start works it out the same way (thermo-nuclear
+    // review: one place for both).
+    @Test func aStartByHandGetsTheCallsPickForItsApp() {
+        var m = Machine()
+        m.settings.languageForEachMeeting = true
+        m.settings.meetingLanguage = "uk"
+        m.settings.callLanguages = [.teams: "en"]
+        m.settings.callRules = [CallRule(app: .zoom, match: .contains, text: "Retro", then: .offer, language: "en")]
+        #expect(m.offer.language(app: .teams, name: nil, m.settings) == "en") // no call: its app's
+        #expect(m.offer.language(app: nil, name: nil, m.settings) == "uk") // no app found: the main one
+        m.teamsCall()
+        m.send(.languageChosen("auto"), at: 4)
+        #expect(m.offer.language(app: .teams, name: "Weekly", m.settings) == "auto") // the call's pick
+        #expect(m.offer.language(app: .zoom, name: "Sprint retro", m.settings) == "en") // another app: its rule's
+        #expect(m.offer.language(app: .zoom, name: nil, m.settings) == "uk")
+        #expect(m.offer.language(app: nil, name: nil, m.settings) == "uk")
+        var off = m.settings
+        off.languageForEachMeeting = false
+        #expect(m.offer.language(app: .teams, name: nil, off) == nil)
+    }
+
+    // Meeting languages spec §6: a pick changes nothing but the language, and every start of the call carries it.
+    @Test func aLanguagePickedOnThePanelGoesWithEachStart() {
+        func machine(_ mode: CallMode) -> Machine {
+            var m = Machine()
+            m.settings.languageForEachMeeting = true
+            m.settings.callLanguages = [.teams: "en"]
+            m.settings.callModes[.teams] = mode
+            m.teamsCall()
+            return m
+        }
+        var auto = machine(.auto)
+        #expect(auto.send(.languageChosen("auto"), at: 4) == [])
+        #expect(auto.panel == .autoStart(title: "Teams call", app: .teams, startsIn: 4)) // the countdown goes on
+        #expect(auto.send(.tick, at: 8) == [.start(title: nil, app: .teams, language: "auto")])
+
+        var offer = machine(.offer)
+        offer.send(.languageChosen("uk"), at: 4)
+        #expect(offer.panel == .offer(title: "Teams call", app: .teams, hidesIn: 14))
+        #expect(offer.send(.pressedMain, at: 5) == [.start(title: nil, app: .teams, language: "uk")])
+
+        var home = machine(.offer)
+        home.send(.pressedOther, at: 4) // Not this call: Home's Start for it is left
+        home.send(.languageChosen("uk"), at: 5) // as the 🎙 menu does while the call's transcript records
+        #expect(home.send(.startCurrent, at: 6) == [.start(title: nil, app: .teams, language: "uk")])
+        var dismissed = machine(.offer) // Not this call drops the pick (spec §6, round 5)
+        dismissed.send(.languageChosen("uk"), at: 4)
+        dismissed.send(.pressedOther, at: 5)
+        #expect(dismissed.offer.language(dismissed.settings) == "en")
+        #expect(dismissed.send(.startCurrent, at: 6) == [.start(title: nil, app: .teams, language: "en")])
+        var notRecorded = machine(.auto) // and so does Don't record
+        notRecorded.send(.languageChosen("uk"), at: 4)
+        notRecorded.send(.pressedOther, at: 5)
+        #expect(notRecorded.send(.startCurrent, at: 6) == [.start(title: nil, app: .teams, language: "en")])
+
+        var none = machine(.offer) // no pick: its app's
+        #expect(none.send(.pressedMain, at: 5) == [.start(title: nil, app: .teams, language: "en")])
+
+        var off = machine(.offer)
+        off.send(.languageChosen("uk"), at: 4)
+        off.settings.languageForEachMeeting = false
+        #expect(off.send(.pressedMain, at: 5) == [.start(title: nil, app: .teams)])
+        var offHome = machine(.offer)
+        offHome.send(.languageChosen("uk"), at: 4)
+        offHome.send(.pressedOther, at: 5)
+        offHome.settings.languageForEachMeeting = false
+        #expect(offHome.send(.startCurrent, at: 6) == [.start(title: nil, app: .teams)])
+        var offAuto = machine(.auto)
+        offAuto.send(.languageChosen("uk"), at: 4)
+        offAuto.settings.languageForEachMeeting = false
+        #expect(offAuto.send(.tick, at: 8) == [.start(title: nil, app: .teams)])
+
+        var next = machine(.offer) // the next call doesn't keep this one's pick
+        next.send(.languageChosen("uk"), at: 4)
+        next.send(.released(pid: 1), at: 5)
+        next.send(.tick, at: 8)
+        next.send(.took(.app(.zoom), pid: 2), at: 9)
+        next.send(.tick, at: 12)
+        #expect(next.offer.current?.app == .zoom && next.offer.language(next.settings) == "auto")
     }
 
     @Test func aStartFromHomeWhileTheNameIsAwaitedEndsTheOffer() {

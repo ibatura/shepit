@@ -1,0 +1,17 @@
+# Changelog
+
+What each version added, in a few words, newest first. The full notes are in `docs/releases/<version>.md` and the GitHub releases.
+
+- **0.12.0:** a language for each meeting (per call app and per rule, picked on the call panel or in the name dialog, changed while recording, kept in the note, a strip of languages on the meeting's page); the call panel's countdown waits while the pointer is on it.
+- **0.11.0:** Shepit in English or Ukrainian (Settings → Appearance → Interface language); a note's own words are always English.
+- **0.10.0:** the meeting page keeps its place; a new person is highlighted; Recognise voices again; the data folder is yours only; shares count every line; steadier with notes in iCloud Drive.
+- **0.9.0:** a new Dictionary section; replace rules edited in their row; the dictionary in meetings is a switch; drop phrases are for dictation only.
+- **0.8.0:** the time on each line (clock, from Start, or both); join lines; Import names corrects names.
+- **0.7.0:** Import names from a Google Meet call (Meet Caption Saver's `.txt`).
+- **0.6.0:** a new Dictations section; search in Dictations (⌘F); no wait before a paste; Today and Yesterday in Meetings.
+- **0.5.0:** a new dictation panel with the rhombus as a live meter; a Minimal style; notices in the same card.
+- **0.4.2:** Shepit's own icon; the rhombus in the menu bar instead of emoji.
+- **0.4.1:** faster with many meetings; dictation hotkeys never wait for voices; no more "database is locked".
+- **0.4.0:** Settings in seven pages; Auto, Offer or Off for each call app and rules by meeting name; every model in Engines and models; Home as a status page; the 🎙 menu in groups; one period menu.
+- **0.3.0:** back and forward in the window (⌘[ and ⌘]); the sidebar collapses to its icons.
+- **0.2.0:** the first tagged version: dictation, meeting transcripts for Teams, Zoom and Google Meet, the call offer and the main window; Import names from Teams and Zoom (`.vtt`); About Shepit.
