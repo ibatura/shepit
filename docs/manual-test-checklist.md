@@ -437,6 +437,29 @@ Design: `docs/features/specs/2026-12-11-slack-calls-design.md` §4–§7 and §1
 | H9 | After the install, Settings → Meetings → Calls | Slack is listed and set to Offer; the author's other apps as they were | Pass (2026-12-14) |
 | H10 | Teams open (not in a call); in a huddle, Start meeting transcript in the 🎙 menu | The name dialog has the huddle's name; the note says `app: Slack` | Pass for the name (2026-12-18): with Teams open, the name dialog had the channel's name. The note was empty (alone, silent) and so left none, as designed; `app: Slack` was seen at H6 |
 
+## Known bugs
+
+Spec `docs/features/specs/2026-12-18-known-bugs-design.md` §10. J11 asks macOS for the microphone anew: the author runs it, on another user account of the Mac or after resetting Shepit's microphone permission.
+
+| # | Scenario | Expected | Result |
+|---|---|---|---|
+| J1 | Start meeting transcript by hand, then join a Teams or Meet call, then leave it | "Call ended" counts down and the transcript stops | |
+| J2 | During a call's transcript leave the call, press Keep recording, join again, leave again | The second leave counts down again | |
+| J3 | A Slack huddle open with no transcript; join a Teams call; leave it; leave the huddle | Teams gets its panel with its name; after it Home offers Start for the huddle, with no second panel | |
+| J4 | Both open as in J3; Start meeting transcript in the 🎙 menu | The name dialog has the Teams call's name; the note says `app: Teams` | |
+| J5 | An app set to Off; join its call; Start by hand; leave | No panel on joining; "Call ended" on leaving | |
+| J6 | A call where the other side gives only short replies ("так", "угу") | The people are told apart, or the red line and box say why not | |
+| J7 | The red box (the debug build's test folder): Detect again; Delete audio | Detect again works in the background and names or says nobody; Delete audio asks nothing and the button goes | |
+| J8 | The red box with the speaker model deleted in Engines and models; Download…; Detect again | Download… opens Engines and models; after it Detect again tells the people apart | |
+| J9 | Say «угу, бувайте» at the end of a call | No «Увага на екран» in the note | |
+| J10 | Start on the call panel while the name dialog is open | The dialog comes to the front, the offer comes back | |
+| J11 | Shepit never asked for the microphone: Home and the 🎙 menu; then Start on the call panel | Both have a button that asks; the panel's start waits for macOS's prompt and starts by itself once allowed | |
+| J12 | A Teams pre-join screen with the microphone on: Start, say a phrase, Cancel | The phrase is in the note (§11: said with the microphone off, it isn't) | |
+| J13 | Minimize the window, dictate, bring it back from the Dock | Home has the dictation at once | |
+| J14 | The window at its narrowest, in English and in Ukrainian | The sidebar's names are on one line; a cut name in People shows whole on hover | |
+| J15 | Dictionary: hover a long term and a long rule; a refused rule, then edit its field | The whole text shows; the error goes with the edit | |
+| J16 | Close the window while searching in Dictations; open it again | The search is empty | |
+
 ## Need to test later
 
 Checks the author put off, each with its reason. Each keeps its number from its section above.

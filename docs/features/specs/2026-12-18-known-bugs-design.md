@@ -1,7 +1,7 @@
 # Known bugs, fixed together: design
 
 - **Date:** 2026-12-18
-- **Status:** complete, for the author's approval. Round 1 (§2) asked and answered on 2026-12-18.
+- **Status:** approved by the author on 2026-12-18. Round 1 (§2) asked and answered the same day.
 - **Place in the build order:** "Next" item 3 in `docs/future-ideas.md` ("Known bugs, fixed together" under "New ideas"; the author, 2026-12-16).
 - **Builds on:**
   - the call offer design, `2026-11-12-call-offer-design.md` §5.3: when a transcript belongs to a call, "Keep recording";
@@ -34,7 +34,7 @@ Round 1 (2026-12-18):
 5. **Seven bugs stay as they are** (§11): the author asked for each in detail, or to drop them.
 6. **Version 0.14.0** (recommended).
 
-Added after round 1, to be approved with the spec: **a Teams call joined during an open Slack huddle gets its panel** (§4.1). The bug joined the list on 2026-12-18.
+Added after round 1, approved with the spec: **a Teams call joined during an open Slack huddle gets its panel** (§4.1). The bug joined the list on 2026-12-18.
 
 The meeting that wasn't split into people isn't the author's: someone else reported it, so there is no row in `stats.sqlite` to read, and its cause can't be proven. What happened before the transcript that didn't stop isn't remembered.
 
