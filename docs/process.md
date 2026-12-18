@@ -57,7 +57,12 @@ On a branch of its own (never on `main`), one task at a time:
 3. **`make test` green.**
 4. **Task review:** Claude spawns the task reviewer (§7) on the task's diff. Its findings come back to the main session, and Claude fixes them there; a finding left unfixed goes in Progress with why. `make test` again.
 5. **A commit per task** with a short message that says what changed and why, and a Progress line.
-6. **At a GATE:** ask before installing (`scripts/install.sh` restarts Shepit, and a transcript may be running), install, and the author looks. Their remarks are fixed in the same task, before the next one.
+6. **At a GATE** the author looks at the branch's build, and their remarks are fixed in the same task, before the next one. The build runs without being installed (the author, 2026-12-19): `scripts/try.sh` signs it as the installed Shepit, so macOS gives it the same permissions, and keeps its settings and data in `build/home`. The app has no code for this.
+   - **Everything but calls:** `scripts/try.sh`, beside the author's Shepit, which goes on as it was. Nothing to ask first.
+   - **Real calls:** the author quits their Shepit, `scripts/try.sh --calls`, and opens theirs again afterwards. Not tried on a call yet (2026-12-19); if it doesn't record one, calls are checked on the installed build, as before.
+   - **After the gate:** quit the tried build, and `rm -rf build/home` when it holds a real call.
+   - **Installing** (`scripts/install.sh`) is for what only the installed app shows, or when the author wants the branch for every day. Ask first: it restarts Shepit, and a transcript may be running.
+   - A build is never started by hand with `DICTATION_HOME` while Shepit makes a transcript: at its start every copy deletes the audio left in the temporary folder they share. The script checks.
 
 **Test data** lives in temporary folders and `UserDefaults` suites of its own: never `~/.config/dictation`, `~/.local/share/dictation`, the author's meetings folder or Shepit's own preferences. The author's `settings.json` is not changed by code or tests.
 
@@ -107,6 +112,7 @@ Each agent's brief is a file in `.claude/agents/`, with its model, effort and to
 ## 8. Tests and checks
 
 - `make test` runs everything locally: the Swift tests, the installer and signing tests and the accuracy tools. It is green after every task.
+- `make test` in two checkouts at once: the Swift tests of the second wait for the first (a lock in the `Makefile`), as both need the Neural Engine.
 - A test reads nothing of the author's own but the downloaded models: not their settings, not their data. The WhisperKit tests look whether Shepit is making a transcript: they are skipped then, as both need the Neural Engine. Before a pull request `make test` runs once with no transcript running, so nothing is skipped.
 - Tests run only on this Mac. GitHub runs none (the author, 2026-11-24; looked at again on 2026-12-18: free for a public repository, but the speech models aren't there, and the rest takes about a minute here); its one workflow makes the release.
 - Manual checks live only in `docs/manual-test-checklist.md`. A spec says what to check; the checklist gives each check its number (a letter per part, R1–R11 for the settings review), its result and its date.
