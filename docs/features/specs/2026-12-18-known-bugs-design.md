@@ -34,6 +34,8 @@ Round 1 (2026-12-18):
 5. **Seven bugs stay as they are** (§11): the author asked for each in detail, or to drop them.
 6. **Version 0.14.0** (recommended).
 
+Added after round 1, to be approved with the spec: **a Teams call joined during an open Slack huddle gets its panel** (§4.1). The bug joined the list on 2026-12-18.
+
 The meeting that wasn't split into people isn't the author's: someone else reported it, so there is no row in `stats.sqlite` to read, and its cause can't be proven. What happened before the transcript that didn't stop isn't remembered.
 
 ## 3. Goals, non-goals, anti-goals
@@ -52,6 +54,11 @@ The meeting that wasn't split into people isn't the author's: someone else repor
 - A transcript started by hand with no call running takes the first call confirmed while it records, and ends with it: "Call ended" with its countdown and Keep recording, as for any other.
 - An app set to Off brings no offer and no automatic start, as now. Its microphone is watched all the same, so a transcript started by hand ends with its call.
 - Keep recording answers that one end. Once a call is confirmed again, its end asks again. With no call after it, the transcript runs until Stop, as now.
+- **A call joined while another one is open** (a Teams call during a Slack huddle) takes its place, when no transcript is running: it gets its own offer, automatic start or rule, and Home's Start is for it. Today it is ignored until the first call ends, as decided on 2026-11-12, before an open huddle counted as a call.
+  - The new call counts only once it is one: 3 s of the microphone, and a Meet tab or a huddle seen for a browser or Slack. Until then the first call keeps its panel and Home's Start.
+  - When the new call ends and the first is still open, the first comes back as answered: Home offers Start for it, with its name and its picked language, and no second panel.
+  - While a transcript runs, a second call changes nothing, as now: the transcript's own call decides its end, and the countdown waits for the second call.
+  - Start by hand with two calls open takes the name, the app and the mute button of the newer one. Today it takes whichever app's mute button is found first.
 - A browser or Slack holding the microphone with no call seen no longer starts the stop countdown over at each repeated look.
 
 ### 4.2 People who were not told apart
@@ -148,7 +155,7 @@ This is for a meeting with call lines where detection gave nobody. Some lines le
 - **`ShepitCore`:** the changes to `CallOffer`, `MeetingSession`, `MeetingNote`, `MeetingStore`, `SQLiteFile`, `NameImport`, `Dictionary` and `RuleEdit`, each with its tests first. `PhraseCutter` gives a phrase its mean voice probability.
 - **The app:** asking for the microphone, the warnings' buttons, the hints, the window's refresh.
 - **Tests' preferences:** suites live in a temporary folder, so nothing is left in `~/Library/Preferences` (8,508 files, 28 MB there on 2026-12-18). The old files are the author's to delete.
-- **Manual checks** (a letter of their own in the checklist): Start before joining, then leave; Keep recording, then leave again; an app set to Off; a meeting with only short replies; the red box with Detect again, Delete audio and no model; Start on a Teams pre-join screen with the microphone on; the microphone prompt on a fresh user account or after `tccutil reset`, run by the author; Start on the panel with the name dialog open; the minimized window; the narrow window in both languages.
+- **Manual checks** (a letter of their own in the checklist): Start before joining, then leave; Keep recording, then leave again; an app set to Off; a Teams call during an open Slack huddle, from the panel and by hand, then the huddle alone again (with H8, a Teams call with Slack open); a meeting with only short replies; the red box with Detect again, Delete audio and no model; Start on a Teams pre-join screen with the microphone on; the microphone prompt on a fresh user account or after `tccutil reset`, run by the author; Start on the panel with the name dialog open; the minimized window; the narrow window in both languages.
 
 ## 11. Left as they are
 
@@ -164,6 +171,7 @@ This is for a meeting with call lines where detection gave nobody. Some lines le
 
 ## 12. What was measured (2026-12-18, synthetic audio only)
 
+- **A second call** (from the code, not seen in use): while a call is confirmed, `CallOffer` only stores another app's hold of the microphone, also after Not this call.
 - **Which transcripts stop** (a replay of `CallOffer`): started during the call, 13 s after its end; started 20 s before it, never; with Keep recording at a drop in the middle of the call, never.
 - **Goodbyes** (a Ukrainian system voice, cut as a meeting cuts it, `large-v3`, Ukrainian): «Угу, бувайте» came out as «Увага на екран!» 13 times of 32. With «Бувайте!» in the prompt, spoken goodbyes had 27 errors of 99 instead of 40; that is for Next item 4.
 - **Sounds that aren't speech** (98 system and Teams sounds, noise, clicks, hum): 38 passed the voice detector as phrases. Whisper gave nothing for 32 of them, «Дякую!» for 6 without a dictionary prompt, and the dictionary's terms for 6 with one.
@@ -174,6 +182,7 @@ This is for a meeting with call lines where detection gave nobody. Some lines le
 
 ## 13. My calls (not confirmed one by one)
 
+- The newer call wins, whatever the apps; a huddle joined during a Teams call takes its place the same way, while no transcript runs.
 - One second try of speaker detection, not more. It hears only the lines, so it is at most as long as the first (an hour of talk took 108 s in a debug build).
 - The audio is kept too when the speaker model isn't downloaded: it can then be downloaded and the meeting saved. Someone who never downloads it has the call's side of each meeting on the Mac for 24 hours; the box says so, and Keep failed audio turns it off.
 - The panel with the red line stays until a button is pressed, or until the next call's panel takes its place.
