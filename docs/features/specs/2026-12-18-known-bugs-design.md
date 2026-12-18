@@ -1,7 +1,7 @@
 # Known bugs, fixed together: design
 
 - **Date:** 2026-12-18
-- **Status:** first draft. Round 1 of questions (§2) asked on 2026-12-18, not answered yet; §4–§11 are written as if every answer is the one recommended.
+- **Status:** complete, for the author's approval. Round 1 (§2) asked and answered on 2026-12-18.
 - **Place in the build order:** "Next" item 3 in `docs/future-ideas.md` ("Known bugs, fixed together" under "New ideas"; the author, 2026-12-16).
 - **Builds on:**
   - the call offer design, `2026-11-12-call-offer-design.md` §5.3: when a transcript belongs to a call, "Keep recording";
@@ -16,20 +16,25 @@ Every known bug, in one branch. Each was looked for in the code of 0.13.0 before
 | Bug | Cause |
 |---|---|
 | A transcript started by hand didn't stop when the meeting ended | Two cases in `CallOffer`, both still in 0.13.0, both by the call offer design: Start pressed before the call app took the microphone, and **Keep recording** pressed once, which silences every later end |
-| A meeting not split into people | Not proven for that meeting. Found: speaker detection gives nobody, with an error, when no one speaks for 2 s within any 10 s (a fixed limit in FluidAudio). Any failure shows as a notice that goes in a few seconds. One sample that isn't sound, the earlier suspect, doesn't break it |
+| A meeting not split into people | Not proven for that meeting. Found: speaker detection gives nobody, with an error, when no one speaks for 2 s within any 10 s (a fixed limit in FluidAudio). Any failure shows as a notice that goes in a few seconds. With no speaker model on the Mac detection never runs, which only the start's notice and Home say. One sample that isn't sound, the earlier suspect, doesn't break it |
 | «Увага на екран» at the end of two meetings | Not an invention: Whisper mishears «Угу, бувайте». 13 of 32 such goodbyes came out as «Увага на екран!» |
 | On a new install a meeting can't start before the first dictation | Only a dictation asks macOS for the microphone |
 
-## 2. Asked of the author, round 1
+## 2. Decided by the author
 
-1. **What a transcript started by hand belongs to** (§4.1). Recommended: to the call running when it starts, as now, or else to the first one that starts while it records. It also belongs to the call of an app set to Off: Off then means "no offers". After Keep recording, the next end of a call asks again.
-2. **Call audio when nobody was told apart** (§4.2). Recommended: still never kept. Detection gets a second try on the lines' audio alone, and a failure says so on the panel and in the note. The other answers: keep only such a meeting's audio, as failed dictations are kept (`failedAudioHours`, 24 h), with a button that detects again; or keep every call's audio for a while.
-3. **macOS's microphone prompt during a start from the call panel** (§7). Recommended: the transcript waits and starts by itself once the microphone is allowed. The other answer: it starts with the call's sound alone, and the microphone joins when allowed.
-4. **«Увага на екран»** (§4.3). Recommended: an entry that is only these words is left out of the note. The other answers: write «Угу, бувайте» in its place; or leave it to Next item 4.
-5. **Left as they are** (§11): seven bugs not worth a fix, or not bugs.
-6. **Version 0.14.0.**
+Round 1 (2026-12-18):
 
-Also asked: which meeting wasn't split into people, and whether its row in `stats.sqlite` may be read (counts only); and whether Start was pressed before joining, or Keep recording, in the meeting that didn't stop.
+1. **A transcript started by hand belongs to the call running when it starts, or else to the first one that starts while it records** (recommended), §4.1. It belongs to the call of an app set to Off too: Off means "no offers". After Keep recording, the next end of a call asks again.
+2. **When nobody was told apart, all three** (the author; only the first was recommended), §4.2:
+   - detection gets a second try on the lines' audio alone;
+   - a failure is marked in red, with why;
+   - the call's audio is kept for 24 hours, with a button that detects again.
+3. **A start from the call panel waits for macOS's microphone prompt**, and starts by itself once the microphone is allowed (recommended), §7.
+4. **An entry that is only «Увага на екран» isn't written** (recommended), §4.3.
+5. **Seven bugs stay as they are** (§11): the author asked for each in detail, or to drop them.
+6. **Version 0.14.0** (recommended).
+
+The meeting that wasn't split into people isn't the author's: someone else reported it, so there is no row in `stats.sqlite` to read, and its cause can't be proven. What happened before the transcript that didn't stop isn't remembered.
 
 ## 3. Goals, non-goals, anti-goals
 
@@ -38,7 +43,7 @@ Also asked: which meeting wasn't split into people, and whether its row in `stat
   - how phrases are cut and decoded, and the quality of recognition as a whole (Next item 4);
   - what "Left out on purpose" in `docs/future-ideas.md` names: structure leftovers, performance points, one voice split in two, entries cut mid-sentence;
   - the hints of the whole window in one style (Next item 16): a long phrase gets a plain hint here.
-- **Anti-goals:** no network; no call audio kept past the transcript; no text of a call in a log; no schema change; no change to the author's `settings.json`.
+- **Anti-goals:** no network; no call audio kept past the transcript, except a meeting whose people weren't told apart (§4.2); no text of a call in a log; no schema change; no change to the author's `settings.json`.
 
 ## 4. Meetings
 
@@ -51,13 +56,38 @@ Also asked: which meeting wasn't split into people, and whether its row in `stat
 
 ### 4.2 People who were not told apart
 
-- **A second try.** When detection on the call's whole audio gives nobody or fails, it runs once more on the lines' audio alone, one after another (`Voices.speech` does this for the microphone already). Short replies then fill the 10-s window.
-- **It says so.** With call lines and nobody told apart, the "Transcript ready" line has "people not told apart" in place of "N people", and the note ends with `⚠ Speakers not detected: <why>`, which the meeting's page shows as it does the other ⚠ lines. The same line says so when the speaker model isn't downloaded, the call's audio couldn't be written, or detection failed twice.
-- The call's audio is deleted as today.
+This is for a meeting with call lines where detection gave nobody. Some lines left out while others are placed stay with Next item 14.
+
+**A second try.** When detection on the call's whole audio gives nobody or fails, it runs once more on the lines' audio alone, one after another (`Voices.speech` does this for the microphone already). Short replies then fill the 10-s window.
+
+**It says so, in red:**
+
+- **The "Transcript ready" panel** has "People not told apart" in red under its title, and stays until a button is pressed; today such a panel goes after 8 s with the count left out. Name people opens the meeting.
+- **The meeting's page** has a red box above People: "People not told apart", why, and what can be done. Why is one of:
+  - nobody spoke long enough at a time;
+  - the speaker detection model isn't downloaded, with Download… in place of Detect again until it is;
+  - the call's audio couldn't be written (nothing is kept then);
+  - speaker detection failed.
+- **The meetings list** has a red mark on the meeting while its audio is kept.
+- **The note** ends with `⚠ Speakers not detected: <why>`, in English as its other words. The box is drawn from this line, so it stays after the audio is gone, with no change to the database. The line isn't shown a second time among the transcript's.
+
+**The audio is kept, for this meeting only:**
+
+- Where and how long: with failed dictations' audio, in `~/.local/share/dictation/failed/`, for `failedAudioHours` (24 hours by default; 0 keeps nothing, and the box then has no button). The setting's hint names meetings too. No setting of its own: it is the same folder and the same promise.
+- What: the call's side only, never the microphone, with the lines' places and times and no text. Readable by its owner only, as the rest of the folder.
+- The box says until when it is kept, on this Mac only, and has **Delete audio**.
+- It goes when its time is up (checked at launch and every hour, for failed dictations too, which are only checked at launch today), when detection succeeds, with Delete audio, with Clear history…, and when the meeting leaves the list.
+- A transcript cut short by a quit or a crash keeps nothing, as today.
+
+**Detect again** runs both tries in the background; the box shows that it is working.
+
+- With people found, their lines get `Person N` in the note and the list, voices are kept and recognised as after a transcript, the ⚠ line leaves the note, and the audio is deleted. Lines given to someone by hand meanwhile stay theirs.
+- With nobody found, the box says so, and the audio stays until its time is up.
+- It is greyed while a transcript is being recorded or finished.
 
 ### 4.3 Words nobody said
 
-- **«Увага на екран»** alone in an entry is left out of the note, in meetings only; in a longer sentence it stays, and dictation isn't touched.
+- **«Увага на екран»** alone in an entry is left out of the note, in meetings only, where fillers such as "Mm-hmm" are dropped already; in a longer sentence it stays, and dictation isn't touched.
 - **The dictionary read back.** On a chime Whisper writes the prompt's terms ("pull request, code review, GitHub"). An entry that is only two or more of the dictionary's terms, in their order, is left out.
 - **A lone thank-you** («Дякую», "Thank you", with the same words in other forms) is left out only when the voice detector hardly took it for a voice: the mean probability over the phrase is under 0.62. Whisper's own doubt can't tell: §12.
 
@@ -114,22 +144,23 @@ Also asked: which meeting wasn't split into people, and whether its row in `stat
 
 ## 10. Structure, tests and manual checks
 
+- **No schema change:** why nobody was told apart is in the note, and the kept audio in a folder named by the meeting's number.
 - **`ShepitCore`:** the changes to `CallOffer`, `MeetingSession`, `MeetingNote`, `MeetingStore`, `SQLiteFile`, `NameImport`, `Dictionary` and `RuleEdit`, each with its tests first. `PhraseCutter` gives a phrase its mean voice probability.
 - **The app:** asking for the microphone, the warnings' buttons, the hints, the window's refresh.
 - **Tests' preferences:** suites live in a temporary folder, so nothing is left in `~/Library/Preferences` (8,508 files, 28 MB there on 2026-12-18). The old files are the author's to delete.
-- **Manual checks** (a letter of their own in the checklist): Start before joining, then leave; Keep recording, then leave again; an app set to Off; a meeting with only short replies; the microphone prompt on a fresh user account or after `tccutil reset`, run by the author; Start on the panel with the name dialog open; the minimized window; the narrow window in both languages.
+- **Manual checks** (a letter of their own in the checklist): Start before joining, then leave; Keep recording, then leave again; an app set to Off; a meeting with only short replies; the red box with Detect again, Delete audio and no model; Start on a Teams pre-join screen with the microphone on; the microphone prompt on a fresh user account or after `tccutil reset`, run by the author; Start on the panel with the name dialog open; the minimized window; the narrow window in both languages.
 
 ## 11. Left as they are
 
 | Bug | Why |
 |---|---|
-| "Transcript ready" and "Call ended" shown with offers off | They are about a transcript the author started, and §4.1 needs the second |
-| The Teams pre-join title ignored in English only | The title in other languages isn't in the app's files, so it can't be found or checked here; the author's Teams is in English |
-| Speech in the first seconds after Start on a pre-join screen | Most likely as designed: the pre-join screen has Teams' mute control, and what is said while muted is left out. A check for the author says whether it is |
-| "[olena]" in a hand-made note shown as «ОЛЕНА» | One person has one name in the window; Add notes… doesn't rewrite the author's file |
-| Text dragged from another app that equals a term moves that term | Harmless, and telling the two apart needs a file type of Shepit's own |
-| A line break in a hand-edited replace value | Already harmless in a note: an entry's text is put on one line. In dictation it is of use |
-| AppKit's reentrant table warning | Looked for with a time limit. If it comes from SwiftUI's own `List`, it stays, with what was found |
+| "Transcript ready" and "Call ended" shown with offers off | Off means Shepit doesn't offer. These two are about a transcript already started, by the author's own hand: the first says it is done, the second stops it with its call (§4.1). Hiding them would bring back the transcript that doesn't stop |
+| The Teams pre-join title ignored in English only | Before joining, Teams' window is called "Meeting join", which Shepit knows isn't a meeting's name. In Teams in another language that title would become the meeting's name. The other titles aren't in the app's files, so they can't be found or checked here; the author's Teams is in English |
+| Speech in the first seconds after Start on a pre-join screen | Most likely as designed: the pre-join screen has Teams' mute control, and what is said while muted is left out. One check on a pre-join screen with the microphone on says whether it is (§10) |
+| "[olena]" in a hand-made note shown as «ОЛЕНА» | A note added by hand can spell a person's name its own way. The window shows one person under one name; rewriting the author's file on Add notes… would be worse |
+| Text dragged from another app that equals a term moves that term | Drag the word "GitHub" from a browser onto the terms, and the chip GitHub changes its place. Nothing is lost or added, and telling the two apart needs a file type of Shepit's own |
+| A line break in a hand-edited replace value | Already harmless in a note: an entry's text is put on one line (a test is added). In dictation it is of use: a rule can write a new line |
+| AppKit's reentrant table warning | A line in macOS's log while Dictations scrolls; nothing was seen to go wrong. It is looked for with a time limit: if it comes from Shepit's code it is fixed, if from SwiftUI's own `List` it stays, with what was found |
 
 ## 12. What was measured (2026-12-18, synthetic audio only)
 
@@ -144,7 +175,9 @@ Also asked: which meeting wasn't split into people, and whether its row in `stat
 ## 13. My calls (not confirmed one by one)
 
 - One second try of speaker detection, not more. It hears only the lines, so it is at most as long as the first (an hour of talk took 108 s in a debug build).
-- "people not told apart" counts a meeting with at least one call line and none placed. Lines left out while others are placed stay with Next item 14.
+- The audio is kept too when the speaker model isn't downloaded: it can then be downloaded and the meeting saved. Someone who never downloads it has the call's side of each meeting on the Mac for 24 hours; the box says so, and Keep failed audio turns it off.
+- The panel with the red line stays until a button is pressed, or until the next call's panel takes its place.
+- Detect again waits for a running transcript: both use the same part of the Mac.
 - The folders Shepit made are removed with `rmdir`, which refuses a folder with anything in it.
 - Clear history… deletes `history.log`; the daily removal of old entries doesn't look at it.
 - A capital is added only for a rule's word written in small letters from its first letter to its last.
