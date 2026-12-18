@@ -71,7 +71,7 @@ public enum MeetingTitle {
         return nil
     }
 
-    /// "Olena Kovalenko - Acme - Slack" → "Olena Kovalenko": the part before the first " - " (a DM's person, a channel's
+    /// "Olena K. - Acme - Slack" → "Olena K.": the part before the first " - " (a DM's person, a channel's
     /// name); nil when it is empty or the title has no " - ".
     static func slackCall(_ title: String) -> String? {
         guard let range = title.range(of: " - ") else { return nil }

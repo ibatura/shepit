@@ -60,8 +60,8 @@ public struct CallOffer: Sendable {
     public enum Event: Equatable, Sendable {
         /// A process took or released the microphone (`CallWatch`).
         case took(CallSource, pid: Int32), released(pid: Int32)
-        /// Answers to `.lookFor` and `.lookForName`.
-        case found(Bool), named(String)
+        /// Answers to `.lookFor` (for that app) and `.lookForName`.
+        case found(CallApp, Bool), named(String)
         /// Last time's name of a repeating meeting, shown until the app shows one. With rules it decides only if the app
         /// shows none within the wait: the app's own name goes first (settings review design §7.1).
         case remembered(String)
@@ -200,17 +200,19 @@ public struct CallOffer: Sendable {
                 }
                 call?.releasedAt = nil
                 if call?.phase == .pending { call?.since = now } // the hold counts unbroken seconds
-            } else if call == nil || (call?.app == nil && source.app != nil) {
-                // A checked holder whose call wasn't seen does not hold up an app's call; it stays in `holders`.
+            } else if call == nil || (call?.app == nil && source.app != nil) || waitsForAnotherLook(than: source) {
+                // A checked holder whose call wasn't seen does not hold up an app's call, nor another kind's look while
+                // it waits for its own; it stays in `holders`.
                 begin(pid, source, now)
             }
         case .released(let pid):
             holders[pid] = nil
             if call?.pid == pid, call?.releasedAt == nil { call?.releasedAt = now }
-        case .found(let found):
-            guard case .checking = call?.phase else { break }
-            if found, let kind = call?.source.kind {
-                call?.app = kind
+        case .found(let app, let found):
+            // Only the answer the current call waits for: a late one for another holder changes nothing.
+            guard call?.phase == .checking(next: nil), app == call?.source.kind else { break }
+            if found {
+                call?.app = app
                 effects += offer(now, settings)
             } else if let current = call,
                       let other = holders.filter({ $0.key != current.pid && $0.value.kind != current.source.kind }).min(by: { $0.key < $1.key }) {
@@ -283,6 +285,14 @@ public struct CallOffer: Sendable {
         effects += advance(now, settings)
         panel = currentPanel(now, settings)
         return effects
+    }
+
+    /// The current call is a checked holder whose call wasn't seen, waiting for its next look, and `source` is a checked
+    /// holder of another kind: Chrome holds the microphone for a page that isn't Meet and a Slack huddle starts, or the
+    /// reverse. The new one is looked at now, not after the wait (end-of-branch review, 2026-12-18).
+    private func waitsForAnotherLook(than source: CallSource) -> Bool {
+        guard let current = call, current.app == nil, case .checking(let next) = current.phase, next != nil else { return false }
+        return source.app == nil && source.kind != current.source.kind
     }
 
     private mutating func begin(_ pid: Int32, _ source: CallSource, _ now: Date) {

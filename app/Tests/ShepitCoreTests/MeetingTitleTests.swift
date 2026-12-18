@@ -76,12 +76,12 @@ struct MeetingTitleTests {
 
     // Slack calls design §5: the huddle window is "<name> - <workspace> - Slack" and has the mute button.
     @Test func slackHuddleWindowGivesTheName() {
-        #expect(MeetingTitle.detect([w("Slack", "Olena Kovalenko - Acme - Slack", inCall: true)]) == ("Olena Kovalenko", .slack))
+        #expect(MeetingTitle.detect([w("Slack", "Olena K. - Acme - Slack", inCall: true)]) == ("Olena K.", .slack))
         #expect(MeetingTitle.detect([w("Slack", "design-review - Acme - Slack", inCall: true)]) == ("design-review", .slack))
         // The main window has the huddle bar but no mute button: it never names the call.
-        #expect(MeetingTitle.detect([w("Slack", "Olena Kovalenko (DM) - Acme - 13 new items - Slack [Main]")]) == (nil, nil))
-        #expect(MeetingTitle.detect([w("Slack", "Olena Kovalenko (DM) - Acme - Slack [Main]"),
-                                     w("Slack", "Olena Kovalenko - Acme - Slack", inCall: true)]) == ("Olena Kovalenko", .slack))
+        #expect(MeetingTitle.detect([w("Slack", "Olena K. (DM) - Acme - 13 new items - Slack [Main]")]) == (nil, nil))
+        #expect(MeetingTitle.detect([w("Slack", "Olena K. (DM) - Acme - Slack [Main]"),
+                                     w("Slack", "Olena K. - Acme - Slack", inCall: true)]) == ("Olena K.", .slack))
     }
 
     @Test func aSlackHuddleWithNoNameInItsTitleIsStillSlack() {
@@ -91,10 +91,10 @@ struct MeetingTitleTests {
     }
 
     @Test func aSlackHuddleWinsOverATeamsMeetingChat() {
-        let windows = [w("Microsoft Teams", "Weekly sync | Microsoft Teams"), w("Slack", "Olena Kovalenko - Acme - Slack", inCall: true)]
-        #expect(MeetingTitle.detect(windows) == ("Olena Kovalenko", .slack))
+        let windows = [w("Microsoft Teams", "Weekly sync | Microsoft Teams"), w("Slack", "Olena K. - Acme - Slack", inCall: true)]
+        #expect(MeetingTitle.detect(windows) == ("Olena K.", .slack))
         // Teams' own call window still goes first.
-        #expect(MeetingTitle.detect([w("Slack", "Olena Kovalenko - Acme - Slack", inCall: true),
+        #expect(MeetingTitle.detect([w("Slack", "Olena K. - Acme - Slack", inCall: true),
                                      w("Microsoft Teams", "Weekly sync", inCall: true)]) == ("Weekly sync", .teams))
     }
 
