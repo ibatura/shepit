@@ -2,7 +2,7 @@
 
 Local dictation for macOS («шепіт» — Ukrainian for "whisper"). Press a hotkey, speak Ukrainian (English terms mid-sentence are fine), press it again — the text is pasted where your cursor is. Speech recognition runs on your Mac; your audio and text never leave it. See [Privacy](#privacy) for exactly what is stored and what touches the network.
 
-Shepit is a native menu-bar app. It also transcribes Teams, Zoom and Google Meet calls into Markdown notes.
+Shepit is a native menu-bar app. It also transcribes Teams, Zoom, Google Meet and Slack calls into Markdown notes.
 
 ## Requirements
 
@@ -121,7 +121,7 @@ Shepit window → **Statistics** counts what `stats.sqlite` keeps while **Collec
 - **▲ / ▼ under a number** compares with as many days right before the period, up to the same time: Today against yesterday until now, Last 7 days against the 7 days before. None for All history.
 - **Overview:** dictations, words, meetings and hours, and time saved (at your typing speed; **at 40 wpm** opens the setting); words per hour, day, week or month, dictation and meetings stacked (hover a bar for its numbers).
 - **Dictation:** speed by engine and model, and over time (the 4 engines used most; a point needs 3 dictations of an engine); the apps text went to; when you dictate (weekday × hour); languages; dictionary fixes; cancelled, failed and nothing recognized.
-- **Meetings:** meetings and hours, your share of the words, people per meeting (the voices speaker detection told apart, and you); meetings by app (Teams, Zoom, Google Meet, and **Unknown** for meetings recorded before this version or started with no call window found); length; speaker detection; how the call panel's offers ended.
+- **Meetings:** meetings and hours, your share of the words, people per meeting (the voices speaker detection told apart, and you); meetings by app (Teams, Zoom, Google Meet, Slack, and **Unknown** for meetings recorded before this version or started with no call window found); length; speaker detection; how the call panel's offers ended.
 - With Collect statistics off a note at the top says so; what was recorded before is still shown. **Clear statistics…** (Settings → History and privacy) deletes it all.
 
 Only meetings recorded while statistics were on count: notes added with **Add notes…** don't.
@@ -130,7 +130,7 @@ Only meetings recorded while statistics were on count: notes added with **Add no
 
 Shepit can write a transcript of a Teams, Meet or any other call into a Markdown note — for example straight into your Obsidian vault.
 
-1. Join the call, then the menu bar icon → **Start meeting transcript**. A dialog asks for the meeting name, prefilled with the one found in the Teams call window or on the Google Meet page (a meeting from a calendar; a quick meet.new call has no name). Zoom shows no topic, so there the note only records "Zoom". When the app gives no name, a meeting that ran at this time before (same weekday last weeks, or daily) gets the name you gave it then. ▾ in the field lists names you used recently; they are kept only on this Mac, in `~/.local/share/dictation/meeting-names.json`. If the call window was still loading, the name appears in the dialog a second or two later. Enter to accept, empty for none, Cancel to not start.
+1. Join the call, then the menu bar icon → **Start meeting transcript**. A dialog asks for the meeting name, prefilled with the one found in the Teams call window, on the Google Meet page (a meeting from a calendar; a quick meet.new call has no name) or in Slack's huddle window (the channel, or the person in a DM). Zoom shows no topic, so there the note only records "Zoom". When the app gives no name, a meeting that ran at this time before (same weekday last weeks, or daily) gets the name you gave it then. ▾ in the field lists names you used recently; they are kept only on this Mac, in `~/.local/share/dictation/meeting-names.json`. If the call window was still loading, the name appears in the dialog a second or two later. Enter to accept, empty for none, Cancel to not start.
 2. The note appears at once and fills a few seconds behind the conversation. You can keep it open in Obsidian.
 3. The menu bar icon → **Stop meeting transcript** when the call ends. The last phrases are finished, then remote voices are told apart: `[Співрозмовники]` becomes `[Person 1]`, `[Person 2]`, … ("Meeting: detecting speakers…" in the menu meanwhile).
 4. Name the people in the window: **Meetings** (or **Name people** on the "Transcript ready" panel). See below.
@@ -194,7 +194,7 @@ To see how well the saved voices would have recognised your people in earlier me
 
 ### The call panel
 
-You don't have to open the menu. When Teams, Zoom or a Google Meet tab (Chrome, Edge, Brave, Arc) has held the microphone for 3 seconds, what happens depends on that app's choice in Settings → Meetings → **Calls**:
+You don't have to open the menu. When Teams, Zoom, a Google Meet tab (Chrome, Edge, Brave, Arc) or a Slack huddle has held the microphone for 3 seconds, what happens depends on that app's choice in Settings → Meetings → **Calls**:
 
 - **Offer** (the default): a small panel appears in the top right corner with the call's name and **Start transcript**. It never takes the keyboard.
 - **Auto**: the same panel counts down 5 seconds (`callAutoStartSeconds`) and the transcript starts by itself unless you press **Don't record**.
@@ -202,7 +202,7 @@ You don't have to open the menu. When Teams, Zoom or a Google Meet tab (Chrome, 
 
 **Rules by meeting name** decide for some meetings instead of the app's choice, for example *Teams, contains "Daily scrum", then Auto*, or *then Off* for a meeting you never record. The first rule that matches the call's name decides (↑ and ↓ move a rule); a call that matches none gets its app's choice. While an app has a rule, Shepit waits for the call's name before it decides, up to 5 seconds.
 
-- **Start transcript** starts at once, without the name dialog. The name is the one found in the call window, or the one a repeating meeting had last time; without a name the panel says "Zoom call".
+- **Start transcript** starts at once, without the name dialog. The name is the one found in the call window, or the one a repeating meeting had last time; without a name the panel says "Zoom call" or "Slack call".
 - **Not this call**, or the panel hiding by itself after 15 seconds (`callOfferSeconds`), means no more panels for this call. Start from the menu still works.
 - **Nothing is recorded without your click**, unless the app or a rule says Auto.
 - When the call ends, the panel counts down 10 seconds (`callAutoStopSeconds`) and the transcript stops by itself; **Keep recording** leaves it running. This applies to a transcript started from the panel, or from the menu during the call of an app that isn't Off. A transcript started with no call is never stopped this way.
@@ -214,8 +214,9 @@ The settings are in Settings → Meetings → **Calls**. Known limits, because a
 - The panel can appear on the pre-join screen (Teams turns the microphone on there).
 - A microphone test or a voice message in Teams or Zoom longer than 3 seconds gives a panel.
 - Another web page using the microphone in the browser while a Meet tab is open gives a panel.
-- Google Meet needs Accessibility (to read tab titles); Teams and Zoom panels work without it, but without names.
-- Meet in Safari or Firefox, Slack, Teams in a browser and FaceTime give no panel yet.
+- Google Meet and Slack need Accessibility (to read tab titles, and to see the huddle window); Teams and Zoom panels work without it, but without names.
+- Slack holds the microphone for a voice clip and while its Audio & video settings are open too; those give no panel, since a Slack call counts only once its huddle window is seen.
+- Meet in Safari or Firefox, Slack or Teams in a browser, and FaceTime give no panel yet.
 
 Shepit only asks macOS which app uses the microphone; it listens to nothing until a transcript starts. With **Collect statistics** on, each panel leaves one row in `stats.sqlite`: the time, the app and how it ended, never the call's name.
 
@@ -245,11 +246,11 @@ Yes, the release candidate is ready.
 **Limitations:**
 - All sound the Mac plays (music, videos, notification sounds) is recorded as call audio, except Shepit's own sounds.
 - With speakers instead of headphones the microphone hears the call too. Shepit drops a phrase of yours when most of its words were said on the call within 5 seconds, so most of these repeats are removed; a few misheard ones can stay. Because of that check, lines appear in the note about 5 seconds later.
-- While you are muted in Teams, Zoom or Google Meet, your microphone is left out of the transcript (Shepit reads the call's mute button). If the button can't be found, your microphone is recorded as usual.
+- While you are muted in Teams, Zoom, Google Meet or a Slack huddle, your microphone is left out of the transcript (Shepit reads the call's mute button). If the button can't be found, your microphone is recorded as usual.
 - Short sounds and Whisper's guesses on near-silence ("Mm-hmm.", "uh", "you") are left out.
 - Overlapping speech and similar voices reduce speaker accuracy; a phrase that spans a speaker change gets one label.
 - Bluetooth headphones switch to headset mode while their microphone is in use (lower playback quality during the call) — that's macOS, same as in Teams. Switching the output device mid-call loses about a second of call audio.
-- Teams and Meet don't tell participants about this recording. Tell them, and follow your company's policy.
+- Teams, Meet and Slack don't tell participants about this recording. Tell them, and follow your company's policy.
 
 ## Settings
 
@@ -308,7 +309,7 @@ Benchmark details: `docs/features/specs/2026-10-18-native-app/02-engines.md` §7
 | `meetingLanguage` | `"auto"` | `"uk"`, `"en"`, `"auto"` | Language of meeting phrases; `auto` picks Ukrainian or English for each part of a phrase, cut at short pauses (whisper.cpp), so a speaker can switch language mid-phrase; English parts get only the dictionary terms as a hint, not the Ukrainian style sentence. A switch with no pause at all stays in one language |
 | `meetingDictionary` | `true` | `true`, `false` | Meetings use the style prompt and terms as hints, and the replace rules, as dictation does (see [Dictionary](#dictionary)). Your drop phrases are for dictation only. Read at Start |
 | `meetingLineTime` | `"clock"` | `"clock"`, `"start"`, `"both"` | The time in each line's header of new notes: the clock (`2026-10-26 14:05:12`), the time from Start (`00:00:12`), or both (`2026-10-26 14:05:12 · 00:00:12`). Read at Start; ⚠ lines keep the clock |
-| `callModes` | `{"Teams": "offer", "Zoom": "offer", "Meet": "offer"}` | `"Teams"`, `"Zoom"`, `"Meet"` to `"auto"`, `"offer"` or `"off"` | What a call in each app does (see [The call panel](#the-call-panel)); an app left out is Off |
+| `callModes` | `{"Teams": "offer", "Zoom": "offer", "Meet": "offer", "Slack": "offer"}` | `"Teams"`, `"Zoom"`, `"Meet"`, `"Slack"` to `"auto"`, `"offer"` or `"off"` | What a call in each app does (see [The call panel](#the-call-panel)); an app left out is Offer |
 | `callRules` | `[]` | a list of `{"app": "Teams", "match": "contains", "text": "Daily scrum", "then": "auto"}`; `match`: `"contains"`, `"is"`; `then`: `"auto"`, `"offer"`, `"off"` | Rules by meeting name, in order; the first that matches the call's name decides. Case doesn't matter; an empty text matches nothing |
 | `callOfferSeconds` | `15` | `0`, or 5–120 | Seconds until the offer panel hides; `0` keeps it until you press a button |
 | `callAutoStartSeconds` | `5` | 3–60 | Length of the Auto countdown |
@@ -319,7 +320,7 @@ Benchmark details: `docs/features/specs/2026-10-18-native-app/02-engines.md` §7
 
 A file from before 0.4.0 has `callOffer`, `callAutoStart` and `callApps` instead of `callModes`. Shepit reads them as before (an app not in `callApps`, or every app with `callOffer` off, is Off; with `callAutoStart` on the rest are Auto) until the first change in Calls, which writes `callModes` and removes them.
 
-**Meeting file names.** Placeholders: `{date}` (2026-10-26), `{time}` (14-05), `{year}`, `{month}`, `{day}`, `{hour}`, `{minute}`, `{weekday}` (Mon), `{title}` (the meeting name, up to 80 characters), `{app}` (Teams, Meet). Empty parts and the separators around them are dropped; a name that's taken gets ` (2)`. Not allowed outside placeholders: `\ : * ? " < > | # ^ [ ]`. Examples for a meeting "Weekly sync" on Monday 26 Oct 2026 at 14:05:
+**Meeting file names.** Placeholders: `{date}` (2026-10-26), `{time}` (14-05), `{year}`, `{month}`, `{day}`, `{hour}`, `{minute}`, `{weekday}` (Mon), `{title}` (the meeting name, up to 80 characters), `{app}` (Teams, Meet, Slack). Empty parts and the separators around them are dropped; a name that's taken gets ` (2)`. Not allowed outside placeholders: `\ : * ? " < > | # ^ [ ]`. Examples for a meeting "Weekly sync" on Monday 26 Oct 2026 at 14:05:
 
 | `meetingFileName` | Note |
 |---|---|
@@ -429,7 +430,7 @@ cmake and the Shepit Local Signing certificate (Keychain Access → login) are l
 
 A transcript file opened with **Import names…** is only read: its path and text are not kept anywhere, and only the names you apply are written.
 
-**Shepit's permissions:** Accessibility lets it send ⌘V, read a selected word (⌘C, for ⌃⌥D) and read window and tab titles and the call's mute button, to suggest a meeting name and leave out what you say while muted (it also asks Teams and Chrome to keep their accessibility information built, which they otherwise do only for assistive apps); Microphone lets it record while you dictate or during a meeting transcript; System Audio Recording lets it record the call, only between Start and Stop. It uses them for nothing else.
+**Shepit's permissions:** Accessibility lets it send ⌘V, read a selected word (⌘C, for ⌃⌥D) and read window and tab titles and the call's mute button, to suggest a meeting name and leave out what you say while muted (it also asks Teams, Zoom, Slack and browsers to keep their accessibility information built, which they otherwise do only for assistive apps); Microphone lets it record while you dictate or during a meeting transcript; System Audio Recording lets it record the call, only between Start and Stop. It uses them for nothing else.
 
 ## Where things are
 
