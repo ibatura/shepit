@@ -107,7 +107,8 @@ Each agent's brief is a file in `.claude/agents/`, with its model, effort and to
 ## 8. Tests and checks
 
 - `make test` runs everything locally: the Swift tests, the installer and signing tests and the accuracy tools. It is green after every task.
-- Tests run only on this Mac. GitHub runs none (the author, 2026-11-24: runners cost minutes); its one workflow makes the release.
+- A test reads nothing of the author's own but the downloaded models: not their settings, not their data. The WhisperKit tests look whether Shepit is making a transcript: they are skipped then, as both need the Neural Engine. Before a pull request `make test` runs once with no transcript running, so nothing is skipped.
+- Tests run only on this Mac. GitHub runs none (the author, 2026-11-24; looked at again on 2026-12-18: free for a public repository, but the speech models aren't there, and the rest takes about a minute here); its one workflow makes the release.
 - Manual checks live only in `docs/manual-test-checklist.md`. A spec says what to check; the checklist gives each check its number (a letter per part, R1–R11 for the settings review), its result and its date.
 
 ## 9. Where things are written
