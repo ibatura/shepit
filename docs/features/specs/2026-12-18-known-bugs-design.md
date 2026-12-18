@@ -97,6 +97,7 @@ This is for a meeting with call lines where detection gave nobody. Some lines le
 - **«Увага на екран»** alone in an entry is left out of the note, in meetings only, where fillers such as "Mm-hmm" are dropped already; in a longer sentence it stays, and dictation isn't touched.
 - **The dictionary read back.** On a chime Whisper writes the prompt's terms ("pull request, code review, GitHub"). An entry that is only two or more of the dictionary's terms, in their order, is left out.
 - **A lone thank-you** («Дякую», "Thank you", with the same words in other forms) is left out only when the voice detector hardly took it for a voice: the mean probability over the phrase is under 0.62. Whisper's own doubt can't tell: §12.
+- A lone "Okay" or "Super", which the bug's first note names too, stays: Whisper never wrote them on the test sounds, and people say them all the time. How many lines a meeting left out goes to Shepit's log, never their text.
 
 ### 4.4 A start that can't happen
 
@@ -146,12 +147,12 @@ This is for a meeting with call lines where detection gave nobody. Some lines le
 
 ## 9. Window
 
-- **A minimized window** goes on being refreshed, so Home is current when it comes back.
+- **A window that comes back**, from the Dock or after ⌘H, is refreshed at once, so Home is current.
 - **The arrows** are drawn again when the meetings or the people change.
 
 ## 10. Structure, tests and manual checks
 
-- **No schema change:** why nobody was told apart is in the note, and the kept audio in a folder named by the meeting's number.
+- **No schema change:** why nobody was told apart is in the note, and the kept audio in files named by the meeting's number, with the note's path and the start to check.
 - **`ShepitCore`:** the changes to `CallOffer`, `MeetingSession`, `MeetingNote`, `MeetingStore`, `SQLiteFile`, `NameImport`, `Dictionary` and `RuleEdit`, each with its tests first. `PhraseCutter` gives a phrase its mean voice probability.
 - **The app:** asking for the microphone, the warnings' buttons, the hints, the window's refresh.
 - **Tests' preferences:** suites live in a temporary folder, so nothing is left in `~/Library/Preferences` (8,508 files, 28 MB there on 2026-12-18). The old files are the author's to delete.
