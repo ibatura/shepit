@@ -438,7 +438,9 @@ struct CallOfferTests {
         #expect(m.panel == nil)
     }
 
-    @Test func keepRecordingKeepsItForTheRestOfTheSession() {
+    /// Keep recording answers one end (known bugs design §4.1): pressed at a drop in the middle of a call, it must not
+    /// silence the call's real end.
+    @Test func keepRecordingKeepsItUntilTheNextCallEnds() {
         var m = Machine()
         m.teamsCall()
         m.send(.pressedMain, at: 4)
@@ -447,11 +449,32 @@ struct CallOfferTests {
         m.send(.tick, at: 103)
         m.send(.pressedMain, at: 105)
         #expect(m.panel == nil)
+        // A holder that never counts as a call is no end.
+        m.send(.took(.app(.zoom), pid: 2), at: 110)
+        m.send(.released(pid: 2), at: 112)
+        m.send(.tick, at: 116)
+        #expect(m.panel == nil && !m.offer.needsTick)
         m.send(.took(.app(.teams), pid: 1), at: 200)
         m.send(.tick, at: 203)
         m.send(.released(pid: 1), at: 300)
-        m.send(.tick, at: 400)
-        #expect(m.panel == nil && !m.log.contains(.stop))
+        m.send(.tick, at: 303)
+        #expect(m.panel == .ended(stopsIn: 10))
+        #expect(m.send(.tick, at: 313) == [.stop])
+    }
+
+    @Test func keepRecordingWhileTheCallIsBeingTakenAgainAsksAtItsEnd() {
+        var m = Machine()
+        m.teamsCall()
+        m.send(.sessionStarted(byPanel: false), at: 4)
+        m.send(.released(pid: 1), at: 100)
+        m.send(.tick, at: 103)
+        m.send(.took(.app(.teams), pid: 1), at: 104)
+        m.send(.pressedMain, at: 105)
+        m.send(.tick, at: 107)
+        #expect(m.panel == nil)
+        m.send(.released(pid: 1), at: 300)
+        m.send(.tick, at: 303)
+        #expect(m.panel == .ended(stopsIn: 10))
     }
 
     @Test func stopNowStopsAtOnce() {
@@ -475,12 +498,35 @@ struct CallOfferTests {
         #expect(m.panel == .ended(stopsIn: 10))
     }
 
+    /// Started before joining (known bugs design §4.1): the first call that starts while it records is its call.
+    @Test func aTranscriptStartedByHandTakesTheFirstCallThatStartsWhileItRecords() {
+        var m = Machine()
+        m.send(.sessionStarted(byPanel: false), at: 0)
+        m.send(.took(.app(.teams), pid: 1), at: 20)
+        m.send(.tick, at: 23)
+        #expect(m.panel == nil && m.log.isEmpty) // no offer: it records already
+        m.send(.released(pid: 1), at: 600)
+        m.send(.tick, at: 603)
+        #expect(m.panel == .ended(stopsIn: 10))
+        #expect(m.send(.tick, at: 613) == [.stop])
+    }
+
+    @Test(arguments: [CallApp.meet, .slack]) func aTranscriptStartedByHandTakesACheckedHoldersCallOnceSeen(app: CallApp) {
+        var m = Machine()
+        m.send(.sessionStarted(byPanel: false), at: 0)
+        m.send(.took(.checked(app), pid: 7), at: 20)
+        #expect(m.send(.tick, at: 23) == [.lookFor(app)])
+        m.send(.found(app, true), at: 24)
+        m.send(.released(pid: 7), at: 600)
+        m.send(.tick, at: 603)
+        #expect(m.panel == .ended(stopsIn: 10))
+    }
+
     @Test func aTranscriptWithoutACallIsNeverStopped() {
         var m = Machine()
         m.send(.sessionStarted(byPanel: false), at: 0)
         m.send(.took(.app(.zoom), pid: 1), at: 10)
-        m.send(.tick, at: 13)
-        m.send(.released(pid: 1), at: 100)
+        m.send(.released(pid: 1), at: 12) // under 3 s: no call
         m.send(.tick, at: 200)
         #expect(m.panel == nil && m.log.isEmpty)
     }
@@ -684,17 +730,80 @@ struct CallOfferTests {
         #expect(z.panel == .offer(title: "Zoom call", app: .zoom, hidesIn: 15))
     }
 
-    @Test func anAppSetToOffIsNotWatchedAndAHandStartedTranscriptStaysOrdinary() {
+    /// Off means no offers (known bugs design §4.1): the app's call still ends the transcript started by hand for it,
+    /// and is followed only while that one runs.
+    @Test(arguments: [0.0, 5]) func anAppSetToOffIsFollowedOnlyForTheEndOfATranscript(callAt: Double) {
         var m = Machine()
         m.settings.callModes = [.zoom: .offer]
-        m.teamsCall()
-        #expect(m.panel == nil && m.log.isEmpty && m.offer.current == nil)
+        m.send(.took(.app(.teams), pid: 1), at: callAt)
+        if callAt == 0 {
+            m.send(.tick, at: 3)
+            #expect(m.panel == nil && m.log.isEmpty && m.offer.current == nil && !m.offer.needsTick)
+        }
         m.send(.sessionStarted(byPanel: false), at: 5)
-        m.send(.released(pid: 1), at: 10)
-        m.send(.tick, at: 14)
-        #expect(m.panel == nil) // no "Call ended" countdown
-        #expect(m.send(.sessionFinished(entries: 0, detail: "1 min"), at: 60).isEmpty) // its note is kept
-        #expect(m.panel == .ready(detail: "1 min"))
+        m.send(.tick, at: 8)
+        #expect(m.panel == nil && m.log.isEmpty)
+        m.send(.released(pid: 1), at: 100)
+        m.send(.tick, at: 103)
+        #expect(m.panel == .ended(stopsIn: 10))
+        #expect(m.send(.tick, at: 113) == [.stop])
+    }
+
+    @Test(arguments: [CallApp.teams, .slack]) func anAppSetToOffIsLetGoWhenItsTranscriptEndsFirst(app: CallApp) {
+        var m = Machine()
+        m.settings.callModes = [.zoom: .offer]
+        m.settings.callRules = [CallRule(app: app, match: .contains, text: "sync", then: .auto)]
+        m.send(.sessionStarted(byPanel: false), at: 0)
+        m.send(.took(app == .slack ? .checked(app) : .app(app), pid: 1), at: 10)
+        m.send(.tick, at: 13)
+        m.send(.found(app, true), at: 14)
+        m.send(.sessionStopping, at: 50)
+        m.send(.sessionFinished(entries: 3, detail: "1 min"), at: 60)
+        m.send(.pressedOther, at: 61) // Close
+        #expect(m.offer.current == nil && m.panel == nil && !m.offer.needsTick)
+        m.send(.released(pid: 1), at: 100)
+        #expect(m.log.filter { $0 != .lookFor(app) }.isEmpty)
+    }
+
+    /// Also a call of the app confirmed while the transcript finishes, which is held for its offer.
+    @Test func anAppSetToOffGetsNoOfferWhenTheTranscriptHasFinished() {
+        var m = Machine()
+        m.settings.callModes = [.zoom: .offer]
+        m.send(.sessionStarted(byPanel: false), at: 0)
+        m.send(.sessionStopping, at: 5)
+        m.send(.took(.app(.teams), pid: 1), at: 10)
+        m.send(.tick, at: 13)
+        #expect(m.send(.sessionFinished(entries: 0, detail: "1 min"), at: 20) == []) // by hand, no call: its note is kept
+        #expect(m.offer.current == nil && m.panel == .ready(detail: "1 min"))
+    }
+
+    @Test func anAppTurnedOffWhileItsOfferIsUpTakesThePanelAway() {
+        var m = Machine()
+        m.teamsCall()
+        m.settings.callModes[.teams] = .off
+        #expect(m.send(.tick, at: 5) == [.record(.hidden, app: .teams)])
+        #expect(m.panel == nil && m.offer.current == nil && !m.offer.needsTick)
+    }
+
+    /// Chrome on a page that isn't Meet is looked at every 10 s: a look whose answer takes a while must not start the stop
+    /// countdown over each time.
+    @Test func theStopCountdownDoesntStartOverAtEachLookForACallNotSeen() {
+        var m = Machine()
+        m.settings.callAutoStopSeconds = 30
+        m.teamsCall()
+        m.send(.sessionStarted(byPanel: false), at: 5)
+        m.send(.took(.checked(.meet), pid: 7), at: 20)
+        m.send(.released(pid: 1), at: 100)
+        m.send(.tick, at: 103) // the countdown begins; Chrome has its 3 s, then its first look
+        var answer: Double?, stopped: Double?
+        for second in 104...200 {
+            let t = Double(second)
+            if answer == t { m.send(.found(.meet, false), at: t); answer = nil }
+            let effects = m.send(.tick, at: t)
+            if effects.contains(.lookFor(.meet)) { answer = t + 2 }
+            if effects.contains(.stop) { stopped = stopped ?? t }
+        }
+        #expect(stopped == 137) // waited for the first look's answer, at 108, then 30 s from the last tick before it
     }
 
     @Test func withRulesTheChoiceWaitsForTheName() {
