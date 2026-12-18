@@ -5,7 +5,7 @@ How every part of Shepit is made, from an idea to a release. `CLAUDE.md` links h
 The author decides three things: what is built (the spec), how it looks (the gates) and what is fixed after a review. Claude does the rest.
 
 ```
-idea → future-ideas.md → spec → plan → plan review → branch → tasks (each reviewed) → docs and version → end-of-branch reviews → pull request → the author merges → release
+idea → future-ideas.md → spec → plan → plan review → branch → tasks (each reviewed) → docs → end-of-branch reviews → version and pull request → the author merges → release
 ```
 
 ## 1. Ideas
@@ -64,16 +64,21 @@ On a branch of its own (never on `main`), one task at a time:
 ## 5. End of branch
 
 1. **Docs:** the README; `examples/settings.json` when keys changed; the part's manual checks in `docs/manual-test-checklist.md`; `docs/future-ideas.md` (the item built, "<Part>: left open"); the part in `docs/architecture.md`. `CLAUDE.md` changes only when a rule or a pointer changes, never for the state of the work.
-2. **Version:** agreed with the author; `CFBundleShortVersionString` in `app/Resources/Info.plist`, the notes in `docs/releases/<version>.md`, and the version's line at the top of `CHANGELOG.md`: what it added, in a few words.
-3. **Reviews of the whole branch** (`git diff main...HEAD`), in one round with one pick (the author, 2026-12-18). The task reviews of §4 stay as they are.
-   1. Once the docs and the version are done, Claude spawns the **code reviewer**, the **everyday reviewer** and, where the branch touches what it looks at, the **security reviewer** (§7) at the same time, without waiting to be asked. A reviewer left out is named in Progress with why. In the same message it asks the author to run `/thermo-nuclear-code-quality-review`; only the author can start it.
+2. **Reviews of the whole branch** (`git diff main...HEAD`), in one round with one pick (the author, 2026-12-18). The task reviews of §4 stay as they are.
+   1. Once the docs are done, Claude spawns the **code reviewer**, the **everyday reviewer** and, where the branch touches what it looks at, the **security reviewer** (§7) at the same time, without waiting to be asked. A reviewer left out is named in Progress with why. In the same message it asks the author to run `/thermo-nuclear-code-quality-review`; only the author can start it.
    2. When all of them have reported, Claude shows the author one numbered list, by review, most severe first, with its opinion on each finding (fix it or leave it, and why). A review that ends earlier gets no list of its own, and a point two reviews found is listed once.
    3. The author picks once; Claude fixes what was picked, runs `make test` and commits. When a fix changes logic, the task reviewer reads the fixes' diff, as in §4.
-4. **Manual checks of the branch:** each one is marked ✅ or ❌, or moves to "Need to test later" with its reason, or is removed with the author's OK.
+3. **Manual checks of the branch:** each one is marked ✅ or ❌, or moves to "Need to test later" with its reason, or is removed with the author's OK.
 
 ## 6. Pull request and release
 
 - Claude asks "open the PR?" and pushes the branch and opens it only after the author's yes. The description has **What changed** and **How it was checked** (tests, the reviews and what the author picked, the manual checks passed and those still open).
+- **The version is set here, and not before** (the author, 2026-12-18: several branches are in work at once, and which one comes first is known only now). Until then the spec, the plan and the docs say "the next version". On the author's yes Claude:
+  1. merges the latest `main` into the branch, and `make test` is green;
+  2. takes the next number free both on `main` and in the open pull requests, the middle one for a part (0.13.0 → 0.14.0) and the last one for fixes alone (0.13.1), unless the author names another;
+  3. writes it in one commit: `CFBundleShortVersionString` in `app/Resources/Info.plist`, the notes in `docs/releases/<version>.md`, and the version's line at the top of `CHANGELOG.md`: what it added, in a few words.
+
+  When another pull request is merged first, the branch takes `main` again, and a new number if its own is no longer above `main`'s.
 - The author merges in the GitHub web UI. Claude never merges: not with `gh`, the API or locally, and doesn't offer to.
 - `.github/workflows/release.yml` sees the new version in `Info.plist` on `main` and makes the tag `v<version>` and the release with `docs/releases/<version>.md`; a version already released is skipped.
 - After the merge: `git switch main && git pull --ff-only`.
