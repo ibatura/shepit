@@ -228,13 +228,16 @@ extension AppHost {
             defer { self.mainWindow.navigation.finished(running: id) } // every way out; a meeting just added has done it
             let recognised = if let id { await self.recognisePeople(id) } else { 0 }
             let detail = CallOffer.readyDetail(title: title, duration: record.duration, speakers: record.speakers, recognised: recognised)
-            let effects = self.callEvent(.sessionFinished(entries: session.entries, detail: detail))
+            let problem = session.undetected.map { _ in String(localized: "People not told apart") }
+            let effects = self.callEvent(.sessionFinished(entries: session.entries, detail: detail, problem: problem))
             guard !effects.contains(.removeEmptyNote) else { return }
             if session.entries == 0 { id = list() }
             self.recordMeeting(record)
             guard id != nil else { return } // its warning stays on screen
             // The call panel says "Transcript ready", unless an offer or a stop countdown is in its place.
-            if case .ready = self.callOffer.panel {} else { self.panel.message("Transcript ready", detail: detail, symbol: .ready) }
+            if case .ready = self.callOffer.panel { return }
+            self.panel.message("Transcript ready", detail: [problem, detail].compactMap { $0 }.joined(separator: " · "),
+                               symbol: problem == nil ? .ready : .warning)
         }
         recorder.onDictationStart = { [weak session] in session?.dictationStarted(at: $0) }
         recorder.onDictationEnd = { [weak session] in session?.dictationEnded(at: $0) }
@@ -299,7 +302,7 @@ extension AppHost {
         // Never dictation's `language`: each phrase sets the session's below.
         let template = meeting.apply(to: request([], language: settings.meetingLanguage, segments: true))
         let windows = settings.rememberVoices // voices are kept only while it is on (voices design §4)
-        let speakers: (@Sendable ([Float]) async throws -> Diarization)? =
+        let speakers: SpeakerDetection.Detect? =
             MeetingModel.diarization.isDownloaded() ? { @Sendable samples in try await Diarizer.run(samples, windows: windows) } : nil
         return MeetingServices(
             makeVAD: { SileroDetector(vad: try SileroVAD()) },

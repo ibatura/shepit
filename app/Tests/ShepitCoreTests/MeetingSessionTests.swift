@@ -84,7 +84,8 @@ struct MeetingSessionTests {
         let root: URL
         var notices: [String] = []
         var note: String { (try? String(contentsOf: config.noteFile, encoding: .utf8)) ?? "<missing>" }
-        var body: String { MeetingPage.copied(note, lines: []) }
+        /// The note's entries, without the line that says nobody was told apart: most tests run without a speaker model.
+        var body: String { MeetingNote.Undetected.allCases.reduce(MeetingPage.copied(note, lines: [])) { $0.replacingOccurrences(of: $1.line, with: "") } }
     }
 
     private func rig(vad: @escaping @Sendable () -> any VoiceDetector = { FakeVAD() },
@@ -495,17 +496,34 @@ struct MeetingSessionTests {
         #expect(speakers.heard.allSatisfy { $0.allSatisfy { $0 == 0 || abs($0 - 0.5) < 0.01 } })
     }
 
-    @Test func failedSpeakerDetectionKeepsLiveLabelsAndStillDeletesAudio() async throws {
-        var r = rig(speakers: { _ in throw MeetingError("model broke") })
+    /// Known bugs design §4.2: the live labels stay, and the note's last line says why.
+    @Test(arguments: [MeetingNote.Undetected.failed, .tooShort, .noModel])
+    func nobodyToldApartIsSaidInTheNote(why: MeetingNote.Undetected) async throws {
+        let r = switch why {
+        case .failed: rig(speakers: { _ in throw MeetingError("model broke") })
+        case .tooShort: rig(speakers: { _ in Diarization(turns: []) })
+        default: rig(speakers: nil)
+        }
         defer { try? FileManager.default.removeItem(at: r.root) }
-        let notices = collectNotices(&r)
+        var record: MeetingRecord?
+        r.session.onFinished = { record = $0 }
         try r.session.start()
         talk(r)
         await r.session.stop()
-        #expect(r.body.contains("[Participants] 2026-07-31 18:22:31"))
-        #expect(notices().contains("Speakers not detected: model broke"))
+        #expect(r.note.contains("[Participants] 2026-07-31 18:22:31"))
+        #expect(r.note.hasSuffix("їхній текст\n\(why.line)") && r.session.undetected == why)
         #expect(!FileManager.default.fileExists(atPath: r.config.sessionDir.path))
-        #expect(r.session.state == .done(speakers: nil))
+        #expect(r.session.state == .done(speakers: nil) && record?.speakers == nil && record?.diarizationSeconds == nil)
+    }
+
+    @Test func aCallWithoutALineHasNobodyToTellApart() async throws {
+        let r = rig(speakers: nil)
+        defer { try? FileManager.default.removeItem(at: r.root) }
+        try r.session.start()
+        r.mic.push(seconds(0.5) + seconds(1, 0.5) + seconds(2.5))
+        r.call.push(seconds(4))
+        await r.session.stop()
+        #expect(r.session.undetected == nil && !r.note.contains("⚠"))
     }
 
     @Test func missingSpeakerModelStillStartsWithANotice() throws {
@@ -513,7 +531,7 @@ struct MeetingSessionTests {
         defer { try? FileManager.default.removeItem(at: r.root) }
         let notices = collectNotices(&r)
         try r.session.start()
-        #expect(notices() == ["Speakers won't be detected: download the speaker model in Settings → Meetings"])
+        #expect(notices() == ["Speakers won't be detected: download the speaker model in Settings → Engines and models"])
     }
 
     @Test func dictationAudioIsLeftOutOfTheTranscript() async throws {

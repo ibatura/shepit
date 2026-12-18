@@ -20,11 +20,11 @@ public struct MeetingServices: Sendable {
     /// when the phrase's turn comes ("uk", "en", "auto").
     public var transcribe: @Sendable ([Float], String?, String) async throws -> Transcript
     /// nil when the speaker model isn't downloaded: labels stay live. Windows only while Remember voices is on.
-    public var speakers: (@Sendable ([Float]) async throws -> Diarization)?
+    public var speakers: SpeakerDetection.Detect?
 
     public init(makeVAD: @escaping @Sendable () throws -> any VoiceDetector,
                 transcribe: @escaping @Sendable ([Float], String?, String) async throws -> Transcript,
-                speakers: (@Sendable ([Float]) async throws -> Diarization)?) {
+                speakers: SpeakerDetection.Detect?) {
         self.makeVAD = makeVAD
         self.transcribe = transcribe
         self.speakers = speakers
@@ -157,6 +157,8 @@ public final class MeetingSession {
     /// The lines' voice samples by their place in the note, once speakers are detected with windows (voices design §4):
     /// the call's from the call audio, yours from the microphone's.
     public private(set) var samples: [MeetingNote.Place: VoiceSample] = [:]
+    /// Why nobody of the call was told apart, once it is finished (known bugs design §4.2); nil also when nobody spoke there.
+    public private(set) var undetected: MeetingNote.Undetected?
 
     public let config: MeetingConfig
     public var title: String? { config.title }
@@ -274,7 +276,7 @@ public final class MeetingSession {
         }
         state = .recording(elapsed: 0, waiting: 0)
         if services.speakers == nil {
-            onNotice?(String(localized: "Speakers won't be detected: download the speaker model in Settings → Meetings"))
+            onNotice?(String(localized: "Speakers won't be detected: download the speaker model in Settings → Engines and models"))
         }
     }
 
@@ -580,19 +582,30 @@ public final class MeetingSession {
         var diarizationSeconds: Double?
         do { try callWAV?.finish() } catch {}
         callWAV = nil
-        if let detect = services.speakers, !callAudioBroken, written.contains(where: { $0.stream == .call }) {
-            state = .detectingSpeakers
-            do {
-                let samples = try WAV.read(config.sessionDir.appending(path: "call.wav"))
+        let callLines = written.filter { $0.stream == .call }.map(\.offsets)
+        if !callLines.isEmpty {
+            if callAudioBroken {
+                undetected = .noAudio
+            } else {
+                if services.speakers != nil { state = .detectingSpeakers }
                 let began = Date()
-                let diarization = try await detect(samples)
+                let result = await SpeakerDetection.run(config.sessionDir.appending(path: "call.wav"), lines: callLines, detect: services.speakers)
                 guard !interrupted else { return }
-                diarizationSeconds = Date().timeIntervalSince(began)
-                speakers = try relabel(diarization.turns)
-                self.samples = lineSamples(of: .call) { Voices.lineSamples($0, diarization) }
-            } catch {
-                onNotice?(String(localized: "Speakers not detected: \(error.localizedDescription)"))
+                switch result {
+                case .success(let found):
+                    diarizationSeconds = Date().timeIntervalSince(began)
+                    do {
+                        speakers = try relabel(found.labels)
+                        samples = lineSamples(of: .call) { _ in found.samples }
+                    } catch { // the note can't be read or written
+                        NSLog("Shepit speaker labels: %@", loggable(error))
+                        undetected = .failed
+                    }
+                case .failure(let why):
+                    undetected = why
+                }
             }
+            if let undetected { try? writer.append(undetected.line) }
         }
         let micKept = micWAV?.samples ?? 0
         let micWhole = micWAV.map { (try? $0.finish()) != nil } ?? false
@@ -627,10 +640,8 @@ public final class MeetingSession {
         if changed != note { try? Data(changed.utf8).write(to: config.noteFile, options: .atomic) }
     }
 
-    /// Person N labels into the note; returns how many remote speakers were found.
-    private func relabel(_ turns: [SpeakerTurn]) throws -> Int {
-        let callEntries = written.filter { $0.stream == .call }
-        let labels = Speakers.assign(callEntries.map(\.offsets), turns: turns)
+    /// The call lines' `Person N` labels into the note; returns how many remote speakers there are.
+    private func relabel(_ labels: [String?]) throws -> Int {
         var next = labels.makeIterator()
         let entries = written.map { (timestamp: $0.entry.timestamp, label: $0.stream == .call ? next.next() ?? nil : nil) }
         guard FileManager.default.fileExists(atPath: config.noteFile.path) else { return Set(labels.compactMap { $0 }).count }

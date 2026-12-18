@@ -151,6 +151,13 @@ struct MeetingNoteTests {
         #expect(body("звичайний текст") == "звичайний текст")
     }
 
+    @Test(arguments: MeetingNote.Undetected.allCases) func whyNobodyWasToldApartReadsBack(why: MeetingNote.Undetected) throws {
+        let note = "---\ndate: 2026-07-31\n---\n" + MeetingNote.entry(label: "Participants", at: Date(), text: "hi") + why.line
+        let last = try #require(MeetingNote.parse(note).entries.last)
+        #expect(last.label == nil && MeetingNote.Undetected(line: last.text) == why && !why.text.isEmpty)
+        #expect(MeetingNote.Undetected(line: "⚠ Recording interrupted at 10:00:00") == nil)
+    }
+
     @Test func noticeLines() {
         #expect(MeetingNote.interruptedLine(at: at(15, 4, 9), calendar: calendar) == "⚠ Recording interrupted at 15:04:09\n")
         #expect(MeetingNote.stoppedLine(.mine, at: at(15, 4, 9), calendar: calendar) == "⚠ The microphone stopped recording at 15:04:09\n")

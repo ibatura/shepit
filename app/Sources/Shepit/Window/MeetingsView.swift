@@ -256,6 +256,7 @@ private struct FinishedMeeting: View {
                         Button("Remove note from list…") { model.question = .remove(meeting) }
                     }
                 case .page(let page):
+                    if let why = page.undetected { UndetectedBox(why: why) }
                     people(page)
                     Caption("Transcript · click a line to give it to someone else or delete it")
                     LazyVStack(alignment: .leading, spacing: 4) {
@@ -445,6 +446,22 @@ private struct FinishedMeeting: View {
             guard let text = await model.copyText(meeting) else { return }
             actions.perform(.copyText(text))
         }
+    }
+}
+
+/// Nobody of the call was told apart (known bugs design §4.2): why, in red.
+private struct UndetectedBox: View {
+    let why: MeetingNote.Undetected
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Label("People not told apart", systemImage: "exclamationmark.triangle").fontWeight(.semibold).foregroundStyle(.red)
+            Text(why.text)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .background(Color.red.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.red.opacity(0.4)))
     }
 }
 

@@ -68,6 +68,34 @@ public enum MeetingNote {
         return "⚠ \(what) at \(clock(calendar.dateComponents([.hour, .minute, .second], from: time)))\n"
     }
 
+    /// Why nobody of the call was told apart (known bugs design §4.2): a ⚠ line at the note's end, from which the window
+    /// draws its red box. The raw values are the note's words, English as its others.
+    public enum Undetected: String, CaseIterable, Error, Sendable {
+        case tooShort = "nobody spoke long enough at a time"
+        case noModel = "the speaker detection model isn't downloaded"
+        case noAudio = "the call's audio couldn't be written"
+        case failed = "speaker detection failed"
+
+        private static let start = "⚠ Speakers not detected: "
+        public var line: String { Self.start + rawValue + "\n" }
+
+        /// nil for any other line.
+        public init?(line: String) {
+            guard line.hasPrefix(Self.start) else { return nil }
+            self.init(rawValue: String(line.dropFirst(Self.start.count)))
+        }
+
+        /// As the window says it.
+        public var text: String {
+            switch self {
+            case .tooShort: String(localized: "Nobody spoke long enough at a time to tell the voices apart.")
+            case .noModel: String(localized: "The speaker detection model isn't downloaded.")
+            case .noAudio: String(localized: "The call's audio couldn't be written.")
+            case .failed: String(localized: "Speaker detection failed.")
+            }
+        }
+    }
+
     /// A YAML double-quoted string.
     private static func quoted(_ text: String) -> String {
         "\"" + text.replacingOccurrences(of: #"\"#, with: #"\\"#).replacingOccurrences(of: #"""#, with: #"\""#) + "\""

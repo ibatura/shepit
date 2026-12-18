@@ -4973,6 +4973,16 @@
         }
       }
     },
+    "Nobody spoke long enough at a time to tell the voices apart." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ніхто не говорив досить довго підряд, щоб розрізнити голоси."
+          }
+        }
+      }
+    },
     "None" : {
       "localizations" : {
         "uk" : {
@@ -5433,6 +5443,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Люди"
+          }
+        }
+      }
+    },
+    "People not told apart" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Людей не розрізнено"
           }
         }
       }
@@ -6553,12 +6573,22 @@
         }
       }
     },
-    "Speakers not detected: %@" : {
+    "Speaker detection failed." : {
       "localizations" : {
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Мовців не визначено: %@"
+            "value" : "Визначення мовців не вдалося."
+          }
+        }
+      }
+    },
+    "Speakers won't be detected: download the speaker model in Settings → Engines and models" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мовців не буде визначено: завантажте модель мовців у Налаштуваннях → Рушії та моделі"
           }
         }
       }
@@ -6944,6 +6974,16 @@
         }
       }
     },
+    "The call's audio couldn't be written." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Звук дзвінка не вдалося записати."
+          }
+        }
+      }
+    },
     "The checked people are named %@ in their meetings; the unchecked ones aren't suggested again." : {
       "localizations" : {
         "uk" : {
@@ -7138,6 +7178,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Той самий рушій і модель можуть виконувати кілька задач; у памʼять вони завантажуються один раз."
+          }
+        }
+      }
+    },
+    "The speaker detection model isn't downloaded." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Модель визначення мовців не завантажено."
           }
         }
       }

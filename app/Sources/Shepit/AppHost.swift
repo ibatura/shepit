@@ -43,6 +43,8 @@ final class AppHost: ControllerHost {
     var callNameLookup: Task<Void, Never>?
     /// The app whose call `callNameLookup` looks for.
     var callNameApp: CallApp?
+    /// The app whose call starts once macOS's microphone prompt is answered; nil while none is up for a call.
+    var waitsForMicrophone: CallApp?
     /// Start from the menu is under way (its scan, its name dialog): an automatic start stays out.
     var startingByHand = false
     private lazy var settingsModel = SettingsModel(store: settingsStore, dictionaryStore: dictionaryStore)

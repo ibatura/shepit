@@ -16,17 +16,18 @@ public struct SpeakerTurn: Equatable, Sendable {
 public enum Speakers {
     public static let nearestWithin = 2.0
 
-    /// `Person N` for each call entry (offsets in seconds, in note order), numbered by first appearance; nil = no speaker found.
-    public static func assign(_ entries: [Range<Double>], turns: [SpeakerTurn]) -> [String?] {
+    /// `Person N` for each call entry (offsets in seconds, in note order), numbered by first appearance; nil = no speaker
+    /// found: none overlaps it or is nearer than `within`.
+    public static func assign(_ entries: [Range<Double>], turns: [SpeakerTurn], within: Double = nearestWithin) -> [String?] {
         var numbers: [String: Int] = [:]
         return entries.map { entry in
-            guard let speaker = speaker(for: entry, turns: turns) else { return nil }
+            guard let speaker = speaker(for: entry, turns: turns, within: within) else { return nil }
             if numbers[speaker] == nil { numbers[speaker] = numbers.count + 1 }
             return "Person \(numbers[speaker]!)"
         }
     }
 
-    static func speaker(for entry: Range<Double>, turns: [SpeakerTurn]) -> String? {
+    static func speaker(for entry: Range<Double>, turns: [SpeakerTurn], within: Double = nearestWithin) -> String? {
         let ordered = turns.sorted { $0.start < $1.start }
         // Overlap summed per speaker: diarizers often split one speaker's speech into short turns.
         var overlap: [String: Double] = [:]
@@ -41,7 +42,7 @@ public enum Speakers {
             return order.first { overlap[$0] == overlap[best] } // the earliest speaker on a tie
         }
         func distance(_ t: SpeakerTurn) -> Double { max(t.start - entry.upperBound, entry.lowerBound - t.end, 0) }
-        guard let nearest = ordered.min(by: { distance($0) < distance($1) }), distance(nearest) <= nearestWithin else { return nil }
+        guard within > 0, let nearest = ordered.min(by: { distance($0) < distance($1) }), distance(nearest) <= within else { return nil }
         return nearest.speaker
     }
 

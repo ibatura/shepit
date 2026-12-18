@@ -112,10 +112,16 @@ extension AppHost {
     /// The first meeting on a new Mac (known bugs design §7): the start waits for macOS's microphone prompt, then goes on
     /// with the call as it is by then. Refused, it fails as any other and says where to allow it.
     private func startOnceAllowed(_ app: CallApp) {
+        let asking = waitsForMicrophone != nil
+        waitsForMicrophone = app
+        guard !asking else { return } // a second Start while the prompt is up: its answer starts the latest one
         panel.message("Allow the microphone", detail: String(localized: "The transcript starts once it is allowed."), symbol: .info)
         Task {
             _ = await Permissions.askMicrophone()
-            callEvent(callOffer.current?.app == app ? .startCurrent : .startRefused) // refused: the call is over
+            let app = waitsForMicrophone
+            waitsForMicrophone = nil
+            // Forgotten when its call is over, or when macOS gave no answer (it would only be asked again).
+            callEvent(callOffer.current?.app == app && !Permissions.microphoneNotAsked ? .startCurrent : .startRefused)
         }
     }
 }

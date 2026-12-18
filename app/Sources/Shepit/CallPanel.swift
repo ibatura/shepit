@@ -171,6 +171,7 @@ private struct CallPanelView: View {
             VStack(alignment: .leading, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(text.title).font(.headline).lineLimit(1)
+                    if let problem = text.problem { Text(problem).font(.subheadline).foregroundStyle(.red).lineLimit(1) }
                     Text(text.status).font(.subheadline).foregroundStyle(.secondary).lineLimit(1).monospacedDigit()
                 }
                 if text.seconds != nil {
@@ -223,6 +224,8 @@ enum CallPanelTest {
             + count(from: 20, to: 0).map { .autoStart(title: CallApp.meet.callName, app: .meet, startsIn: $0) }
             + count(from: 10, to: 5).map { .ended(stopsIn: $0) }
             + Array(repeating: .ready(detail: CallOffer.readyDetail(title: nil, duration: 42 * 60, speakers: 3)), count: 4)
+            + Array(repeating: .ready(detail: CallOffer.readyDetail(title: "Weekly sync", duration: 42 * 60, speakers: nil),
+                                      problem: String(localized: "People not told apart")), count: 8)
         let run = Run(panel: panel, states: states)
         run.ticker = TimerBox(repeating: 1, underDialogs: true) { run.step() }
         run.step()

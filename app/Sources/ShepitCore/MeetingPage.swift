@@ -54,11 +54,16 @@ public enum MeetingPage {
         public var canReset: Bool
         /// The rows read together as one person's paragraph (transcript format design §5), every row in one range.
         public var paragraphs: [Range<Int>]
+        /// Why nobody of the call was told apart, while a line is still under the call's label (known bugs design §4.2).
+        public var undetected: MeetingNote.Undetected?
     }
 
     /// `start`: the meeting's, for lines keyed by their time from the start.
     public static func page(people: [Person], lines: [Line], you: String?, entries: [MeetingNote.Entry], start: Date? = nil) -> Page {
         let names = shownNames(people)
+        // Its own box, not a line of the transcript: taken out before anything counts the entries.
+        func undetected(_ entry: MeetingNote.Entry) -> MeetingNote.Undetected? { entry.label == nil ? .init(line: entry.text) : nil }
+        let why = entries.lazy.compactMap(undetected).first, entries = entries.filter { undetected($0) == nil }
         let paired = pair(entries, lines)
         var words: [String: Int] = [:]
         for (entry, line) in zip(entries, paired) where !MeetingQueue.isFailedText(entry.text) {
@@ -82,7 +87,8 @@ public enum MeetingPage {
                 text: entry.text, place: line?.place, person: line?.current)
         }
         return Page(people: rows, rows: transcript, canReset: lines.contains { $0.original != $0.current },
-                    paragraphs: paragraphs(entries, paired, start: start))
+                    paragraphs: paragraphs(entries, paired, start: start),
+                    undetected: lines.contains { MeetingNote.isCallLabel($0.current) } ? why : nil)
     }
 
     /// Recognise voices again's alert (meeting page design §6.2): who it named, or the first reason nobody was.

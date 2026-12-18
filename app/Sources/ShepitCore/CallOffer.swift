@@ -80,7 +80,8 @@ public struct CallOffer: Sendable {
         case startRefused
         /// Stop was pressed or the session stopped by itself: it is finishing.
         case sessionStopping
-        case sessionFinished(entries: Int, detail: String)
+        /// `problem`: what went wrong with it, in the interface language ("People not told apart").
+        case sessionFinished(entries: Int, detail: String, problem: String? = nil)
         /// Once a second while `needsTick`.
         case tick
     }
@@ -92,8 +93,8 @@ public struct CallOffer: Sendable {
         case autoStart(title: String, app: CallApp, startsIn: Int)
         /// Keep recording · Stop now.
         case ended(stopsIn: Int)
-        /// Name people · Close.
-        case ready(detail: String)
+        /// Name people · Close. With a `problem` it stays until a button, or the next call's offer.
+        case ready(detail: String, problem: String? = nil)
     }
 
     public enum Outcome: String, Sendable, CaseIterable { case started, startedAutomatically, dismissed, hidden }
@@ -187,7 +188,8 @@ public struct CallOffer: Sendable {
     /// The calls that gave their place and still hold the microphone, the latest last: each comes back as answered.
     private var earlier: [Call] = []
     private var session: Session?
-    private var ready: (until: Date, detail: String)?
+    /// `until` nil: until a button (a problem mustn't go unseen).
+    private var ready: (until: Date?, detail: String, problem: String?)?
     /// A start asked of the host and not confirmed or refused yet: macOS's microphone prompt can take a while. `outcome`:
     /// how its offer ended; nil for Home's Start of a call answered before.
     private var starting: (outcome: Outcome?, app: CallApp)?
@@ -240,7 +242,7 @@ public struct CallOffer: Sendable {
     /// Whether time alone can change anything: without it no timer needs to run.
     public var needsTick: Bool {
         (call.map { ($0.phase != .quiet && $0.phase != .held) || $0.releasedAt != nil } ?? false) || newer != nil
-            || session?.endingSince != nil || ready != nil
+            || session?.endingSince != nil || ready?.until != nil
     }
 
     /// `pointerOnPanel`: the pointer is on the panel, or about to be. Its countdowns wait for it, `pointerWait` at most
@@ -333,7 +335,8 @@ public struct CallOffer: Sendable {
             if case .offered = call?.phase {
                 effects.append(start(app, .started, settings)) // counted like its offer's Start
             } else {
-                starting = starting ?? (nil, app) // the offer was answered already, or never shown; or this start waited for a prompt
+                // The offer was answered already, or never shown; or this is its start again, after macOS's prompt.
+                if starting?.app != app { starting = (nil, app) }
                 effects.append(.start(title: call?.title, app: app, language: language(settings)))
             }
         case .pressedOther:
@@ -370,11 +373,11 @@ public struct CallOffer: Sendable {
             starting = nil
         case .sessionStopping:
             session?.end = .stopping
-        case .sessionFinished(let entries, let detail):
+        case .sessionFinished(let entries, let detail, let problem):
             if session?.ours == true, entries == 0 {
                 effects.append(.removeEmptyNote)
             } else {
-                ready = (panelTime(now) + Self.readySeconds, detail)
+                ready = (problem == nil ? panelTime(now) + Self.readySeconds : nil, detail, problem)
             }
             session = nil
             if let call, call.phase == .held, follows(call.source, settings) { effects += offer(now, settings) }
@@ -404,9 +407,7 @@ public struct CallOffer: Sendable {
             return []
         }
         // An app before a checked holder, then the one looked at longest ago, so that two unseen ones take turns.
-        let others = holders.filter { holder in
-            holder.value.kind != call.source.kind && follows(holder.value, settings) && !earlier.contains { $0.pid == holder.key }
-        }
+        let others = holders.filter { $0.value.kind != call.source.kind && follows($0.value, settings) && !answered($0.value) }
         func order(_ pid: Int32, _ source: CallSource) -> (Int, Date, Int32) { (source.app == nil ? 1 : 0, lastLook[pid] ?? .distantPast, pid) }
         if let first = others.min(by: { order($0.key, $0.value) < order($1.key, $1.value) }), first.key != newer?.pid {
             let waits = if case .checking(_?) = newer?.phase { true } else { newer == nil }
@@ -509,6 +510,7 @@ public struct CallOffer: Sendable {
         guard let app = call?.app else { return }
         let choice = settings.callChoice(app: app, name: call?.title), time = panelTime(now)
         call?.phase = choice == .off ? .quiet : .offered(since: time, auto: choice == .auto)
+        if choice != .off, ready?.problem != nil { ready = nil } // its place is taken for good; the meeting's page says it too
     }
 
     /// The clock of the panel's countdowns (offer, start, stop, ready): it stands while the pointer is on the panel.
@@ -531,7 +533,11 @@ public struct CallOffer: Sendable {
                 call = nil
             }
         }
-        if call == nil, let next = nextHolder(settings) { begin(next.pid, next.source, now) }
+        if call == nil, let next = nextHolder(settings) {
+            begin(next.pid, next.source, now)
+            // A call that comes back: its name may not have been found before its place was taken.
+            if session == nil, call?.phase == .quiet, call?.title == nil { effects.append(.lookForName) }
+        }
         // While a new holder may still turn out to be a call, the stop countdown waits.
         if let current = call, current.releasedAt == nil, session?.endingSince != nil, !notCalls.contains(current.pid),
            current.phase == .pending || current.phase == .checking(next: nil) {
@@ -565,16 +571,19 @@ public struct CallOffer: Sendable {
             effects.append(.stop)
             session?.end = .stopping
         }
-        if let shown = ready, time >= shown.until { ready = nil }
+        if let until = ready?.until, time >= until { ready = nil }
         return effects
     }
+
+    /// Whether the app's call gave its place and is still open. By app: another of its processes is the same call.
+    private func answered(_ source: CallSource) -> Bool { earlier.contains { $0.source.kind == source.kind } }
 
     /// The holder that becomes the call once there is none: an app before a checked one, the one already on its way first,
     /// then the lowest pid. A call that gave its place comes back before a checked holder nobody has seen a call behind,
     /// unless a transcript runs: then the new one may be where it goes on.
     private func nextHolder(_ settings: Settings) -> (pid: Int32, source: CallSource)? {
         func order(_ pid: Int32, _ source: CallSource) -> (Int, Int, Int32) { (source.app == nil ? 1 : 0, pid == newer?.pid ? 0 : 1, pid) }
-        let unanswered = holders.filter { holder in follows(holder.value, settings) && !earlier.contains { $0.pid == holder.key } }
+        let unanswered = holders.filter { follows($0.value, settings) && !answered($0.value) }
             .min { order($0.key, $0.value) < order($1.key, $1.value) }
         if let unanswered, unanswered.value.app != nil || session != nil || earlier.isEmpty { return (unanswered.key, unanswered.value) }
         return earlier.last.map { ($0.pid, $0.source) }
@@ -589,7 +598,7 @@ public struct CallOffer: Sendable {
             if auto { return .autoStart(title: title, app: app, startsIn: left(settings.callAutoStartSeconds, since)) }
             return .offer(title: title, app: app, hidesIn: settings.callOfferSeconds == 0 ? nil : left(settings.callOfferSeconds, since))
         }
-        return ready.map { .ready(detail: $0.detail) }
+        return ready.map { .ready(detail: $0.detail, problem: $0.problem) }
     }
 }
 
@@ -608,6 +617,8 @@ extension CallOffer.Panel {
     /// What the floating panel says (visual style §6). `seconds` is the countdown behind the progress bar.
     public struct Text: Equatable, Sendable {
         public var title, status: String
+        /// In red under the title.
+        public var problem: String?
         public var seconds: Int?
         public var main, other: String
     }
@@ -623,8 +634,8 @@ extension CallOffer.Panel {
         case .ended(let stopsIn):
             Text(title: String(localized: "Call ended"), status: String(localized: "Transcript stops in \(stopsIn) s", comment: "not a count: s is seconds"),
                  seconds: stopsIn, main: String(localized: "Keep recording"), other: String(localized: "Stop now"))
-        case .ready(let detail):
-            Text(title: String(localized: "Transcript ready"), status: detail, seconds: nil,
+        case .ready(let detail, let problem):
+            Text(title: String(localized: "Transcript ready"), status: detail, problem: problem, seconds: nil,
                  main: String(localized: "Name people"), other: String(localized: "Close"))
         }
     }
