@@ -299,6 +299,21 @@ struct MeetingVoicesTests {
         #expect(try [a, b, c].map { try store.people($0.id)[0].name } == ["Olena", "Olena", "Olena"])
     }
 
+    /// Known bugs design §5: only the view hid the controls.
+    @Test func youAreNeitherRenamedNorMergedIntoSomeone() throws {
+        let (store, dir) = setUp()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let a = try meeting(store, dir, "a", start: start, labels: ["Me", "Person 1"], voices: [:])
+        try name(store, a, "Person 1", "Olena")
+        let people = try store.people(a.id), lines = try store.lines(a.id), note = try String(contentsOf: URL(fileURLWithPath: a.path), encoding: .utf8)
+        let you = try #require(people[0].person), olena = try #require(people[1].person)
+        #expect(throws: MeetingStore.YouStays.self) { try store.rename(person: you, to: "Someone") }
+        #expect(throws: MeetingStore.YouStays.self) { try store.merge(person: you, into: olena, myName: "Me") }
+        #expect(try store.people(a.id) == people)
+        #expect(try store.lines(a.id) == lines)
+        #expect(try String(contentsOf: URL(fileURLWithPath: a.path), encoding: .utf8) == note)
+    }
+
     @Test func mergeMovesEveryMeetingOfThePersonToTheOther() throws {
         let (store, dir) = setUp()
         defer { try? FileManager.default.removeItem(at: dir) }

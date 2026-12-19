@@ -103,7 +103,7 @@ private struct SectionList: View {
         if iconsOnly {
             label.labelStyle(.iconOnly).help(section.title).tag(section)
         } else {
-            label.tag(section)
+            label.lineLimit(1).tag(section) // "Meet-ings" at the narrowest window
         }
     }
 }

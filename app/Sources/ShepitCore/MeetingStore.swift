@@ -209,10 +209,21 @@ public final class MeetingStore {
     }
 
     /// Links a meeting's person to the person with that name, or to a new one (voices design §5); nil: no name, it shows
-    /// its label. "you" keeps the name for this note only: the author is You whatever the name.
+    /// its label, and a label that is a name itself ("[Olena]" of a note added by hand) becomes the next free "Person N"
+    /// (known bugs design §5). "you" keeps the name for this note only: the author is You whatever the name.
     public func setName(_ meeting: Int, person key: String, to name: String?) throws {
         try transaction {
             if try sqlite.rows("SELECT 1 FROM meetings WHERE id = ? AND you = ?", [meeting, key], read: { $0.int(0) }).isEmpty {
+                var key = key
+                if name == nil, Names.key(key) != nil {
+                    let label = try nextPerson(meeting)
+                    try sqlite.run("UPDATE people SET key = ? WHERE meeting = ? AND key = ?", [label, meeting, key])
+                    try sqlite.run("UPDATE OR IGNORE declined SET key = ? WHERE meeting = ? AND key = ?", [label, meeting, key])
+                    for column in ["original", "current"] {
+                        try sqlite.run("UPDATE lines SET \(column) = ? WHERE meeting = ? AND \(column) = ?", [label, meeting, key])
+                    }
+                    key = label
+                }
                 try link(meeting, key: key, to: name.flatMap(personID(named:)))
                 try dropUnlistedPersons()
             } else {
@@ -261,10 +272,14 @@ public final class MeetingStore {
 
     /// A new person with the next free "Person N"; it has no lines until one is given to it.
     public func newPerson(_ meeting: Int) throws -> String {
-        let taken = try people(meeting).compactMap { $0.key.wholeMatch(of: /Person (\d+)/).flatMap { Int($0.1) } }
-        let key = "Person \((taken.max() ?? 0) + 1)"
+        let key = try nextPerson(meeting)
         try sqlite.run("INSERT INTO people (meeting, key) VALUES (?, ?)", [meeting, key])
         return key
+    }
+
+    private func nextPerson(_ meeting: Int) throws -> String {
+        let taken = try people(meeting).compactMap { $0.key.wholeMatch(of: /Person (\d+)/).flatMap { Int($0.1) } }
+        return "Person \((taken.max() ?? 0) + 1)"
     }
 
     /// Every line back to the person speaker detection gave it. Names stay.

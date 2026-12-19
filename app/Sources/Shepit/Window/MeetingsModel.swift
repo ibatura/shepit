@@ -204,8 +204,10 @@ final class MeetingsModel {
     func name(_ meeting: Int, person: String, typed: String) async {
         let people = (try? store.people(meeting)) ?? []
         let name = MeetingPage.name(typed)
-        // Unchanged when it shows the same: a person without a name shows its label.
-        guard (name ?? person) != (people.first { $0.key == person }?.name ?? person) else { return }
+        // Unchanged when it shows the same: a person without a name shows its label. A cleared name is a change, also one
+        // that is the label's.
+        let now = people.first { $0.key == person }?.name
+        guard name != now, name != person || now != nil else { return }
         if let name, let other = MeetingPage.clash(people: people, lines: (try? store.lines(meeting)) ?? [], person: person, name: name) {
             question = .merge(meeting: meeting, person: person, into: other, name: name)
             return
@@ -321,7 +323,7 @@ final class MeetingsModel {
         let lines = Result { try store.lines(id) }, people = (try? store.people(id)) ?? []
         importBusy = true
         let aligned = await Task.detached {
-            Result { try NameImport.align(lines.get(), start: meeting.start, SpeakerTranscript.cues(contentsOf: file)) }
+            Result { try NameImport.align(lines.get(), start: meeting.start, duration: meeting.duration, SpeakerTranscript.cues(contentsOf: file)) }
         }.value
         importBusy = false
         guard selection == .meeting(id) else { return } // another meeting was chosen meanwhile
@@ -452,8 +454,9 @@ final class MeetingsModel {
         return value
     }
 
+    /// `title` names the note, so a note that couldn't be changed gives only the reason.
     private func failed(_ title: LocalizedStringResource, _ error: Error) {
-        notice = Notice(title: String(localized: title), message: error.localizedDescription)
+        notice = Notice(title: String(localized: title), message: (error as? MeetingStore.NoteNotChanged)?.reason ?? error.localizedDescription)
     }
 
     private func file(_ path: String) -> String { URL(fileURLWithPath: path).lastPathComponent }

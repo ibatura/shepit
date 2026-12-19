@@ -98,6 +98,26 @@ struct MeetingsModelTests {
         #expect(on.notice == .init(title: "Nobody recognised", message: "Everyone here has a name."))
     }
 
+    /// Known bugs design §5: a note added by hand with "[Olena]". Cleared, the name field used to do nothing.
+    @Test func clearingANameThatIsTheLabelMakesAPersonWithoutAName() async throws {
+        let (model, store, _, _, dir) = try rig()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let file = dir.appending(path: "hand.md")
+        try Data(note.replacingOccurrences(of: "[Person 2]", with: "[Olena]").utf8).write(to: file)
+        let id = try #require(try store.add(note: file, you: "Ivan"))
+        model.reload()
+        await model.name(id, person: "Olena", typed: "Olena")
+        #expect(model.edits == 0)
+        await model.name(id, person: "Olena", typed: "")
+        #expect(try headers(file).map { $0.prefix { $0 != "]" } } == ["[Ivan", "[Person 1", "[Person 2", "[Person 1"])
+        #expect(try store.people(id).first { $0.key == "Person 2" } == .init(key: "Person 2", name: nil))
+        #expect(try store.people(id).count == 3)
+        try store.change([try #require(try store.meeting(id))]) { try store.reset(id) }
+        #expect(try store.lines(id).map(\.current) == ["Ivan", "Person 1", "Person 2", "Person 1"]) // no way back to the label
+        await model.name(id, person: "Person 2", typed: "")
+        #expect(model.edits == 1) // it has none already
+    }
+
     /// Locate note… (known bugs design §4.5): the same file through a link or in another letter case.
     @Test func aNoteAnotherMeetingHasIsToldByItsFile() async throws {
         let (model, store, id, file, dir) = try rig()
@@ -300,6 +320,7 @@ struct MeetingsModelTests {
         try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: notes.path) // no temp file, no rename
         await model.name(id, person: "Person 1", typed: "Olena")
         #expect(model.notice?.title == "Can't change n.md")
+        #expect(model.notice?.message.contains(dir.path) == false) // the title names the note
         #expect(try store.people(id).first { $0.key == "Person 1" }?.name == nil)
         #expect(try headers(locked)[1] == "[Person 1] 2026-07-31 10:00:03")
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: notes.path)
@@ -363,11 +384,12 @@ struct MeetingsModelTests {
     }
 
     // Import names design §6–7.
-    /// The sheet for a file that lines up with the rig's meeting (Person 1 and Person 2, no clear match).
+    /// The sheet for a file that lines up with the rig's meeting (Person 1 and Person 2, no clear match); its last cue makes
+    /// it long enough to check.
     private func imported(_ model: MeetingsModel, _ id: Int, in dir: URL) async throws -> NameImport.Sheet {
         model.selection = .meeting(id)
         let file = dir.appending(path: "Daily.vtt")
-        try Data("WEBVTT\n\n1\n00:00:05.000 --> 00:00:08.000\nOlena K.: hi\n".utf8).write(to: file)
+        try Data("WEBVTT\n\n1\n00:00:05.000 --> 00:00:08.000\nOlena K.: hi\n\n2\n00:01:50.000 --> 00:01:51.000\nOlena K.: bye\n".utf8).write(to: file)
         await model.importNames(from: file)
         return try #require(model.importing?.sheet)
     }

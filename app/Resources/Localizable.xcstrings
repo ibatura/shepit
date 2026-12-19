@@ -7192,6 +7192,16 @@
         }
       }
     },
+    "The meeting and this transcript are too short to tell whether they are of the same call." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зустріч і цей транскрипт закороткі, щоб зрозуміти, чи вони з одного дзвінка."
+          }
+        }
+      }
+    },
     "The meeting is removed from the list too." : {
       "localizations" : {
         "uk" : {
@@ -8093,6 +8103,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Учора"
+          }
+        }
+      }
+    },
+    "You can't be renamed here, or merged into someone else." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вас не можна перейменувати тут або обʼєднати з кимось іншим."
           }
         }
       }
