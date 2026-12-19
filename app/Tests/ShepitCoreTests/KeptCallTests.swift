@@ -57,6 +57,14 @@ struct KeptCallTests {
         #expect(KeptCall.find(meeting(5), in: failed, hours: 24, now: now) == nil)
     }
 
+    @Test func theAudioIsNotKeptWithoutItsLines() throws {
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let unwritable = [KeptCall.Line(timestamp: "2026-07-31 10:00:03", order: 0, start: .nan, end: 4.5, of: 1)] // no JSON for it
+        let call = try audio()
+        #expect(throws: (any Error).self) { try KeptCall.keep(call, lines: unwritable, of: meeting(5), in: failed) }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: failed.path).isEmpty)
+    }
+
     @Test func theCleanupOfFailedAudioTakesItInTime() throws {
         defer { try? FileManager.default.removeItem(at: dir) }
         try KeptCall.keep(try audio(), lines: lines, of: meeting(5), in: failed)

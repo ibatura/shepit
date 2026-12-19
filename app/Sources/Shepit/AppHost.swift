@@ -384,7 +384,7 @@ final class AppHost: ControllerHost {
     }
 
     private func clearHistory() {
-        askToClear("Clear dictation history?", "Deletes every kept dictation and the kept audio of failed attempts, calls included. This cannot be undone.") { [unowned self] in
+        askToClear("Clear dictation history?", "Deletes every kept dictation, those of older versions too, and the kept audio of failed attempts, calls included. This cannot be undone.") { [unowned self] in
             do {
                 try dictations.clear()
             } catch {

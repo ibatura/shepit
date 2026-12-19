@@ -256,10 +256,12 @@ public enum MeetingNote {
 
     /// The front matter's fields, each with its lines (a value other tools wrote on several goes on in indented or empty
     /// ones, and in a list's "- " ones) and its value, and the line that closes it; nil for a note without front matter.
+    /// Comments and empty lines after a field are not its own: a change leaves them.
     private static func frontMatter(_ lines: [String]) -> (fields: [(key: String, lines: Range<Int>, value: String)], close: Int)? {
         guard lines.first == "---", let close = lines.dropFirst().firstIndex(of: "---") else { return nil }
         let starts = (1..<close).filter { i in lines[i].contains(":") && lines[i].first.map { !" \t-#".contains($0) } == true }
-        let fields = zip(starts, starts.dropFirst() + [close]).map { start, end in
+        let fields = zip(starts, starts.dropFirst() + [close]).map { start, next in
+            let end = lines[start..<next].lastIndex { !$0.allSatisfy(\.isWhitespace) && !$0.hasPrefix("#") }! + 1 // `start` at least
             let colon = lines[start].firstIndex(of: ":")!
             let first = lines[start][lines[start].index(after: colon)...].trimmingCharacters(in: .whitespaces)
             return (String(lines[start][..<colon]), start..<end, scalar(first, lines[(start + 1)..<end].map { $0.trimmingCharacters(in: .whitespaces) }))

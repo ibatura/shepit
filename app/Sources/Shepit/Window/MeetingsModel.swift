@@ -172,7 +172,7 @@ final class MeetingsModel {
         reading = Task {
             let read = try? await MeetingStore.read(in: store.file) { store in
                 (text: try? String(contentsOf: url, encoding: .utf8), people: (try? store.people(id)) ?? [],
-                 lines: (try? store.lines(id)) ?? [], names: (try? store.knownNames()) ?? [])
+                 lines: try? store.lines(id), names: (try? store.knownNames()) ?? [])
             }
             guard !Task.isCancelled, selection == .meeting(id) else { return }
             defer { reads += 1 }
@@ -181,11 +181,11 @@ final class MeetingsModel {
                 open = Open(meeting: meeting, content: .missing)
                 return
             }
-            let page = MeetingPage.page(people: read.people, lines: read.lines, you: meeting.you,
+            let page = MeetingPage.page(people: read.people, lines: read.lines ?? [], you: meeting.you,
                                         entries: MeetingNote.parse(text).entries, start: meeting.start)
             open = Open(meeting: meeting, content: .page(page), suggestions: read.names)
             // Every line of the call was given to someone by hand: nothing is left to detect again.
-            if kept[id] != nil, !read.lines.contains(where: { MeetingNote.isCallLabel($0.current) }) { deleteAudio(id) }
+            if kept[id] != nil, let lines = read.lines, !lines.contains(where: { MeetingNote.isCallLabel($0.current) }) { deleteAudio(id) }
         }
     }
 

@@ -120,6 +120,20 @@ struct MeetingVoicesTests {
         #expect(try store.people(new.id).first { $0.key == "Person 1" }?.person == nil)
     }
 
+    /// A label that is a name turns into a "Person N" when cleared, and what was declined for it goes along.
+    @Test func aDeclinedPersonStaysDeclinedUnderANewLabel() throws {
+        let (store, dir) = setUp()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let (olena, _) = try known(store, dir)
+        let new = try meeting(store, dir, "new", start: start.addingTimeInterval(86_400), labels: ["Me"] + three("Petro"), voices: ["Petro": 2])
+        try store.nameSuggested(olena, named: [:], declined: [new.id: "Petro"])
+        try store.setName(new.id, person: "Petro", to: nil)
+        #expect(try store.people(new.id).map(\.key).contains("Person 1"))
+        #expect(try store.recognise(new) == .init(named: [], why: .noSureMatch))
+        try store.setName(new.id, person: "Me", to: nil) // your own row keeps its label
+        #expect(try store.people(new.id).map(\.key).contains("Me"))
+    }
+
     @Test func nobodyIsNamedAsSomeoneAlreadyInTheMeeting() throws {
         let (store, dir) = setUp()
         defer { try? FileManager.default.removeItem(at: dir) }

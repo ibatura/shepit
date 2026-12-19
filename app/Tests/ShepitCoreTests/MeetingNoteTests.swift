@@ -289,7 +289,7 @@ struct MeetingNoteTests {
 
     /// Known bugs design §4.5: what other tools write where Shepit writes one quoted line.
     @Test(arguments: [
-        ("title: >-\n  Sprint\n  planning", "Sprint planning"), ("title: |\n  Sprint planning\n", "Sprint planning"),
+        ("title: >-\n  Sprint\n  planning", "Sprint planning"), ("title: |\n  Sprint planning", "Sprint planning"),
         ("title: Sprint\n  planning", "Sprint planning"), ("title: \"Sprint\n  planning\"", "Sprint planning"),
         ("title: \"Sprint plan\\\n  ning\"", "Sprint planning"), ("title: 'Sprint\n\n  planning'", "Sprint planning"),
         (#"title: "Sprint\nplanning\tA\x41 \u0404 \U0001F600 \\ \"x\"""#, "Sprint planning AA Є 😀 \\ \"x\""),
@@ -306,6 +306,14 @@ struct MeetingNoteTests {
             let crlf = { (text: String) in text.replacingOccurrences(of: "\n", with: "\r\n") }
             #expect(MeetingNote.settingTitle(crlf(note), "New") == crlf(renamed))
         }
+    }
+
+    @Test func commentsAndEmptyLinesInTheFrontMatterAreNoFieldsOwn() {
+        let note = "---\ndate: 2026-07-31\n# when\ntime: \"14:30\"\ntitle: >-\n  Sprint\n  planning\n# mine\n\napp: Teams\n\n---\n[Me] 2026-07-31 14:30:05\nhi\n"
+        let parsed = MeetingNote.parse(note, calendar: calendar)
+        #expect(parsed.title == "Sprint planning" && parsed.app == "Teams" && parsed.start == at(14, 30, 0))
+        #expect(MeetingNote.settingTitle(note, "New") == note.replacingOccurrences(of: "title: >-\n  Sprint\n  planning", with: "title: \"New\""))
+        #expect(MeetingNote.settingTitle(note, nil) == note.replacingOccurrences(of: "title: >-\n  Sprint\n  planning\n", with: ""))
     }
 
     @Test func timestampsReadBackAsDates() {

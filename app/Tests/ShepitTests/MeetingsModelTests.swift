@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 @testable import Shepit
-import ShepitCore
+@testable import ShepitCore
 
 // Meetings design §6, §8: the questions, notices and choices of the Meetings section. The note and store changes themselves are tested in MeetingStoreTests.
 @MainActor
@@ -247,6 +247,14 @@ struct MeetingsModelTests {
         await d.model.give(d.id, line: .init(timestamp: "2026-07-31 10:00:03", order: 0), to: "Person 1")
         #expect(await d.page()?.undetected == nil && d.model.kept.isEmpty)
         #expect(try FileManager.default.contentsOfDirectory(atPath: d.calls.path).isEmpty)
+    }
+
+    @Test func theAudioStaysWhenTheLinesCantBeRead() async throws {
+        let d = try await unplaced(turns(.init(speaker: "a", start: 0, end: 4)))
+        defer { try? FileManager.default.removeItem(at: d.dir) }
+        try SQLiteFile(file: d.store.file, schema: []).run("ALTER TABLE lines RENAME TO gone")
+        _ = await d.page()
+        #expect(!d.model.kept.isEmpty)
     }
 
     @Test func audioThatWentMeanwhileOrWithItsMeetingIsNotOffered() async throws {

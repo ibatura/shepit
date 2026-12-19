@@ -2583,12 +2583,12 @@
         }
       }
     },
-    "Deletes every kept dictation and the kept audio of failed attempts, calls included. This cannot be undone." : {
+    "Deletes every kept dictation, those of older versions too, and the kept audio of failed attempts, calls included. This cannot be undone." : {
       "localizations" : {
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Видаляє всі збережені диктування й збережений звук невдалих спроб, зокрема дзвінків. Цього не можна скасувати."
+            "value" : "Видаляє всі збережені диктування, зокрема зі старіших версій, і збережений звук невдалих спроб, зокрема дзвінків. Цього не можна скасувати."
           }
         }
       }

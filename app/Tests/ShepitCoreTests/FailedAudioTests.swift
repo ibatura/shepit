@@ -47,8 +47,9 @@ struct FailedAudioTests {
             try Data().write(to: file)
             try FileManager.default.setAttributes([.modificationDate: now.addingTimeInterval(-age * 3600)], ofItemAtPath: file.path)
         }
-        FailedAudio.cleanup(dir, olderThanHours: 24, now: now)
+        #expect(FailedAudio.cleanup(dir, olderThanHours: 24, now: now))
         #expect(try FileManager.default.contentsOfDirectory(atPath: dir.path).sorted() == ["new.wav", "old.txt"])
+        #expect(!FailedAudio.cleanup(dir, olderThanHours: 24, now: now)) // nothing left to delete
     }
 }
 
