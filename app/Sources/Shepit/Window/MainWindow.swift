@@ -172,7 +172,7 @@ final class MainWindow: NSObject, NSWindowDelegate {
         let window = NSWindow(contentViewController: controller)
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
         window.setContentSize(NSSize(width: 980, height: 640))
-        window.contentMinSize = NSSize(width: 760, height: 480)
+        window.contentMinSize = NSSize(width: 810, height: 480)
         window.isReleasedWhenClosed = false
         window.center()
         window.setFrameAutosaveName("ShepitMain") // after center(): a remembered frame wins

@@ -20,8 +20,8 @@ struct MainView: View {
             SectionList(navigation: navigation, iconsOnly: false)
                 .focused($focusedList, equals: false)
                 .safeAreaInset(edge: .top) { RecordingCard(live: live, open: openRunning) }
-                .navigationSplitViewColumnWidth(190)
                 .toolbar(removing: .sidebarToggle)
+                .navigationSplitViewColumnWidth(190) // outermost: under the toolbar it was lost, and the column was 148 pt ("Meet-ings")
         } detail: {
             HStack(spacing: 0) {
                 if navigation.sidebarCollapsed {
@@ -103,7 +103,7 @@ private struct SectionList: View {
         if iconsOnly {
             label.labelStyle(.iconOnly).help(section.title).tag(section)
         } else {
-            label.lineLimit(1).tag(section) // "Meet-ings" at the narrowest window
+            label.lineLimit(1).tag(section)
         }
     }
 }
