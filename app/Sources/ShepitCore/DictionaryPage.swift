@@ -83,8 +83,9 @@ public struct RuleEdit: Equatable, Sendable {
     }
 
     public private(set) var row: Row?
-    public var heard = ""
-    public var written = ""
+    public var heard = "" { didSet { if heard != oldValue { error = nil } } }
+    public var written = "" { didSet { if written != oldValue { error = nil } } }
+    /// Why the last Save was refused; gone with the next edit of either field.
     public private(set) var error: String?
 
     public init() {}

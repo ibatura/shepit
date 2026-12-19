@@ -77,7 +77,7 @@ public enum NameImport {
         // The search grows with the file's last second, and its array with it: a cue with a broken time far out (or a text
         // file of times out of order) would take minutes, or all the memory.
         guard cues.allSatisfy({ $0.end <= Double(maxFileSeconds) }) else { throw NotLinedUp() }
-        let people = firsts(lines.map(\.person)), speakers = firsts(cues.map(\.speaker))
+        let people = lines.map(\.person).firsts, speakers = cues.map(\.speaker).firsts
         let who = owners(lines.map { ($0.start, $0.start + $0.length, people.firstIndex(of: $0.person)!) })
         let said = owners(cues.map { ($0.start, $0.end, speakers.firstIndex(of: $0.speaker)!) })
         guard !who.isEmpty, !said.isEmpty else { throw NotLinedUp() }
@@ -222,11 +222,6 @@ public enum NameImport {
         return hours > 0 ? String(format: "%d:%02d:%02d", hours, minutes, rest) : String(format: "%d:%02d", minutes, rest)
     }
 
-    /// Each value once, in order of first appearance.
-    private static func firsts(_ values: [String]) -> [String] {
-        var seen = Set<String>()
-        return values.filter { seen.insert($0).inserted }
-    }
 
     /// Who owns each second from 0: the index of the span that covers it, the later span where two do; -1 for nobody.
     private static func owners(_ spans: [(start: TimeInterval, end: TimeInterval, owner: Int)]) -> [Int] {

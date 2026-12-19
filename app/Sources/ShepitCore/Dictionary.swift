@@ -31,13 +31,17 @@ public struct DictionaryFile: Equatable, Sendable {
     }
 
     /// `heard → written`, kept with `heard` in lower case. `previous` is the rule's heard phrase before an edit. Refuses
-    /// an empty side and a heard phrase another rule has (in any case), so a change never drops another rule.
+    /// an empty side and a heard phrase another rule has (in any case), so a change never drops another rule. Two rules of
+    /// one phrase in two cases («Foo» and «foo», only by a hand edit) are one rule, of which only one could work: an edit
+    /// of either replaces both.
     public mutating func setRule(heard: String, written: String, replacing previous: String? = nil) throws {
         let heard = heard.trimmed, written = written.trimmed
         guard !heard.isEmpty, !written.isEmpty else { throw DictionaryStoreError.emptyRule }
         var replace = replace
         if let previous { replace[previous] = nil }
-        guard !replace.keys.contains(where: { $0.lowercased() == heard.lowercased() }) else { throw DictionaryStoreError.ruleExists(heard) }
+        let twins = replace.keys.filter { $0.lowercased() == heard.lowercased() }
+        guard twins.isEmpty || previous?.lowercased() == heard.lowercased() else { throw DictionaryStoreError.ruleExists(heard) }
+        twins.forEach { replace[$0] = nil }
         replace[heard.lowercased()] = written
         self.replace = replace
     }
@@ -83,7 +87,8 @@ public enum DictionaryRules {
     }
 
     /// Replaces whole-word, case-insensitive matches; the longest key wins at a position and
-    /// output is never re-matched. `fired` lists the replacement of every match, in order.
+    /// output is never re-matched. `fired` lists the replacement of every match, in order, as its rule has it. A replacement
+    /// in small letters gets a capital where the word heard had one at the start of a sentence ("Коміт…" → "Commit…").
     public static func applyReplacements(_ text: String, _ replace: [String: String]) -> (text: String, fired: [String]) {
         let rules = replace.filter { !$0.key.isEmpty }
             .map { (key: lowered(Array($0.key)), value: $0.value) }
@@ -104,7 +109,8 @@ public enum DictionaryRules {
                     && (!wordEnd || stop == chars.count || !isWordChar(chars[stop]))
             }
             if let match {
-                out += match.value
+                let capital = chars[pos].isUppercase && match.value == match.value.lowercased() && startsSentence(chars, pos)
+                out += capital ? match.value.prefix(1).uppercased() + match.value.dropFirst() : match.value
                 fired.append(match.value)
                 pos += match.key.count
             } else {
@@ -113,6 +119,11 @@ public enum DictionaryRules {
             }
         }
         return (out, fired)
+    }
+
+    /// Whether a sentence starts at `pos`: at the text's start or after `.`, `!`, `?` or `…`, spaces and opening quotes aside.
+    private static func startsSentence(_ chars: [Character], _ pos: Int) -> Bool {
+        chars[..<pos].last { !$0.isWhitespace && !"«\"“„(".contains($0) }.map(".!?…".contains) ?? true
     }
 
     public static func stripHallucinations(_ text: String, extra: [String]) -> String {
@@ -200,7 +211,7 @@ public func validateDictionary(_ raw: [String: Any]) -> (DictionaryFile?, [Strin
     for key in ["terms", "dropPhrases"] {
         guard let value = raw[key] else { continue }
         if let list = value as? [Any], let strings = list as? [String], strings.count == list.count {
-            if key == "terms" { dict.terms = strings } else { dict.dropPhrases = strings }
+            if key == "terms" { dict.terms = strings.firsts } else { dict.dropPhrases = strings.firsts } // twice only by hand
         } else {
             errors.append(String(localized: #"dictionary.json: "\#(key)" must be a list of strings"#))
         }
@@ -217,4 +228,12 @@ public func validateDictionary(_ raw: [String: Any]) -> (DictionaryFile?, [Strin
 
 extension String {
     var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }
+}
+
+extension Array where Element: Hashable {
+    /// Each value once, in order of first appearance.
+    var firsts: [Element] {
+        var seen = Set<Element>()
+        return filter { seen.insert($0).inserted }
+    }
 }

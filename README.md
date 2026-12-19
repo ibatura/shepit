@@ -111,7 +111,7 @@ While a meeting transcript runs, a card at the top of the sidebar shows its time
 - **Search** (the field at the top left, or ⌘F) finds what you type, as one phrase, in the period's dictations, whatever the case, with ’ ʼ and ' taken as one; letters with marks stay their own (й isn't и, ї isn't і). The dictations found are shown open with every find marked and the current one in orange. **3 of 24** and its arrows, Return and Shift-Return, or ⌘G and ⇧⌘G step through the finds. Esc or ✕ clears the search, and so does leaving the section. When nothing is found in a shorter period, **Search all history** searches it all.
 - The trash icon, or right-click → **Delete…**, removes one dictation (after a question) from Dictations, Home and Recent.
 - The bar at the bottom says how long history is kept (a click opens Settings → History and privacy) and has **Clear history…**.
-- Dictations from before this version (`history.log`) are not shown; see [Where things are](#where-things-are).
+- Dictations from before version 0.2.0 (`history.log`) are not shown; Clear history… deletes them too. See [Where things are](#where-things-are).
 
 ### Statistics in the window
 
@@ -459,7 +459,7 @@ A transcript file opened with **Import names…** is only read: its path and tex
 | `~/.config/dictation/settings.json` | Your settings |
 | `~/.config/dictation/dictionary.json` | Your dictionary |
 | `~/.local/share/dictation/dictations.sqlite` | Everything you dictated, with the app (in `databasesFolder`) |
-| `~/.local/share/dictation/history.log` | Dictations from older versions; no longer read or written, and can be deleted |
+| `~/.local/share/dictation/history.log` | Dictations from older versions; no longer read or written. Clear history… deletes it |
 | `~/.local/share/dictation/stats.sqlite` | Usage statistics (in `databasesFolder`) |
 | `~/.local/share/dictation/models/` | Model files |
 | `~/.local/share/dictation/meetings/` | Meeting notes (default `meetingsFolder`) |

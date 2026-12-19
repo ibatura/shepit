@@ -63,6 +63,11 @@ public final class DictionaryStore {
         return true
     }
 
+    /// The file as it is now, not as at the last poll: a hand edit made since is in it. A missing one stays missing.
+    public func reread() {
+        if FileManager.default.fileExists(atPath: file.path) { load() }
+    }
+
     /// Current replacement for a misspelling (matched case-insensitively), or nil.
     public func ruleFor(_ wrong: String) -> String? {
         let key = wrong.trimmed.lowercased()
@@ -72,7 +77,7 @@ public final class DictionaryStore {
     /// Changes the dictionary as the file is now, not as at the last poll, so a hand edit made since stays. Only the keys
     /// that changed are written; the rest of the file is kept. An edit that throws writes nothing.
     public func change(_ edit: (inout DictionaryFile) throws -> Void) throws {
-        if FileManager.default.fileExists(atPath: file.path) { load() }
+        reread()
         guard dictionaryIsValid else { throw DictionaryStoreError.brokenDictionary }
         var changed = dictionary
         try edit(&changed)

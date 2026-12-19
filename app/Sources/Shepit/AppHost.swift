@@ -390,6 +390,7 @@ final class AppHost: ControllerHost {
                 return panel.message("Could not clear history: \(error.localizedDescription)", symbol: .warning)
             }
             FailedAudio.cleanup(Paths.failedDir, olderThanHours: 0, now: Date().addingTimeInterval(1))
+            try? FileManager.default.removeItem(at: Paths.dataDir.appending(path: "history.log")) // an older version's history
             mainWindow.reload(.meetings)
             panel.message("History cleared", symbol: .cleared)
         }

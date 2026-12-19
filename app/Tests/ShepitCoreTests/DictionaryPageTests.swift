@@ -76,6 +76,20 @@ struct DictionaryPageTests {
         #expect(edit.error == DictionaryStoreError.ruleExists("джира").localizedDescription)
     }
 
+    /// Known bugs design §8: the error was there until the next Save, even with the field fixed.
+    @Test(arguments: [\RuleEdit.heard, \.written]) func theNextEditTakesTheErrorAway(field: WritableKeyPath<RuleEdit, String> & Sendable) {
+        var edit = RuleEdit()
+        edit.open(nil)
+        edit.heard = "джира"
+        edit.written = "Jira"
+        _ = edit.save(in: dictionary)
+        let same = edit[keyPath: field]
+        edit[keyPath: field] = same // SwiftUI writes the same text back
+        #expect(edit.error != nil)
+        edit[keyPath: field] += "1"
+        #expect(edit.error == nil)
+    }
+
     @Test func savingWithNoRowOpenDoesNothing() {
         var edit = RuleEdit()
         #expect(edit.save(in: dictionary) == false)

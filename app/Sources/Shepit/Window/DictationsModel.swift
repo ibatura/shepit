@@ -75,6 +75,7 @@ final class DictationsModel {
     /// comes with the next page.
     func reload() {
         stale = false
+        AppIcons.forgetMissing()
         let limit = max(Self.pageSize, entries.count)
         read {
             let page = try store.page(in: period.range(now: now()), limit: limit, wholeDays: .current)
