@@ -159,6 +159,28 @@ struct CallOfferTwoCallsTests {
         #expect(m.offer.current?.app == .slack && m.log.isEmpty) // still answered
     }
 
+    /// Slack set to Off with a huddle open for hours: the Teams transcript must not record on with it (2026-12-20).
+    @Test(arguments: [CallMode.off, .offer]) func aTranscriptGoesOnWithAnotherOpenCallUnlessItsAppIsOff(slack: CallMode) {
+        var m = Machine()
+        m.settings.callModes[.slack] = slack
+        m.send(.took(.app(.teams), pid: teams), at: 0)
+        m.send(.tick, at: 3)
+        m.send(.pressedMain, at: 4)
+        m.send(.sessionStarted(byPanel: true), at: 4)
+        m.send(.took(.checked(.slack), pid: huddle), at: 50)
+        m.send(.released(pid: teams), at: 100)
+        let looks = m.send(.tick, at: 103)
+        if slack == .off {
+            #expect(looks.isEmpty && m.panel == .ended(stopsIn: 10))
+            m.send(.tick, at: 112)
+            #expect(m.send(.tick, at: 113) == [.stop])
+        } else {
+            #expect(looks == [.lookFor(.slack)])
+            m.send(.found(.slack, true), at: 104)
+            #expect(m.panel == nil && m.offer.current?.app == .slack)
+        }
+    }
+
     @Test func aHuddleJoinedAnewDuringANewerCallIsANewCall() {
         var m = huddleOpen()
         m.send(.took(.app(.teams), pid: teams), at: 100)

@@ -381,11 +381,13 @@ public struct CallOffer: Sendable {
 
     /// The holders that can become the call now: the apps, the newest first, then the checked ones, the one waiting longest
     /// first. None while a transcript runs during its call, or a start is on its way: the microphone is that call's. Another
-    /// process of a call's app is the same call.
+    /// process of a call's app is the same call. A transcript whose call ended doesn't go on with a call of an app set to Off.
     private func waiting(_ settings: Settings) -> [Call] {
-        guard call == nil || session?.endingSince != nil || (session == nil && starting == nil) else { return [] }
+        let ending = session?.endingSince != nil
+        guard call == nil || ending || (session == nil && starting == nil) else { return [] }
         return calls.filter { holder in
             !holder.confirmed && (holder.releasedAt == nil || holder.seen) && follows(holder, settings)
+                && !(ending && settings.callMode(for: holder.source.kind) == .off)
                 && !calls.contains { $0.confirmed && $0.source.kind == holder.source.kind }
         }.sorted { a, b in
             if (a.app == nil) != (b.app == nil) { return a.app != nil }
