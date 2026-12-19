@@ -22,7 +22,7 @@ public enum MeetingNote {
         let c = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: start)
         var lines = ["---", "date: \(date(c))", #"time: "\#(two(c.hour)):\#(two(c.minute))""#]
         // One line: a window title with a line break must not start a front matter line of its own.
-        if let title = title.map(oneLine), !title.isEmpty { lines.append("title: \(quoted(title))") }
+        if let title = title.map(oneLine), !title.isEmpty { lines.append("title: \(FrontMatter.quoted(title))") }
         if let app, !app.isEmpty { lines.append("app: \(app)") }
         if let language { lines.append("language: \(languageNames[language] ?? language)") }
         lines += ["tags: [transcript]", "---"]
@@ -105,11 +105,6 @@ public enum MeetingNote {
         }.joined(separator: "\n")
     }
 
-    /// A YAML double-quoted string.
-    private static func quoted(_ text: String) -> String {
-        "\"" + text.replacingOccurrences(of: #"\"#, with: #"\\"#).replacingOccurrences(of: #"""#, with: #"\""#) + "\""
-    }
-
     // MARK: Reading a note (Meetings design §4, §6)
 
     public struct Entry: Equatable, Sendable {
@@ -146,9 +141,7 @@ public enum MeetingNote {
     }
 
     public static func parse(_ note: String, calendar: Calendar = .current) -> Parsed {
-        let lines = bareLines(note)
-        let front = frontMatter(lines), body = front.map { $0.close + 1 } ?? 0
-        let fields = Dictionary((front?.fields ?? []).map { ($0.key, $0.value) }, uniquingKeysWith: { _, last in last })
+        let lines = FrontMatter.lines(of: note), front = FrontMatter(lines), body = front.map { $0.close + 1 } ?? 0
         var entries: [Entry] = []
         for (i, line) in lines.enumerated().dropFirst(body) {
             if let (label, key, _, shown) = Speakers.header(line) {
@@ -161,10 +154,9 @@ public enum MeetingNote {
             }
         }
         for i in entries.indices { entries[i].text = entries[i].text.trimmingCharacters(in: .whitespacesAndNewlines) }
-        let start = fields["date"].flatMap { day in fields["time"].flatMap { date(day + " " + $0, calendar: calendar) } }
-        return Parsed(start: start, title: fields["title"].map(oneLine).flatMap { $0.isEmpty ? nil : $0 },
-                      app: fields["app"].flatMap { $0.isEmpty ? nil : $0 }, language: fields["language"].flatMap { $0.isEmpty ? nil : $0 },
-                      entries: entries, body: body)
+        let start = front?["date"].flatMap { day in front?["time"].flatMap { date(day + " " + $0, calendar: calendar) } }
+        return Parsed(start: start, title: front?["title"].map(oneLine).flatMap { $0.isEmpty ? nil : $0 }, app: front?["app"],
+                      language: front?["language"], entries: entries, body: body)
     }
 
     /// Where an entry is in the note: its header's timestamp and its order among the headers of that second.
@@ -220,7 +212,7 @@ public enum MeetingNote {
     /// Nothing else changes; a note without front matter is returned as it is.
     public static func settingTitle(_ note: String, _ title: String?) -> String {
         let name = title.map(oneLine) ?? ""
-        return setting(note, "title", name.isEmpty ? nil : quoted(name)) { $0.firstIndex { $0.hasPrefix("time:") }.map { $0 + 1 } }
+        return FrontMatter.setting(note, "title", name.isEmpty ? nil : FrontMatter.quoted(name)) { $0.firstIndex { $0.hasPrefix("time:") }.map { $0 + 1 } }
     }
 
     /// The front matter's `language` line set to the languages a meeting used, in order, by name, each after the first
@@ -231,71 +223,7 @@ public enum MeetingNote {
         let line = languages.enumerated().map { i, used in
             (languageNames[used.code] ?? used.code) + (i == 0 ? "" : " (\(time.string(from: used.from)))")
         }.joined(separator: " → ")
-        return setting(note, "language", line) { $0.firstIndex { $0.hasPrefix("tags:") } }
-    }
-
-    /// The front matter's `key` line set to `value`, or removed for nil. A new line goes in where `place` says among the
-    /// front matter's lines, else at its end.
-    private static func setting(_ note: String, _ key: String, _ value: String?, place: (ArraySlice<String>) -> Int?) -> String {
-        var lines = note.components(separatedBy: "\n")
-        let bare = bareLines(note)
-        guard let (fields, close) = frontMatter(bare) else { return note }
-        let line = value.map { "\(key): \($0)" + (lines[0].hasSuffix("\r") ? "\r" : "") }
-        if let field = fields.first(where: { $0.key == key }) {
-            lines.replaceSubrange(field.lines, with: line.map { [$0] } ?? [])
-        } else if let line {
-            lines.insert(line, at: place(bare[1..<close]) ?? close)
-        }
-        return lines.joined(separator: "\n")
-    }
-
-    /// The note's lines without the CR of CRLF endings, and without a byte order mark, which some editors put first.
-    private static func bareLines(_ note: String) -> [String] {
-        note.trimmingPrefix("\u{FEFF}").components(separatedBy: "\n").map { $0.hasSuffix("\r") ? String($0.dropLast()) : $0 }
-    }
-
-    /// The front matter's fields, each with its lines (a value other tools wrote on several goes on in indented or empty
-    /// ones, and in a list's "- " ones) and its value, and the line that closes it; nil for a note without front matter.
-    /// Comments and empty lines after a field are not its own: a change leaves them.
-    private static func frontMatter(_ lines: [String]) -> (fields: [(key: String, lines: Range<Int>, value: String)], close: Int)? {
-        guard lines.first == "---", let close = lines.dropFirst().firstIndex(of: "---") else { return nil }
-        let starts = (1..<close).filter { i in lines[i].contains(":") && lines[i].first.map { !" \t-#".contains($0) } == true }
-        let fields = zip(starts, starts.dropFirst() + [close]).map { start, next in
-            let end = lines[start..<next].lastIndex { !$0.allSatisfy(\.isWhitespace) && !$0.hasPrefix("#") }! + 1 // `start` at least
-            let colon = lines[start].firstIndex(of: ":")!
-            let first = lines[start][lines[start].index(after: colon)...].trimmingCharacters(in: .whitespaces)
-            return (String(lines[start][..<colon]), start..<end, scalar(first, lines[(start + 1)..<end].map { $0.trimmingCharacters(in: .whitespaces) }))
-        }
-        return (fields, close)
-    }
-
-    /// A YAML scalar's text: plain, "double" or 'single' quoted, perhaps folded over more lines, or a block (`|`, `>-`…). Its
-    /// lines are joined by a space: every field Shepit reads is one line.
-    private static func scalar(_ first: String, _ more: [String]) -> String {
-        if first.wholeMatch(of: /[|>][0-9+\-]*/) != nil { return more.joined(separator: " ").trimmingCharacters(in: .whitespaces) }
-        var text = first
-        // A backslash at the end of a double-quoted line joins the next one to it with no space.
-        for line in more where !line.isEmpty { text = text.hasSuffix("\\") && first.hasPrefix("\"") ? text.dropLast() + line : text + " " + line }
-        guard text.count >= 2, let quote = text.first, quote == text.last, quote == "\"" || quote == "'" else { return text }
-        let inner = text.dropFirst().dropLast()
-        return quote == "'" ? inner.replacingOccurrences(of: "''", with: "'") : unescaped(inner)
-    }
-
-    /// A double-quoted scalar's escapes: `\n`, `\t` and `\r`, the characters by number (`\x41`, `\u0404`, `\U0001F600`), and
-    /// any other character as itself (`\"`, `\\`).
-    private static func unescaped(_ text: Substring) -> String {
-        var out = "", rest = text
-        while let c = rest.popFirst() {
-            guard c == "\\", let escape = rest.popFirst() else { out.append(c); continue }
-            let digits = ["x": 2, "u": 4, "U": 8][escape] ?? 0, number = rest.prefix(digits)
-            if digits > 0, number.count == digits, let scalar = UInt32(number, radix: 16).flatMap(Unicode.Scalar.init) {
-                out.unicodeScalars.append(scalar)
-                rest = rest.dropFirst(digits)
-            } else {
-                out.append(["n": "\n", "t": "\t", "r": "\r"][escape] ?? escape)
-            }
-        }
-        return out
+        return FrontMatter.setting(note, "language", line) { $0.firstIndex { $0.hasPrefix("tags:") } }
     }
 
     /// Undoes `escapeLeadingMarker`.

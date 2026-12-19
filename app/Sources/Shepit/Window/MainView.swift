@@ -36,8 +36,10 @@ struct MainView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     ProblemBanner(model: model, actions: actions)
                     section
+                    // The narrowest window, unless the section needs more (`MainWindow`): a `minWidth` on the stack would hide its need.
+                    Color.clear.frame(minWidth: 612, maxHeight: 0)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .frame(maxWidth: .infinity, minHeight: 430, maxHeight: .infinity, alignment: .topLeading)
             }
             .navigationTitle(navigation.section.title)
             .toolbar {

@@ -32,6 +32,7 @@ struct HomeSection: View {
                 if home.dictations.isEmpty { Text(home.noDictations).foregroundStyle(.secondary) }
                 ForEach(Array(home.dictations.enumerated()), id: \.offset) { _, dictation in
                     HStack {
+                        AppIcon(bundleID: dictation.appBundleID)
                         Text(dictation.text).lineLimit(2)
                         Spacer()
                         Text(dictation.detail).foregroundStyle(.secondary).monospacedDigit()

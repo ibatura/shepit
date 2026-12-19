@@ -91,7 +91,7 @@ Icon: the rhombus when ready · red while recording · faded while transcribing 
 
 | Section | What is there |
 |---|---|
-| Home | **Needs attention**, only when something is wrong (the hotkey, Accessibility, microphone access, a model a job needs that isn't downloaded, Apple Speech chosen on a macOS before 26), each with its button; the dictation status; the meeting transcript with Start and Stop; your last 10 dictations with Copy; your last 10 meetings, a click opens one in Meetings |
+| Home | **Needs attention**, only when something is wrong (the hotkey, Accessibility, microphone access, a model a job needs that isn't downloaded, Apple Speech chosen on a macOS before 26), each with its button; the dictation status; the meeting transcript with Start and Stop; your last 10 dictations with their app's icon and Copy; your last 10 meetings, a click opens one in Meetings |
 | Meetings | Every meeting transcript: name the meeting and its people, merge people, give a line to another person (see [Meetings in the window](#meetings-in-the-window)) |
 | Dictations | Your kept dictations by day, newest first, with the app each went to, search, Copy and Delete (see [Dictations in the window](#dictations-in-the-window)) |
 | Dictionary | Terms, replace rules and drop phrases, and **Add word** (see [Dictionary](#dictionary)) |
@@ -206,7 +206,7 @@ You don't have to open the menu. When Teams, Zoom, a Google Meet tab (Chrome, Ed
 - **Start transcript** starts at once, without the name dialog. The name is the one found in the call window, or the one a repeating meeting had last time; without a name the panel says "Zoom call" or "Slack call".
 - **Not this call**, or the panel hiding by itself after 15 seconds (`callOfferSeconds`), means no more panels for this call. Start from the menu still works.
 - **Nothing is recorded without your click**, unless the app or a rule says Auto.
-- **The panel waits for you**: while the pointer is on it, its countdown stands still, for up to 10 seconds each time, so a click in its last second still counts.
+- **The panel waits for you**: while the pointer is on it, its countdown stands still, for up to 10 seconds each time, so a click in its last second still counts. It goes on once the pointer leaves.
 - When the call ends, the panel counts down 10 seconds (`callAutoStopSeconds`) and the transcript stops by itself; **Keep recording** leaves it running, until the next call in it ends. This goes for every transcript that had a call while it recorded, also one you started by hand before joining. A transcript with no call runs until you stop it.
 - **Two calls at once** (a Teams call while a Slack huddle stays open): the newer one gets its own panel, and Start is for it. When it ends, Start is for the older one again. While a transcript records, another call changes nothing.
 - A start that can't happen says why (the last transcript is still finishing, a model or the microphone is missing), and the panel comes back. While the name dialog of another start is open, that dialog comes to the front.

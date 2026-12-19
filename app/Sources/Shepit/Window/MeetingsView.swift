@@ -261,7 +261,7 @@ private struct FinishedMeeting: View {
                         Button("Remove note from list…") { model.question = .remove(meeting) }
                     }
                 case .page(let page):
-                    if let why = page.undetected { UndetectedBox(model: model, actions: actions, meeting: meeting.id, why: why) }
+                    if let why = page.undetected { UndetectedBox(model: model, actions: actions, meeting: meeting, why: why) }
                     people(page)
                     Caption("Transcript · click a line to give it to someone else or delete it")
                     LazyVStack(alignment: .leading, spacing: 4) {
@@ -458,24 +458,24 @@ private struct FinishedMeeting: View {
 private struct UndetectedBox: View {
     let model: MeetingsModel
     let actions: WindowActions
-    let meeting: Int
+    let meeting: MeetingStore.Meeting
     let why: MeetingNote.Undetected
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Label("People not told apart", systemImage: "exclamationmark.triangle").fontWeight(.semibold).foregroundStyle(.red)
             Text(why.text)
-            if let until = model.kept[meeting] {
+            if let until = model.kept[meeting.id] {
                 Text(MeetingPage.keptUntil(until)).font(.caption).foregroundStyle(.secondary)
                 HStack {
                     Spacer()
-                    if model.detecting == meeting {
+                    if model.detecting == meeting.id {
                         ProgressView().controlSize(.small)
                         Text("Detecting speakers…").foregroundStyle(.secondary)
                     } else {
                         Button("Delete audio") { model.deleteAudio(meeting) }
                         if model.canDetect {
-                            Button("Detect again") { Task { await model.detectAgain(meeting) } }
+                            Button("Detect again") { Task { await model.detectAgain(meeting.id) } }
                                 .buttonStyle(.borderedProminent)
                                 .disabled(model.live != nil || model.detecting != nil)
                                 .help(model.live == nil ? "Tries speaker detection on the call's audio again" : "Waits until the running transcript is ready")

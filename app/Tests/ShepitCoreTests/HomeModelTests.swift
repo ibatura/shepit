@@ -22,7 +22,7 @@ private func at(_ day: Int, _ hour: Int, _ minute: Int) -> Date {
 }
 
 private func entry(_ text: String, _ time: Date, app: String? = nil) -> DictationStore.Entry {
-    .init(id: 0, time: time, appName: app, appBundleID: nil, text: text, words: 1)
+    .init(id: 0, time: time, appName: app, appBundleID: app.map { "com.example.\($0)" }, text: text, words: 1)
 }
 
 // Window shell design §5.
@@ -137,7 +137,7 @@ struct HomeModelTests {
 
     @Test func lastDictationsWithTheirAppAndTheDateWhenNotToday() {
         let rows = home { $0.history = [entry("new", at(6, 14, 32), app: "Slack"), entry("old", at(5, 9, 1))] }.dictations
-        #expect(rows == [Home.Dictation(text: "new", detail: "14:32 · Slack"), Home.Dictation(text: "old", detail: "05.10 09:01")])
+        #expect(rows == [Home.Dictation(text: "new", detail: "14:32 · Slack", appBundleID: "com.example.Slack"), Home.Dictation(text: "old", detail: "05.10 09:01")])
     }
 
     @Test func homeListsTheLastTenWhateverWasRead() {

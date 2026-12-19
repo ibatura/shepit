@@ -168,11 +168,12 @@ final class MainWindow: NSObject, NSWindowDelegate {
     private func makeWindow() -> NSWindow {
         let controller = NSHostingController(rootView: MainView(model: model, actions: actions, live: live, sections: sections,
                                                                 navigation: navigation))
-        controller.sizingOptions = [] // the window keeps its own size; SwiftUI's ideal size would shrink it
+        // The window keeps its own size, as SwiftUI's ideal one would shrink it, but is never narrower than its content: an
+        // open meeting needs 976 pt, and a window set to less showed the middle of it (the author, 2026-12-20).
+        controller.sizingOptions = [.minSize]
         let window = NSWindow(contentViewController: controller)
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
         window.setContentSize(NSSize(width: 980, height: 640))
-        window.contentMinSize = NSSize(width: 810, height: 480)
         window.isReleasedWhenClosed = false
         window.center()
         window.setFrameAutosaveName("ShepitMain") // after center(): a remembered frame wins

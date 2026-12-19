@@ -28,7 +28,7 @@ public enum SpeakerDetection {
             let speech = Voices.speech(of: lines, upTo: .infinity, within: try WAV.count(audio))
             let diarization = try await detect(WAV.read(audio, speech.ranges))
             // Only by overlap: the nearest turn here can be the next line's, spoken minutes later.
-            let labels = Speakers.assign(speech.lines, turns: diarization.turns, within: 0)
+            let labels = Speakers.assign(speech.lines, turns: diarization.turns, within: nil)
             guard labels.contains(where: { $0 != nil }) else { return .failure(.tooShort) }
             let samples = zip(labels, Voices.lineSamples(speech.lines, diarization)).map { $0 == nil ? nil : $1 }
             let left = lines.count - labels.count // lines past the audio's end

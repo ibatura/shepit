@@ -172,7 +172,7 @@ final class MeetingsModel {
         reading = Task {
             let read = try? await MeetingStore.read(in: store.file) { store in
                 (text: try? String(contentsOf: url, encoding: .utf8), people: (try? store.people(id)) ?? [],
-                 lines: try? store.lines(id), names: (try? store.knownNames()) ?? [])
+                 lines: (try? store.lines(id)) ?? [], names: (try? store.knownNames()) ?? [])
             }
             guard !Task.isCancelled, selection == .meeting(id) else { return }
             defer { reads += 1 }
@@ -181,11 +181,9 @@ final class MeetingsModel {
                 open = Open(meeting: meeting, content: .missing)
                 return
             }
-            let page = MeetingPage.page(people: read.people, lines: read.lines ?? [], you: meeting.you,
+            let page = MeetingPage.page(people: read.people, lines: read.lines, you: meeting.you,
                                         entries: MeetingNote.parse(text).entries, start: meeting.start)
             open = Open(meeting: meeting, content: .page(page), suggestions: read.names)
-            // Every line of the call was given to someone by hand: nothing is left to detect again.
-            if kept[id] != nil, let lines = read.lines, !lines.contains(where: { MeetingNote.isCallLabel($0.current) }) { deleteAudio(id) }
         }
     }
 
@@ -257,7 +255,7 @@ final class MeetingsModel {
         switch result {
         case .success(let found):
             guard let placed = await edit(id, { try store.placeSpeakers($0, call.lines, found) }) else { return }
-            deleteAudio(id) // of no more use either way
+            deleteAudio(meeting) // of no more use either way
             if placed {
                 _ = await recognise(id)
             } else {
@@ -271,11 +269,11 @@ final class MeetingsModel {
     }
 
     private func keptCall(of meeting: MeetingStore.Meeting) -> KeptCall.Found? {
-        calls.flatMap { KeptCall.find(meeting, in: $0, hours: settings().failedAudioHours, now: Date()) }
+        calls.flatMap { KeptCall.find(meeting.start, in: $0, hours: settings().failedAudioHours, now: Date()) }
     }
 
-    func deleteAudio(_ id: Int) {
-        if let calls { KeptCall.delete(id, in: calls) }
+    func deleteAudio(_ meeting: MeetingStore.Meeting) {
+        if let calls { KeptCall.delete(meeting.start, in: calls) }
         readKept()
     }
 
@@ -429,7 +427,7 @@ final class MeetingsModel {
     private func remove(_ meeting: MeetingStore.Meeting, trash: Bool) {
         do {
             try store.remove(meeting, trash: trash)
-            deleteAudio(meeting.id)
+            deleteAudio(meeting)
         } catch {
             failed("Can't remove \(file(meeting.path))", error)
         }
@@ -462,6 +460,8 @@ final class MeetingsModel {
         }
         do {
             value = try body(meeting)
+            // Every line of the call has its person now: nothing is left to detect again.
+            if kept[id] != nil, let lines = try? store.lines(id), !lines.contains(where: { MeetingNote.isCallLabel($0.current) }) { deleteAudio(meeting) }
         } catch {
             failed("Can't change \(file(meeting.path))", error)
         }

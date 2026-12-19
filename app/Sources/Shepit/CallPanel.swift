@@ -70,11 +70,17 @@ final class CallPanel {
         return NSRect(x: visible.maxX - size.width - 16, y: visible.maxY - size.height - 16, width: size.width, height: size.height)
     }
 
-    /// Whether the pointer is on the card, or a little way off on its way to it: the countdowns wait then (`CallOffer.handle`).
-    var hasPointer: Bool {
-        guard let panel, panel.isVisible else { return false }
-        return NSMouseInRect(NSEvent.mouseLocation, panel.frame.insetBy(dx: -20, dy: -20), false)
+    /// Whether the countdowns wait for the pointer now (`CallOffer.handle`).
+    func hasPointer() -> Bool {
+        guard let panel, panel.isVisible else {
+            pointer = PointerHold()
+            return false
+        }
+        return pointer.holds(NSEvent.mouseLocation, card: panel.frame)
     }
+    private var pointer = PointerHold()
+    /// The pointer came onto the card or left it: the countdown stops or goes on at once, not with the next second.
+    var onPointer: () -> Void = {}
 
     func hide() {
         closeMenus()
@@ -104,14 +110,53 @@ final class CallPanel {
         panel.hidesOnDeactivate = false
         panel.contentView = NSView()
         panel.contentView?.addSubview(card)
+        card.onPointer = { [unowned self] in self.onPointer() }
         self.panel = panel
         return panel
     }
 }
 
-/// A click on a button works while another app is active.
+/// When the panel's countdowns wait: while the pointer is on the card, and also up to 20 points off while it comes to it (a
+/// Start pressed in the last second was lost, 2026-12-16). Once it has been on the card and leaves it, they go on, however
+/// near it stays: waiting there too looked as if the countdown had stopped for good (the author, 2026-12-20).
+struct PointerHold {
+    private var wasOn = false
+
+    mutating func holds(_ pointer: NSPoint, card: NSRect) -> Bool {
+        if NSMouseInRect(pointer, card, false) {
+            wasOn = true
+            return true
+        }
+        let near = NSMouseInRect(pointer, card.insetBy(dx: -20, dy: -20), false)
+        if !near { wasOn = false }
+        return near && !wasOn
+    }
+}
+
+/// A click on a button works while another app is active, and so does the pointer coming and leaving.
 private final class FirstClickHostingView<Content: View>: NSHostingView<Content> {
+    var onPointer: () -> Void = {}
+    private var tracking: NSTrackingArea?
+
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let tracking { removeTrackingArea(tracking) }
+        let area = NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self)
+        addTrackingArea(area)
+        tracking = area
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        super.mouseEntered(with: event)
+        if event.trackingArea === tracking { onPointer() }
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        super.mouseExited(with: event)
+        if event.trackingArea === tracking { onPointer() }
+    }
 }
 
 @MainActor

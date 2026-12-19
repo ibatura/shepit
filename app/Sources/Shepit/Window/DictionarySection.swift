@@ -83,14 +83,14 @@ struct DictionarySection: View {
         VStack(spacing: 0) {
             ForEach(rules, id: \.self) { rule in
                 if edit.row == .rule(rule) {
-                    OpenRuleRow(edit: $edit, save: save)
+                    OpenRuleRow(edit: $edit) { edit.save(model.saveRule) }
                 } else {
                     RuleRow(rule: rule, open: { edit.open(rule) }) { model.changeDictionary { $0.replace[rule.heard] = nil } }
                 }
                 Divider().padding(.leading, 10)
             }
             if edit.row == .new {
-                OpenRuleRow(edit: $edit, save: save)
+                OpenRuleRow(edit: $edit) { edit.save(model.saveRule) }
             } else {
                 Button { edit.open(nil) } label: { Label("Add rule", systemImage: "plus") }
                     .buttonStyle(.borderless)
@@ -109,14 +109,6 @@ struct DictionarySection: View {
             }
             AddChip { phrase in model.changeDictionary { $0.add(dropPhrase: phrase) } }
         }
-    }
-
-    /// The row closes once the change is written; a refused write keeps it open, the reason at the top of the window.
-    private func save() {
-        model.readDictionary() // so that a rule just added by hand is refused under the row too
-        guard edit.save(in: model.dictionary) else { return }
-        model.changeDictionary { try edit.write(to: &$0) }
-        if model.lastError == nil, !model.dictionaryIsReadOnly { edit.close() }
     }
 }
 

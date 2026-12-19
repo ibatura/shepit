@@ -21,13 +21,16 @@ public struct MeetingServices: Sendable {
     public var transcribe: @Sendable ([Float], String?, String) async throws -> Transcript
     /// nil when the speaker model isn't downloaded: labels stay live. Windows only while Remember voices is on.
     public var speakers: SpeakerDetection.Detect?
+    /// Where the call's audio is kept when nobody was told apart (`KeptCall`), asked at Stop; nil: nowhere.
+    public var keptCalls: @MainActor @Sendable () -> URL?
 
     public init(makeVAD: @escaping @Sendable () throws -> any VoiceDetector,
                 transcribe: @escaping @Sendable ([Float], String?, String) async throws -> Transcript,
-                speakers: SpeakerDetection.Detect?) {
+                speakers: SpeakerDetection.Detect?, keptCalls: @escaping @MainActor @Sendable () -> URL? = { nil }) {
         self.makeVAD = makeVAD
         self.transcribe = transcribe
         self.speakers = speakers
+        self.keptCalls = keptCalls
     }
 }
 
@@ -159,8 +162,7 @@ public final class MeetingSession {
     public private(set) var samples: [MeetingNote.Place: VoiceSample] = [:]
     /// Why nobody of the call was told apart, once it is finished (known bugs design §4.2); nil also when nobody spoke there.
     public private(set) var undetected: MeetingNote.Undetected?
-    /// The call's audio when nobody was told apart, to keep for Detect again: there only until `onFinished` returns.
-    public private(set) var unplaced: (audio: URL, lines: [KeptCall.Line])?
+
 
     public let config: MeetingConfig
     public var title: String? { config.title }
@@ -440,7 +442,6 @@ public final class MeetingSession {
         if let transcript {
             let start = Double(chunk.start) / 16_000
             let duration = Double(chunk.end - chunk.start) / 16_000
-
             var segments = transcript.segments.filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
             if segments.isEmpty, !transcript.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 segments = [Segment(text: transcript.text, start: 0, end: duration)]
@@ -627,17 +628,8 @@ public final class MeetingSession {
             }
             guard !interrupted else { return } // a quit meanwhile deleted the audio, so it failed
         }
-        if let undetected, undetected != .noAudio {
-            let places = places, counts = Dictionary(grouping: places, by: \.timestamp).mapValues(\.count)
-            unplaced = (config.sessionDir.appending(path: "call.wav"), zip(written, places).filter { $0.0.stream == .call }.map { line, place in
-                KeptCall.Line(timestamp: place.timestamp, order: place.order, start: line.offsets.lowerBound, end: line.offsets.upperBound,
-                              of: counts[place.timestamp] ?? 0)
-            })
-            try? FileManager.default.removeItem(at: config.sessionDir.appending(path: "mic.wav"))
-            forgetActive()
-        } else {
-            cleanUpAudio()
-        }
+        if let undetected, undetected != .noAudio { keepCall() }
+        cleanUpAudio()
         writeLanguages()
         if invented > 0 { NSLog("Shepit meeting: %d entries nobody said were left out", invented) } // never their text
         let record = MeetingRecord(start: startedAt, duration: now().timeIntervalSince(startedAt), wordsMine: words[.mine] ?? 0,
@@ -645,14 +637,21 @@ public final class MeetingSession {
                                    diarizationSeconds: diarizationSeconds, failedChunks: failedChunks, app: config.app)
         state = .done(speakers: speakers)
         await onFinished?(record)
-        forgetAudio()
     }
 
-    /// The host has kept `unplaced`, or doesn't want it: deletes what is left, before anything that takes long.
-    public func forgetAudio() {
-        guard unplaced != nil else { return }
-        unplaced = nil
-        try? FileManager.default.removeItem(at: config.sessionDir) // not `active-meeting`: the next transcript's by now
+    /// Keeps the call's audio with where its lines are, for Detect again (known bugs design §4.2).
+    private func keepCall() {
+        guard let dir = services.keptCalls() else { return }
+        let places = places, counts = Dictionary(grouping: places, by: \.timestamp).mapValues(\.count)
+        let lines = zip(written, places).filter { $0.0.stream == .call }.map { line, place in
+            KeptCall.Line(timestamp: place.timestamp, order: place.order, start: line.offsets.lowerBound, end: line.offsets.upperBound,
+                          of: counts[place.timestamp] ?? 0)
+        }
+        do {
+            try KeptCall.keep(config.sessionDir.appending(path: "call.wav"), lines: lines, of: startedAt, in: dir)
+        } catch {
+            NSLog("Shepit kept call: %@", loggable(error))
+        }
     }
 
     /// Phrases recognised in a language it didn't start in: the note's `language` line gets them all. A note that can't be
@@ -734,10 +733,6 @@ public final class MeetingSession {
 
     private func cleanUpAudio() {
         try? FileManager.default.removeItem(at: config.sessionDir)
-        forgetActive()
-    }
-
-    private func forgetActive() {
         try? FileManager.default.removeItem(at: config.stateDir.appending(path: Self.activeMeetingFile))
     }
 

@@ -91,7 +91,7 @@ struct MeetingSessionTests {
     private func rig(vad: @escaping @Sendable () -> any VoiceDetector = { FakeVAD() },
                      transcribe: @escaping @Sendable ([Float], String?, String) async throws -> Transcript = fakeTranscribe,
                      speakers: (@Sendable ([Float]) async throws -> Diarization)? = { _ in Diarization(turns: [SpeakerTurn(speaker: "S3", start: 0, end: 1000)]) },
-                     second: Int = 30, change: (inout MeetingConfig) -> Void = { _ in }) -> Rig {
+                     second: Int = 30, keptCalls: Bool = true, change: (inout MeetingConfig) -> Void = { _ in }) -> Rig {
         let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
         let start = calendar.date(from: DateComponents(year: 2026, month: 7, day: 31, hour: 18, minute: 22, second: second))!
         var config = MeetingConfig(noteFile: root.appending(path: "notes/meeting.md"), frontMatter: "---\ntags: [transcript]\n---\n",
@@ -104,8 +104,9 @@ struct MeetingSessionTests {
         change(&config)
         let clock = Clock(start)
         let mic = FakeAudio(), call = FakeAudio()
+        let failed = keptCalls ? root.appending(path: "failed", directoryHint: .isDirectory) : nil
         let session = MeetingSession(config: config, mic: mic, call: call,
-                                     services: MeetingServices(makeVAD: vad, transcribe: transcribe, speakers: speakers),
+                                     services: MeetingServices(makeVAD: vad, transcribe: transcribe, speakers: speakers, keptCalls: { failed }),
                                      now: { clock.now })
         return Rig(session: session, mic: mic, call: call, config: config, clock: clock, root: root)
     }
@@ -505,24 +506,34 @@ struct MeetingSessionTests {
         default: rig(speakers: nil)
         }
         defer { try? FileManager.default.removeItem(at: r.root) }
-        var record: MeetingRecord?, kept: [String] = [], lines: [KeptCall.Line] = [], active = true
+        let failed = r.root.appending(path: "failed")
+        var record: MeetingRecord?, kept: KeptCall.Found?, left = true
         r.session.onFinished = { [session = r.session, config = r.config] in
             record = $0
-            kept = (try? FileManager.default.contentsOfDirectory(atPath: config.sessionDir.path)) ?? []
-            lines = session.unplaced?.lines ?? []
-            active = FileManager.default.fileExists(atPath: config.stateDir.appending(path: MeetingSession.activeMeetingFile).path)
+            kept = KeptCall.find(session.startedAt, in: failed, hours: 24, now: .now)
+            left = FileManager.default.fileExists(atPath: config.sessionDir.path)
+                || FileManager.default.fileExists(atPath: config.stateDir.appending(path: MeetingSession.activeMeetingFile).path)
         }
         try r.session.start()
         talk(r)
         await r.session.stop()
         #expect(r.note.contains("[Participants] 2026-07-31 18:22:31"))
         #expect(r.note.hasSuffix("їхній текст\n\(why.line)") && r.session.undetected == why)
-        // The call's audio is there for the host to keep, with where its line is, until `onFinished` returns; no microphone.
-        #expect(kept == ["call.wav"] && !active)
-        #expect(lines.map(\.place) == [.init(timestamp: "2026-07-31 18:22:31", order: 0)] && lines.first?.of == 1)
-        #expect(lines.first.map { $0.offsets.overlaps(2..<3) } == true) // where the call speaks in `talk`
-        #expect(r.session.unplaced == nil && !FileManager.default.fileExists(atPath: r.config.sessionDir.path))
+        // The call's audio is kept with where its line is, and nothing else is left, the microphone's neither.
+        #expect(!left && kept?.lines.map(\.place) == [.init(timestamp: "2026-07-31 18:22:31", order: 0)] && kept?.lines.first?.of == 1)
+        #expect(kept?.lines.first.map { $0.offsets.overlaps(2..<3) } == true) // where the call speaks in `talk`
+        #expect(try WAV.count(try #require(kept).audio) == 4 * 16_000)
         #expect(r.session.state == .done(speakers: nil) && record?.speakers == nil && record?.diarizationSeconds == nil)
+    }
+
+    @Test func noAudioIsKeptWhenTheSettingSaysSo() async throws {
+        let r = rig(speakers: nil, keptCalls: false)
+        defer { try? FileManager.default.removeItem(at: r.root) }
+        try r.session.start()
+        talk(r)
+        await r.session.stop()
+        #expect(r.session.undetected == .noModel && !FileManager.default.fileExists(atPath: r.config.sessionDir.path))
+        #expect(!FileManager.default.fileExists(atPath: r.root.appending(path: "failed").path))
     }
 
     /// A quit while the speakers are detected: nothing of the call stays, whichever stream was being heard.
@@ -541,7 +552,8 @@ struct MeetingSessionTests {
         try r.session.start()
         talk(r)
         await r.session.stop()
-        #expect(!finished && r.session.state == .interrupted && r.session.unplaced == nil)
+        #expect(!finished && r.session.state == .interrupted)
+        #expect(!FileManager.default.fileExists(atPath: r.root.appending(path: "failed").path))
         #expect(!FileManager.default.fileExists(atPath: r.config.sessionDir.path))
     }
 

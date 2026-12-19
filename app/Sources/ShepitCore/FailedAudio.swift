@@ -52,10 +52,13 @@ public enum FailedAudio {
         try? dir.setResourceValues(values)
     }
 
-    /// When a file written at `written` is deleted. Long ago for none kept, and for one from over an hour ahead: the clock
-    /// was set back since, so its age can't be told.
-    static func until(_ written: Date, hours: Int, now: Date) -> Date {
-        hours == 0 || written > now.addingTimeInterval(3600) ? .distantPast : written.addingTimeInterval(Double(hours) * 3600)
+    /// When `file` is deleted: `hours` after it was written, and a whole call after a day at most, as a longer time was set
+    /// for short dictations. Long ago when nothing is kept, and for one from over an hour ahead: the clock was set back
+    /// since, so its age can't be told. Nil for a missing one.
+    static func until(_ file: URL, hours: Int, now: Date) -> Date? {
+        guard let written = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate else { return nil }
+        let hours = file.lastPathComponent.hasPrefix(KeptCall.prefix) ? min(hours, 24) : hours
+        return hours == 0 || written > now.addingTimeInterval(3600) ? .distantPast : written.addingTimeInterval(Double(hours) * 3600)
     }
 
     /// Deletes what its time is up for; `hours` 0 deletes all. Whether anything was deleted.
@@ -64,11 +67,8 @@ public enum FailedAudio {
         var deleted = false
         let files = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
         for file in files where ["wav", "json"].contains(file.pathExtension) {
-            let hours = KeptCall.isOne(file) ? KeptCall.hours(hours) : hours
-            if let written = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
-               until(written, hours: hours, now: now) <= now {
-                deleted = (try? FileManager.default.removeItem(at: file)) != nil || deleted
-            }
+            guard let until = until(file, hours: hours, now: now), until <= now else { continue }
+            deleted = (try? FileManager.default.removeItem(at: file)) != nil || deleted
         }
         return deleted
     }

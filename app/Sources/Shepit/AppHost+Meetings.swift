@@ -18,6 +18,20 @@ extension AppHost {
 
     var meetingActive: Bool { meeting?.state.isActive == true }
 
+    /// What the meeting hotkey does at this moment. Busy also while the last transcript is being listed and its people named.
+    var meetingControl: MeetingControl { meetingListing ? .busy : MeetingControl(meeting?.state ?? .idle, missing: meetingMissing) }
+
+    /// Whether a transcript can start now; says why not.
+    func canStartMeeting() -> Bool {
+        switch meetingControl {
+        case .start: return true
+        case .stop: break // it records: nothing to say
+        case .busy: panel.message("Transcript is finishing", symbol: .info)
+        case .blocked(let missing): panel.message("Meeting transcript not started", detail: missing, symbol: .warning)
+        }
+        return false
+    }
+
     func recoverMeeting() {
         forgetOldVoices()
         if let note = MeetingSession.recover(stateDir: Paths.dataDir, sessionsRoot: Self.meetingSessionsRoot, now: Date()) {
@@ -51,18 +65,6 @@ extension AppHost {
         }
     }
 
-    /// Keeps the call's audio of a meeting whose people weren't told apart, for Detect again (known bugs design §4.2).
-    private func keepCall(of id: Int, _ session: MeetingSession) {
-        // A new note can have the path of a listed one that was deleted: that meeting isn't this call's.
-        guard settings.failedAudioHours > 0, let unplaced = session.unplaced, let meeting = try? meetingStore.meeting(id),
-              abs(meeting.start.timeIntervalSince(session.startedAt)) < 1 else { return }
-        do {
-            try KeptCall.keep(unplaced.audio, lines: unplaced.lines, of: meeting, in: Paths.failedDir)
-            mainWindow.reload(.meetings)
-        } catch {
-            NSLog("Shepit kept call: %@", loggable(error))
-        }
-    }
 
     /// Speaker detection as it is now; nil without its model. Voices are kept only while Remember voices is on (voices
     /// design §4).
@@ -114,17 +116,11 @@ extension AppHost {
 
     /// The meeting hotkey: what the menu's Start or Stop does at this moment.
     func toggleMeeting() {
-        switch MeetingControl(meeting?.state ?? .idle, missing: meetingMissing) {
-        case .stop: Task { await meeting?.stop() }
-        case .busy: panel.message("Transcript is finishing", symbol: .info)
-        case .blocked(let missing): panel.message("Meeting transcript not started", detail: missing, symbol: .warning)
-        case .start: Task { await startMeeting() }
-        }
+        Task { if meetingControl == .stop { await meeting?.stop() } else { await startMeeting() } }
     }
 
     func startMeeting() async {
-        guard !meetingListing else { return panel.message("Transcript is finishing", symbol: .info) }
-        guard !meetingActive, meetingMissing == nil, !startingByHand else { return }
+        guard !startingByHand, canStartMeeting() else { return }
         startingByHand = true
         defer { startingByHand = false }
         guard await Permissions.askMicrophone() else { return showAlert(Permissions.noMicrophone) }
@@ -190,7 +186,7 @@ extension AppHost {
     /// Without `mute`, `MuteWatch` looks for the button itself. `fromCall`: started by the call panel. `language`: one
     /// picked for this meeting; without it, the call's (meeting languages spec §5).
     func startMeeting(title: String?, app: CallApp?, mute muteButton: MuteButton? = nil, fromCall: Bool = false, language: String? = nil) {
-        guard !meetingActive, !meetingListing, meetingMissing == nil else { return }
+        guard canStartMeeting() else { return }
         let title = title.flatMap(MeetingPage.name) // one line, as a window title may not be: the note, Home and the names agree
         let settings = settings
         let start = Date()
@@ -250,8 +246,7 @@ extension AppHost {
             // An empty one waits for the call offer, which removes it (no list, no statistics row) when it was a call's.
             let list = { self.addToMeetings(note, you: config.myName, start: record.start, duration: record.duration, session: session) }
             var id = session.entries > 0 ? list() : nil
-            if let id { self.keepCall(of: id, session) }
-            session.forgetAudio()
+
             defer { self.mainWindow.navigation.finished(running: id) } // every way out; a meeting just added has done it
             let recognised = if let id { await self.recognisePeople(id) } else { 0 }
             let detail = CallOffer.readyDetail(title: title, duration: record.duration, speakers: record.speakers, recognised: recognised)
@@ -329,7 +324,6 @@ extension AppHost {
         let meeting = MeetingDictionary(dictionaryStore.dictionary, on: settings.meetingDictionary)
         // Never dictation's `language`: each phrase sets the session's below.
         let template = meeting.apply(to: request([], language: settings.meetingLanguage, segments: true))
-
         return MeetingServices(
             makeVAD: { SileroDetector(vad: try SileroVAD()) },
             transcribe: { samples, leaning, language in
@@ -339,7 +333,7 @@ extension AppHost {
                 request.language = Language(rawValue: language) ?? .auto
                 return try await meeting.finish(MeetingLanguage.transcribe(request) { try await models.transcribe(.meetings, $0) })
             },
-            speakers: speakerDetector())
+            speakers: speakerDetector(), keptCalls: { [unowned self] in self.settings.failedAudioHours > 0 ? Paths.failedDir : nil })
     }
 
     /// The meeting-name dialog: prefilled with the detected name; Enter accepts, Cancel returns nil. A name

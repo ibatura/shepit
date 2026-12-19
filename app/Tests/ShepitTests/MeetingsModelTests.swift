@@ -149,6 +149,10 @@ struct MeetingsModelTests {
         var calls: URL
         var dir: URL
         func text() throws -> String { try String(contentsOf: file, encoding: .utf8) }
+        /// The kept audio, or its lines.
+        func kept(_ type: String) throws -> URL {
+            try #require(try FileManager.default.contentsOfDirectory(at: calls, includingPropertiesForKeys: nil).first { $0.pathExtension == type })
+        }
         func page() async -> MeetingPage.Page? {
             await model.reading?.value
             if case .page(let page) = model.open?.content { return page } else { return nil }
@@ -178,7 +182,7 @@ struct MeetingsModelTests {
         let lines = try JSONDecoder().decode([KeptCall.Line].self, from: Data("""
         [{"timestamp":"2026-07-31 10:00:01","order":0,"start":1,"end":2,"of":1},{"timestamp":"2026-07-31 10:00:03","order":0,"start":3,"end":4,"of":1}]
         """.utf8))
-        try KeptCall.keep(audio, lines: lines, of: meeting, in: calls)
+        try KeptCall.keep(audio, lines: lines, of: meeting.start, in: calls)
         let model = MeetingsModel(store: store, settings: { .defaults }, speakers: { speakers }, calls: calls, defaults: testDefaults())
         model.reload()
         model.selection = .meeting(id)
@@ -228,7 +232,7 @@ struct MeetingsModelTests {
         let d = try await unplaced(turns(.init(speaker: "a", start: 0, end: 4)))
         defer { try? FileManager.default.removeItem(at: d.dir) }
         // As if each second had had two lines at Stop, and one was deleted since.
-        let info = d.calls.appending(path: "meeting-\(d.id).json")
+        let info = try d.kept("json")
         try Data(String(contentsOf: info, encoding: .utf8).replacingOccurrences(of: #""of":1"#, with: #""of":2"#).utf8).write(to: info)
         let before = try d.text()
         await d.model.detectAgain(d.id)
@@ -244,23 +248,19 @@ struct MeetingsModelTests {
         #expect(await d.model.giveToNewPerson(d.id, line: .init(timestamp: "2026-07-31 10:00:01", order: 0)) == "Person 1")
         _ = await d.page()
         #expect(!d.model.kept.isEmpty)
+        // Only a change takes it away, never a read: one that failed once looked like a call with no line left.
+        d.model.reload()
+        _ = await d.page()
+        #expect(!d.model.kept.isEmpty)
         await d.model.give(d.id, line: .init(timestamp: "2026-07-31 10:00:03", order: 0), to: "Person 1")
         #expect(await d.page()?.undetected == nil && d.model.kept.isEmpty)
         #expect(try FileManager.default.contentsOfDirectory(atPath: d.calls.path).isEmpty)
     }
 
-    @Test func theAudioStaysWhenTheLinesCantBeRead() async throws {
-        let d = try await unplaced(turns(.init(speaker: "a", start: 0, end: 4)))
-        defer { try? FileManager.default.removeItem(at: d.dir) }
-        try SQLiteFile(file: d.store.file, schema: []).run("ALTER TABLE lines RENAME TO gone")
-        _ = await d.page()
-        #expect(!d.model.kept.isEmpty)
-    }
-
     @Test func audioThatWentMeanwhileOrWithItsMeetingIsNotOffered() async throws {
         let d = try await unplaced(turns(.init(speaker: "a", start: 0, end: 4)))
         defer { try? FileManager.default.removeItem(at: d.dir) }
-        let wav = d.calls.appending(path: "meeting-\(d.id).wav")
+        let wav = try d.kept("wav")
         let copy = try Data(contentsOf: wav)
         try FileManager.default.removeItem(at: wav) // the hourly cleanup
         await d.model.detectAgain(d.id)
@@ -269,7 +269,7 @@ struct MeetingsModelTests {
         try copy.write(to: wav)
         d.model.reload()
         #expect(!d.model.kept.isEmpty)
-        d.model.deleteAudio(d.id)
+        d.model.deleteAudio(try #require(try d.store.meeting(d.id)))
         #expect(d.model.kept.isEmpty && !FileManager.default.fileExists(atPath: wav.path))
         try copy.write(to: wav)
         await d.model.answer(.remove(try #require(try d.store.meeting(d.id))), yes: true)

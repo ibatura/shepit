@@ -1,13 +1,11 @@
 import Foundation
 
 /// The call's audio of a meeting whose people weren't told apart, kept beside failed dictations (`Paths.failedDir`) for
-/// `failedAudioHours`, a day at most, to be detected again (known bugs design §4.2): `meeting-<id>.wav`, the call's side
-/// only (all the Mac played, as the tap records it), and `meeting-<id>.json` with where its lines are, and none of their
-/// text. `FailedAudio.cleanup` deletes both in time.
+/// `failedAudioHours`, a day at most, to be detected again (known bugs design §4.2): `meeting-<its start>.wav`, the call's
+/// side only (all the Mac played, as the tap records it), and a `.json` with where its lines are, and none of their text.
+/// `FailedAudio.cleanup` deletes both in time. By its start, which the session that keeps it knows and the list has too.
 public enum KeptCall {
-    /// A long `failedAudioHours` was set for short dictations, not for whole calls.
-    static func hours(_ failedAudioHours: Int) -> Int { min(failedAudioHours, 24) }
-    static func isOne(_ file: URL) -> Bool { file.lastPathComponent.hasPrefix("meeting-") }
+    static let prefix = "meeting-"
 
     /// A call line: its place in the note, its offsets in the audio in seconds, and how many lines its second had, so a
     /// second whose lines changed since can be told.
@@ -22,11 +20,6 @@ public enum KeptCall {
         public var offsets: Range<Double> { start..<max(start, end) }
     }
 
-    private struct Info: Codable {
-        /// The meeting's start: a removed meeting's number can be used again.
-        var start: Double
-        var lines: [Line]
-    }
 
     public struct Found: Sendable {
         public var audio: URL
@@ -35,48 +28,45 @@ public enum KeptCall {
         public var until: Date
     }
 
-    private static func files(_ meeting: Int, in dir: URL) -> (audio: URL, info: URL) {
-        (dir.appending(path: "meeting-\(meeting).wav"), dir.appending(path: "meeting-\(meeting).json"))
+    private static func files(_ start: Date, in dir: URL) -> (audio: URL, lines: URL) {
+        let name = "\(prefix)\(Int((start.timeIntervalSince1970 * 1000).rounded()))"
+        return (dir.appending(path: "\(name).wav"), dir.appending(path: "\(name).json"))
     }
 
-    /// Moves `audio` there, over what another meeting with this number left. Its time runs from when it was written.
-    public static func keep(_ audio: URL, lines: [Line], of meeting: MeetingStore.Meeting, in dir: URL) throws {
+    /// Moves the `audio` of the meeting that began at `start` there. Its time runs from when it was written.
+    public static func keep(_ audio: URL, lines: [Line], of start: Date, in dir: URL) throws {
         try FailedAudio.folder(dir)
-        delete(meeting.id, in: dir)
-        let files = files(meeting.id, in: dir)
+        let files = files(start, in: dir)
         do {
             try FileManager.default.moveItem(at: audio, to: files.audio)
             OwnerOnly.file(files.audio)
-            try JSONEncoder().encode(Info(start: meeting.start.timeIntervalSince1970, lines: lines)).write(to: files.info, options: .atomic)
-            OwnerOnly.file(files.info)
+            try JSONEncoder().encode(lines).write(to: files.lines, options: .atomic)
+            OwnerOnly.file(files.lines)
         } catch {
-            delete(meeting.id, in: dir) // both or neither
+            delete(start, in: dir) // both or neither
             throw error
         }
     }
 
     /// nil when none is kept for this meeting, or its time is up.
-    public static func find(_ meeting: MeetingStore.Meeting, in dir: URL, hours: Int, now: Date) -> Found? {
-        let files = files(meeting.id, in: dir)
-        guard let written = try? files.audio.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
-              let info = try? JSONDecoder().decode(Info.self, from: Data(contentsOf: files.info)),
-              abs(info.start - meeting.start.timeIntervalSince1970) < 1 else { return nil }
-        let until = FailedAudio.until(written, hours: Self.hours(hours), now: now)
-        return until > now ? Found(audio: files.audio, lines: info.lines, until: until) : nil
+    public static func find(_ start: Date, in dir: URL, hours: Int, now: Date) -> Found? {
+        let files = files(start, in: dir)
+        guard let until = FailedAudio.until(files.audio, hours: hours, now: now), until > now,
+              let lines = try? JSONDecoder().decode([Line].self, from: Data(contentsOf: files.lines)) else { return nil }
+        return Found(audio: files.audio, lines: lines, until: until)
     }
 
     /// The meetings that have one, with when it is deleted.
     public static func all(of meetings: [MeetingStore.Meeting], in dir: URL, hours: Int, now: Date) -> [Int: Date] {
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
-        let ids = Set(names.compactMap { $0.wholeMatch(of: /meeting-(\d+)\.wav/).flatMap { Int($0.1) } })
-        guard !ids.isEmpty else { return [:] }
-        return Dictionary(uniqueKeysWithValues: meetings.filter { ids.contains($0.id) }.compactMap { meeting in
-            find(meeting, in: dir, hours: hours, now: now).map { (meeting.id, $0.until) }
+        let names = Set((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [])
+        return Dictionary(uniqueKeysWithValues: meetings.compactMap { meeting in
+            guard names.contains(files(meeting.start, in: dir).audio.lastPathComponent) else { return nil }
+            return find(meeting.start, in: dir, hours: hours, now: now).map { (meeting.id, $0.until) }
         })
     }
 
-    public static func delete(_ meeting: Int, in dir: URL) {
-        let files = files(meeting, in: dir)
-        for file in [files.audio, files.info] { try? FileManager.default.removeItem(at: file) }
+    public static func delete(_ start: Date, in dir: URL) {
+        let files = files(start, in: dir)
+        for file in [files.audio, files.lines] { try? FileManager.default.removeItem(at: file) }
     }
 }

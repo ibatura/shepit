@@ -57,7 +57,7 @@ The meeting that wasn't split into people isn't the author's: someone else repor
 - **A call joined while another one is open** (a Teams call during a Slack huddle) takes its place, when no transcript is running: it gets its own offer, automatic start or rule, and Home's Start is for it. Today it is ignored until the first call ends, as decided on 2026-11-12, before an open huddle counted as a call.
   - The new call counts only once it is one: 3 s of the microphone, and a Meet tab or a huddle seen for a browser or Slack. Until then the first call keeps its panel and Home's Start.
   - When the new call ends and the first is still open, the first comes back as answered: Home offers Start for it, with its name and its picked language, and no second panel.
-  - While a transcript runs, a second call changes nothing, as now: the transcript's own call decides its end, and the countdown waits for the second call.
+  - While a transcript runs, a second call changes nothing, as now: the transcript's own call decides its end. When that ends and the second is still on, the transcript goes on with it at once, with no "Call ended" (2026-12-20).
   - Start by hand with two calls open takes the name, the app and the mute button of the newer one. Today it takes whichever app's mute button is found first.
 - A browser or Slack holding the microphone with no call seen no longer starts the stop countdown over at each repeated look.
 

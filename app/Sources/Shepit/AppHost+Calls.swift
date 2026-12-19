@@ -20,6 +20,7 @@ extension AppHost {
         }
         watch.start()
         callWatch = watch
+        callPanel.onPointer = { [unowned self] in Task { self.callEvent(.tick) } } // after the event that moved or hid the panel
     }
 
     /// Feeds the state machine, does what it asks, and shows its panel. Returns the effects.
@@ -29,7 +30,7 @@ extension AppHost {
         if event == .pressedMain || event == .pressedOther {
             NSLog("Shepit call panel: %@ pressed on %@", event == .pressedMain ? "main" : "other", callOffer.panel?.text.main ?? "no panel")
         }
-        let effects = callOffer.handle(event, at: Date(), settings: settings, pointerOnPanel: callPanel.hasPointer)
+        let effects = callOffer.handle(event, at: Date(), settings: settings, pointerOnPanel: callPanel.hasPointer())
         // The panel first: an effect can open a dialog and stay in it.
         if let shown = callOffer.panel {
             callPanel.show(shown, language: callOffer.language(settings), onMain: { [unowned self] in self.callEvent(.pressedMain) },
@@ -86,11 +87,7 @@ extension AppHost {
             if startingByHand {
                 NSApp.modalWindow?.orderFrontRegardless() // that Start's name dialog, if it is open: it decides
                 callEvent(.startRefused)
-            } else if meetingActive || meetingListing {
-                panel.message("Transcript is finishing", symbol: .info)
-                callEvent(.startRefused)
-            } else if let missing = meetingMissing {
-                panel.message("Meeting transcript not started", detail: missing, symbol: .warning)
+            } else if !canStartMeeting() {
                 callEvent(.startRefused)
             } else if Permissions.microphoneNotAsked {
                 startOnceAllowed(app)

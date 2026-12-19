@@ -34,22 +34,24 @@ struct SettingsModelTests {
         #expect(applied == 1)
     }
 
-    /// Known bugs design §8: the row's check ran on the dictionary as of the last 2-s poll, so the refusal showed at the
-    /// top of the window instead.
-    @Test func aRuleJustAddedByHandIsSeenBeforeTheRowIsChecked() throws {
+    /// Known bugs design §8: a rule added by hand since the last 2-s poll is refused under the row, not at the window's top.
+    @Test func aRuleJustAddedByHandIsRefusedInItsRow() throws {
         let file = try makeFile("{}")
         defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
         let dictionary = file.deletingLastPathComponent().appending(path: "dictionary.json")
         let model = SettingsModel(store: SettingsStore(file: file), dictionaryStore: DictionaryStore(file: dictionary))
-        model.readDictionary()
-        #expect(model.dictionary == .empty && model.dictionaryErrors.isEmpty) // a missing file is no error
-        var edit = RuleEdit()
+        var edit = RuleEdit(), applied = 0
+        model.onChange = { applied += 1 }
         edit.open(nil)
         edit.heard = "джира"
         edit.written = "Jira"
         try Data(#"{"replace": {"джира": "JIRA"}}"#.utf8).write(to: dictionary)
-        model.readDictionary()
-        #expect(!edit.save(in: model.dictionary) && edit.error != nil && model.lastError == nil)
+        edit.save(model.saveRule)
+        #expect(edit.row == .new && edit.error != nil && model.lastError == nil)
+        #expect(model.dictionary.replace == ["джира": "JIRA"]) // and the list has it
+        edit.heard = "джіра"
+        edit.save(model.saveRule)
+        #expect(edit.row == nil && model.dictionary.replace == ["джира": "JIRA", "джіра": "Jira"] && applied == 2)
     }
 
     @Test func hotkeysAreWrittenInTheFileFormat() throws {

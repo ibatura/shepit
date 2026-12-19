@@ -17,8 +17,8 @@ public enum Speakers {
     public static let nearestWithin = 2.0
 
     /// `Person N` for each call entry (offsets in seconds, in note order), numbered by first appearance; nil = no speaker
-    /// found: none overlaps it or is nearer than `within`.
-    public static func assign(_ entries: [Range<Double>], turns: [SpeakerTurn], within: Double = nearestWithin) -> [String?] {
+    /// found: none overlaps it or is nearer than `within`; nil: only one that overlaps it.
+    public static func assign(_ entries: [Range<Double>], turns: [SpeakerTurn], within: Double? = nearestWithin) -> [String?] {
         var numbers: [String: Int] = [:]
         return entries.map { entry in
             guard let speaker = speaker(for: entry, turns: turns, within: within) else { return nil }
@@ -27,7 +27,7 @@ public enum Speakers {
         }
     }
 
-    static func speaker(for entry: Range<Double>, turns: [SpeakerTurn], within: Double = nearestWithin) -> String? {
+    static func speaker(for entry: Range<Double>, turns: [SpeakerTurn], within: Double? = nearestWithin) -> String? {
         let ordered = turns.sorted { $0.start < $1.start }
         // Overlap summed per speaker: diarizers often split one speaker's speech into short turns.
         var overlap: [String: Double] = [:]
@@ -42,7 +42,7 @@ public enum Speakers {
             return order.first { overlap[$0] == overlap[best] } // the earliest speaker on a tie
         }
         func distance(_ t: SpeakerTurn) -> Double { max(t.start - entry.upperBound, entry.lowerBound - t.end, 0) }
-        guard within > 0, let nearest = ordered.min(by: { distance($0) < distance($1) }), distance(nearest) <= within else { return nil }
+        guard let within, let nearest = ordered.min(by: { distance($0) < distance($1) }), distance(nearest) <= within else { return nil }
         return nearest.speaker
     }
 
