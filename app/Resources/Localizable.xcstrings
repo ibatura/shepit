@@ -3533,12 +3533,12 @@
         }
       }
     },
-    "How long the audio of a failed dictation, or of a call whose people weren't told apart, is kept so you can retry" : {
+    "How long the audio of a failed dictation, or of a call whose people weren't told apart (a day at most), is kept so you can retry" : {
       "localizations" : {
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Як довго зберігати звук невдалого диктування або дзвінка, у якому не розрізнено людей, щоб ви могли спробувати знову"
+            "value" : "Як довго зберігати звук невдалого диктування або дзвінка, у якому не розрізнено людей (не більше доби), щоб ви могли спробувати знову"
           }
         }
       }
@@ -7034,12 +7034,12 @@
         }
       }
     },
-    "The call's audio is kept until %@, on this Mac only." : {
+    "The call's audio, with everything else this Mac played, is kept until %@, on this Mac only." : {
       "localizations" : {
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Звук дзвінка зберігається до %@, лише на цьому Mac."
+            "value" : "Звук дзвінка й усе інше, що грало на цьому Mac, зберігається до %@, лише на ньому."
           }
         }
       }

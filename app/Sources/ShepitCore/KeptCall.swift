@@ -1,9 +1,14 @@
 import Foundation
 
 /// The call's audio of a meeting whose people weren't told apart, kept beside failed dictations (`Paths.failedDir`) for
-/// `failedAudioHours` to be detected again (known bugs design §4.2): `meeting-<id>.wav`, the call's side only, and
-/// `meeting-<id>.json` with where its lines are, and none of their text. `FailedAudio.cleanup` deletes both in time.
+/// `failedAudioHours`, a day at most, to be detected again (known bugs design §4.2): `meeting-<id>.wav`, the call's side
+/// only (all the Mac played, as the tap records it), and `meeting-<id>.json` with where its lines are, and none of their
+/// text. `FailedAudio.cleanup` deletes both in time.
 public enum KeptCall {
+    /// A long `failedAudioHours` was set for short dictations, not for whole calls.
+    static func hours(_ failedAudioHours: Int) -> Int { min(failedAudioHours, 24) }
+    static func isOne(_ file: URL) -> Bool { file.lastPathComponent.hasPrefix("meeting-") }
+
     /// A call line: its place in the note, its offsets in the audio in seconds, and how many lines its second had, so a
     /// second whose lines changed since can be told.
     public struct Line: Codable, Equatable, Sendable {
@@ -36,7 +41,7 @@ public enum KeptCall {
 
     /// Moves `audio` there, over what another meeting with this number left. Its time runs from when it was written.
     public static func keep(_ audio: URL, lines: [Line], of meeting: MeetingStore.Meeting, in dir: URL) throws {
-        try OwnerOnly.folder(dir)
+        try FailedAudio.folder(dir)
         delete(meeting.id, in: dir)
         let files = files(meeting.id, in: dir)
         do {
@@ -56,7 +61,7 @@ public enum KeptCall {
         guard let written = try? files.audio.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
               let info = try? JSONDecoder().decode(Info.self, from: Data(contentsOf: files.info)),
               abs(info.start - meeting.start.timeIntervalSince1970) < 1 else { return nil }
-        let until = written.addingTimeInterval(Double(hours) * 3600)
+        let until = FailedAudio.until(written, hours: Self.hours(hours), now: now)
         return until > now ? Found(audio: files.audio, lines: info.lines, until: until) : nil
     }
 

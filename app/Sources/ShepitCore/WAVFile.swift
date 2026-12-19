@@ -11,7 +11,7 @@ public final class WAVFileWriter: @unchecked Sendable {
 
     public init(file: URL) throws {
         self.file = file
-        try WAV.data(samples: []).write(to: file)
+        try OwnerOnly.create(file, WAV.data(samples: []))
         handle = try FileHandle(forWritingTo: file)
         try handle.seekToEnd()
     }

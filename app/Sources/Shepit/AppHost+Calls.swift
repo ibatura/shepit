@@ -86,7 +86,7 @@ extension AppHost {
             if startingByHand {
                 NSApp.modalWindow?.orderFrontRegardless() // that Start's name dialog, if it is open: it decides
                 callEvent(.startRefused)
-            } else if meetingActive {
+            } else if meetingActive || meetingListing {
                 panel.message("Transcript is finishing", symbol: .info)
                 callEvent(.startRefused)
             } else if let missing = meetingMissing {

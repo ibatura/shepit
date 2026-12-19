@@ -80,8 +80,8 @@ This is for a meeting with call lines where detection gave nobody. Some lines le
 
 **The audio is kept, for this meeting only:**
 
-- Where and how long: with failed dictations' audio, in `~/.local/share/dictation/failed/`, for `failedAudioHours` (24 hours by default; 0 keeps nothing, and the box then has no button). The setting's hint names meetings too. No setting of its own: it is the same folder and the same promise.
-- What: the call's side only, never the microphone, with the lines' places and times and no text. Readable by its owner only, as the rest of the folder.
+- Where and how long: with failed dictations' audio, in `~/.local/share/dictation/failed/`, for `failedAudioHours` (24 hours by default; 0 keeps nothing, and the box then has no button). A call is kept for 24 hours at most, whatever the setting (the author, 2026-12-20). The setting's hint names meetings too. No setting of its own: it is the same folder and the same promise.
+- What: the call's side only, which is all the Mac played during the call, never the microphone, with the lines' places and times and no text. Readable by its owner only, as the rest of the folder.
 - The box says until when it is kept, on this Mac only, and has **Delete audio**.
 - It goes when its time is up (checked at launch and every hour, for failed dictations too, which are only checked at launch today), when detection succeeds, with Delete audio, with Clear history…, and when the meeting leaves the list.
 - A transcript cut short by a quit or a crash keeps nothing, as today.

@@ -244,7 +244,7 @@ public final class MeetingSession {
                 streams[stream] = StreamState(cutter: PhraseCutter(frameSamples: config.frameSamples, threshold: config.threshold),
                                               vad: try services.makeVAD())
             }
-            try FileManager.default.createDirectory(at: config.sessionDir, withIntermediateDirectories: true)
+            try OwnerOnly.folder(config.sessionDir)
             callWAV = try WAVFileWriter(file: config.sessionDir.appending(path: "call.wav"))
             if config.rememberVoices { micWAV = try? WAVFileWriter(file: config.sessionDir.appending(path: "mic.wav")) }
             try OwnerOnly.folder(config.stateDir)

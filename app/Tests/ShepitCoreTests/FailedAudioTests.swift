@@ -29,9 +29,9 @@ struct FailedAudioTests {
     @Test func keepWritesAWAVAndZeroHoursKeepsNothing() throws {
         let dir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
         defer { try? FileManager.default.removeItem(at: dir) }
-        let now = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 10, day: 5, hour: 9, minute: 3, second: 7)))
-        let kept = try #require(try FailedAudio.keep([0.1, -0.1], in: dir, hours: 24, now: now))
-        #expect(kept.lastPathComponent == "2026-10-05_09-03-07.wav")
+        // The real time: the file has it too, and one from after `now` isn't kept.
+        let kept = try #require(try FailedAudio.keep([0.1, -0.1], in: dir, hours: 24, now: .now))
+        #expect(kept.lastPathComponent.wholeMatch(of: /\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d\.wav/) != nil)
         #expect(try Data(contentsOf: kept).count == 44 + 4)
         #expect(permissions(kept) == 0o600 && permissions(dir) == 0o700) // meeting page design §7
         #expect(try FailedAudio.keep([0.1], in: dir, hours: 0, now: .now) == nil)

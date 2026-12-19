@@ -15,7 +15,7 @@ A SwiftPM package in `app/`:
 ## Data
 
 - `settings.json` in `~/.config/dictation/`; every output has a path setting with a local default under `~/.local/share/dictation/`.
-- The SQLite databases share one setting, `databasesFolder`, read at launch: `stats.sqlite` (version 2), `meetings.sqlite` (version 4), `dictations.sqlite`. `SQLiteFile` creates a missing file only on a write and runs numbered upgrades in one transaction. A transaction takes the write lock first (`BEGIN IMMEDIATE`), so it waits for another connection's write instead of failing. Opening a connection takes that lock only when the file needs an upgrade.
+- The SQLite databases share one setting, `databasesFolder`, read at launch: `stats.sqlite` (version 2), `meetings.sqlite` (version 4), `dictations.sqlite`. `SQLiteFile` creates a missing file only on a write and runs numbered upgrades in one transaction. A transaction takes the write lock first (`BEGIN IMMEDIATE`), so it waits for another connection's write instead of failing. Opening a connection takes that lock only when the file needs an upgrade or has no version row yet.
 - `MeetingStore.transaction` keeps the steps that put the changed notes back, and runs them when the body throws or the `COMMIT` fails; an inner transaction puts back only its own.
 - Every query reads part of a table through an index, or reads it all on purpose and says so (query plans design, 2026-11-24). A new or changed query gets `EXPLAIN QUERY PLAN` in its task's review.
 - `dictionary.json`, `meeting-names.json` (remembered names of repeating meetings), the meeting notes in their folder.
@@ -68,7 +68,8 @@ A SwiftPM package in `app/`:
 - **Nobody told apart:** the note's last line says why (`MeetingNote.Undetected`), and the page draws its red box from that line, so the database keeps nothing. `MeetingSession.unplaced` hands the call's audio to the host, which keeps it as a `KeptCall` (`failed/meeting-<id>.wav`, and `.json` with the lines' places and no text) and then has the session delete its folder (`forgetAudio`).
   - A `KeptCall` is found by the meeting's number and checked by its start, since a removed meeting's number can be used again.
   - `MeetingStore.placeSpeakers` gives people only to lines still under the call's label, in seconds that have as many lines as at Stop.
-  - It is deleted when people are found, when every line was given by hand, with Delete audio, with its meeting, with Clear history…, and by `FailedAudio.cleanup` at launch and every hour.
+  - It is deleted when people are found, when every line was given by hand, with Delete audio, with its meeting, with Clear history…, and by `FailedAudio.cleanup` at launch, every hour and when `failedAudioHours` changes; a call is kept for 24 hours at most (`KeptCall.hours`). The folder is left out of backups.
+- A new transcript waits until the last one is listed and its people are named (`AppHost.meetingListing`): started in between, it would lose its place in `CallOffer`.
 
 ### Call offer
 

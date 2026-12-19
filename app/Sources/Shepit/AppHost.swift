@@ -29,6 +29,8 @@ final class AppHost: ControllerHost {
     var restartRequested = false
     /// The current or last meeting (AppHost+Meetings.swift).
     var meeting: MeetingSession?
+    /// The last meeting is done but not yet listed and its people not yet named: a new one waits for that.
+    var meetingListing = false
     var meetingTimer: TimerBox?
     var meetingMute: MuteWatch?
     /// What `meetingMute` read last; nil until it has read the call app's button.
@@ -155,6 +157,10 @@ final class AppHost: ControllerHost {
         if before?.liveDraft == false, after.liveDraft { Task { await self.models.preload([.preview]) } }
         if initial || before?.theme != after.theme { applyTheme(after.theme) }
         if initial || before?.accentColor != after.accentColor { applyAccentColor(after.accentColor) }
+        if !initial, before?.failedAudioHours != after.failedAudioHours { // a shorter time holds at once
+            cleanFailedAudio()
+            mainWindow.reload(.meetings) // "kept until"
+        }
         if announce, settingsOK, dictionaryOK { panel.message("Config reloaded", symbol: .reloaded) }
         refreshStatus()
     }
@@ -390,7 +396,7 @@ final class AppHost: ControllerHost {
             } catch {
                 return panel.message("Could not clear history: \(error.localizedDescription)", symbol: .warning)
             }
-            FailedAudio.cleanup(Paths.failedDir, olderThanHours: 0, now: Date().addingTimeInterval(1))
+            FailedAudio.cleanup(Paths.failedDir, olderThanHours: 0, now: Date())
             try? FileManager.default.removeItem(at: Paths.dataDir.appending(path: "history.log")) // an older version's history
             mainWindow.reload(.meetings)
             panel.message("History cleared", symbol: .cleared)

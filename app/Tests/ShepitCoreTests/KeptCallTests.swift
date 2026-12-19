@@ -50,6 +50,34 @@ struct KeptCallTests {
         #expect(try found.lines.isEmpty && WAV.count(found.audio) == 20)
     }
 
+    /// Thirty days suit a short dictation that failed, not a whole call.
+    @Test func aCallIsKeptForADayAtMost() throws {
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try KeptCall.keep(try audio(), lines: lines, of: meeting(5), in: failed)
+        #expect(KeptCall.find(meeting(5), in: failed, hours: 720, now: now)?.until == now.addingTimeInterval(86_400))
+        let dictation = failed.appending(path: "2026-07-31_10-00-00.wav"), kept = failed.appending(path: "meeting-5.json")
+        try Data().write(to: dictation)
+        for file in [dictation, kept] { try FileManager.default.setAttributes([.modificationDate: now], ofItemAtPath: file.path) }
+        FailedAudio.cleanup(failed, olderThanHours: 720, now: now.addingTimeInterval(86_401))
+        #expect(try FileManager.default.contentsOfDirectory(atPath: failed.path) == [dictation.lastPathComponent])
+    }
+
+    @Test func audioFromAfterNowIsNotKeptLonger() throws {
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try KeptCall.keep(try audio(), lines: lines, of: meeting(5), in: failed)
+        #expect(KeptCall.find(meeting(5), in: failed, hours: 24, now: now.addingTimeInterval(-60)) != nil) // a small correction
+        let before = now.addingTimeInterval(-7200) // the clock set back by two hours
+        #expect(KeptCall.find(meeting(5), in: failed, hours: 24, now: before) == nil)
+        FailedAudio.cleanup(failed, olderThanHours: 24, now: before)
+        #expect(!FileManager.default.fileExists(atPath: failed.appending(path: "meeting-5.wav").path))
+    }
+
+    @Test func theFolderIsLeftOutOfBackups() throws {
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try KeptCall.keep(try audio(), lines: lines, of: meeting(5), in: failed)
+        #expect(try URL(filePath: failed.path, directoryHint: .isDirectory).resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true)
+    }
+
     @Test func aCallWithoutItsLinesIsNotOffered() throws {
         defer { try? FileManager.default.removeItem(at: dir) }
         try KeptCall.keep(try audio(), lines: lines, of: meeting(5), in: failed)

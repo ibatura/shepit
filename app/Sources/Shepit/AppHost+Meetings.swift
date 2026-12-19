@@ -53,7 +53,9 @@ extension AppHost {
 
     /// Keeps the call's audio of a meeting whose people weren't told apart, for Detect again (known bugs design §4.2).
     private func keepCall(of id: Int, _ session: MeetingSession) {
-        guard settings.failedAudioHours > 0, let unplaced = session.unplaced, let meeting = try? meetingStore.meeting(id) else { return }
+        // A new note can have the path of a listed one that was deleted: that meeting isn't this call's.
+        guard settings.failedAudioHours > 0, let unplaced = session.unplaced, let meeting = try? meetingStore.meeting(id),
+              abs(meeting.start.timeIntervalSince(session.startedAt)) < 1 else { return }
         do {
             try KeptCall.keep(unplaced.audio, lines: unplaced.lines, of: meeting, in: Paths.failedDir)
             mainWindow.reload(.meetings)
@@ -121,6 +123,7 @@ extension AppHost {
     }
 
     func startMeeting() async {
+        guard !meetingListing else { return panel.message("Transcript is finishing", symbol: .info) }
         guard !meetingActive, meetingMissing == nil, !startingByHand else { return }
         startingByHand = true
         defer { startingByHand = false }
@@ -187,7 +190,7 @@ extension AppHost {
     /// Without `mute`, `MuteWatch` looks for the button itself. `fromCall`: started by the call panel. `language`: one
     /// picked for this meeting; without it, the call's (meeting languages spec §5).
     func startMeeting(title: String?, app: CallApp?, mute muteButton: MuteButton? = nil, fromCall: Bool = false, language: String? = nil) {
-        guard !meetingActive, meetingMissing == nil else { return }
+        guard !meetingActive, !meetingListing, meetingMissing == nil else { return }
         let title = title.flatMap(MeetingPage.name) // one line, as a window title may not be: the note, Home and the names agree
         let settings = settings
         let start = Date()
@@ -238,6 +241,7 @@ extension AppHost {
         session.onNotice = { startNotices.items.append($0) }
         session.onFinished = { [weak self, weak session] record in
             guard let self, let session else { return }
+            self.meetingListing = true
             self.meetingTimer?.cancel()
             self.meetingTimer = nil
             self.meetingMute?.cancel()
@@ -252,6 +256,7 @@ extension AppHost {
             let recognised = if let id { await self.recognisePeople(id) } else { 0 }
             let detail = CallOffer.readyDetail(title: title, duration: record.duration, speakers: record.speakers, recognised: recognised)
             let problem = session.undetected.map { _ in String(localized: "People not told apart") }
+            self.meetingListing = false // before the event, which can start the next call's
             let effects = self.callEvent(.sessionFinished(entries: session.entries, detail: detail, problem: problem))
             guard !effects.contains(.removeEmptyNote) else { return }
             if session.entries == 0 { id = list() }

@@ -110,7 +110,7 @@ public enum MeetingPage {
 
     /// Under why nobody was told apart, while the call's audio is kept (known bugs design §4.2).
     public static func keptUntil(_ date: Date, calendar: Calendar = .current) -> String {
-        String(localized: "The call's audio is kept until \(DateFormatter.shown("d MMM, HH:mm", calendar).string(from: date)), on this Mac only.")
+        String(localized: "The call's audio, with everything else this Mac played, is kept until \(DateFormatter.shown("d MMM, HH:mm", calendar).string(from: date)), on this Mac only.")
     }
 
     // MARK: Paragraphs (transcript format design §5)
