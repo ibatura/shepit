@@ -44,13 +44,17 @@ public enum FailedAudio {
         return file
     }
 
-    public static func cleanup(_ dir: URL, olderThanHours hours: Int, now: Date) {
+    /// Whether anything was deleted.
+    @discardableResult
+    public static func cleanup(_ dir: URL, olderThanHours hours: Int, now: Date) -> Bool {
+        var deleted = false
         let cutoff = now.addingTimeInterval(-Double(hours) * 3600)
         let files = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
         for file in files where ["wav", "json"].contains(file.pathExtension) {
             if let modified = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate, modified < cutoff {
-                try? FileManager.default.removeItem(at: file)
+                deleted = (try? FileManager.default.removeItem(at: file)) != nil || deleted
             }
         }
+        return deleted
     }
 }

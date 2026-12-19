@@ -247,6 +247,7 @@ extension AppHost {
             let list = { self.addToMeetings(note, you: config.myName, start: record.start, duration: record.duration, session: session) }
             var id = session.entries > 0 ? list() : nil
             if let id { self.keepCall(of: id, session) }
+            session.forgetAudio()
             defer { self.mainWindow.navigation.finished(running: id) } // every way out; a meeting just added has done it
             let recognised = if let id { await self.recognisePeople(id) } else { 0 }
             let detail = CallOffer.readyDetail(title: title, duration: record.duration, speakers: record.speakers, recognised: recognised)

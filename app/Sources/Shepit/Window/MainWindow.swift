@@ -86,14 +86,18 @@ final class MainWindow: NSObject, NSWindowDelegate {
     private let model: SettingsModel
     private let actions: WindowActions
     private let snapshot: () -> AppSnapshot
+    private let returned: () -> Void
     private var window: NSWindow?
 
-    /// `snapshot` gives the app's state; it is asked only while the window is open.
-    init(model: SettingsModel, actions: WindowActions, sections: WindowSections, snapshot: @escaping () -> AppSnapshot) {
+    /// `snapshot` gives the app's state; it is asked only while the window is open. `returned`: the window is in front
+    /// again, so what the snapshot is made from is looked up anew.
+    init(model: SettingsModel, actions: WindowActions, sections: WindowSections, snapshot: @escaping () -> AppSnapshot,
+         returned: @escaping () -> Void) {
         self.model = model
         self.actions = actions
         self.sections = sections
         self.snapshot = snapshot
+        self.returned = returned
         navigation = WindowNavigation(meetings: sections.meetings, people: sections.people)
         super.init()
         // Past midnight Today and the other periods move on: the open section reads its period again.
@@ -176,11 +180,14 @@ final class MainWindow: NSObject, NSWindowDelegate {
         return window
     }
 
+    /// Also back from the Dock, or after ⌘H: nothing was gathered meanwhile, so Home is as it was then.
     func windowDidBecomeKey(_ notification: Notification) {
+        returned()
         sections.returned(to: navigation.section)
     }
 
     func windowWillClose(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        sections.dictations.clearSearch() // as leaving the section does: its view stays while the window is closed
     }
 }

@@ -39,10 +39,15 @@ public enum KeptCall {
         try OwnerOnly.folder(dir)
         delete(meeting.id, in: dir)
         let files = files(meeting.id, in: dir)
-        try JSONEncoder().encode(Info(start: meeting.start.timeIntervalSince1970, lines: lines)).write(to: files.info, options: .atomic)
-        OwnerOnly.file(files.info)
-        try FileManager.default.moveItem(at: audio, to: files.audio)
-        OwnerOnly.file(files.audio)
+        do {
+            try FileManager.default.moveItem(at: audio, to: files.audio)
+            OwnerOnly.file(files.audio)
+            try JSONEncoder().encode(Info(start: meeting.start.timeIntervalSince1970, lines: lines)).write(to: files.info, options: .atomic)
+            OwnerOnly.file(files.info)
+        } catch {
+            delete(meeting.id, in: dir) // both or neither
+            throw error
+        }
     }
 
     /// nil when none is kept for this meeting, or its time is up.

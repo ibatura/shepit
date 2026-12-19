@@ -70,7 +70,7 @@ final class AppHost: ControllerHost {
                                  dictations: DictationsModel(store: dictations),
                                  statistics: StatisticsModel(stats: stats, typingSpeed: { [unowned self] in self.settings.typingSpeedWpm }),
                                  people: PeopleModel(store: meetingStore, settings: { [unowned self] in self.settings })),
-        snapshot: { [unowned self] in self.snapshot() })
+        snapshot: { [unowned self] in self.snapshot() }, returned: { [unowned self] in self.refreshLookups() })
     /// The snapshot's device and disk lookups (AppHost+Window.swift says when they are gathered).
     var lookups = Lookups()
     private let downloads = ModelDownloads()
@@ -203,7 +203,8 @@ final class AppHost: ControllerHost {
     }
 
     private func cleanFailedAudio() {
-        FailedAudio.cleanup(Paths.failedDir, olderThanHours: settings.failedAudioHours, now: Date())
+        guard FailedAudio.cleanup(Paths.failedDir, olderThanHours: settings.failedAudioHours, now: Date()) else { return }
+        mainWindow.reload(.meetings) // a meeting's box and mark go with its audio
     }
 
     private func recordLoad(_ choice: EngineChoice, _ seconds: Double) {

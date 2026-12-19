@@ -184,6 +184,8 @@ final class MeetingsModel {
             let page = MeetingPage.page(people: read.people, lines: read.lines, you: meeting.you,
                                         entries: MeetingNote.parse(text).entries, start: meeting.start)
             open = Open(meeting: meeting, content: .page(page), suggestions: read.names)
+            // Every line of the call was given to someone by hand: nothing is left to detect again.
+            if kept[id] != nil, !read.lines.contains(where: { MeetingNote.isCallLabel($0.current) }) { deleteAudio(id) }
         }
     }
 
@@ -221,18 +223,22 @@ final class MeetingsModel {
     /// Recognise voices again (meeting page design §6): the meeting's people nobody named yet, by every print there is now,
     /// read off the main thread; then who was named, or why nobody. Nothing while Remember voices is off.
     func recogniseAgain(_ id: Int) async {
-        guard remembersVoices, let meeting = meetings.first(where: { $0.id == id }) else { return }
-        let prints: [Int: Voices.Print]
-        do {
-            prints = try await MeetingStore.prints(in: store.file, except: id)
-        } catch {
-            failed("Can't recognise voices in \(file(meeting.path))", error)
-            return
-        }
-        guard let result = await edit(id, { try store.recognise($0, prints: prints) }) else { return }
+        guard let result = await recognise(id) else { return }
         await reading?.value // the alert over the page with the new names
         let text = MeetingPage.recognised(result)
         notice = Notice(title: text.title, message: text.message)
+    }
+
+    /// nil when Remember voices is off or it failed, which it says.
+    private func recognise(_ id: Int) async -> MeetingStore.Recognition? {
+        guard remembersVoices, let meeting = meetings.first(where: { $0.id == id }) else { return nil }
+        do {
+            let prints = try await MeetingStore.prints(in: store.file, except: id)
+            return await edit(id) { try store.recognise($0, prints: prints) }
+        } catch {
+            failed("Can't recognise voices in \(file(meeting.path))", error)
+            return nil
+        }
     }
 
     // MARK: Detect again (known bugs design §4.2)
@@ -241,23 +247,31 @@ final class MeetingsModel {
     /// finished transcript's do; nobody found, an alert says why and the audio stays until its time is up. Not while a
     /// transcript runs: both need the Neural Engine.
     func detectAgain(_ id: Int) async {
-        guard detecting == nil, live == nil, let detect = speakers(), let meeting = meetings.first(where: { $0.id == id }) else { return readKept() }
-        guard let calls, let call = KeptCall.find(meeting, in: calls, hours: settings().failedAudioHours, now: Date()) else { return readKept() }
+        defer { readKept() }
+        guard detecting == nil, live == nil, let detect = speakers(), let meeting = meetings.first(where: { $0.id == id }),
+              let call = keptCall(of: meeting) else { return }
         detecting = id
         let result = await SpeakerDetection.run(call.audio, lines: call.lines.map(\.offsets), detect: detect)
         detecting = nil
+        guard keptCall(of: meeting) != nil else { return } // deleted meanwhile, perhaps with its meeting
         switch result {
         case .success(let found):
-            guard await edit(id, { try store.placeSpeakers($0, call.lines, found) }) == true else { return readKept() }
-            KeptCall.delete(id, in: calls)
-            if remembersVoices, let prints = try? await MeetingStore.prints(in: store.file, except: id) {
-                await edit(id) { try store.recognise($0, prints: prints) }
+            guard let placed = await edit(id, { try store.placeSpeakers($0, call.lines, found) }) else { return }
+            deleteAudio(id) // of no more use either way
+            if placed {
+                _ = await recognise(id)
+            } else {
+                notice = Notice(title: String(localized: "People not told apart"),
+                                message: String(localized: "The lines have changed since the call, so the people found can't be matched to them."))
             }
         case .failure(let why):
             await edit(id) { try store.setUndetected($0, why) }
             notice = Notice(title: String(localized: "People not told apart"), message: why.text)
         }
-        readKept()
+    }
+
+    private func keptCall(of meeting: MeetingStore.Meeting) -> KeptCall.Found? {
+        calls.flatMap { KeptCall.find(meeting, in: $0, hours: settings().failedAudioHours, now: Date()) }
     }
 
     func deleteAudio(_ id: Int) {

@@ -525,6 +525,26 @@ struct MeetingSessionTests {
         #expect(r.session.state == .done(speakers: nil) && record?.speakers == nil && record?.diarizationSeconds == nil)
     }
 
+    /// A quit while the speakers are detected: nothing of the call stays, whichever stream was being heard.
+    @Test(arguments: [false, true]) func aQuitDuringSpeakerDetectionKeepsNoAudio(microphone: Bool) async throws {
+        final class Quit: @unchecked Sendable { weak var session: MeetingSession?; var tries = 0 }
+        let quit = Quit()
+        let r = rig(speakers: { _ in
+            quit.tries += 1
+            if quit.tries == (microphone ? 3 : 1) { await MainActor.run { quit.session?.interrupt() } } // the call's two tries first
+            throw MeetingError("model broke")
+        }, change: { $0.rememberVoices = true })
+        defer { try? FileManager.default.removeItem(at: r.root) }
+        quit.session = r.session
+        var finished = false
+        r.session.onFinished = { _ in finished = true }
+        try r.session.start()
+        talk(r)
+        await r.session.stop()
+        #expect(!finished && r.session.state == .interrupted && r.session.unplaced == nil)
+        #expect(!FileManager.default.fileExists(atPath: r.config.sessionDir.path))
+    }
+
     @Test func aCallWithoutALineHasNobodyToTellApart() async throws {
         let r = rig(speakers: nil)
         defer { try? FileManager.default.removeItem(at: r.root) }

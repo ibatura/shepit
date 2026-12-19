@@ -224,6 +224,31 @@ struct MeetingsModelTests {
         }
     }
 
+    @Test func peopleFoundForLinesThatChangedAreNotGuessed() async throws {
+        let d = try await unplaced(turns(.init(speaker: "a", start: 0, end: 4)))
+        defer { try? FileManager.default.removeItem(at: d.dir) }
+        // As if each second had had two lines at Stop, and one was deleted since.
+        let info = d.calls.appending(path: "meeting-\(d.id).json")
+        try Data(String(contentsOf: info, encoding: .utf8).replacingOccurrences(of: #""of":1"#, with: #""of":2"#).utf8).write(to: info)
+        let before = try d.text()
+        await d.model.detectAgain(d.id)
+        #expect(d.model.notice?.message == "The lines have changed since the call, so the people found can't be matched to them.")
+        #expect(try d.text() == before && d.model.kept.isEmpty)
+    }
+
+    /// Given to people by hand, the call's lines need no detection: its audio goes at once.
+    @Test func theAudioGoesWhenEveryLineWasGivenToSomeone() async throws {
+        let d = try await unplaced(turns(.init(speaker: "a", start: 0, end: 4)))
+        defer { try? FileManager.default.removeItem(at: d.dir) }
+        _ = await d.page()
+        #expect(await d.model.giveToNewPerson(d.id, line: .init(timestamp: "2026-07-31 10:00:01", order: 0)) == "Person 1")
+        _ = await d.page()
+        #expect(!d.model.kept.isEmpty)
+        await d.model.give(d.id, line: .init(timestamp: "2026-07-31 10:00:03", order: 0), to: "Person 1")
+        #expect(await d.page()?.undetected == nil && d.model.kept.isEmpty)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: d.calls.path).isEmpty)
+    }
+
     @Test func audioThatWentMeanwhileOrWithItsMeetingIsNotOffered() async throws {
         let d = try await unplaced(turns(.init(speaker: "a", start: 0, end: 4)))
         defer { try? FileManager.default.removeItem(at: d.dir) }

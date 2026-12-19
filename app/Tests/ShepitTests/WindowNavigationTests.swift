@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import Testing
 @testable import Shepit
 @testable import ShepitCore
@@ -125,6 +126,22 @@ struct WindowNavigationTests {
         #expect(r.people.people.contains { $0.id == r.marko })
         r.navigation.back()
         #expect(r.navigation.place == .section(.home))
+    }
+
+    /// Known bugs design §9: the arrows ask the store, and are drawn again only when something they read changes.
+    @Test func theArrowsAreDrawnAgainWhenAnEditTakesTheirStepAway() async throws {
+        let r = try rig()
+        defer { r.clean() }
+        await r.go { r.navigation.section = .people; r.people.selection = r.marko }
+        await r.go { r.navigation.section = .meetings; r.meetings.selection = .meeting(r.one) }
+        await r.meetings.reading?.value
+        final class Drawn: @unchecked Sendable { var again = false }
+        let drawn = Drawn()
+        let hint = withObservationTracking { r.navigation.backHint } onChange: { drawn.again = true }
+        #expect(hint == "Back to People: Marko")
+        await r.meetings.give(r.one, line: try r.store.lines(r.one)[2].place, to: "Person 1") // his only line
+        await r.meetings.reading?.value
+        #expect(drawn.again && r.navigation.backHint == "Back to Home")
     }
 
     @Test func theRunningTranscriptsStepsBecomeTheMeetings() async throws {

@@ -625,6 +625,7 @@ public final class MeetingSession {
                 // The samples of the lines `speech` took, your first ones.
                 samples.merge(lineSamples(of: .mine) { _ in Voices.yourSamples(speech.lines, diarization) }) { call, _ in call }
             }
+            guard !interrupted else { return } // a quit meanwhile deleted the audio, so it failed
         }
         if let undetected, undetected != .noAudio {
             let places = places, counts = Dictionary(grouping: places, by: \.timestamp).mapValues(\.count)
@@ -644,10 +645,14 @@ public final class MeetingSession {
                                    diarizationSeconds: diarizationSeconds, failedChunks: failedChunks, app: config.app)
         state = .done(speakers: speakers)
         await onFinished?(record)
-        if unplaced != nil {
-            unplaced = nil
-            try? FileManager.default.removeItem(at: config.sessionDir) // not `active-meeting`: the next transcript's by now
-        }
+        forgetAudio()
+    }
+
+    /// The host has kept `unplaced`, or doesn't want it: deletes what is left, before anything that takes long.
+    public func forgetAudio() {
+        guard unplaced != nil else { return }
+        unplaced = nil
+        try? FileManager.default.removeItem(at: config.sessionDir) // not `active-meeting`: the next transcript's by now
     }
 
     /// Phrases recognised in a language it didn't start in: the note's `language` line gets them all. A note that can't be
