@@ -275,9 +275,11 @@ public struct CallOffer: Sendable {
             if let i = index(pid), calls[i].releasedAt == nil { calls[i].releasedAt = now }
         case .found(let app, let found):
             guard let i = calls.firstIndex(where: { $0.phase == .checking(next: nil) && $0.source.kind == app }) else { break }
+            // Seen after a look that saw none (a Meet lobby before): it began since then, whenever the microphone was taken.
+            if found, calls[i].unseen { calls[i].since = now - Self.hold }
             calls[i].seen = found
             calls[i].unseen = !found
-            calls[i].phase = found ? .pending : .checking(next: now + Self.lookRetry) // seen: `follow` takes it at once
+            calls[i].phase = found ? .pending : .checking(next: now + Self.lookRetry) // seen, it counts at once
         case .named(let name):
             call?.name = name
             if case .naming = call?.phase { decide(now, settings) }
@@ -383,10 +385,11 @@ public struct CallOffer: Sendable {
     /// first. None while a transcript runs during its call, or a start is on its way: the microphone is that call's. Another
     /// process of a call's app is the same call. A transcript whose call ended doesn't go on with a call of an app set to Off.
     private func waiting(_ settings: Settings) -> [Call] {
-        let ending = session?.endingSince != nil
+        let ending = session?.endingSince != nil, call = call
         guard call == nil || ending || (session == nil && starting == nil) else { return [] }
         return calls.filter { holder in
             !holder.confirmed && (holder.releasedAt == nil || holder.seen) && follows(holder, settings)
+                && (holder.app == nil || call.map { holder.since >= $0.since } ?? true) // an older call waits for the newer one's end
                 && !(ending && settings.callMode(for: holder.source.kind) == .off)
                 && !calls.contains { $0.confirmed && $0.source.kind == holder.source.kind }
         }.sorted { a, b in
@@ -396,7 +399,7 @@ public struct CallOffer: Sendable {
     }
 
     /// Each waiting holder's next step: the microphone for 3 s unbroken, then for a checked one its looks, one at a time.
-    /// One that counts is the call now, if it is newer than the one before, which stays as answered.
+    /// The first that counts is the call now, and the one before stays as answered.
     private mutating func follow(_ now: Date, _ settings: Settings) -> [Effect] {
         var effects: [Effect] = []
         for holder in waiting(settings) {
@@ -410,11 +413,11 @@ public struct CallOffer: Sendable {
                 guard !calls.contains(where: { $0.phase == .checking(next: nil) }) else { continue }
                 calls[i].phase = .checking(next: nil)
                 effects.append(.lookFor(holder.source.kind))
-            } else if call.map({ holder.since >= $0.since }) ?? true {
+            } else {
                 effects += hide()
                 calls.append(calls.remove(at: i))
                 front = holder.pid
-                effects += offer(now, settings)
+                return effects + offer(now, settings)
             }
         }
         return effects
@@ -472,16 +475,9 @@ public struct CallOffer: Sendable {
 
     /// What the passing of time changes.
     private mutating func advance(_ now: Date, _ settings: Settings) -> [Effect] {
-        var effects: [Effect] = []
+        var effects = letGo(now, settings) // the event may have ended the transcript an app set to Off was followed for
         let time = panelTime(now)
-        effects += follow(now, settings)
-        if call == nil, let back = calls.last(where: \.confirmed) {
-            front = back.pid
-            // Its name may not have been found before its place was taken.
-            if session == nil, back.title == nil { effects.append(.lookForName) }
-        }
-        // While a new holder may still turn out to be a call, the stop countdown waits.
-        if session?.endingSince != nil, waiting(settings).contains(where: { !$0.unseen }) { session?.end = .counting(since: time) }
+        // Before a newer call can take its place: an automatic start that is due isn't lost to it.
         if let current = call, let app = current.app {
             switch current.phase {
             case .naming(let since) where now.timeIntervalSince(since) >= Self.namingWait:
@@ -497,6 +493,14 @@ public struct CallOffer: Sendable {
                 break
             }
         }
+        effects += follow(now, settings)
+        if call == nil, let back = calls.last(where: \.confirmed) {
+            front = back.pid
+            // Its name may not have been found before its place was taken.
+            if session == nil, back.title == nil { effects.append(.lookForName) }
+        }
+        // While a new holder may still turn out to be a call, the stop countdown waits.
+        if session?.endingSince != nil, waiting(settings).contains(where: { !$0.unseen }) { session?.end = .counting(since: time) }
         if let since = session?.endingSince, time.timeIntervalSince(since) >= Double(settings.callAutoStopSeconds) {
             effects.append(.stop)
             session?.end = .stopping

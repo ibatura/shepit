@@ -47,6 +47,7 @@ struct CallOfferChoiceTests {
         m.send(.found(app, true), at: 14)
         m.send(.sessionStopping, at: 50)
         m.send(.sessionFinished(entries: 3, detail: "1 min"), at: 60)
+        #expect(m.offer.current == nil) // at once: with a panel that waits for a button no tick follows
         m.send(.pressedOther, at: 61) // Close
         #expect(m.offer.current == nil && m.panel == nil && !m.offer.needsTick)
         m.send(.released(pid: 1), at: 100)

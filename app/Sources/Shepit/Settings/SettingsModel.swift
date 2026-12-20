@@ -173,6 +173,7 @@ final class SettingsModel {
             onChange()
         }
         try dictionaryStore.change(edit)
+        lastError = nil
     }
 
     /// One write to a file; a refused or failed one is shown at the top of the window. The app then applies it.

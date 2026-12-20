@@ -181,6 +181,43 @@ struct CallOfferTwoCallsTests {
         }
     }
 
+    /// Chrome holds the microphone in a Meet lobby, a Teams call starts, then the Meet call is joined: it is the newer one.
+    @Test func aCallJoinedLateOnAnOldHolderIsTheNewerOne() {
+        var m = Machine()
+        m.send(.took(.checked(.meet), pid: 8), at: 0)
+        m.send(.tick, at: 3)
+        m.send(.found(.meet, false), at: 4)
+        m.send(.took(.app(.teams), pid: teams), at: 100)
+        m.send(.tick, at: 103)
+        m.send(.pressedOther, at: 104) // Chrome is being looked at again
+        m.send(.found(.meet, false), at: 104)
+        #expect(m.send(.tick, at: 114) == [.lookFor(.meet)])
+        m.send(.found(.meet, true), at: 115)
+        #expect(m.panel == .offer(title: "Google Meet call", app: .meet, hidesIn: 15))
+    }
+
+    /// Both count at one moment: the newer one is offered, and the older one once that ends; no ticks for it meanwhile.
+    @Test func ofTwoCallsThatCountAtOnceTheNewerIsFirst() {
+        var m = Machine()
+        m.send(.took(.app(.zoom), pid: 2), at: 0)
+        m.send(.took(.app(.teams), pid: teams), at: 1)
+        m.send(.tick, at: 10)
+        #expect(m.panel == .offer(title: "Teams call", app: .teams, hidesIn: 15))
+        m.send(.pressedOther, at: 11)
+        #expect(!m.offer.needsTick)
+        m.send(.released(pid: teams), at: 60)
+        m.send(.tick, at: 63)
+        #expect(m.panel == .offer(title: "Zoom call", app: .zoom, hidesIn: 15))
+    }
+
+    @Test func anAutomaticStartThatIsDueIsntLostToANewerCall() {
+        var m = Machine()
+        m.settings.callModes[.teams] = .auto
+        m.teamsCall() // starts at 8
+        m.send(.took(.app(.zoom), pid: 2), at: 5) // counts at 8
+        #expect(m.send(.tick, at: 8).contains { if case .start(_, .teams, _) = $0 { true } else { false } })
+    }
+
     @Test func aHuddleJoinedAnewDuringANewerCallIsANewCall() {
         var m = huddleOpen()
         m.send(.took(.app(.teams), pid: teams), at: 100)

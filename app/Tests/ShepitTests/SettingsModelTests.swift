@@ -50,8 +50,10 @@ struct SettingsModelTests {
         #expect(edit.row == .new && edit.error != nil && model.lastError == nil)
         #expect(model.dictionary.replace == ["джира": "JIRA"]) // and the list has it
         edit.heard = "джіра"
+        model.changeDictionary { try $0.setRule(heard: "", written: "") } // an error at the window's top
+        #expect(model.lastError != nil)
         edit.save(model.saveRule)
-        #expect(edit.row == nil && model.dictionary.replace == ["джира": "JIRA", "джіра": "Jira"] && applied == 2)
+        #expect(edit.row == nil && model.dictionary.replace == ["джира": "JIRA", "джіра": "Jira"] && applied == 3 && model.lastError == nil)
     }
 
     @Test func hotkeysAreWrittenInTheFileFormat() throws {

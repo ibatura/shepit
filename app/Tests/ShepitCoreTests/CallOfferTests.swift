@@ -592,9 +592,9 @@ struct CallOfferTests {
         m.send(.took(.app(.teams), pid: 1), at: 20)
         m.send(.tick, at: 23)
         #expect(m.panel == .offer(title: "Teams call", app: .teams, hidesIn: 15))
-        // A late answer about the checked holder changes nothing; its confirmed call is not replaced.
+        // Its call seen after all was joined since the look that saw none, so it is the newer one.
         m.send(.found(app, true), at: 24)
-        #expect(m.panel == .offer(title: "Teams call", app: .teams, hidesIn: 14))
+        #expect(m.panel == .offer(title: "\(app.title) call", app: app, hidesIn: 15))
         var seen = Machine()
         seen.send(.took(.checked(app), pid: 7), at: 0)
         seen.send(.tick, at: 3)
