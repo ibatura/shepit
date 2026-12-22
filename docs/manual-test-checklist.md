@@ -443,15 +443,15 @@ Spec `docs/features/specs/2026-12-18-known-bugs-design.md` §10. J11 asks macOS 
 
 | # | Scenario | Expected | Result |
 |---|---|---|---|
-| J1 | Start meeting transcript by hand, then join a Teams or Meet call, then leave it | "Call ended" counts down and the transcript stops |✅ 2026-12-20, to be looked at again after the call logic was made simpler |
-| J2 | During a call's transcript leave the call, press Keep recording, join again, leave again | The second leave counts down again | |
-| J3 | A Slack huddle open with no transcript; join a Teams call; leave it; leave the huddle | Teams gets its panel with its name; after it Home offers Start for the huddle, with no second panel |✅ 2026-12-20, to be looked at again after the call logic was made simpler |
-| J4 | Both open as in J3; Start meeting transcript in the 🎙 menu | The name dialog has the Teams call's name; the note says `app: Teams` | |
+| J1 | Start meeting transcript by hand, then join a Teams or Meet call, then leave it | "Call ended" counts down and the transcript stops | ✅ 2026-12-22, on the simpler call logic |
+| J2 | During a call's transcript leave the call, press Keep recording, join again, leave again | The second leave counts down again | ❌ 2026-12-22, Meet in Chrome with a Bluetooth headset: the call was never seen (it held the microphone for 12 s, the first look saw no Meet tab, the next was due after 10 s); started again, Meet got no microphone, as the idle call tap held macOS's audio up. See the plan's Progress |
+| J3 | A Slack huddle open with no transcript; join a Teams call; leave it; leave the huddle | Teams gets its panel with its name; after it Home offers Start for the huddle, with no second panel | ✅ 2026-12-22, on the simpler call logic |
+| J4 | Both open as in J3; Start meeting transcript in the 🎙 menu | The name dialog has the Teams call's name; the note says `app: Teams` | ✅ 2026-12-22 |
 | J5 | An app set to Off; join its call; Start by hand; leave | No panel on joining; "Call ended" on leaving | |
-| J6 | A call where the other side gives only short replies ("так", "угу") | The people are told apart, or the red line and box say why not | |
+| J6 | A call where the other side gives only short replies ("так", "угу") | The people are told apart, or the red line and box say why not | 2026-12-22: not tried yet: only the microphone's side spoke, so there was nobody to tell apart |
 | J7 | The red box (the debug build's test folder): Detect again; Delete audio | Detect again works in the background and names or says nobody; Delete audio asks nothing and the button goes | |
 | J8 | The red box with the speaker model deleted in Engines and models; Download…; Detect again | Download… opens Engines and models; after it Detect again tells the people apart | |
-| J9 | Say «угу, бувайте» at the end of a call | No «Увага на екран» in the note | |
+| J9 | Say «угу, бувайте» at the end of a call | No «Увага на екран» in the note | ✅ 2026-12-22: said three times at the end, no «Увага на екран» («бувайте» came out as other words, Next item 4) |
 | J10 | Start on the call panel while the name dialog is open | The dialog comes to the front, the offer comes back | |
 | J11 | Shepit never asked for the microphone: Home and the 🎙 menu; then Start on the call panel | Both have a button that asks; the panel's start waits for macOS's prompt and starts by itself once allowed | |
 | J12 | A Teams pre-join screen with the microphone on: Start, say a phrase, Cancel | The phrase is in the note (§11: said with the microphone off, it isn't) | |
