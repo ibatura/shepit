@@ -269,8 +269,8 @@ struct CallOfferTests {
         m.send(.took(.checked(first), pid: 7), at: 0)
         m.send(.tick, at: 3)
         #expect(m.send(.took(.checked(second), pid: 8), at: 3.2) == [])
-        #expect(m.send(.found(first, false), at: 3.5) == [])
-        #expect(m.send(.tick, at: 6.2) == [.lookFor(second)])
+        #expect(m.send(.tick, at: 6.2) == []) // due, but the first one's look has no answer yet
+        #expect(m.send(.found(first, false), at: 6.5) == [.lookFor(second)])
         #expect(m.send(.found(second, true), at: 7) == [.lookForName])
         #expect(m.panel == .offer(title: "\(second.title) call", app: second, hidesIn: 15))
     }

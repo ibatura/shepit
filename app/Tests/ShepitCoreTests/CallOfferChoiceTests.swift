@@ -81,7 +81,7 @@ struct CallOfferChoiceTests {
         #expect(n.offer.current == nil && !n.offer.needsTick)
     }
 
-    /// Chrome on a page that isn't Meet is looked at every 10 s: a look whose answer takes a while must not start the stop
+    /// Chrome on a page that isn't Meet is looked at again and again: a look whose answer takes a while must not start the stop
     /// countdown over each time.
     @Test func theStopCountdownDoesntStartOverAtEachLookForACallNotSeen() {
         var m = Machine()
