@@ -484,7 +484,7 @@ The author checks these while using Shepit, not in one sitting. L4–L10: the au
 | K10 | Meetings on a Monday | Yesterday is Sunday and there is no This week; Last week holds the week before | |
 | K11 | Dictations left open past midnight, then a dictation | The new day is Today, the one before Yesterday, and the dictation is on top under Today | |
 | I14 | A Meet call where the author speaks, then Import names… with its Meet Caption Saver `.txt` | How the file names the author (counts only); You is left as you are | Waits for such a call (2026-12-03): in the sample the author didn't speak |
-| H8 | A Teams call with Slack open (not in a huddle) | The offer and the mute state are Teams', as before | Waits for a Teams call (2026-12-18). A Meet call with Slack open got Meet's offer, and its note and Statistics say Meet |
+| H8 | A Teams call with Slack open (not in a huddle) | The offer and the mute state are Teams', as before | ✅ 2026-12-22 on a Teams call. Before that: A Meet call with Slack open got Meet's offer, and its note and Statistics say Meet |
 
 ### Meeting page (put off on 2026-12-10)
 

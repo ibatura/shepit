@@ -139,10 +139,31 @@ struct CallOfferTests {
         m.send(.took(.checked(app), pid: 7), at: 0)
         #expect(m.send(.tick, at: 3) == [.lookFor(app)])
         #expect(m.send(.found(app, false), at: 3.5) == [])
-        #expect(m.send(.tick, at: 13) == [])
-        #expect(m.send(.tick, at: 13.5) == [.lookFor(app)])
-        #expect(m.send(.found(app, true), at: 14) == [.lookForName])
+        #expect(m.send(.tick, at: 6) == [])
+        #expect(m.send(.tick, at: 6.5) == [.lookFor(app)])
+        #expect(m.send(.found(app, true), at: 7) == [.lookForName])
         #expect(m.panel == .offer(title: "\(app.title) call", app: app, hidesIn: 15))
+    }
+
+    /// A call may still be joining at the first look: a few come soon after it. A page that isn't Meet is then looked at
+    /// every 10 s.
+    @Test func anUnseenHolderIsLookedAtAFewTimesSoonThenEveryTenSeconds() {
+        var m = Machine()
+        m.send(.took(.checked(.meet), pid: 7), at: 0)
+        #expect(m.looksThatSeeNothing(1...45) == [.meet: [3, 6, 9, 12, 22, 32, 42]])
+    }
+
+    /// A Meet call of 12 s whose tab showed no call at the first look was over before the second (2026-12-22).
+    @Test func aShortMeetCallNotSeenAtFirstIsStillOffered() {
+        var m = Machine()
+        m.send(.took(.checked(.meet), pid: 7), at: 0)
+        for second in 1...3 { m.send(.tick, at: Double(second)) }
+        m.send(.found(.meet, false), at: 3.5)
+        for second in 4...7 { m.send(.tick, at: Double(second)) }
+        #expect(m.send(.found(.meet, true), at: 7.5) == [.lookForName])
+        #expect(m.panel == .offer(title: "Google Meet call", app: .meet, hidesIn: 15))
+        m.send(.released(pid: 7), at: 12)
+        #expect(m.send(.tick, at: 15) == [.record(.hidden, app: .meet)])
     }
 
     /// Slack takes the microphone, lets it go about 3 s later and takes it again (Slack calls design §4.1). A name lookup
@@ -214,7 +235,7 @@ struct CallOfferTests {
     }
 
     /// Chrome holds the microphone for a page that isn't Meet, and a Slack huddle starts meanwhile; or the reverse. The
-    /// new one is looked at in its 3 s, not after the first one's 10 s wait.
+    /// new one is looked at in its 3 s, whatever the first one's wait.
     @Test(arguments: zip([CallApp.meet, .slack], [CallApp.slack, .meet]))
     func anUnseenCheckedHolderGivesWayToAnotherKind(first: CallApp, second: CallApp) {
         var m = Machine()
@@ -222,26 +243,22 @@ struct CallOfferTests {
         m.send(.tick, at: 3)
         m.send(.found(first, false), at: 3.5)
         #expect(m.send(.took(.checked(second), pid: 8), at: 5) == [])
+        #expect(m.send(.tick, at: 7) == [.lookFor(first)])
+        m.send(.found(first, false), at: 7.5)
         #expect(m.send(.tick, at: 8) == [.lookFor(second)])
         #expect(m.send(.found(second, true), at: 8.5) == [.lookForName])
         #expect(m.panel == .offer(title: "\(second.title) call", app: second, hidesIn: 15))
     }
 
-    /// Two unseen holders of different kinds pass the call between them, and each is still looked at every 10 s at most.
-    @Test func twoUnseenHoldersAreEachLookedAtEveryTenSeconds() {
+    /// Two unseen holders of different kinds are each looked at in their own time.
+    @Test func twoUnseenHoldersAreEachLookedAtInTheirOwnTime() {
         var m = Machine()
         m.send(.took(.checked(.meet), pid: 7), at: 0)
-        #expect(m.send(.tick, at: 3) == [.lookFor(.meet)])
-        m.send(.found(.meet, false), at: 3)
+        #expect(m.looksThatSeeNothing(1...5) == [.meet: [3]])
         m.send(.took(.checked(.slack), pid: 8), at: 5)
-        #expect(m.send(.tick, at: 8) == [.lookFor(.slack)])
-        #expect(m.send(.found(.slack, false), at: 8) == []) // Meet's turn again, but it was looked at 5 s ago
-        for second in 9...12 { #expect(m.send(.tick, at: Double(second)) == []) }
-        #expect(m.send(.tick, at: 13) == [.lookFor(.meet)])
-        m.send(.found(.meet, false), at: 13)
-        for second in 14...17 { #expect(m.send(.tick, at: Double(second)) == []) }
-        #expect(m.send(.tick, at: 18) == [.lookFor(.slack)])
-        #expect(m.send(.found(.slack, true), at: 18.5) == [.lookForName])
+        #expect(m.looksThatSeeNothing(6...36) == [.meet: [6, 9, 12, 22, 32], .slack: [8, 11, 14, 17, 27]])
+        #expect(m.send(.tick, at: 37) == [.lookFor(.slack)])
+        #expect(m.send(.found(.slack, true), at: 37.5) == [.lookForName])
         #expect(m.panel == .offer(title: "Slack call", app: .slack, hidesIn: 15))
     }
 
@@ -253,7 +270,7 @@ struct CallOfferTests {
         m.send(.tick, at: 3)
         #expect(m.send(.took(.checked(second), pid: 8), at: 3.2) == [])
         #expect(m.send(.found(first, false), at: 3.5) == [])
-        #expect(m.send(.tick, at: 6.5) == [.lookFor(second)])
+        #expect(m.send(.tick, at: 6.2) == [.lookFor(second)])
         #expect(m.send(.found(second, true), at: 7) == [.lookForName])
         #expect(m.panel == .offer(title: "\(second.title) call", app: second, hidesIn: 15))
     }

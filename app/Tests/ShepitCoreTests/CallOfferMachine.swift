@@ -20,5 +20,17 @@ struct Machine {
         send(.tick, at: 3)
     }
 
+    /// Lets the seconds pass, with every look answered at once that it saw no call; when each app was looked at.
+    mutating func looksThatSeeNothing(_ seconds: ClosedRange<Int>) -> [CallApp: [Int]] {
+        var looks: [CallApp: [Int]] = [:]
+        for second in seconds {
+            for case .lookFor(let app) in send(.tick, at: Double(second)) {
+                looks[app, default: []].append(second)
+                send(.found(app, false), at: Double(second))
+            }
+        }
+        return looks
+    }
+
     var panel: CallOffer.Panel? { offer.panel }
 }

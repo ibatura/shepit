@@ -69,7 +69,7 @@ struct CallOfferTwoCallsTests {
         #expect(m.log.isEmpty && m.offer.current?.app == .slack && !m.offer.needsTick)
     }
 
-    /// Chrome on a page that isn't Meet is looked at every 10 s; the huddle stays the call meanwhile.
+    /// Chrome on a page that isn't Meet is looked at again and again; the huddle stays the call meanwhile.
     @Test func aBrowserBesideAnOpenHuddleTakesItsPlaceOnlyOnceItsMeetIsSeen() {
         var m = huddleOpen()
         m.send(.took(.checked(.meet), pid: 8), at: 100)
@@ -77,9 +77,9 @@ struct CallOfferTwoCallsTests {
         #expect(m.offer.current?.app == .slack)
         #expect(m.send(.found(.meet, false), at: 104) == [])
         #expect(m.offer.current?.app == .slack && m.offer.needsTick)
-        #expect(m.send(.tick, at: 113) == [])
-        #expect(m.send(.tick, at: 114) == [.lookFor(.meet)])
-        #expect(m.send(.found(.meet, true), at: 115) == [.lookForName])
+        #expect(m.send(.tick, at: 106) == [])
+        #expect(m.send(.tick, at: 107) == [.lookFor(.meet)])
+        #expect(m.send(.found(.meet, true), at: 108) == [.lookForName])
         #expect(m.panel == .offer(title: "Google Meet call", app: .meet, hidesIn: 15))
     }
 

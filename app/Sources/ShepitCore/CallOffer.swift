@@ -111,8 +111,10 @@ public struct CallOffer: Sendable {
 
     /// Seconds an app must hold the microphone to count as a call, and must have released it to count as the end.
     static let hold: TimeInterval = 3
-    /// How long a checked holder whose call wasn't seen waits for the next look.
-    static let lookRetry: TimeInterval = 10
+    /// How long a checked holder whose call wasn't seen waits for the next look: a moment after the first few, as the call may
+    /// still be joining (a Meet call of 12 s was over before its second look, 2026-12-22), then long, for a page that isn't
+    /// Meet.
+    static func lookRetry(after looks: Int) -> TimeInterval { looks <= 3 ? 3 : 10 }
     /// How long the choice waits for the call's name when the app has rules (settings review design §7.1).
     static let namingWait: TimeInterval = 5
     static let readySeconds: TimeInterval = 8
@@ -143,8 +145,9 @@ public struct CallOffer: Sendable {
         var releasedAt: Date?
         /// A checked holder's call was seen: its microphone is the call from then on.
         var seen = false
-        /// A look saw no call: the stop countdown doesn't wait for this holder again.
-        var unseen = false
+        /// The looks that saw no call. After one the stop countdown doesn't wait for this holder again.
+        var looks = 0
+        var unseen: Bool { looks > 0 }
         /// The name the app shows.
         var name: String?
         var remembered: String?
@@ -278,8 +281,8 @@ public struct CallOffer: Sendable {
             // Seen after a look that saw none (a Meet lobby before): it began since then, whenever the microphone was taken.
             if found, calls[i].unseen { calls[i].since = now - Self.hold }
             calls[i].seen = found
-            calls[i].unseen = !found
-            calls[i].phase = found ? .pending : .checking(next: now + Self.lookRetry) // seen, it counts at once
+            calls[i].looks = found ? 0 : calls[i].looks + 1
+            calls[i].phase = found ? .pending : .checking(next: now + Self.lookRetry(after: calls[i].looks)) // seen, it counts at once
         case .named(let name):
             call?.name = name
             if case .naming = call?.phase { decide(now, settings) }
