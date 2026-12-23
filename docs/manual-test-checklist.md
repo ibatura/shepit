@@ -444,7 +444,7 @@ Spec `docs/features/specs/2026-12-18-known-bugs-design.md` §10. J11 asks macOS 
 | # | Scenario | Expected | Result |
 |---|---|---|---|
 | J1 | Start meeting transcript by hand, then join a Teams or Meet call, then leave it | "Call ended" counts down and the transcript stops | ✅ 2026-12-22, on the simpler call logic |
-| J2 | During a call's transcript leave the call, press Keep recording, join again, leave again | The second leave counts down again | ❌ 2026-12-22, Meet in Chrome with a Bluetooth headset: the call was never seen (it held the microphone for 12 s, the first look saw no Meet tab, the next was due after 10 s); started again, Meet got no microphone, as the idle call tap held macOS's audio up. Both fixed and installed 2026-12-23 (452fabc), to be looked at again |
+| J2 | During a call's transcript leave the call, press Keep recording, join again, leave again | The second leave counts down again | ✅ 2026-12-24 (452fabc). Before: ❌ 2026-12-22, Meet in Chrome with a Bluetooth headset: the call was never seen (it held the microphone for 12 s, the first look saw no Meet tab, the next was due after 10 s); started again, Meet got no microphone, as the idle call tap held macOS's audio up. Both fixed 2026-12-23 |
 | J3 | A Slack huddle open with no transcript; join a Teams call; leave it; leave the huddle | Teams gets its panel with its name; after it Home offers Start for the huddle, with no second panel | ✅ 2026-12-22, on the simpler call logic |
 | J4 | Both open as in J3; Start meeting transcript in the 🎙 menu | The name dialog has the Teams call's name; the note says `app: Teams` | ✅ 2026-12-22 |
 | J5 | An app set to Off; join its call; Start by hand; leave | No panel on joining; "Call ended" on leaving | |
