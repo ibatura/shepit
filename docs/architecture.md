@@ -31,6 +31,7 @@ A SwiftPM package in `app/`:
 - `Shepit overlay-test [light|dark] [card|minimal]`: the dictation panel in every state, printing each step's frame; runs beside the installed Shepit.
 - `Shepit menubar-test`: each menu bar icon for 2 s, in a status item of its own.
 - `Shepit voices-check`: how voice recognition does on the stored samples, in counts only.
+- `Shepit tap-test <seconds> <out.wav>` and `Shepit capture-test <seconds> <out-dir>`: the call's sound alone, and both of a meeting's streams, as WAVs with a log. Through `open -n -g -a build/Shepit.app --args …`, so that macOS asks in Shepit's name.
 
 ## Parts
 
@@ -61,6 +62,7 @@ A SwiftPM package in `app/`:
 ### Meeting transcripts and names
 
 - A meeting's name: the Teams window title, the Meet tab title or page bar, the first part of Slack's huddle window title (the channel, or the person in a DM), or the name remembered for a repeat (`meeting-names.json`). Zoom shows no topic. Mute state is read from all four apps; in Slack's windows only a button counts as the mute control, since two of its checkboxes also read "Mute…".
+- **The call's sound** is a Core Audio process tap (`CallTap`), which runs from Start, on silence too. It must never wait for the first sound (`kAudioAggregateDeviceTapAutoStartKey`): another app opening a Bluetooth headset's microphone meanwhile froze the Mac's audio (2026-12-22). To check it: `tap-test` with nothing playing, then `capture-test` in a second process, with the headset as the default microphone.
 - `MeetingSession.receive` keeps each block to sound before the voice detector, the WAVs and the recognizer: NaN and infinities become silence, and the rest is held within full scale. A single such sample breaks FluidAudio's Silero VAD for good (every later frame reads as speech). The first such block of each stream is logged, with its time and no content.
 - `Inventions` leaves out entries nobody said: «Увага на екран» on its own, and a run of two or more of the prompt's terms. A lone «Дякую» stays: nothing measured tells an invented one from a spoken one (known bugs spec §12).
 - **The microphone** is asked for by a dictation, a meeting's start, Home and the menu (`Permissions.askMicrophone`). A panel's start waits for macOS's prompt (`waitsForMicrophone`) and then goes on through `.startCurrent`.
