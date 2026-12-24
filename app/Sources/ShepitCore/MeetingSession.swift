@@ -212,6 +212,9 @@ public final class MeetingSession {
     private var words: [MeetingStream: Int] = [.mine: 0, .call: 0]
     private var leanings: [MeetingStream: LanguageLeaning] = [:]
     private var failedChunks = 0
+    /// How many people of the call were told apart, and how long speaker detection took; nil when it found nobody.
+    private var speakers: Int?
+    private var diarizationSeconds: Double?
     /// Entries left out because nobody said them (`Inventions`).
     private var invented = 0
     private var stopping = false
@@ -584,50 +587,10 @@ public final class MeetingSession {
         guard !interrupted else { return }
         flush()
 
-        var speakers: Int?
-        var diarizationSeconds: Double?
-        do { try callWAV?.finish() } catch {}
-        callWAV = nil
-        let callLines = written.filter { $0.stream == .call }.map(\.offsets)
-        if !callLines.isEmpty {
-            if callAudioBroken {
-                undetected = .noAudio
-            } else {
-                if services.speakers != nil { state = .detectingSpeakers }
-                let began = Date()
-                let result = await SpeakerDetection.run(config.sessionDir.appending(path: "call.wav"), lines: callLines, detect: services.speakers)
-                guard !interrupted else { return }
-                switch result {
-                case .success(let found):
-                    diarizationSeconds = Date().timeIntervalSince(began)
-                    do {
-                        speakers = try relabel(found.labels)
-                        samples = lineSamples(of: .call) { _ in found.samples }
-                    } catch { // the note can't be read or written
-                        NSLog("Shepit speaker labels: %@", loggable(error))
-                        undetected = .failed
-                    }
-                case .failure(let why):
-                    undetected = why
-                }
-            }
-            if let undetected { try? writer.append(undetected.line) }
-        }
-        let micKept = micWAV?.samples ?? 0
-        let micWhole = micWAV.map { (try? $0.finish()) != nil } ?? false
-        micWAV = nil
-        if let detect = services.speakers, micWhole, written.contains(where: { $0.stream == .mine }) {
-            state = .detectingSpeakers
-            // Only your lines' audio is detected, up to micVoiceSeconds of it. Without your voice from the microphone the
-            // transcript is still whole: nothing to say.
-            let speech = Voices.speech(of: written.filter { $0.stream == .mine }.map(\.offsets), upTo: config.micVoiceSeconds, within: micKept)
-            if let diarization = try? await detect(try WAV.read(config.sessionDir.appending(path: "mic.wav"), speech.ranges)) {
-                guard !interrupted else { return }
-                // The samples of the lines `speech` took, your first ones.
-                samples.merge(lineSamples(of: .mine) { _ in Voices.yourSamples(speech.lines, diarization) }) { call, _ in call }
-            }
-            guard !interrupted else { return } // a quit meanwhile deleted the audio, so it failed
-        }
+        await detectCallSpeakers()
+        guard !interrupted else { return }
+        await sampleYourVoice()
+        guard !interrupted else { return }
         if let undetected, undetected != .noAudio { keepCall() }
         cleanUpAudio()
         writeLanguages()
@@ -637,6 +600,47 @@ public final class MeetingSession {
                                    diarizationSeconds: diarizationSeconds, failedChunks: failedChunks, app: config.app)
         state = .done(speakers: speakers)
         await onFinished?(record)
+    }
+
+    /// Tells the people of the call apart: their labels go into the note, their voices into `samples`. When nobody is,
+    /// `undetected` and the note's last line say why. After a quit meanwhile it changes nothing.
+    private func detectCallSpeakers() async {
+        try? callWAV?.finish()
+        callWAV = nil
+        let lines = written.filter { $0.stream == .call }.map(\.offsets)
+        guard !lines.isEmpty else { return }
+        do {
+            if callAudioBroken { throw MeetingNote.Undetected.noAudio }
+            if services.speakers != nil { state = .detectingSpeakers }
+            let began = Date()
+            let result = await SpeakerDetection.run(config.sessionDir.appending(path: "call.wav"), lines: lines, detect: services.speakers)
+            guard !interrupted else { return }
+            let found = try result.get()
+            diarizationSeconds = Date().timeIntervalSince(began)
+            speakers = try relabel(found.labels)
+            samples = lineSamples(of: .call) { _ in found.samples }
+        } catch let why as MeetingNote.Undetected {
+            undetected = why
+        } catch { // the note can't be read or written
+            NSLog("Shepit speaker labels: %@", loggable(error))
+            undetected = .failed
+        }
+        if let undetected { try? writer.append(undetected.line) }
+    }
+
+    /// Your voice from the microphone, while it is kept. Only your lines' audio is detected, up to `micVoiceSeconds` of it.
+    /// Without it the transcript is still whole: nothing to say.
+    private func sampleYourVoice() async {
+        let kept = micWAV?.samples ?? 0
+        let whole = micWAV.map { (try? $0.finish()) != nil } ?? false
+        micWAV = nil
+        let lines = written.filter { $0.stream == .mine }.map(\.offsets)
+        guard let detect = services.speakers, whole, !lines.isEmpty else { return }
+        state = .detectingSpeakers
+        let speech = Voices.speech(of: lines, upTo: config.micVoiceSeconds, within: kept)
+        guard let diarization = try? await detect(try WAV.read(config.sessionDir.appending(path: "mic.wav"), speech.ranges)), !interrupted else { return }
+        // The samples of the lines `speech` took, your first ones.
+        samples.merge(lineSamples(of: .mine) { _ in Voices.yourSamples(speech.lines, diarization) }) { call, _ in call }
     }
 
     /// Keeps the call's audio with where its lines are, for Detect again (known bugs design §4.2).

@@ -536,14 +536,16 @@ struct MeetingSessionTests {
         #expect(!FileManager.default.fileExists(atPath: r.root.appending(path: "failed").path))
     }
 
-    /// A quit while the speakers are detected: nothing of the call stays, whichever stream was being heard.
-    @Test(arguments: [false, true]) func aQuitDuringSpeakerDetectionKeepsNoAudio(microphone: Bool) async throws {
+    /// A quit while the speakers are detected: nothing of the call stays, whichever stream was being heard, and what that
+    /// detection still finds changes nothing.
+    @Test(arguments: [false, true], [false, true]) func aQuitDuringSpeakerDetectionKeepsNoAudio(microphone: Bool, found: Bool) async throws {
         final class Quit: @unchecked Sendable { weak var session: MeetingSession?; var tries = 0 }
         let quit = Quit()
         let r = rig(speakers: { _ in
             quit.tries += 1
-            if quit.tries == (microphone ? 3 : 1) { await MainActor.run { quit.session?.interrupt() } } // the call's two tries first
-            throw MeetingError("model broke")
+            if quit.tries == (!microphone ? 1 : found ? 2 : 3) { await MainActor.run { quit.session?.interrupt() } } // the call's tries first
+            guard found else { throw MeetingError("model broke") }
+            return Diarization(turns: [SpeakerTurn(speaker: "A", start: 0, end: 4)])
         }, change: { $0.rememberVoices = true })
         defer { try? FileManager.default.removeItem(at: r.root) }
         quit.session = r.session
@@ -555,6 +557,9 @@ struct MeetingSessionTests {
         #expect(!finished && r.session.state == .interrupted)
         #expect(!FileManager.default.fileExists(atPath: r.root.appending(path: "failed").path))
         #expect(!FileManager.default.fileExists(atPath: r.config.sessionDir.path))
+        // The call's people were in the note already only when the quit came with the microphone's turn.
+        #expect(r.note.contains("[Person 1]") == (microphone && found) && r.session.samples.isEmpty)
+        #expect(r.session.undetected == (microphone && !found ? .failed : nil))
     }
 
     @Test func aCallWithoutALineHasNobodyToTellApart() async throws {
