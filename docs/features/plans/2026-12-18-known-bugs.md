@@ -312,3 +312,4 @@ Left as they are:
   - Fixed: that screen closing begins the countdown (`.leftBeforeJoining`; spec §4.1). The review found that a lobby, or a call slow to open, could have been taken for Cancel; now a Teams window that can be a call's, or no Teams window in sight, ends nothing, and the countdown waits for a look under way.
   - Left from the review: a language picked on the panel isn't carried over (it could pass to the next meeting); after Keep recording only a call seen again asks at its end.
   - `make test` passes (942). Not tried on a real Teams screen: how its window behaves on Cancel and on joining is known only from its title (2026-11-12). J12 again, J21 and J22 (a lobby) check it.
+- 2026-12-25: 0.14.0 installed again (69305b0, the author's yes), the build to check: J12, J21 and J10, then J22 when a meeting has a lobby.
