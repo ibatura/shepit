@@ -448,19 +448,19 @@ Spec `docs/features/specs/2026-12-18-known-bugs-design.md` §10. J11 asks macOS 
 | J3 | A Slack huddle open with no transcript; join a Teams call; leave it; leave the huddle | Teams gets its panel with its name; after it Home offers Start for the huddle, with no second panel | ✅ 2026-12-22, on the simpler call logic |
 | J4 | Both open as in J3; Start meeting transcript in the 🎙 menu | The name dialog has the Teams call's name; the note says `app: Teams` | ✅ 2026-12-22 |
 | J5 | An app set to Off; join its call; Start by hand; leave | No panel on joining; "Call ended" on leaving | ✅ 2026-12-24 (452fabc) |
-| J6 | A call where the other side gives only short replies ("так", "угу") | The people are told apart, or the red line and box say why not | 2026-12-22: not tried yet: only the microphone's side spoke, so there was nobody to tell apart |
-| J7 | The red box (the debug build's test folder): Detect again; Delete audio | Detect again works in the background and names or says nobody; Delete audio asks nothing and the button goes | |
+| J6 | A call where the other side gives only short replies ("так", "угу") | The people are told apart, or the red line and box say why not | ✅ 2026-12-24 (2f517c6) |
+| J7 | The red box (the debug build's test folder): Detect again; Delete audio | Detect again works in the background and names or says nobody; Delete audio asks nothing and the button goes | ✅ 2026-12-24 (2f517c6) |
 | J8 | The red box with the speaker model deleted in Engines and models; Download…; Detect again | Download… opens Engines and models; after it Detect again tells the people apart | |
 | J9 | Say «угу, бувайте» at the end of a call | No «Увага на екран» in the note | ✅ 2026-12-22: said three times at the end, no «Увага на екран» («бувайте» came out as other words, Next item 4) |
 | J10 | Start on the call panel while the name dialog is open | The dialog comes to the front, the offer comes back | |
 | J11 | Shepit never asked for the microphone: Home and the 🎙 menu; then Start on the call panel | Both have a button that asks; the panel's start waits for macOS's prompt and starts by itself once allowed | |
 | J12 | A Teams pre-join screen with the microphone on: Start, say a phrase, Cancel | The phrase is in the note (§11: said with the microphone off, it isn't) | |
 | J13 | Minimize the window, dictate, bring it back from the Dock | Home has the dictation at once |✅ 2026-12-20 |
-| J14 | The window at its narrowest, in every section, in English and in Ukrainian | The window stops before anything is cut off at its left; the sidebar's names are on one line; a cut name in People shows whole on hover |❌ 2026-12-20: a window made narrow showed its middle, without the sidebar; fixed, to be looked at again |
+| J14 | The window at its narrowest, in every section, in English and in Ukrainian | The window stops before anything is cut off at its left; the sidebar's names are on one line; a cut name in People shows whole on hover |✅ 2026-12-24 (2f517c6). Before: ❌ 2026-12-20, a window made narrow showed its middle, without the sidebar |
 | J15 | Dictionary: hover a long term and a long rule; a refused rule, then edit its field | The whole text shows; the error goes with the edit |✅ 2026-12-20 |
 | J16 | Close the window while searching in Dictations; open it again | The search is empty |✅ 2026-12-20 |
-| J17 | The call panel: the pointer onto it, then off it, also only just beside it | The countdown stands while the pointer is on it, and goes on within a second of leaving | |
-| J18 | Home, Recent dictations | Each has its app's icon, as in Dictations | |
+| J17 | The call panel: the pointer onto it, then off it, also only just beside it | The countdown stands while the pointer is on it, and goes on within a second of leaving | ✅ 2026-12-24 (2f517c6) |
+| J18 | Home, Recent dictations | Each has its app's icon, as in Dictations | ✅ 2026-12-24 (2f517c6) |
 | J19 | Shepit's window closed, another app in front: Start meeting transcript in the 🎙 menu, then with the hotkey; type a name at once; click the other app; dictate into it; press Start again | The name dialog is above every window and takes the typing; it stays above after the click; the dictation is pasted; the second Start opens no second dialog | ✅ 2026-12-24 (2f517c6). Before: ❌ the same day (452fabc), the dialog was behind the app in front and Shepit did nothing until it was answered |
 | J20 | J19 with the other app in full screen, with Shepit's window closed and open; ⌃⌥D on a selected word while a transcript records | The dialog is above the full-screen app; the transcript's clock and lines go on while Add word is open | ✅ 2026-12-24 (2f517c6) |
 
