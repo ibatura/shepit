@@ -439,7 +439,7 @@ Design: `docs/features/specs/2026-12-11-slack-calls-design.md` §4–§7 and §1
 
 ## Known bugs
 
-Spec `docs/features/specs/2026-12-18-known-bugs-design.md` §10. J11 asks macOS for the microphone anew: the author runs it, on another user account of the Mac or after resetting Shepit's microphone permission.
+Spec `docs/features/specs/2026-12-18-known-bugs-design.md` §10.
 
 | # | Scenario | Expected | Result |
 |---|---|---|---|
@@ -450,11 +450,9 @@ Spec `docs/features/specs/2026-12-18-known-bugs-design.md` §10. J11 asks macOS 
 | J5 | An app set to Off; join its call; Start by hand; leave | No panel on joining; "Call ended" on leaving | ✅ 2026-12-24 (452fabc) |
 | J6 | A call where the other side gives only short replies ("так", "угу") | The people are told apart, or the red line and box say why not | ✅ 2026-12-24 (2f517c6) |
 | J7 | The red box (the debug build's test folder): Detect again; Delete audio | Detect again works in the background and names or says nobody; Delete audio asks nothing and the button goes | ✅ 2026-12-24 (2f517c6) |
-| J8 | The red box with the speaker model deleted in Engines and models; Download…; Detect again | Download… opens Engines and models; after it Detect again tells the people apart | |
 | J9 | Say «угу, бувайте» at the end of a call | No «Увага на екран» in the note | ✅ 2026-12-22: said three times at the end, no «Увага на екран» («бувайте» came out as other words, Next item 4) |
-| J10 | Start on the call panel while the name dialog is open | The dialog comes to the front, the offer comes back | |
-| J11 | Shepit never asked for the microphone: Home and the 🎙 menu; then Start on the call panel | Both have a button that asks; the panel's start waits for macOS's prompt and starts by itself once allowed | |
-| J12 | A Teams pre-join screen with the microphone on: Start, say a phrase, Cancel | "Call ended" comes within about 5 s and the transcript stops about 10 s later; the phrase is in the note (§11: said with the microphone off, it isn't) | ❌ 2026-12-24 (2f517c6): Teams held the microphone 41 s after Cancel, and the transcript went on for 53 s. ❌ 2026-12-25 (69305b0): "Call ended" comes in time while Teams still holds the microphone (34 s), but the phrase is not in the note |
+| J10 | Start on the call panel while the name dialog is open | The dialog comes to the front, the offer comes back | ✅ 2026-12-25 (69305b0) |
+| J12 | A Teams pre-join screen with the microphone on: Start, say a phrase, Cancel | "Call ended" comes within about 5 s and the transcript stops about 10 s later; the phrase is in the note (§11: said with the microphone off, it isn't) | ✅ 2026-12-25 (69305b0), with Teams' microphone on; with it off, as Teams opens that screen, nothing said is kept. Before: ❌ 2026-12-24 (2f517c6), Teams held the microphone 41 s after Cancel, and the transcript went on for 53 s |
 | J13 | Minimize the window, dictate, bring it back from the Dock | Home has the dictation at once |✅ 2026-12-20 |
 | J14 | The window at its narrowest, in every section, in English and in Ukrainian | The window stops before anything is cut off at its left; the sidebar's names are on one line; a cut name in People shows whole on hover |✅ 2026-12-24 (2f517c6). Before: ❌ 2026-12-20, a window made narrow showed its middle, without the sidebar |
 | J15 | Dictionary: hover a long term and a long rule; a refused rule, then edit its field | The whole text shows; the error goes with the edit |✅ 2026-12-20 |
@@ -463,8 +461,9 @@ Spec `docs/features/specs/2026-12-18-known-bugs-design.md` §10. J11 asks macOS 
 | J18 | Home, Recent dictations | Each has its app's icon, as in Dictations | ✅ 2026-12-24 (2f517c6) |
 | J19 | Shepit's window closed, another app in front: Start meeting transcript in the 🎙 menu, then with the hotkey; type a name at once; click the other app; dictate into it; press Start again | The name dialog is above every window and takes the typing; it stays above after the click; the dictation is pasted; the second Start opens no second dialog | ✅ 2026-12-24 (2f517c6). Before: ❌ the same day (452fabc), the dialog was behind the app in front and Shepit did nothing until it was answered |
 | J20 | J19 with the other app in full screen, with Shepit's window closed and open; ⌃⌥D on a selected word while a transcript records | The dialog is above the full-screen app; the transcript's clock and lines go on while Add word is open | ✅ 2026-12-24 (2f517c6) |
-| J21 | A Teams pre-join screen: Start, then Join now | The transcript goes on, with no "Call ended" | |
-| J22 | J21 for a meeting with a lobby (someone else's) | The transcript goes on while you wait to be let in | |
+| J21 | A Teams pre-join screen: Start, then Join now | The transcript goes on, with no "Call ended" | ✅ 2026-12-25 (69305b0) |
+
+J8, J11 and J22 are put off: see "Known bugs" in "Need to test later".
 
 ## Need to test later
 
@@ -530,6 +529,16 @@ Installed with Task 1 on 2026-12-04; the author put these off to go on with para
 | T4 | A From the start meeting: Import names… with its file; then Remove note from list… and Add notes… on its note | The file lines up as for a clock note; the meeting comes back with its people and lines paired | |
 | T5 | Change Time on each line while a transcript runs | That note keeps the format it started with; the next one takes the new one | |
 | T6 | An old meeting, written before this setting | It shows and pairs as before | |
+
+### Known bugs (put off on 2026-12-25)
+
+J8 needs the speaker model deleted. J11 needs macOS to ask for the microphone anew: another user account of the Mac, or Shepit's microphone permission reset by the author. J22 waits for a Teams meeting with a lobby.
+
+| # | Scenario | Expected | Result |
+|---|---|---|---|
+| J8 | The red box with the speaker model deleted in Engines and models; Download…; Detect again | Download… opens Engines and models; after it Detect again tells the people apart | |
+| J11 | Shepit never asked for the microphone: Home and the 🎙 menu; then Start on the call panel | Both have a button that asks; the panel's start waits for macOS's prompt and starts by itself once allowed | |
+| J22 | J21 for a meeting with a lobby (someone else's) | The transcript goes on while you wait to be let in | |
 
 ### On macOS 14 or 15 (put off on 2026-11-26)
 
