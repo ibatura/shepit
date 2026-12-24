@@ -283,7 +283,10 @@ extension AppHost {
         meetingMuted = nil
         // The call panel knows the app, and so does a Start by hand during a call Shepit follows; otherwise it was only
         // guessed from window titles, and the later looks walk every app.
-        meetingMute = MuteWatch(muteButton, app: fromCall || callOffer.current?.app == app ? app : nil) { [weak self, weak session] muted in
+        meetingMute = MuteWatch(muteButton, app: fromCall || callOffer.current?.app == app ? app : nil,
+                                onLeft: { [weak self, weak session] in
+            if let self, let session, self.meeting === session { self.callEvent(.leftBeforeJoining(.teams)) }
+        }) { [weak self, weak session] muted in
             session?.micMuted(muted, at: recorder.streamPosition)
             self?.meetingMuted = muted
         }

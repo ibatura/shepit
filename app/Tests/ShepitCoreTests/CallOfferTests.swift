@@ -483,6 +483,120 @@ struct CallOfferTests {
         #expect(m.panel == nil)
     }
 
+    /// A transcript started on Teams' pre-join screen, which was closed without joining at 20: Teams can hold the microphone
+    /// for long after (41 s, 2026-12-24).
+    private func leftBeforeJoining(byPanel: Bool = true) -> Machine {
+        var m = Machine()
+        m.teamsCall()
+        if byPanel { m.send(.pressedMain, at: 4) }
+        m.send(.sessionStarted(byPanel: byPanel), at: 4.2)
+        m.send(.leftBeforeJoining(.teams), at: 20)
+        return m
+    }
+
+    @Test(arguments: [false, true]) func aPreJoinScreenClosedEndsTheTranscriptBeforeTheMicrophoneIsReleased(byPanel: Bool) {
+        var m = leftBeforeJoining(byPanel: byPanel)
+        #expect(m.panel == .ended(stopsIn: 10) && m.offer.current == nil)
+        let looks = m.looksThatSeeNothing(21...29)
+        #expect(looks[.teams]?.isEmpty == false) // it may have been joined after all
+        #expect(m.send(.tick, at: 30).contains(.stop))
+        m.send(.sessionFinished(entries: 0, detail: "1 min"), at: 31)
+        #expect(m.log.contains(.removeEmptyNote))
+        _ = m.looksThatSeeNothing(32...60)
+        m.send(.released(pid: 1), at: 61)
+        m.send(.tick, at: 65)
+        #expect(m.panel == nil && !m.offer.needsTick && m.log.filter { $0 == .stop }.count == 1)
+    }
+
+    @Test func theMicrophoneReleasedDuringThatCountdownDoesntStartItOver() {
+        var m = leftBeforeJoining()
+        m.send(.released(pid: 1), at: 22)
+        _ = m.looksThatSeeNothing(23...29)
+        #expect(!m.log.contains(.stop))
+        #expect(m.send(.tick, at: 30).contains(.stop))
+    }
+
+    /// The call's window came up late: its mute control is seen by a later look.
+    @Test func aCallSeenDuringThatCountdownGoesOn() {
+        var m = leftBeforeJoining()
+        #expect(m.send(.tick, at: 23) == [.lookFor(.teams)])
+        m.send(.found(.teams, true), at: 24)
+        #expect(m.panel == nil && m.offer.current?.app == .teams)
+        for second in 25...100 { m.send(.tick, at: Double(second)) }
+        #expect(!m.log.contains(.stop))
+        m.send(.released(pid: 1), at: 101)
+        m.send(.tick, at: 104)
+        #expect(m.panel == .ended(stopsIn: 10)) // its own end
+    }
+
+    /// However short the countdown is, it doesn't run out while a look is under way.
+    @Test func thatCountdownWaitsForALookUnderWay() {
+        var m = Machine()
+        m.settings.callAutoStopSeconds = 3
+        m.teamsCall()
+        m.send(.pressedMain, at: 4)
+        m.send(.sessionStarted(byPanel: true), at: 4.2)
+        m.send(.leftBeforeJoining(.teams), at: 20)
+        #expect(m.send(.tick, at: 23) == [.lookFor(.teams)])
+        #expect(m.send(.tick, at: 24) == [])
+        #expect(m.send(.found(.teams, false), at: 25).contains(.stop))
+    }
+
+    /// Keep recording in that countdown: the looks go on, so a call joined after all still ends its transcript.
+    @Test func keepRecordingAfterAPreJoinScreenClosedStillFindsTheCall() {
+        var m = leftBeforeJoining()
+        m.send(.pressedMain, at: 22)
+        #expect(m.panel == nil)
+        _ = m.looksThatSeeNothing(23...40)
+        var second = 41.0
+        while !m.send(.tick, at: second).contains(.lookFor(.teams)), second < 60 { second += 1 }
+        m.send(.found(.teams, true), at: second)
+        #expect(m.offer.current?.app == .teams && !m.log.contains(.stop))
+        m.send(.released(pid: 1), at: 100)
+        m.send(.tick, at: 103)
+        #expect(m.panel == .ended(stopsIn: 10))
+    }
+
+    /// Teams still holds the microphone as the next pre-join screen opens: no `.took` tells of that call.
+    @Test func aCallOpenedAfterOneLeftBeforeJoiningIsOffered() {
+        var m = leftBeforeJoining()
+        _ = m.looksThatSeeNothing(21...30)
+        m.send(.sessionFinished(entries: 0, detail: "1 min"), at: 31)
+        var second = 32.0
+        while !m.send(.tick, at: second).contains(.lookFor(.teams)) { second += 1; if second > 60 { break } }
+        m.send(.found(.teams, true), at: second)
+        #expect(m.panel == .offer(title: "Teams call", app: .teams, hidesIn: 15))
+    }
+
+    /// An app set to Off isn't looked at again, so a call joined after all couldn't take the end back: its end stays the
+    /// microphone's release.
+    @Test func leftBeforeJoiningIsNoEndForAnAppSetToOff() {
+        var m = Machine()
+        m.settings.callModes = [.zoom: .offer]
+        m.teamsCall()
+        m.send(.sessionStarted(byPanel: false), at: 4)
+        m.send(.tick, at: 7)
+        m.send(.leftBeforeJoining(.teams), at: 20)
+        #expect(m.panel == nil)
+        m.send(.released(pid: 1), at: 61)
+        m.send(.tick, at: 64)
+        #expect(m.panel == .ended(stopsIn: 10))
+    }
+
+    @Test func leftBeforeJoiningChangesNothingWithoutItsTranscript() {
+        var m = Machine()
+        m.teamsCall()
+        m.send(.leftBeforeJoining(.teams), at: 5) // no transcript
+        #expect(m.panel == .offer(title: "Teams call", app: .teams, hidesIn: 13))
+        m.send(.pressedMain, at: 6)
+        m.send(.sessionStarted(byPanel: true), at: 6)
+        m.send(.leftBeforeJoining(.zoom), at: 7) // another app's
+        #expect(m.panel == nil && m.offer.current?.app == .teams)
+        m.send(.sessionStopping, at: 8)
+        m.send(.leftBeforeJoining(.teams), at: 9) // it is stopping already
+        #expect(m.panel == nil)
+    }
+
     /// Keep recording answers one end (known bugs design §4.1): pressed at a drop in the middle of a call, it must not
     /// silence the call's real end.
     @Test func keepRecordingKeepsItUntilTheNextCallEnds() {

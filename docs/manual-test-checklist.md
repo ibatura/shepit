@@ -454,7 +454,7 @@ Spec `docs/features/specs/2026-12-18-known-bugs-design.md` §10. J11 asks macOS 
 | J9 | Say «угу, бувайте» at the end of a call | No «Увага на екран» in the note | ✅ 2026-12-22: said three times at the end, no «Увага на екран» («бувайте» came out as other words, Next item 4) |
 | J10 | Start on the call panel while the name dialog is open | The dialog comes to the front, the offer comes back | |
 | J11 | Shepit never asked for the microphone: Home and the 🎙 menu; then Start on the call panel | Both have a button that asks; the panel's start waits for macOS's prompt and starts by itself once allowed | |
-| J12 | A Teams pre-join screen with the microphone on: Start, say a phrase, Cancel | The phrase is in the note (§11: said with the microphone off, it isn't) | |
+| J12 | A Teams pre-join screen with the microphone on: Start, say a phrase, Cancel | "Call ended" comes within about 5 s and the transcript stops about 10 s later; the phrase is in the note (§11: said with the microphone off, it isn't) | ❌ 2026-12-24 (2f517c6): Teams held the microphone 41 s after Cancel, and the transcript went on for 53 s |
 | J13 | Minimize the window, dictate, bring it back from the Dock | Home has the dictation at once |✅ 2026-12-20 |
 | J14 | The window at its narrowest, in every section, in English and in Ukrainian | The window stops before anything is cut off at its left; the sidebar's names are on one line; a cut name in People shows whole on hover |✅ 2026-12-24 (2f517c6). Before: ❌ 2026-12-20, a window made narrow showed its middle, without the sidebar |
 | J15 | Dictionary: hover a long term and a long rule; a refused rule, then edit its field | The whole text shows; the error goes with the edit |✅ 2026-12-20 |
@@ -463,6 +463,8 @@ Spec `docs/features/specs/2026-12-18-known-bugs-design.md` §10. J11 asks macOS 
 | J18 | Home, Recent dictations | Each has its app's icon, as in Dictations | ✅ 2026-12-24 (2f517c6) |
 | J19 | Shepit's window closed, another app in front: Start meeting transcript in the 🎙 menu, then with the hotkey; type a name at once; click the other app; dictate into it; press Start again | The name dialog is above every window and takes the typing; it stays above after the click; the dictation is pasted; the second Start opens no second dialog | ✅ 2026-12-24 (2f517c6). Before: ❌ the same day (452fabc), the dialog was behind the app in front and Shepit did nothing until it was answered |
 | J20 | J19 with the other app in full screen, with Shepit's window closed and open; ⌃⌥D on a selected word while a transcript records | The dialog is above the full-screen app; the transcript's clock and lines go on while Add word is open | ✅ 2026-12-24 (2f517c6) |
+| J21 | A Teams pre-join screen: Start, then Join now | The transcript goes on, with no "Call ended" | |
+| J22 | J21 for a meeting with a lobby (someone else's) | The transcript goes on while you wait to be let in | |
 
 ## Need to test later
 

@@ -64,6 +64,8 @@ public struct CallOffer: Sendable {
     public enum Event: Equatable, Sendable {
         /// A process took or released the microphone (`CallWatch`).
         case took(CallSource, pid: Int32), released(pid: Int32)
+        /// The screen before joining was closed, and no call of that app is seen (`MuteWatch`).
+        case leftBeforeJoining(CallApp)
         /// Answers to `.lookFor` (for that app) and `.lookForName`.
         case found(CallApp, Bool), named(String)
         /// Last time's name of a repeating meeting, shown until the app shows one. With rules it decides only if the app
@@ -276,6 +278,18 @@ public struct CallOffer: Sendable {
             if calls[i].phase == .pending { calls[i].since = now } // the 3 s count unbroken seconds
         case .released(let pid):
             if let i = index(pid), calls[i].releasedAt == nil { calls[i].releasedAt = now }
+        case .leftBeforeJoining(let app):
+            // Teams can hold the microphone for long after (41 s, 2026-12-24). The transcript's countdown begins now, and the
+            // app's microphone counts only once a call of it is seen: this one joined after all, or the next. An app set to
+            // Off isn't looked at then, so only its release is an end.
+            guard session?.end == .open, call?.app == app, settings.callMode(for: app) != .off else { break }
+            for i in calls.indices where calls[i].source.kind == app {
+                calls[i] = Call(pid: calls[i].pid, source: .checked(app), since: now, releasedAt: calls[i].releasedAt, looks: 1,
+                                phase: .checking(next: now + Self.lookRetry(after: 1)))
+            }
+            front = nil
+            let time = panelTime(now)
+            session?.end = .counting(since: time)
         case .found(let app, let found):
             guard let i = calls.firstIndex(where: { $0.phase == .checking(next: nil) && $0.source.kind == app }) else { break }
             // Seen after a look that saw none (a Meet lobby before): it began since then, whenever the microphone was taken.
@@ -504,7 +518,9 @@ public struct CallOffer: Sendable {
         }
         // While a new holder may still turn out to be a call, the stop countdown waits.
         if session?.endingSince != nil, waiting(settings).contains(where: { !$0.unseen }) { session?.end = .counting(since: time) }
-        if let since = session?.endingSince, time.timeIntervalSince(since) >= Double(settings.callAutoStopSeconds) {
+        // A look under way may see that the call goes on.
+        if let since = session?.endingSince, time.timeIntervalSince(since) >= Double(settings.callAutoStopSeconds),
+           !calls.contains(where: { $0.phase == .checking(next: nil) }) {
             effects.append(.stop)
             session?.end = .stopping
         }

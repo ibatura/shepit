@@ -60,6 +60,10 @@ The meeting that wasn't split into people isn't the author's: someone else repor
   - While a transcript runs, a second call changes nothing, as now: the transcript's own call decides its end. When that ends and the second is still on, the transcript goes on with it at once, with no "Call ended" (2026-12-20).
   - Start by hand with two calls open takes the name, the app and the mute button of the newer one. Today it takes whichever app's mute button is found first.
 - A browser or Slack holding the microphone with no call seen no longer starts the stop countdown over at each repeated look.
+- **Teams' screen before joining, closed** (added 2026-12-24, after J12): Teams can hold the microphone long after Cancel (41 s that time), and the transcript went on with it. Now the countdown begins as that screen closes, so the transcript stops about 15 s after Cancel.
+  - Only a window called "Meeting join" that had the mute control and is closed counts, and only when Teams' other windows are seen and none can be a call's: no mute control, and no title but a view's ("Calendar", "Chat | …"). So a lobby, a call still opening, or Teams on another Space ends nothing, nor does a mute control lost in the middle of a call. The price: with a chat open in a window of its own, the end stays the microphone's release.
+  - Until a call is seen, Teams' microphone alone is no call: joined after all, the transcript goes on, also after Keep recording; the next meeting opened gets its offer. The countdown doesn't run out while a look is under way.
+  - With Teams set to Off, or in another language, the end stays the microphone's release.
 
 ### 4.2 People who were not told apart
 
