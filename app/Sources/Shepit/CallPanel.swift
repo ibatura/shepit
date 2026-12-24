@@ -272,7 +272,7 @@ enum CallPanelTest {
             + Array(repeating: .ready(detail: CallOffer.readyDetail(title: "Weekly sync", duration: 42 * 60, speakers: nil),
                                       problem: String(localized: "People not told apart")), count: 8)
         let run = Run(panel: panel, states: states)
-        run.ticker = TimerBox(repeating: 1, underDialogs: true) { run.step() }
+        run.ticker = TimerBox(repeating: 1, underMenus: true) { run.step() }
         run.step()
         application.run()
     }

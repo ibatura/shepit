@@ -407,6 +407,7 @@ final class AppHost: ControllerHost {
     private func addToDictionary(readSelection: Bool = true) async {
         guard !Dialogs.showOpen() else { return } // one question at a time
         let selected = readSelection ? await Paster.readSelection() : ""
+        guard !Dialogs.showOpen() else { return } // the hotkey pressed twice
         let prompt = AddWord.prompt(selected: selected, existing: selected.isEmpty ? nil : dictionaryStore.ruleFor(selected))
         let alert = NSAlert()
         alert.messageText = prompt.title
@@ -544,19 +545,21 @@ final class AppHost: ControllerHost {
     }
 }
 
-/// A main-run-loop Timer as a controller TimerToken.
+/// A main-run-loop Timer as a controller TimerToken. It goes on while a dialog waits for an answer.
 final class TimerBox: TimerToken {
     private var timer: Timer?
 
     @MainActor
     init(after seconds: Double, _ action: @escaping @MainActor () -> Void) {
-        timer = Timer.scheduledTimer(withTimeInterval: seconds, repeats: false) { _ in MainActor.assumeIsolated { action() } }
+        let timer = Timer.scheduledTimer(withTimeInterval: seconds, repeats: false) { _ in MainActor.assumeIsolated { action() } }
+        RunLoop.main.add(timer, forMode: .modalPanel)
+        self.timer = timer
     }
 
     @MainActor
-    init(repeating seconds: Double, underDialogs: Bool = false, _ action: @escaping @MainActor () -> Void) {
+    init(repeating seconds: Double, underMenus: Bool = false, _ action: @escaping @MainActor () -> Void) {
         let timer = Timer.scheduledTimer(withTimeInterval: seconds, repeats: true) { _ in MainActor.assumeIsolated { action() } }
-        if underDialogs { RunLoop.main.add(timer, forMode: .common) }
+        RunLoop.main.add(timer, forMode: underMenus ? .common : .modalPanel) // common: dialogs and open menus
         self.timer = timer
     }
 

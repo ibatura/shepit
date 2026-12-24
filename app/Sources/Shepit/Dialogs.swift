@@ -8,12 +8,14 @@ extension NSAlert {
     /// and Shepit seemed to hang (the author, 2026-12-24).
     func runInFront() -> NSApplication.ModalResponse {
         NSApp.activate(ignoringOtherApps: true) // as MainWindow.show
-        let window = window
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary] // also over a call in full screen
-        // From inside the dialog's own loop: runModal sets the level itself as it starts.
-        RunLoop.main.perform(inModes: [.modalPanel]) {
-            MainActor.assumeIsolated { Dialogs.raise(window) }
+        // From inside the dialog's own loop: macOS sets the level itself, as the dialog starts and as Shepit leaves the front.
+        let raise: @Sendable () -> Void = {
+            RunLoop.main.perform(inModes: [.modalPanel]) { MainActor.assumeIsolated { Dialogs.raiseOpen() } }
         }
+        raise()
+        let leaving = NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: nil) { _ in raise() }
+        defer { NotificationCenter.default.removeObserver(leaving) }
         return runModal()
     }
 
@@ -37,14 +39,14 @@ enum Dialogs {
 
     /// Brings the dialog that waits for an answer to the front; false when there is none.
     @discardableResult static func showOpen() -> Bool {
-        guard let window = NSApp.modalWindow else { return false }
+        guard NSApp.modalWindow != nil else { return false }
         NSApp.activate(ignoringOtherApps: true)
-        raise(window)
+        raiseOpen()
         return true
     }
 
-    fileprivate static func raise(_ window: NSWindow) {
-        window.level = .floating
-        window.orderFrontRegardless()
+    fileprivate static func raiseOpen() {
+        NSApp.modalWindow?.level = .floating
+        NSApp.modalWindow?.orderFrontRegardless()
     }
 }

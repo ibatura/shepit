@@ -44,7 +44,7 @@ extension AppHost {
         // The timer runs only while time alone can change something.
         if callOffer.needsTick {
             // Also under a dialog or an open menu: the next call's offer and the stop countdown don't wait for it.
-            callTicker = callTicker ?? TimerBox(repeating: 1, underDialogs: true) { [unowned self] in self.callEvent(.tick) }
+            callTicker = callTicker ?? TimerBox(repeating: 1, underMenus: true) { [unowned self] in self.callEvent(.tick) }
         } else {
             callTicker?.cancel()
             callTicker = nil
