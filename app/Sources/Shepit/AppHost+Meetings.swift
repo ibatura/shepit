@@ -120,7 +120,11 @@ extension AppHost {
     }
 
     func startMeeting() async {
-        guard !startingByHand, canStartMeeting() else { return }
+        guard !startingByHand else {
+            Dialogs.showOpen() // its name dialog waits for an answer
+            return
+        }
+        guard canStartMeeting() else { return }
         startingByHand = true
         defer { startingByHand = false }
         guard await Permissions.askMicrophone() else { return showAlert(Permissions.noMicrophone) }
@@ -164,7 +168,7 @@ extension AppHost {
             // A repeating meeting (same time last week, or daily) is named like last time, unless the app named it.
             let guess = detected.title ?? MeetingNames.repeating(names, at: Date(), app: detected.app?.rawValue) ?? ""
             let found = detected
-            guard let answer = askMeetingName(guess, recent: MeetingNames.recent(names), later: later, language: picked,
+            guard let answer = await askMeetingName(guess, recent: MeetingNames.recent(names), later: later, language: picked,
                                               follow: { language(Self.kept(found, $0.detected)) }) else { return } // Cancel: no session, no file
             if let scan = later.result {
                 detected = Self.kept(detected, scan.detected)
@@ -341,8 +345,7 @@ extension AppHost {
     /// a Language row under the name (meeting languages spec §6), which `follow` moves with the later look until it is
     /// picked by hand.
     private func askMeetingName(_ detected: String, recent: [String], later: LaterScan, language: String?,
-                                follow: @escaping @MainActor (MeetingApps.Scan) -> String?) -> (name: String, language: String?)? {
-        NSApp.activate()
+                                follow: @escaping @MainActor (MeetingApps.Scan) -> String?) async -> (name: String, language: String?)? {
         let alert = NSAlert()
         alert.messageText = String(localized: "Meeting name")
         alert.informativeText = recent.isEmpty ? String(localized: "Used in the note's file name. Leave empty for none.")
@@ -393,7 +396,7 @@ extension AppHost {
                 }
             }
         }
-        let response = alert.runModal()
+        let response = await alert.ask()
         filler?.cancel()
         guard response == .alertFirstButtonReturn else { return nil }
         return (field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines), popup.map { languages[$0.indexOfSelectedItem].value })
@@ -413,14 +416,13 @@ extension AppHost {
     /// Quit mid-session: ask first (spec §5.10). Returns false when the user keeps the app running.
     func confirmQuitDuringMeeting() -> Bool {
         guard meetingActive else { return true }
-        NSApp.activate()
         let alert = NSAlert()
         alert.messageText = String(localized: "A meeting transcript is recording")
         alert.informativeText = String(localized: "Quitting stops it. What was written stays in the note, marked as interrupted.")
         alert.alertStyle = .warning
         alert.addButton(withTitle: String(localized: "Quit"))
         alert.addButton(withTitle: String(localized: "Keep recording"))
-        return alert.runModal() == .alertFirstButtonReturn
+        return alert.runInFront() == .alertFirstButtonReturn
     }
 
     func interruptMeeting() {

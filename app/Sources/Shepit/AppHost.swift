@@ -327,8 +327,7 @@ final class AppHost: ControllerHost {
         alert.addButton(withTitle: String(localized: "Clear"))
         alert.addButton(withTitle: String(localized: "Cancel"))
         guard let window = NSApp.keyWindow else {
-            NSApp.activate()
-            if alert.runModal() == .alertFirstButtonReturn { clear() }
+            if alert.runInFront() == .alertFirstButtonReturn { clear() }
             return
         }
         alert.beginSheetModal(for: window) { response in
@@ -406,9 +405,9 @@ final class AppHost: ControllerHost {
     /// Selected text (or nothing) → dialog → rule in dictionary.json. The window's Add word reads no selection: ⌘C
     /// would go to Shepit itself.
     private func addToDictionary(readSelection: Bool = true) async {
+        guard !Dialogs.showOpen() else { return } // one question at a time
         let selected = readSelection ? await Paster.readSelection() : ""
         let prompt = AddWord.prompt(selected: selected, existing: selected.isEmpty ? nil : dictionaryStore.ruleFor(selected))
-        NSApp.activate() // the dialog needs Shepit in front to take keyboard input
         let alert = NSAlert()
         alert.messageText = prompt.title
         alert.informativeText = prompt.message
@@ -418,7 +417,7 @@ final class AppHost: ControllerHost {
         alert.window.initialFirstResponder = field
         alert.addButton(withTitle: String(localized: "Add"))
         alert.addButton(withTitle: String(localized: "Cancel"))
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        guard await alert.ask() == .alertFirstButtonReturn else { return }
         switch AddWord.parse(selected: selected, input: field.stringValue) {
         case .error(let message):
             panel.message(verbatim: message, symbol: .warning)
@@ -433,12 +432,12 @@ final class AppHost: ControllerHost {
         }
     }
 
+    /// Returns at once: the caller doesn't wait for OK.
     func showAlert(_ message: String) {
-        NSApp.activate()
         let alert = NSAlert()
         alert.messageText = "Shepit"
         alert.informativeText = message
-        alert.runModal()
+        Task { await alert.ask() }
     }
 
     // MARK: ControllerHost

@@ -447,7 +447,7 @@ Spec `docs/features/specs/2026-12-18-known-bugs-design.md` §10. J11 asks macOS 
 | J2 | During a call's transcript leave the call, press Keep recording, join again, leave again | The second leave counts down again | ✅ 2026-12-24 (452fabc). Before: ❌ 2026-12-22, Meet in Chrome with a Bluetooth headset: the call was never seen (it held the microphone for 12 s, the first look saw no Meet tab, the next was due after 10 s); started again, Meet got no microphone, as the idle call tap held macOS's audio up. Both fixed 2026-12-23 |
 | J3 | A Slack huddle open with no transcript; join a Teams call; leave it; leave the huddle | Teams gets its panel with its name; after it Home offers Start for the huddle, with no second panel | ✅ 2026-12-22, on the simpler call logic |
 | J4 | Both open as in J3; Start meeting transcript in the 🎙 menu | The name dialog has the Teams call's name; the note says `app: Teams` | ✅ 2026-12-22 |
-| J5 | An app set to Off; join its call; Start by hand; leave | No panel on joining; "Call ended" on leaving | |
+| J5 | An app set to Off; join its call; Start by hand; leave | No panel on joining; "Call ended" on leaving | ✅ 2026-12-24 (452fabc) |
 | J6 | A call where the other side gives only short replies ("так", "угу") | The people are told apart, or the red line and box say why not | 2026-12-22: not tried yet: only the microphone's side spoke, so there was nobody to tell apart |
 | J7 | The red box (the debug build's test folder): Detect again; Delete audio | Detect again works in the background and names or says nobody; Delete audio asks nothing and the button goes | |
 | J8 | The red box with the speaker model deleted in Engines and models; Download…; Detect again | Download… opens Engines and models; after it Detect again tells the people apart | |
@@ -461,6 +461,8 @@ Spec `docs/features/specs/2026-12-18-known-bugs-design.md` §10. J11 asks macOS 
 | J16 | Close the window while searching in Dictations; open it again | The search is empty |✅ 2026-12-20 |
 | J17 | The call panel: the pointer onto it, then off it, also only just beside it | The countdown stands while the pointer is on it, and goes on within a second of leaving | |
 | J18 | Home, Recent dictations | Each has its app's icon, as in Dictations | |
+| J19 | Shepit's window closed, another app in front: Start meeting transcript in the 🎙 menu, then with the hotkey; type a name at once; click the other app; dictate into it; press Start again | The name dialog is above every window and takes the typing; it stays above after the click; the dictation is pasted; the second Start opens no second dialog | ❌ 2026-12-24 (452fabc): the dialog was behind the app in front and Shepit did nothing until it was answered; fixed, to be looked at again |
+| J20 | J19 with the other app in full screen; ⌃⌥D on a selected word while a transcript records | The dialog is above the full-screen app; the transcript goes on while Add word is open | |
 
 ## Need to test later
 

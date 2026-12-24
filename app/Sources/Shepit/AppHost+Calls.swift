@@ -85,7 +85,7 @@ extension AppHost {
         case .start(let title, let app, let language):
             // A start that can't happen says why, and the offer comes back (known bugs design §4.4).
             if startingByHand {
-                NSApp.modalWindow?.orderFrontRegardless() // that Start's name dialog, if it is open: it decides
+                Dialogs.showOpen() // that Start's name dialog, if it is open: it decides
                 callEvent(.startRefused)
             } else if !canStartMeeting() {
                 callEvent(.startRefused)

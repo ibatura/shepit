@@ -300,3 +300,7 @@ Left as they are:
   - The tap now runs from Start, on silence too (about 94 blocks a second), and hears a tone at its right pitch and time, also after the headset changed to call mode. The silence filled by the clock stays for restarts.
 - 2026-12-23: the review of the tap fix found nothing in the code; `make test` passes (929). 0.14.0 installed again (452fabc, the author's yes), the build to check: J2 and J14 first, then J5 to J7, J10, J12, J17 and J18.
 - 2026-12-24: the author's check on 452fabc: J2 passes, with the headset.
+- 2026-12-24: J5 passes (452fabc). The author found Shepit "hung" after Start meeting transcript in the 🎙 menu while dictating. A sample of the process showed the name dialog waiting for its answer behind the window in front. Two causes, both older than this branch:
+  - **The dialog could go unseen.** `NSApp.activate()` is only a request since macOS 14, and the dialog stood at the normal window level, under the app in front.
+  - **All of Shepit waited with it.** `runModal()` ran inside a task, which holds the main actor: in a trial app no other task ran while the dialog was open (0 steps in 1.2 s), and all of them did with the dialog run outside the task (11 steps).
+  - Fixed in one place, `Dialogs.swift`, for the name dialog, Add word, errors and the question before Quit. Two tests, which fail with the old way. Checks J19 and J20 added.

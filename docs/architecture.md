@@ -104,6 +104,7 @@ A SwiftPM package in `app/`:
 - `MainWindow` gathers the `Lookups` again when the window becomes key, so a window that comes back is current; closing it clears Dictations' search.
 - The window is never narrower than its content (`sizingOptions = [.minSize]`, so the smallest size changes with the section and the language); `MainView` sets a floor for the sections that need less. A `contentMinSize` set by hand is reset to 0 by the hosting controller.
 - Window code: `app/Sources/Shepit/Window/` and `AppHost+Window.swift`.
+- A dialog that isn't a sheet on the window opens through `Dialogs.swift`: `ask()` from a task, `runInFront()` from an event. Never `runModal()` in a task: it holds the main actor, so dictation, transcripts and panels stop until the dialog is answered. Both keep the dialog above other apps, as macOS can refuse to bring Shepit to the front.
 
 ### Meetings
 
