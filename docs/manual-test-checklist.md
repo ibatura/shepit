@@ -461,8 +461,8 @@ Spec `docs/features/specs/2026-12-18-known-bugs-design.md` §10. J11 asks macOS 
 | J16 | Close the window while searching in Dictations; open it again | The search is empty |✅ 2026-12-20 |
 | J17 | The call panel: the pointer onto it, then off it, also only just beside it | The countdown stands while the pointer is on it, and goes on within a second of leaving | |
 | J18 | Home, Recent dictations | Each has its app's icon, as in Dictations | |
-| J19 | Shepit's window closed, another app in front: Start meeting transcript in the 🎙 menu, then with the hotkey; type a name at once; click the other app; dictate into it; press Start again | The name dialog is above every window and takes the typing; it stays above after the click; the dictation is pasted; the second Start opens no second dialog | ❌ 2026-12-24 (452fabc): the dialog was behind the app in front and Shepit did nothing until it was answered; fixed, to be looked at again |
-| J20 | J19 with the other app in full screen, with Shepit's window closed and open; ⌃⌥D on a selected word while a transcript records | The dialog is above the full-screen app; the transcript's clock and lines go on while Add word is open | |
+| J19 | Shepit's window closed, another app in front: Start meeting transcript in the 🎙 menu, then with the hotkey; type a name at once; click the other app; dictate into it; press Start again | The name dialog is above every window and takes the typing; it stays above after the click; the dictation is pasted; the second Start opens no second dialog | ✅ 2026-12-24 (2f517c6). Before: ❌ the same day (452fabc), the dialog was behind the app in front and Shepit did nothing until it was answered |
+| J20 | J19 with the other app in full screen, with Shepit's window closed and open; ⌃⌥D on a selected word while a transcript records | The dialog is above the full-screen app; the transcript's clock and lines go on while Add word is open | ✅ 2026-12-24 (2f517c6) |
 
 ## Need to test later
 
