@@ -92,12 +92,12 @@ public enum MeetingTitle {
     static func teamsCall(_ title: String) -> String? { teamsParts(title).first.flatMap { teamsViews.contains($0) ? nil : $0 } }
 
     /// Whether a window with the call's mute control is Teams' screen before joining: there is no call yet.
-    public static func isBeforeJoining(_ title: String) -> Bool { teamsParts(title).first == beforeJoining }
+    static func isBeforeJoining(_ title: String) -> Bool { teamsParts(title).first == beforeJoining }
 
     /// Whether that screen, now closed, was left without a call, by the windows Teams has: none can be a call's. A lobby or a
     /// call still opening may have no mute control yet, so any title but a view's can be one; with no window to be seen
     /// (another Space) nothing is known.
-    public static func leftBeforeJoining(_ windows: [Window]) -> Bool {
+    static func leftBeforeJoining(_ windows: [Window]) -> Bool {
         let teams = windows.filter { $0.app.hasPrefix("Microsoft Teams") }
         return !teams.isEmpty && teams.allSatisfy { !$0.inCall && !isBeforeJoining($0.title) && teamsCall($0.title) == nil }
     }

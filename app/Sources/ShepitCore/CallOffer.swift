@@ -64,7 +64,7 @@ public struct CallOffer: Sendable {
     public enum Event: Equatable, Sendable {
         /// A process took or released the microphone (`CallWatch`).
         case took(CallSource, pid: Int32), released(pid: Int32)
-        /// The screen before joining was closed, and no call of that app is seen (`MuteWatch`).
+        /// The screen before joining was closed, and no call of that app is seen (`MuteFollow`).
         case leftBeforeJoining(CallApp)
         /// Answers to `.lookFor` (for that app) and `.lookForName`.
         case found(CallApp, Bool), named(String)
