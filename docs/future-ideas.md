@@ -315,6 +315,8 @@ Seen while fixing them, and left as they are; the bugs left on purpose are in th
 - **AppKit's warning** is SwiftUI's own ("Dictations look: left open").
 - **Start brings Shepit's open window along with the name dialog** (the author, 2026-12-25). The dialog needs the keyboard, so Shepit becomes the active app, and macOS brings its other window forward too; with the window closed only the dialog comes. Better: the dialog alone. To try: a dialog that takes the keyboard without making Shepit active; then J19 and J20 again.
 - **An empty transcript goes without a reason.** "Empty meeting transcript removed" doesn't say that the microphone was off in the call's app all along, so it looks like lost speech (J12, 2026-12-25).
+- **The kept audio's rules are spread out** (the quality review, 2026-12-25). "0 hours keeps nothing" is in three places (`FailedAudio.keep` and `until`, `AppHost.meetingServices`), `FailedAudio` knows a call by its file's name to end it after a day, and the folder, the hours and the time go into nearly every call. Better: one type that has the folder and the hours, with both rules in it.
+- **Timers stand still under an open menu** (the quality review, 2026-12-25): the longest dictation's limit, the panel's meter, a transcript's second; only the call's ticker asks for more (`TimerBox(underMenus:)`). Better: one mode for all, once it is seen on screen that the window can be drawn again under an open menu.
 
 ### New ideas (the author, 2026-11-15; not ordered yet)
 
