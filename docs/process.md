@@ -89,6 +89,9 @@ On a branch of its own (never on `main`), one task at a time:
 - The author merges in the GitHub web UI. Claude never merges: not with `gh`, the API or locally, and doesn't offer to.
 - `.github/workflows/release.yml` sees the new version in `Info.plist` on `main` and makes the tag `v<version>` and the release with `docs/releases/<version>.md`; a version already released is skipped.
 - After the merge: `git switch main && git pull --ff-only`.
+- **Cleaning up after the merge** (the author, 2026-12-25). Once the author says a branch is merged, the shared session (§10) removes what it leaves: its worktree, and the branch here and on GitHub. A session can't remove the worktree it runs in.
+  - First it checks that the pull request is merged, that the branch's last commit is the pull request's, and that the worktree has nothing uncommitted. If one of them doesn't hold, it asks.
+  - A merged pull request keeps its commits on GitHub without the branch, so nothing is lost.
 - A small change (a docs fix, a rule) gets no branch or pull request of its own: it is committed and goes with the next branch.
 
 ## 7. Agents
