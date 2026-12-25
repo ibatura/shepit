@@ -59,7 +59,7 @@ On a branch of its own (never on `main`), one task at a time:
 5. **A commit per task** with a short message that says what changed and why, and a Progress line.
 6. **At a GATE** the author looks at the branch's build, and their remarks are fixed in the same task, before the next one. The build runs without being installed (the author, 2026-12-19): `scripts/try.sh` signs it as the installed Shepit, so macOS gives it the same permissions, and keeps its settings and data in `build/home`. The app has no code for this.
    - **Everything but calls:** `scripts/try.sh`, beside the author's Shepit, which goes on as it was. Nothing to ask first.
-   - **Real calls:** the author quits their Shepit, `scripts/try.sh --calls`, and opens theirs again afterwards. Not tried on a call yet (2026-12-19); if it doesn't record one, calls are checked on the installed build, as before.
+   - **Real calls:** the author quits their Shepit, `scripts/try.sh --calls`, and opens theirs again afterwards. Tried on a Teams call on 2026-12-25: both sides recorded, nothing added to the author's own list.
    - **After the gate:** quit the tried build, and `rm -rf build/home` when it holds a real call.
    - **Installing** (`scripts/install.sh`) is for what only the installed app shows, or when the author wants the branch for every day. Ask first: it restarts Shepit, and a transcript may be running.
    - A build is never started by hand with `DICTATION_HOME` while Shepit makes a transcript: at its start every copy deletes the audio left in the temporary folder they share. The script checks.
@@ -80,7 +80,7 @@ On a branch of its own (never on `main`), one task at a time:
 - Claude asks "open the PR?" and pushes the branch and opens it only after the author's yes. The description has **What changed** and **How it was checked** (tests, the reviews and what the author picked, the manual checks passed and those still open).
 - **The version is set here, and not before** (the author, 2026-12-18: several branches are in work at once, and which one comes first is known only now). Until then the spec, the plan and the docs say "the next version". On the author's yes Claude:
   1. merges the latest `main` into the branch, and `make test` is green;
-  2. takes the next number free both on `main` and in the open pull requests, the middle one for a part (0.13.0 → 0.14.0) and the last one for fixes alone (0.13.1), unless the author names another;
+  2. takes the next number free both on `main` and in the open pull requests, the middle one for a part (0.13.0 → 0.14.0) and the last one for fixes alone (0.13.1), unless the author names another; a branch that changes nothing in the app (docs, tests, scripts) gets no new version, as #6 didn't;
   3. writes it in one commit: `CFBundleShortVersionString` in `app/Resources/Info.plist`, the notes in `docs/releases/<version>.md`, and the version's line at the top of `CHANGELOG.md`: what it added, in a few words.
 
   When another pull request is merged first, the branch takes `main` again, and a new number if its own is no longer above `main`'s.
