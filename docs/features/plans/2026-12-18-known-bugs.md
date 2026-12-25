@@ -322,3 +322,4 @@ Left as they are:
   - **`MeetingSession.stop()`** has speaker detection in `detectCallSpeakers()` and `sampleYourVoice()`; nothing changes for the user.
   - The review of both found no bug. Its test gaps are closed: a control found after that screen starts anew, one that never reads, a call still opening, and a quit while speaker detection finds people. Left: with the join screen's title unreadable and the call's new window without a title yet, "Call ended" can come for a few seconds, until the next look sees the call; the old code had the same with a title it had read.
 - 2026-12-25: 0.14.0 installed again (66c3aa2, the author's yes), the build to check: J12 once more.
+- 2026-12-25: J12 passes on 66c3aa2 too. Nothing is left to check before the merge; J8, J11 and J22 stay put off.
