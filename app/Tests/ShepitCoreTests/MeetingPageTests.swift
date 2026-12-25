@@ -67,6 +67,18 @@ struct MeetingPageTests {
         #expect(page.people.map(\.share) == shares)
     }
 
+    /// Known bugs design §4.2: the note's last line is the red box, not a row, so the paragraphs end with the rows.
+    @Test(arguments: MeetingNote.Undetected.allCases) func whyNobodyWasToldApartIsNotARow(why: MeetingNote.Undetected) {
+        let last = String(why.line.dropLast())
+        let note = [entry("Me", 1, "hi"), entry("Participants", 3, "yes"), entry(nil, 0, "⚠ stop"), entry(nil, 0, last)]
+        let page = MeetingPage.page(people: [], lines: [line(1, 0, "Me"), line(3, 0, "Participants")], you: "Me", entries: note)
+        #expect(page.undetected == why)
+        #expect(page.rows.map(\.text) == ["hi", "yes", "⚠ stop"] && page.paragraphs == [0..<1, 1..<2, 2..<3])
+        // Every line given to someone: nothing is left to say.
+        let given = MeetingPage.page(people: people, lines: [line(1, 0, "Me"), line(3, 0, "Participants", "Person 1")], you: "Me", entries: note)
+        #expect(given.undetected == nil && given.rows.count == 3)
+    }
+
     @Test func transcriptRowsShowTheStoredPersonOrTheNotesLabel() {
         let note = [entry("Me", 1, "hi"), entry("Edited by hand", 3, "yes"), entry("Person 9", 7, "added"), entry(nil, 0, "⚠ stop")]
         let lines = [line(1, 0, "Me", "Person 1"), line(3, 0, "Person 2")]

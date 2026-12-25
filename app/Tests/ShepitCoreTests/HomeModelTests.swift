@@ -22,7 +22,7 @@ private func at(_ day: Int, _ hour: Int, _ minute: Int) -> Date {
 }
 
 private func entry(_ text: String, _ time: Date, app: String? = nil) -> DictationStore.Entry {
-    .init(id: 0, time: time, appName: app, appBundleID: nil, text: text, words: 1)
+    .init(id: 0, time: time, appName: app, appBundleID: app.map { "com.example.\($0)" }, text: text, words: 1)
 }
 
 // Window shell design §5.
@@ -40,6 +40,10 @@ struct HomeModelTests {
             Home.Warning(text: "Hotkey taken"),
             Home.Warning(text: "Accessibility not granted (needed to paste)", button: .init(title: "Allow…", action: .grantAccessibility)),
             Home.Warning(text: "Microphone access denied", button: .init(title: "Open System Settings", action: .grantMicrophone)),
+        ])
+        // Never asked: it isn't in System Settings' list yet, so Shepit asks (known bugs design §7).
+        #expect(home { $0.microphoneNotAsked = true }.warnings == [
+            Home.Warning(text: "Shepit hasn't asked for the microphone yet", button: .init(title: "Allow…", action: .grantMicrophone)),
         ])
     }
 
@@ -133,7 +137,7 @@ struct HomeModelTests {
 
     @Test func lastDictationsWithTheirAppAndTheDateWhenNotToday() {
         let rows = home { $0.history = [entry("new", at(6, 14, 32), app: "Slack"), entry("old", at(5, 9, 1))] }.dictations
-        #expect(rows == [Home.Dictation(text: "new", detail: "14:32 · Slack"), Home.Dictation(text: "old", detail: "05.10 09:01")])
+        #expect(rows == [Home.Dictation(text: "new", detail: "14:32 · Slack", appBundleID: "com.example.Slack"), Home.Dictation(text: "old", detail: "05.10 09:01")])
     }
 
     @Test func homeListsTheLastTenWhateverWasRead() {

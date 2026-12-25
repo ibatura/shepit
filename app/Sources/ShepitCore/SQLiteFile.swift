@@ -14,12 +14,14 @@ final class SQLiteFile {
     let file: URL
     private let schema: [String]
     /// Upgrade 2, 3…: each runs once, after the schema, with the version it brings in the file's `schema_version` table
-    /// (version 1 when the file has none), all in one transaction. The schema stays version 1's layout, since it runs
+    /// (made with version 1 when the file has none), all in one transaction. The schema stays version 1's layout, since it runs
     /// first: a schema line can't use a column an upgrade adds. A failed upgrade changes nothing and fails the open, so
     /// the file isn't used until it runs on a later use.
     private let upgrades: [String]
     /// SQL functions of one text argument, for what SQLite can't do itself (folding Cyrillic case); NULL in, NULL out.
     private let functions: [String: (String) -> String?]
+    /// How long a statement waits while another connection (a read off the main thread) holds the file, in ms.
+    var busyTimeout: Int32 = 5000
     private var db: OpaquePointer?
 
     init(file: URL, schema: [String], upgrades: [String] = [], functions: [String: (String) -> String?] = [:]) {
@@ -41,7 +43,7 @@ final class SQLiteFile {
 
     /// A write; creates the file with its schema when it is missing.
     func run(_ sql: String, _ values: [Any?] = []) throws {
-        try execute(try existing() ?? open(), sql, values)
+        try execute(try existing() ?? open(create: true), sql, values)
     }
 
     /// A change that means nothing for a missing file (a delete): it leaves the file missing.
@@ -78,11 +80,14 @@ final class SQLiteFile {
         return rows
     }
 
+    /// A transaction is open on this connection.
+    var inTransaction: Bool { db.map { sqlite3_get_autocommit($0) == 0 } ?? false }
+
     /// Runs `body` as one change: all of it is kept, or none when it throws. Nests.
     func transaction<T>(_ body: () throws -> T) throws -> T {
         // The outermost takes the write lock first: one that has only read so far gets SQLITE_BUSY at once, with no wait,
         // while another connection writes (query plans design §7.5).
-        let outermost = db.map { sqlite3_get_autocommit($0) != 0 } ?? true
+        let outermost = !inTransaction
         try run(outermost ? "BEGIN IMMEDIATE" : "SAVEPOINT change")
         do {
             let result = try body()
@@ -117,22 +122,33 @@ final class SQLiteFile {
             db = nil
             return nil
         }
-        return try db ?? open()
+        if let db { return db }
+        do {
+            return try open(create: false)
+        } catch where !FileManager.default.fileExists(atPath: file.path) {
+            return nil // deleted between the look and the open (Clear history… while a search starts): it stays deleted
+        }
     }
 
-    private func open() throws -> OpaquePointer {
-        try OwnerOnly.folder(file.deletingLastPathComponent())
+    private func open(create: Bool) throws -> OpaquePointer {
+        if create { try OwnerOnly.folder(file.deletingLastPathComponent()) }
         var handle: OpaquePointer?
-        guard sqlite3_open(file.path, &handle) == SQLITE_OK, let handle else {
+        guard sqlite3_open_v2(file.path, &handle, SQLITE_OPEN_READWRITE | (create ? SQLITE_OPEN_CREATE : 0), nil) == SQLITE_OK, let handle else {
             let message = handle.map { String(cString: sqlite3_errmsg($0)) } ?? "cannot open"
             sqlite3_close(handle)
             throw Failure(description: "\(file.lastPathComponent): \(message)")
         }
         OwnerOnly.file(file) // before the schema writes it; its -journal takes the same permissions (meeting page design §7)
-        sqlite3_busy_timeout(handle, 5000) // another connection (a read off the main thread) may hold the file a moment
+        sqlite3_busy_timeout(handle, busyTimeout)
         do {
             for (name, body) in functions { try register(handle, name, body) }
             for sql in schema { try exec(handle, sql) }
+            // Version 1 is written only when it is missing: an INSERT takes the write lock even when it adds nothing, and an
+            // open must not wait for another connection's change (known bugs design §4.5).
+            try exec(handle, "CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)")
+            if try version(handle) == 0 {
+                try exec(handle, "INSERT INTO schema_version (version) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM schema_version)")
+            }
             try upgrade(handle)
         } catch {
             sqlite3_close(handle) // not cached: the next call retries the schema and the upgrades
@@ -143,10 +159,7 @@ final class SQLiteFile {
     }
 
     private func upgrade(_ handle: OpaquePointer) throws {
-        guard !upgrades.isEmpty else { return }
-        try exec(handle, "CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)")
-        try exec(handle, "INSERT INTO schema_version (version) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM schema_version)")
-        guard try version(handle) <= upgrades.count else { return }
+        guard !upgrades.isEmpty, try version(handle) <= upgrades.count else { return }
         try exec(handle, "BEGIN IMMEDIATE")
         do {
             // Read again under the write lock: another process opening the file may have upgraded it meanwhile.

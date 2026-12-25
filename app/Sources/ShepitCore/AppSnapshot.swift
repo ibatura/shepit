@@ -42,6 +42,8 @@ public struct AppSnapshot: Sendable {
     public var meetingModels: [MeetingModel] = MeetingModel.allCases
     public var accessibilityGranted = true
     public var microphoneDenied = false
+    /// macOS lists Shepit under Microphone only once it has asked (known bugs design §7).
+    public var microphoneNotAsked = false
     /// The transcript being recorded or finished; nil when none runs.
     public var meeting: LiveMeeting?
     /// A call that runs now and is not recorded.

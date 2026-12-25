@@ -251,21 +251,3 @@ private struct DictationRow: View {
         return attributed
     }
 }
-
-/// 20 pt: the app's own icon, or a grey square with a microphone when there is no app or it isn't on this Mac.
-private struct AppIcon: View {
-    let bundleID: String?
-
-    var body: some View {
-        Group {
-            if let icon = AppIcons.icon(for: bundleID) {
-                Image(nsImage: icon).resizable()
-            } else {
-                RoundedRectangle(cornerRadius: 5).fill(.quaternary)
-                    .overlay { Image(systemName: "mic").font(.system(size: 11)).foregroundStyle(.secondary) }
-            }
-        }
-        .frame(width: 20, height: 20)
-        .accessibilityHidden(true) // the line under the text names the app
-    }
-}

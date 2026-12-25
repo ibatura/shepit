@@ -30,6 +30,8 @@ public struct Home: Equatable, Sendable {
     public struct Dictation: Equatable, Sendable {
         /// "14:02 · Slack".
         public var text, detail: String
+        /// For its icon.
+        public var appBundleID: String?
     }
 
     /// A listed meeting; a click opens it in Meetings.
@@ -58,7 +60,8 @@ public enum HomeModel {
     public static func build(_ view: AppSnapshot) -> Home {
         Home(status: view.statusLine, warnings: warnings(view), meeting: meeting(view), card: card(view),
              dictations: view.history.prefix(recentCount).map {
-                 Home.Dictation(text: $0.text, detail: [DictationPage.when($0.time, now: view.now), $0.appName].compactMap { $0 }.joined(separator: " · "))
+                 Home.Dictation(text: $0.text, detail: [DictationPage.when($0.time, now: view.now), $0.appName].compactMap { $0 }.joined(separator: " · "),
+                                appBundleID: $0.appBundleID)
              },
              noDictations: view.settings.saveHistory ? String(localized: "No dictations yet") : String(localized: "History is off (Settings → History and privacy)"),
              meetings: view.recentMeetings.prefix(recentCount).map {
@@ -76,6 +79,10 @@ public enum HomeModel {
         if view.microphoneDenied {
             warnings.append(Home.Warning(text: String(localized: "Microphone access denied"),
                                          button: Home.Button(title: String(localized: "Open System Settings"), action: .grantMicrophone)))
+        }
+        if view.microphoneNotAsked {
+            warnings.append(Home.Warning(text: String(localized: "Shepit hasn't asked for the microphone yet"),
+                                         button: Home.Button(title: String(localized: "Allow…"), action: .grantMicrophone)))
         }
         let missing = missingModels(view)
         if !missing.models.isEmpty {

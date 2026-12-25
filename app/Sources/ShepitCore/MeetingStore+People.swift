@@ -65,10 +65,16 @@ extension MeetingStore {
         }
     }
 
+    /// You aren't a person to rename or to merge into someone: your name is a setting, and your voice your microphone's.
+    public struct YouStays: LocalizedError {
+        public var errorDescription: String? { String(localized: "You can't be renamed here, or merged into someone else.") }
+    }
+
     /// Rename (voices design §6): the person's one name, in every meeting and in the headers of their notes.
     public func rename(person: Int, to name: String) throws {
+        guard try person != youID() else { throw YouStays() }
         try change(try meetings(of: person)) {
-            try sqlite.run("UPDATE persons SET name = ? WHERE id = ? AND you = 0", [name, person])
+            try sqlite.run("UPDATE persons SET name = ? WHERE id = ?", [name, person])
         }
     }
 
@@ -76,8 +82,9 @@ extension MeetingStore {
     /// with both, `person`'s lines go to the other, as a merge in one meeting does. Into You, a meeting without "you"
     /// gets this person as its "you", named `myName`.
     public func merge(person: Int, into other: Int, myName: String) throws {
-        let meetings = try meetings(of: person)
         let you = try youID()
+        guard person != you else { throw YouStays() }
+        let meetings = try meetings(of: person)
         try change(meetings) {
             for meeting in meetings {
                 var target = other == you ? meeting.you : try keys(of: other, in: meeting.id).first

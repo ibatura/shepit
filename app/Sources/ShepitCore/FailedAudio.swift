@@ -29,12 +29,13 @@ public enum WAV {
     }
 }
 
-/// Audio of failed attempts, kept for `failedAudioHours` (port of platform.lua keepFailed / cleanupFailed).
+/// Audio of failed attempts, kept for `failedAudioHours` (port of platform.lua keepFailed / cleanupFailed); the calls of
+/// `KeptCall` are with them.
 public enum FailedAudio {
     /// Writes the samples as `<date>.wav` in `dir` and removes old files. `hours == 0` keeps nothing.
     public static func keep(_ samples: [Float], in dir: URL, hours: Int, now: Date) throws -> URL? {
         guard hours > 0 else { return nil }
-        try OwnerOnly.folder(dir)
+        try folder(dir)
         let file = dir.appending(path: "\(DateFormatter.english("yyyy-MM-dd_HH-mm-ss", .current).string(from: now)).wav")
         // .atomic writes a temp file and renames it, so a symlink at `file` is replaced, not written through.
         try WAV.data(samples: samples).write(to: file, options: .atomic)
@@ -43,13 +44,32 @@ public enum FailedAudio {
         return file
     }
 
-    public static func cleanup(_ dir: URL, olderThanHours hours: Int, now: Date) {
-        let cutoff = now.addingTimeInterval(-Double(hours) * 3600)
+    /// Makes `dir`, the owner's only and left out of backups, which would keep a copy past its time.
+    static func folder(_ dir: URL) throws {
+        try OwnerOnly.folder(dir)
+        var dir = dir, values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? dir.setResourceValues(values)
+    }
+
+    /// When `file` is deleted: `hours` after it was written, and a whole call after a day at most, as a longer time was set
+    /// for short dictations. Long ago when nothing is kept, and for one from over an hour ahead: the clock was set back
+    /// since, so its age can't be told. Nil for a missing one.
+    static func until(_ file: URL, hours: Int, now: Date) -> Date? {
+        guard let written = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate else { return nil }
+        let hours = file.lastPathComponent.hasPrefix(KeptCall.prefix) ? min(hours, 24) : hours
+        return hours == 0 || written > now.addingTimeInterval(3600) ? .distantPast : written.addingTimeInterval(Double(hours) * 3600)
+    }
+
+    /// Deletes what its time is up for; `hours` 0 deletes all. Whether anything was deleted.
+    @discardableResult
+    public static func cleanup(_ dir: URL, olderThanHours hours: Int, now: Date) -> Bool {
+        var deleted = false
         let files = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
-        for file in files where file.pathExtension == "wav" {
-            if let modified = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate, modified < cutoff {
-                try? FileManager.default.removeItem(at: file)
-            }
+        for file in files where ["wav", "json"].contains(file.pathExtension) {
+            guard let until = until(file, hours: hours, now: now), until <= now else { continue }
+            deleted = (try? FileManager.default.removeItem(at: file)) != nil || deleted
         }
+        return deleted
     }
 }

@@ -22,7 +22,7 @@ public enum MeetingNote {
         let c = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: start)
         var lines = ["---", "date: \(date(c))", #"time: "\#(two(c.hour)):\#(two(c.minute))""#]
         // One line: a window title with a line break must not start a front matter line of its own.
-        if let title = title.map(oneLine), !title.isEmpty { lines.append("title: \(quoted(title))") }
+        if let title = title.map(oneLine), !title.isEmpty { lines.append("title: \(FrontMatter.quoted(title))") }
         if let app, !app.isEmpty { lines.append("app: \(app)") }
         if let language { lines.append("language: \(languageNames[language] ?? language)") }
         lines += ["tags: [transcript]", "---"]
@@ -68,9 +68,41 @@ public enum MeetingNote {
         return "⚠ \(what) at \(clock(calendar.dateComponents([.hour, .minute, .second], from: time)))\n"
     }
 
-    /// A YAML double-quoted string.
-    private static func quoted(_ text: String) -> String {
-        "\"" + text.replacingOccurrences(of: #"\"#, with: #"\\"#).replacingOccurrences(of: #"""#, with: #"\""#) + "\""
+    /// Why nobody of the call was told apart (known bugs design §4.2): a ⚠ line at the note's end, from which the window
+    /// draws its red box. The raw values are the note's words, English as its others.
+    public enum Undetected: String, CaseIterable, Error, Sendable {
+        case tooShort = "nobody spoke long enough at a time"
+        case noModel = "the speaker detection model isn't downloaded"
+        case noAudio = "the call's audio couldn't be written"
+        case failed = "speaker detection failed"
+
+        private static let start = "⚠ Speakers not detected: "
+        public var line: String { Self.start + rawValue + "\n" }
+
+        /// nil for any other line.
+        public init?(line: String) {
+            guard line.hasPrefix(Self.start) else { return nil }
+            self.init(rawValue: String(line.dropFirst(Self.start.count)))
+        }
+
+        /// As the window says it.
+        public var text: String {
+            switch self {
+            case .tooShort: String(localized: "Nobody spoke long enough at a time to tell the voices apart.")
+            case .noModel: String(localized: "The speaker detection model isn't downloaded.")
+            case .noAudio: String(localized: "The call's audio couldn't be written.")
+            case .failed: String(localized: "Speaker detection failed.")
+            }
+        }
+    }
+
+    /// The note's line on why nobody was told apart set to `why`, or taken out for nil.
+    static func settingUndetected(_ note: String, _ why: Undetected?) -> String {
+        note.components(separatedBy: "\n").compactMap { line in
+            let cr = line.hasSuffix("\r")
+            guard Undetected(line: cr ? String(line.dropLast()) : line) != nil else { return line }
+            return why.map { $0.line.dropLast() + (cr ? "\r" : "") }
+        }.joined(separator: "\n")
     }
 
     // MARK: Reading a note (Meetings design §4, §6)
@@ -109,16 +141,7 @@ public enum MeetingNote {
     }
 
     public static func parse(_ note: String, calendar: Calendar = .current) -> Parsed {
-        let lines = note.components(separatedBy: "\n").map { $0.hasSuffix("\r") ? String($0.dropLast()) : $0 }
-        var fields: [String: String] = [:]
-        var body = 0
-        if lines.first == "---", let close = lines.dropFirst().firstIndex(of: "---") {
-            for line in lines[1..<close] {
-                guard let colon = line.firstIndex(of: ":") else { continue }
-                fields[String(line[..<colon])] = unquoted(line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces))
-            }
-            body = close + 1
-        }
+        let lines = FrontMatter.lines(of: note), front = FrontMatter(lines), body = front.map { $0.close + 1 } ?? 0
         var entries: [Entry] = []
         for (i, line) in lines.enumerated().dropFirst(body) {
             if let (label, key, _, shown) = Speakers.header(line) {
@@ -131,10 +154,9 @@ public enum MeetingNote {
             }
         }
         for i in entries.indices { entries[i].text = entries[i].text.trimmingCharacters(in: .whitespacesAndNewlines) }
-        let start = fields["date"].flatMap { day in fields["time"].flatMap { date(day + " " + $0, calendar: calendar) } }
-        return Parsed(start: start, title: fields["title"].flatMap { $0.isEmpty ? nil : $0 },
-                      app: fields["app"].flatMap { $0.isEmpty ? nil : $0 }, language: fields["language"].flatMap { $0.isEmpty ? nil : $0 },
-                      entries: entries, body: body)
+        let start = front?["date"].flatMap { day in front?["time"].flatMap { date(day + " " + $0, calendar: calendar) } }
+        return Parsed(start: start, title: front?["title"].map(oneLine).flatMap { $0.isEmpty ? nil : $0 }, app: front?["app"],
+                      language: front?["language"], entries: entries, body: body)
     }
 
     /// Where an entry is in the note: its header's timestamp and its order among the headers of that second.
@@ -190,7 +212,7 @@ public enum MeetingNote {
     /// Nothing else changes; a note without front matter is returned as it is.
     public static func settingTitle(_ note: String, _ title: String?) -> String {
         let name = title.map(oneLine) ?? ""
-        return setting(note, "title", name.isEmpty ? nil : quoted(name)) { $0.firstIndex { $0.hasPrefix("time:") }.map { $0 + 1 } }
+        return FrontMatter.setting(note, "title", name.isEmpty ? nil : FrontMatter.quoted(name)) { $0.firstIndex { $0.hasPrefix("time:") }.map { $0 + 1 } }
     }
 
     /// The front matter's `language` line set to the languages a meeting used, in order, by name, each after the first
@@ -201,34 +223,7 @@ public enum MeetingNote {
         let line = languages.enumerated().map { i, used in
             (languageNames[used.code] ?? used.code) + (i == 0 ? "" : " (\(time.string(from: used.from)))")
         }.joined(separator: " → ")
-        return setting(note, "language", line) { $0.firstIndex { $0.hasPrefix("tags:") } }
-    }
-
-    /// The front matter's `key` line set to `value`, or removed for nil. A new line goes in where `place` says among the
-    /// front matter's lines, else at its end.
-    private static func setting(_ note: String, _ key: String, _ value: String?, place: (ArraySlice<String>) -> Int?) -> String {
-        var lines = note.components(separatedBy: "\n")
-        let bare = lines.map { $0.hasSuffix("\r") ? String($0.dropLast()) : $0 }
-        guard bare.first == "---", let close = bare.dropFirst().firstIndex(of: "---") else { return note }
-        let line = value.map { "\(key): \($0)" + (lines[0].hasSuffix("\r") ? "\r" : "") }
-        if let i = bare[1..<close].firstIndex(where: { $0.hasPrefix("\(key):") }) {
-            if let line { lines[i] = line } else { lines.remove(at: i) }
-        } else if let line {
-            lines.insert(line, at: place(bare[1..<close]) ?? close)
-        }
-        return lines.joined(separator: "\n")
-    }
-
-    /// A YAML scalar as Shepit and Obsidian write them: plain, "double" (with \" and \\) or 'single' (with '').
-    private static func unquoted(_ value: String) -> String {
-        guard value.count >= 2, let quote = value.first, quote == value.last, quote == "\"" || quote == "'" else { return value }
-        let inner = value.dropFirst().dropLast()
-        if quote == "'" { return inner.replacingOccurrences(of: "''", with: "'") }
-        var out = "", escaped = false
-        for c in inner {
-            if escaped || c != "\\" { out.append(c); escaped = false } else { escaped = true }
-        }
-        return out
+        return FrontMatter.setting(note, "language", line) { $0.firstIndex { $0.hasPrefix("tags:") } }
     }
 
     /// Undoes `escapeLeadingMarker`.
@@ -261,6 +256,8 @@ public enum MeetingNote {
 public final class NoteWriter: @unchecked Sendable {
     public let file: URL
     private let frontMatter: String
+    /// The folders `create` made for it, deepest first.
+    private var made: [URL] = []
 
     public init(file: URL, frontMatter: String) {
         self.file = file
@@ -269,8 +266,29 @@ public final class NoteWriter: @unchecked Sendable {
 
     /// The note and a meetings folder it makes are the owner's only (meeting page design §7).
     public func create() throws {
-        try OwnerOnly.folder(file.deletingLastPathComponent())
-        try OwnerOnly.create(file, Data(frontMatter.utf8))
+        var folder = file.deletingLastPathComponent()
+        while !FileManager.default.fileExists(atPath: folder.path), folder.path != "/" {
+            made.append(folder)
+            folder.deleteLastPathComponent()
+        }
+        do {
+            try OwnerOnly.folder(file.deletingLastPathComponent())
+            try OwnerOnly.create(file, Data(frontMatter.utf8))
+        } catch {
+            removeFolders()
+            throw error
+        }
+    }
+
+    /// Takes the note away, and the folders made for it that have nothing else in them (known bugs design §4.5).
+    public func remove() {
+        try? FileManager.default.removeItem(at: file)
+        removeFolders()
+    }
+
+    private func removeFolders() {
+        for folder in made where rmdir(folder.path) != 0 { break } // refuses a folder with anything in it
+        made = []
     }
 
     public func append(_ text: String) throws {

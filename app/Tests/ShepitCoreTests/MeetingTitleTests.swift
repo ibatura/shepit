@@ -17,6 +17,23 @@ struct MeetingTitleTests {
         #expect(MeetingTitle.detect([w("Microsoft Teams", "Meeting join", inCall: true)]) == (nil, .teams))
     }
 
+    @Test func teamsScreenBeforeJoiningIsToldFromTheCall() {
+        #expect(MeetingTitle.isBeforeJoining("Meeting join") && MeetingTitle.isBeforeJoining("Meeting join | Microsoft Teams"))
+        for title in ["Weekly sync", "Weekly sync | Meeting join", "Meeting join rules | Microsoft Teams", "Calendar | Microsoft Teams", ""] {
+            #expect(!MeetingTitle.isBeforeJoining(title), "\(title)")
+        }
+    }
+
+    /// The windows after Teams' screen before joining closed: only its views left means Cancel.
+    @Test func leftBeforeJoiningOnlyWhenNoWindowCanBeACalls() {
+        let views = [w("Microsoft Teams", "Calendar | Microsoft Teams"), w("Microsoft Teams", "Chat | Olha | Microsoft Teams")]
+        #expect(MeetingTitle.leftBeforeJoining(views))
+        #expect(!MeetingTitle.leftBeforeJoining(views + [w("Microsoft Teams", "Weekly sync", inCall: true)]))
+        #expect(!MeetingTitle.leftBeforeJoining(views + [w("Microsoft Teams", "Weekly sync")])) // a lobby, or still opening
+        #expect(!MeetingTitle.leftBeforeJoining(views + [w("Microsoft Teams", "Meeting join")])) // the next one's
+        #expect(!MeetingTitle.leftBeforeJoining([w("Slack", "Olha - Acme - Slack")])) // Teams' are on another Space
+    }
+
     @Test func teamsMeetingWindowGivesTheName() {
         let result = MeetingTitle.detect([w("Microsoft Teams", "Weekly sync | Microsoft Teams")])
         #expect(result.title == "Weekly sync" && result.app == .teams)

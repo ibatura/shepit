@@ -105,6 +105,14 @@ struct DictionaryStoreTests {
         #expect(store.dictionary.terms == ["A", "B", "C"])
     }
 
+    @Test func aChangeThatChangesNothingWritesNothing() throws {
+        let contents = #"{ "terms": ["A"],   "own": 1 }"#
+        let (store, file) = try makeStore(contents)
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        try store.change { $0.terms = ["A"] }
+        #expect(try String(contentsOf: file, encoding: .utf8) == contents) // as it was typed
+    }
+
     @Test func termsAndPhrasesAreAddedOnceAndATermMovesOntoAnother() throws {
         var dictionary = DictionaryFile(terms: ["A", "B", "C"], replace: [:], dropPhrases: ["x"])
         dictionary.add(term: "B")

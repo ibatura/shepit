@@ -57,6 +57,11 @@ struct DiarizerSmokeTests {
         #expect(turns.allSatisfy { $0.start >= 0 && $0.end <= Double(samples.count) / 16_000 + 0.1 && $0.start < $0.end })
     }
 
+    /// FluidAudio calls it an error; to a meeting it is nobody.
+    @Test func silenceGivesNobody() async throws {
+        #expect(try await Diarizer.run([Float](repeating: 0, count: 16_000 * 12), windows: true).turns.isEmpty)
+    }
+
     @Test func windowsCarryTheVoicesOfTheSameSpeakersOnlyWhenAskedFor() async throws {
         let samples = try fixture("two-voices")
         #expect(try await Diarizer.run(samples, windows: false).windows.isEmpty)

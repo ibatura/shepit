@@ -64,7 +64,8 @@ enum MeetingApps {
     }
 
     /// Whether a checked holder's call is in its app's windows: a Meet tab by the titles of browser windows and tabs,
-    /// Slack's huddle by its window's mute button (Slack calls design §4.2).
+    /// Slack's huddle by its window's mute button (Slack calls design §4.2), a Teams call after one left before joining by
+    /// either.
     static func sees(_ app: CallApp) -> Bool {
         MeetingTitle.detect(scan(limit: 2, depth: app == .meet ? .titles : .mute, only: app).windows).app == app
     }
@@ -128,7 +129,7 @@ enum MeetingApps {
                 }
             }
             if scan.mute == nil, MeetingTitle.isMuteControl(role: role, app: scan.windows[window].app), MuteButton.label(element) != nil {
-                scan.mute = MuteButton(element: element)
+                scan.mute = MuteButton(element: element, window: callRoots.first { $0.window == window }?.element ?? element)
                 scan.windows[window].inCall = true
             }
             if scan.mute != nil, meetWindows.isEmpty || scan.meetName != nil { break }
@@ -199,9 +200,13 @@ enum MeetingApps {
 }
 
 /// A call's mute control (Teams, Zoom, Meet, Slack).
-final class MuteButton: @unchecked Sendable {
+final class MuteButton: MuteControl, @unchecked Sendable {
     let element: AXUIElement
-    init(element: AXUIElement) { self.element = element }
+    let window: AXUIElement
+    init(element: AXUIElement, window: AXUIElement) {
+        self.element = element
+        self.window = window
+    }
 
     /// The label that reads as a mute control, from its title or description.
     static func label(_ element: AXUIElement) -> String? {
@@ -212,44 +217,33 @@ final class MuteButton: @unchecked Sendable {
         return nil
     }
 
-    /// true = muted now; nil when it no longer reads as a mute control.
     var muted: Bool? { Self.label(element).flatMap { MeetingTitle.micMuted(byLabel: $0) } }
+
+    var windowTitle: String { MeetingApps.string(window, kAXTitleAttribute) }
+
+    var windowClosed: Bool {
+        var value: CFTypeRef?
+        return AXUIElementCopyAttributeValue(window, kAXTitleAttribute as CFString, &value) == .invalidUIElement
+    }
 }
 
-/// Twice a second, off the main queue, reports mute changes on the main queue. Without a button it looks for
-/// one every 3 s for a minute, then every 30 s (a look walks the windows for up to 2 s). When the button stops
-/// reading (call ended) it reports "not muted" and looks again.
+/// Runs `MuteFollow` twice a second, off the main queue, as a look walks the windows for up to 2 s. Its events come on the
+/// main queue.
 final class MuteWatch: @unchecked Sendable {
     private let timer: DispatchSourceTimer
 
     /// `app`: the call's app, whose windows alone are looked at; nil walks every meeting app.
-    init(_ found: MuteButton?, app: CallApp?, onChange: @escaping @MainActor (Bool) -> Void) {
+    init(_ found: MuteButton?, app: CallApp?, onEvent: @escaping @MainActor (MuteEvent) -> Void) {
         timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "dev.shepit.mutewatch"))
-        var button = found
-        var last: Bool?
-        var misses = 0
-        var tick = 0
-        var looks = 0
+        var follow = MuteFollow(found, app: app) { app in
+            let scan = MeetingApps.scan(limit: 2, depth: .mute, only: app)
+            return (scan.mute, scan.windows)
+        }
         timer.schedule(deadline: .now(), repeating: 0.5)
         timer.setEventHandler {
-            tick += 1
-            if button == nil {
-                guard tick % (looks < 20 ? 6 : 60) == 0 else { return }
-                looks += 1
-                button = MeetingApps.scan(limit: 2, depth: .mute, only: app).mute
-                return
-            }
-            let state = button?.muted
-            if state == nil { misses += 1 } else { misses = 0 }
-            if misses >= 6 {
-                button = nil
-                misses = 0
-            }
-            let now = state ?? (button == nil ? false : last ?? false)
-            if now != last {
-                last = now
-                DispatchQueue.main.async { MainActor.assumeIsolated { onChange(now) } }
-            }
+            let events = follow.step()
+            guard !events.isEmpty else { return }
+            DispatchQueue.main.async { MainActor.assumeIsolated { events.forEach(onEvent) } }
         }
         timer.resume()
     }

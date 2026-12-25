@@ -20,14 +20,17 @@ public struct MeetingServices: Sendable {
     /// when the phrase's turn comes ("uk", "en", "auto").
     public var transcribe: @Sendable ([Float], String?, String) async throws -> Transcript
     /// nil when the speaker model isn't downloaded: labels stay live. Windows only while Remember voices is on.
-    public var speakers: (@Sendable ([Float]) async throws -> Diarization)?
+    public var speakers: SpeakerDetection.Detect?
+    /// Where the call's audio is kept when nobody was told apart (`KeptCall`), asked at Stop; nil: nowhere.
+    public var keptCalls: @MainActor @Sendable () -> URL?
 
     public init(makeVAD: @escaping @Sendable () throws -> any VoiceDetector,
                 transcribe: @escaping @Sendable ([Float], String?, String) async throws -> Transcript,
-                speakers: (@Sendable ([Float]) async throws -> Diarization)?) {
+                speakers: SpeakerDetection.Detect?, keptCalls: @escaping @MainActor @Sendable () -> URL? = { nil }) {
         self.makeVAD = makeVAD
         self.transcribe = transcribe
         self.speakers = speakers
+        self.keptCalls = keptCalls
     }
 }
 
@@ -54,6 +57,8 @@ public struct MeetingConfig: Sendable {
     /// Mic entries repeating the call within this many seconds are dropped; entries wait this long (MeetingQueue).
     public var echoWindow: TimeInterval = 5
     public var calendar = Calendar.current
+    /// The dictionary's terms while meetings use it: an entry that only reads them back is left out (`Inventions`).
+    public var terms: [String] = []
     /// The time each header shows (`meetingLineTime`), read at Start.
     public var lineTime = MeetingNote.LineTime.clock
     /// Remember voices was on at Start (voices design §4): the microphone is kept in mic.wav too, for samples of your own
@@ -155,6 +160,9 @@ public final class MeetingSession {
     /// The lines' voice samples by their place in the note, once speakers are detected with windows (voices design §4):
     /// the call's from the call audio, yours from the microphone's.
     public private(set) var samples: [MeetingNote.Place: VoiceSample] = [:]
+    /// Why nobody of the call was told apart, once it is finished (known bugs design §4.2); nil also when nobody spoke there.
+    public private(set) var undetected: MeetingNote.Undetected?
+
 
     public let config: MeetingConfig
     public var title: String? { config.title }
@@ -204,6 +212,11 @@ public final class MeetingSession {
     private var words: [MeetingStream: Int] = [.mine: 0, .call: 0]
     private var leanings: [MeetingStream: LanguageLeaning] = [:]
     private var failedChunks = 0
+    /// How many people of the call were told apart, and how long speaker detection took; nil when it found nobody.
+    private var speakers: Int?
+    private var diarizationSeconds: Double?
+    /// Entries left out because nobody said them (`Inventions`).
+    private var invented = 0
     private var stopping = false
     private var interrupted = false
     private var callAudioBroken = false
@@ -236,7 +249,7 @@ public final class MeetingSession {
                 streams[stream] = StreamState(cutter: PhraseCutter(frameSamples: config.frameSamples, threshold: config.threshold),
                                               vad: try services.makeVAD())
             }
-            try FileManager.default.createDirectory(at: config.sessionDir, withIntermediateDirectories: true)
+            try OwnerOnly.folder(config.sessionDir)
             callWAV = try WAVFileWriter(file: config.sessionDir.appending(path: "call.wav"))
             if config.rememberVoices { micWAV = try? WAVFileWriter(file: config.sessionDir.appending(path: "mic.wav")) }
             try OwnerOnly.folder(config.stateDir)
@@ -261,7 +274,7 @@ public final class MeetingSession {
             }
         } catch {
             capturing = false
-            try? FileManager.default.removeItem(at: config.noteFile) // only front matter so far
+            writer.remove() // only front matter so far
             callWAV = nil
             micWAV = nil
             streams = [:]
@@ -270,7 +283,7 @@ public final class MeetingSession {
         }
         state = .recording(elapsed: 0, waiting: 0)
         if services.speakers == nil {
-            onNotice?(String(localized: "Speakers won't be detected: download the speaker model in Settings → Meetings"))
+            onNotice?(String(localized: "Speakers won't be detected: download the speaker model in Settings → Engines and models"))
         }
     }
 
@@ -432,10 +445,15 @@ public final class MeetingSession {
         if let transcript {
             let start = Double(chunk.start) / 16_000
             let duration = Double(chunk.end - chunk.start) / 16_000
-            leanings[chunk.stream, default: LanguageLeaning()].add(seconds: duration, detected: transcript.detectedLanguage)
             var segments = transcript.segments.filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
             if segments.isEmpty, !transcript.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 segments = [Segment(text: transcript.text, start: 0, end: duration)]
+            }
+            let recognised = segments.count
+            segments.removeAll { Inventions.isInvented($0.text, terms: config.terms) }
+            invented += recognised - segments.count
+            if recognised == 0 || !segments.isEmpty { // words nobody said lean to no language
+                leanings[chunk.stream, default: LanguageLeaning()].add(seconds: duration, detected: transcript.detectedLanguage)
             }
             // Only a phrase with words names its language (spec §7). One at a time, so in the order sent; a later phrase
             // of the other stream can have started earlier: times never go back.
@@ -569,45 +587,75 @@ public final class MeetingSession {
         guard !interrupted else { return }
         flush()
 
-        var speakers: Int?
-        var diarizationSeconds: Double?
-        do { try callWAV?.finish() } catch {}
-        callWAV = nil
-        if let detect = services.speakers, !callAudioBroken, written.contains(where: { $0.stream == .call }) {
-            state = .detectingSpeakers
-            do {
-                let samples = try WAV.read(config.sessionDir.appending(path: "call.wav"))
-                let began = Date()
-                let diarization = try await detect(samples)
-                guard !interrupted else { return }
-                diarizationSeconds = Date().timeIntervalSince(began)
-                speakers = try relabel(diarization.turns)
-                self.samples = lineSamples(of: .call) { Voices.lineSamples($0, diarization) }
-            } catch {
-                onNotice?(String(localized: "Speakers not detected: \(error.localizedDescription)"))
-            }
-        }
-        let micKept = micWAV?.samples ?? 0
-        let micWhole = micWAV.map { (try? $0.finish()) != nil } ?? false
-        micWAV = nil
-        if let detect = services.speakers, micWhole, written.contains(where: { $0.stream == .mine }) {
-            state = .detectingSpeakers
-            // Only your lines' audio is detected, up to micVoiceSeconds of it. Without your voice from the microphone the
-            // transcript is still whole: nothing to say.
-            let speech = Voices.speech(of: written.filter { $0.stream == .mine }.map(\.offsets), upTo: config.micVoiceSeconds, within: micKept)
-            if let diarization = try? await detect(try WAV.read(config.sessionDir.appending(path: "mic.wav"), speech.ranges)) {
-                guard !interrupted else { return }
-                // The samples of the lines `speech` took, your first ones.
-                samples.merge(lineSamples(of: .mine) { _ in Voices.yourSamples(speech.lines, diarization) }) { call, _ in call }
-            }
-        }
+        await detectCallSpeakers()
+        guard !interrupted else { return }
+        await sampleYourVoice()
+        guard !interrupted else { return }
+        if let undetected, undetected != .noAudio { keepCall() }
         cleanUpAudio()
         writeLanguages()
+        if invented > 0 { NSLog("Shepit meeting: %d entries nobody said were left out", invented) } // never their text
         let record = MeetingRecord(start: startedAt, duration: now().timeIntervalSince(startedAt), wordsMine: words[.mine] ?? 0,
                                    wordsCall: words[.call] ?? 0, speakers: speakers, engine: config.engine,
                                    diarizationSeconds: diarizationSeconds, failedChunks: failedChunks, app: config.app)
         state = .done(speakers: speakers)
         await onFinished?(record)
+    }
+
+    /// Tells the people of the call apart: their labels go into the note, their voices into `samples`. When nobody is,
+    /// `undetected` and the note's last line say why. After a quit meanwhile it changes nothing.
+    private func detectCallSpeakers() async {
+        try? callWAV?.finish()
+        callWAV = nil
+        let lines = written.filter { $0.stream == .call }.map(\.offsets)
+        guard !lines.isEmpty else { return }
+        do {
+            if callAudioBroken { throw MeetingNote.Undetected.noAudio }
+            if services.speakers != nil { state = .detectingSpeakers }
+            let began = Date()
+            let result = await SpeakerDetection.run(config.sessionDir.appending(path: "call.wav"), lines: lines, detect: services.speakers)
+            guard !interrupted else { return }
+            let found = try result.get()
+            diarizationSeconds = Date().timeIntervalSince(began)
+            speakers = try relabel(found.labels)
+            samples = lineSamples(of: .call) { _ in found.samples }
+        } catch let why as MeetingNote.Undetected {
+            undetected = why
+        } catch { // the note can't be read or written
+            NSLog("Shepit speaker labels: %@", loggable(error))
+            undetected = .failed
+        }
+        if let undetected { try? writer.append(undetected.line) }
+    }
+
+    /// Your voice from the microphone, while it is kept. Only your lines' audio is detected, up to `micVoiceSeconds` of it.
+    /// Without it the transcript is still whole: nothing to say.
+    private func sampleYourVoice() async {
+        let kept = micWAV?.samples ?? 0
+        let whole = micWAV.map { (try? $0.finish()) != nil } ?? false
+        micWAV = nil
+        let lines = written.filter { $0.stream == .mine }.map(\.offsets)
+        guard let detect = services.speakers, whole, !lines.isEmpty else { return }
+        state = .detectingSpeakers
+        let speech = Voices.speech(of: lines, upTo: config.micVoiceSeconds, within: kept)
+        guard let diarization = try? await detect(try WAV.read(config.sessionDir.appending(path: "mic.wav"), speech.ranges)), !interrupted else { return }
+        // The samples of the lines `speech` took, your first ones.
+        samples.merge(lineSamples(of: .mine) { _ in Voices.yourSamples(speech.lines, diarization) }) { call, _ in call }
+    }
+
+    /// Keeps the call's audio with where its lines are, for Detect again (known bugs design §4.2).
+    private func keepCall() {
+        guard let dir = services.keptCalls() else { return }
+        let places = places, counts = Dictionary(grouping: places, by: \.timestamp).mapValues(\.count)
+        let lines = zip(written, places).filter { $0.0.stream == .call }.map { line, place in
+            KeptCall.Line(timestamp: place.timestamp, order: place.order, start: line.offsets.lowerBound, end: line.offsets.upperBound,
+                          of: counts[place.timestamp] ?? 0)
+        }
+        do {
+            try KeptCall.keep(config.sessionDir.appending(path: "call.wav"), lines: lines, of: startedAt, in: dir)
+        } catch {
+            NSLog("Shepit kept call: %@", loggable(error))
+        }
     }
 
     /// Phrases recognised in a language it didn't start in: the note's `language` line gets them all. A note that can't be
@@ -619,10 +667,8 @@ public final class MeetingSession {
         if changed != note { try? Data(changed.utf8).write(to: config.noteFile, options: .atomic) }
     }
 
-    /// Person N labels into the note; returns how many remote speakers were found.
-    private func relabel(_ turns: [SpeakerTurn]) throws -> Int {
-        let callEntries = written.filter { $0.stream == .call }
-        let labels = Speakers.assign(callEntries.map(\.offsets), turns: turns)
+    /// The call lines' `Person N` labels into the note; returns how many remote speakers there are.
+    private func relabel(_ labels: [String?]) throws -> Int {
         var next = labels.makeIterator()
         let entries = written.map { (timestamp: $0.entry.timestamp, label: $0.stream == .call ? next.next() ?? nil : nil) }
         guard FileManager.default.fileExists(atPath: config.noteFile.path) else { return Set(labels.compactMap { $0 }).count }
@@ -662,7 +708,7 @@ public final class MeetingSession {
     /// False, and nothing changes, when there are entries or the session is not done.
     @discardableResult public func removeEmptyNote() -> Bool {
         guard case .done = state, written.isEmpty else { return false }
-        try? FileManager.default.removeItem(at: config.noteFile)
+        writer.remove()
         return true
     }
 

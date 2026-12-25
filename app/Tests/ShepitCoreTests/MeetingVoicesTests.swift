@@ -120,6 +120,20 @@ struct MeetingVoicesTests {
         #expect(try store.people(new.id).first { $0.key == "Person 1" }?.person == nil)
     }
 
+    /// A label that is a name turns into a "Person N" when cleared, and what was declined for it goes along.
+    @Test func aDeclinedPersonStaysDeclinedUnderANewLabel() throws {
+        let (store, dir) = setUp()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let (olena, _) = try known(store, dir)
+        let new = try meeting(store, dir, "new", start: start.addingTimeInterval(86_400), labels: ["Me"] + three("Petro"), voices: ["Petro": 2])
+        try store.nameSuggested(olena, named: [:], declined: [new.id: "Petro"])
+        try store.setName(new.id, person: "Petro", to: nil)
+        #expect(try store.people(new.id).map(\.key).contains("Person 1"))
+        #expect(try store.recognise(new) == .init(named: [], why: .noSureMatch))
+        try store.setName(new.id, person: "Me", to: nil) // your own row keeps its label
+        #expect(try store.people(new.id).map(\.key).contains("Me"))
+    }
+
     @Test func nobodyIsNamedAsSomeoneAlreadyInTheMeeting() throws {
         let (store, dir) = setUp()
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -297,6 +311,21 @@ struct MeetingVoicesTests {
         #expect(error?.path == c.path)
         #expect(try [a, b, c].map { try headers($0) } == [["Olena"], ["Olena"], ["Olena"]])
         #expect(try [a, b, c].map { try store.people($0.id)[0].name } == ["Olena", "Olena", "Olena"])
+    }
+
+    /// Known bugs design §5: only the view hid the controls.
+    @Test func youAreNeitherRenamedNorMergedIntoSomeone() throws {
+        let (store, dir) = setUp()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let a = try meeting(store, dir, "a", start: start, labels: ["Me", "Person 1"], voices: [:])
+        try name(store, a, "Person 1", "Olena")
+        let people = try store.people(a.id), lines = try store.lines(a.id), note = try String(contentsOf: URL(fileURLWithPath: a.path), encoding: .utf8)
+        let you = try #require(people[0].person), olena = try #require(people[1].person)
+        #expect(throws: MeetingStore.YouStays.self) { try store.rename(person: you, to: "Someone") }
+        #expect(throws: MeetingStore.YouStays.self) { try store.merge(person: you, into: olena, myName: "Me") }
+        #expect(try store.people(a.id) == people)
+        #expect(try store.lines(a.id) == lines)
+        #expect(try String(contentsOf: URL(fileURLWithPath: a.path), encoding: .utf8) == note)
     }
 
     @Test func mergeMovesEveryMeetingOfThePersonToTheOther() throws {

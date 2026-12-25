@@ -22,6 +22,12 @@ public enum NameImport {
         public var errorDescription: String? { String(localized: "This transcript doesn't line up with this meeting.") }
     }
 
+    /// Nothing was checked: no shift lies `away` from the best one, so any file would seem to fit.
+    public struct TooShort: LocalizedError {
+        public init() {}
+        public var errorDescription: String? { String(localized: "The meeting and this transcript are too short to tell whether they are of the same call.") }
+    }
+
     public struct Alignment: Equatable, Sendable {
         /// The meeting second at which the file's 00:00 falls; negative when the file started first.
         public var shift: Int
@@ -40,8 +46,20 @@ public enum NameImport {
     static let maxFileSeconds = 6 * 3600
 
     /// Where the file sits in the meeting that started at `start`, and who is who.
-    public static func align(_ lines: [MeetingStore.Line], start: Date, _ cues: [SpeakerTranscript.Cue]) throws -> Alignment {
-        try align(timed(lines, start: start), cues)
+    public static func align(_ lines: [MeetingStore.Line], start: Date, duration: TimeInterval?, _ cues: [SpeakerTranscript.Cue]) throws -> Alignment {
+        try align(inside(timed(lines, start: start), duration), cues)
+    }
+
+    /// A note has the clock of the place it was recorded in, and it is read in today's time zone (known bugs design §6): lines
+    /// that so fall outside the meeting are moved back into it, by whole hours if that is enough, else by quarters, as
+    /// time zones differ. Lines already inside, or that fit nowhere, stay.
+    static func inside(_ lines: [Line], _ duration: TimeInterval?) -> [Line] {
+        guard let duration, let first = lines.map(\.start).min(), let last = lines.map(\.start).max() else { return lines }
+        let fits = { (shift: Double) in first + shift >= -60 && last + shift <= duration + 60 } // the start may be a whole minute
+        let shifts = (-56...56).map { Double($0) * 900 }.filter(fits)
+        guard !fits(0), let shift = shifts.min(by: { order($0) < order($1) }) else { return lines }
+        func order(_ shift: Double) -> (Int, Double) { (shift.remainder(dividingBy: 3600) == 0 ? 0 : 1, first + shift) }
+        return lines.map { Line(person: $0.person, start: $0.start + shift, length: $0.length) }
     }
 
     /// The lines as the import times them: from their timestamp, for their `seconds`, or half a second per word for lines
@@ -59,7 +77,7 @@ public enum NameImport {
         // The search grows with the file's last second, and its array with it: a cue with a broken time far out (or a text
         // file of times out of order) would take minutes, or all the memory.
         guard cues.allSatisfy({ $0.end <= Double(maxFileSeconds) }) else { throw NotLinedUp() }
-        let people = firsts(lines.map(\.person)), speakers = firsts(cues.map(\.speaker))
+        let people = lines.map(\.person).firsts, speakers = cues.map(\.speaker).firsts
         let who = owners(lines.map { ($0.start, $0.start + $0.length, people.firstIndex(of: $0.person)!) })
         let said = owners(cues.map { ($0.start, $0.end, speakers.firstIndex(of: $0.speaker)!) })
         guard !who.isEmpty, !said.isEmpty else { throw NotLinedUp() }
@@ -78,6 +96,7 @@ public enum NameImport {
         guard let best = scores.max(by: { ($0.score, -abs($0.shift)) < ($1.score, -abs($1.shift)) }), best.score > 0,
               scores.allSatisfy({ abs($0.shift - best.shift) <= away || Double($0.score) < lineUp * Double(best.score) })
         else { throw NotLinedUp() }
+        guard scores.contains(where: { abs($0.shift - best.shift) > away }) else { throw TooShort() }
         let counts = shared(best.shift)
         var matches: [String: Match] = [:]
         for (index, person) in people.enumerated() {
@@ -203,11 +222,6 @@ public enum NameImport {
         return hours > 0 ? String(format: "%d:%02d:%02d", hours, minutes, rest) : String(format: "%d:%02d", minutes, rest)
     }
 
-    /// Each value once, in order of first appearance.
-    private static func firsts(_ values: [String]) -> [String] {
-        var seen = Set<String>()
-        return values.filter { seen.insert($0).inserted }
-    }
 
     /// Who owns each second from 0: the index of the span that covers it, the later span where two do; -1 for nobody.
     private static func owners(_ spans: [(start: TimeInterval, end: TimeInterval, owner: Int)]) -> [Int] {

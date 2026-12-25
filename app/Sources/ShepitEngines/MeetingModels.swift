@@ -70,6 +70,8 @@ public enum Diarizer {
                         VoiceWindow(speaker: window.speakerId, start: window.startTimeSeconds, end: window.endTimeSeconds, sample: $0)
                     }
                 })
+        } catch OfflineDiarizationError.noSpeechDetected {
+            return Diarization(turns: []) // silence, or no voice long enough: nobody, not a failure
         } catch {
             throw EngineError.recognitionFailed("speaker detection failed: \(error)")
         }

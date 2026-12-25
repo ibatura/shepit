@@ -66,7 +66,7 @@ struct PeopleView: View {
                     HStack(spacing: 8) {
                         Avatar(initials: person.initials, color: Avatar.color(person.id))
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(person.name).lineLimit(1)
+                            Text(person.name).lineLimit(1).help(person.name)
                             Text(person.detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                         }
                         Spacer()

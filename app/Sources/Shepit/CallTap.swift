@@ -24,9 +24,9 @@ enum CallTapError: Error, CustomStringConvertible {
 /// `start`/`stop` and restarts run on the main queue — never on the audio queue, where `AudioDeviceStop`
 /// would wait for itself.
 ///
-/// The stream index is real time since `start`: macOS doesn't run the tap while nothing plays, and a restart
-/// loses a moment, so gaps are filled with silence from the system clock (by each block's host time, and by
-/// a timer while no blocks come). That keeps note times right and lets the other stream's entries through.
+/// The stream index is real time since `start`: a restart loses a moment, and macOS can stop the tap for one, so gaps are
+/// filled with silence from the system clock (by each block's host time, and by a timer while no blocks come). That keeps
+/// note times right and lets the other stream's entries through.
 final class CallTap: @unchecked Sendable {
     /// Called on the tap's queue with each converted block and the stream index of its first sample.
     var onSamples: (@Sendable (_ samples: [Float], _ firstIndex: Int) -> Void)?
@@ -143,12 +143,14 @@ final class CallTap: @unchecked Sendable {
         try check("read tap format", AudioObjectGetPropertyData(tapID, &address, 0, nil, &size, &format))
         tapRate = format.mSampleRate
 
+        // Never `kAudioAggregateDeviceTapAutoStartKey`, which starts the tap at the first sound: while it waits, another
+        // app that opens a Bluetooth headset's microphone before any sound freezes the Mac's audio, every start waiting
+        // 14 s and failing (`StartIOThread … 0x3C`), so Meet had no microphone (2026-12-22, known bugs plan).
         let aggregate: [String: Any] = [
             kAudioAggregateDeviceNameKey: "Shepit call audio",
             kAudioAggregateDeviceUIDKey: "dev.shepit.calltap.\(UUID().uuidString)",
             kAudioAggregateDeviceIsPrivateKey: true,
             kAudioAggregateDeviceIsStackedKey: false,
-            kAudioAggregateDeviceTapAutoStartKey: true,
             kAudioAggregateDeviceTapListKey: [
                 [kAudioSubTapUIDKey: description.uuid.uuidString, kAudioSubTapDriftCompensationKey: true],
             ],

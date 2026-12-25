@@ -109,7 +109,10 @@ final class WindowNavigation {
     /// What a step's hint calls it after its section's name: "" for nothing more; nil when the step is gone. The
     /// sections answer for their own choices.
     private func describe(_ place: WindowPlace) -> String? {
-        switch place {
+        // The sections ask the store, which tells no one when it changes. What they read after each change does, so the
+        // arrows are drawn again: a step whose meeting or person is gone isn't offered.
+        _ = (meetings.meetings, meetings.reads, people.people)
+        return switch place {
         case .meetings(let choice?): meetings.describe(choice)
         case .people(let id?): people.describe(id)
         case .settings(let page): page.title

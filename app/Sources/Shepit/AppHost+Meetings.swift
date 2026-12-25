@@ -18,6 +18,20 @@ extension AppHost {
 
     var meetingActive: Bool { meeting?.state.isActive == true }
 
+    /// What the meeting hotkey does at this moment. Busy also while the last transcript is being listed and its people named.
+    var meetingControl: MeetingControl { meetingListing ? .busy : MeetingControl(meeting?.state ?? .idle, missing: meetingMissing) }
+
+    /// Whether a transcript can start now; says why not.
+    func canStartMeeting() -> Bool {
+        switch meetingControl {
+        case .start: return true
+        case .stop: break // it records: nothing to say
+        case .busy: panel.message("Transcript is finishing", symbol: .info)
+        case .blocked(let missing): panel.message("Meeting transcript not started", detail: missing, symbol: .warning)
+        }
+        return false
+    }
+
     func recoverMeeting() {
         forgetOldVoices()
         if let note = MeetingSession.recover(stateDir: Paths.dataDir, sessionsRoot: Self.meetingSessionsRoot, now: Date()) {
@@ -49,6 +63,14 @@ extension AppHost {
                           symbol: .warning)
             return nil
         }
+    }
+
+
+    /// Speaker detection as it is now; nil without its model. Voices are kept only while Remember voices is on (voices
+    /// design §4).
+    func speakerDetector() -> SpeakerDetection.Detect? {
+        let windows = settings.rememberVoices
+        return MeetingModel.diarization.isDownloaded() ? { @Sendable samples in try await Diarizer.run(samples, windows: windows) } : nil
     }
 
     /// Names the people of a listed meeting whose voices are saved (voices design §5), while Remember voices is on.
@@ -94,25 +116,29 @@ extension AppHost {
 
     /// The meeting hotkey: what the menu's Start or Stop does at this moment.
     func toggleMeeting() {
-        switch MeetingControl(meeting?.state ?? .idle, missing: meetingMissing) {
-        case .stop: Task { await meeting?.stop() }
-        case .busy: panel.message("Transcript is finishing", symbol: .info)
-        case .blocked(let missing): panel.message("Meeting transcript not started", detail: missing, symbol: .warning)
-        case .start: Task { await startMeeting() }
-        }
+        Task { if meetingControl == .stop { await meeting?.stop() } else { await startMeeting() } }
     }
 
     func startMeeting() async {
-        guard !meetingActive, meetingMissing == nil, !startingByHand else { return }
+        guard !startingByHand else {
+            Dialogs.showOpen() // its name dialog waits for an answer
+            return
+        }
+        guard canStartMeeting() else { return }
         startingByHand = true
         defer { startingByHand = false }
+        guard await Permissions.askMicrophone() else { return showAlert(Permissions.noMicrophone) }
         let settings = settings
         let front = NSWorkspace.shared.frontmostApplication
+        // The call that runs now, if Shepit follows one: with another app's call open too (a huddle), only its windows name
+        // this meeting (known bugs design §4.1).
+        let known = callOffer.current?.app
         let first = await Task.detached {
             MeetingApps.keepAccessibilityBuilt()
-            return MeetingApps.scan(limit: 2)
+            return MeetingApps.scan(limit: 2, only: known)
         }.value
         var detected = first.detected
+        if detected.app == nil { detected.app = known }
         var muteButton = first.mute
         var title = detected.title
         // For what Start found and, in the dialog, for what a later look adds (meeting languages spec §5, §6).
@@ -131,7 +157,7 @@ extension AppHost {
                     var best: MeetingApps.Scan?
                     for _ in 0..<5 {
                         try? await Task.sleep(for: .seconds(1))
-                        let scan = MeetingApps.scan(limit: 2)
+                        let scan = MeetingApps.scan(limit: 2, only: known)
                         let named = scan.detected.title != nil, muted = scan.mute != nil
                         if (needName && named) || (needMute && muted) { best = scan }
                         if (!needName || named) && (!needMute || muted) { return scan }
@@ -142,7 +168,7 @@ extension AppHost {
             // A repeating meeting (same time last week, or daily) is named like last time, unless the app named it.
             let guess = detected.title ?? MeetingNames.repeating(names, at: Date(), app: detected.app?.rawValue) ?? ""
             let found = detected
-            guard let answer = askMeetingName(guess, recent: MeetingNames.recent(names), later: later, language: picked,
+            guard let answer = await askMeetingName(guess, recent: MeetingNames.recent(names), later: later, language: picked,
                                               follow: { language(Self.kept(found, $0.detected)) }) else { return } // Cancel: no session, no file
             if let scan = later.result {
                 detected = Self.kept(detected, scan.detected)
@@ -164,7 +190,7 @@ extension AppHost {
     /// Without `mute`, `MuteWatch` looks for the button itself. `fromCall`: started by the call panel. `language`: one
     /// picked for this meeting; without it, the call's (meeting languages spec §5).
     func startMeeting(title: String?, app: CallApp?, mute muteButton: MuteButton? = nil, fromCall: Bool = false, language: String? = nil) {
-        guard !meetingActive, meetingMissing == nil else { return }
+        guard canStartMeeting() else { return }
         let title = title.flatMap(MeetingPage.name) // one line, as a window title may not be: the note, Home and the names agree
         let settings = settings
         let start = Date()
@@ -194,6 +220,10 @@ extension AppHost {
         config.app = app
         config.language = language
         config.rememberVoices = settings.rememberVoices
+        if settings.meetingDictionary { // those the engine is told, which it can read back
+            let terms = dictionaryStore.dictionary.terms
+            config.terms = Array(terms.prefix(DictionaryRules.fittingTerms(style: settings.stylePrompt, terms: terms)))
+        }
         config.lineTime = MeetingNote.LineTime(rawValue: settings.meetingLineTime) ?? .clock
         let session = MeetingSession(config: config, mic: MicSource(recorder: recorder, device: settings.microphone),
                                      call: CallTapSource(), services: meetingServices())
@@ -211,6 +241,7 @@ extension AppHost {
         session.onNotice = { startNotices.items.append($0) }
         session.onFinished = { [weak self, weak session] record in
             guard let self, let session else { return }
+            self.meetingListing = true
             self.meetingTimer?.cancel()
             self.meetingTimer = nil
             self.meetingMute?.cancel()
@@ -219,16 +250,21 @@ extension AppHost {
             // An empty one waits for the call offer, which removes it (no list, no statistics row) when it was a call's.
             let list = { self.addToMeetings(note, you: config.myName, start: record.start, duration: record.duration, session: session) }
             var id = session.entries > 0 ? list() : nil
+
             defer { self.mainWindow.navigation.finished(running: id) } // every way out; a meeting just added has done it
             let recognised = if let id { await self.recognisePeople(id) } else { 0 }
             let detail = CallOffer.readyDetail(title: title, duration: record.duration, speakers: record.speakers, recognised: recognised)
-            let effects = self.callEvent(.sessionFinished(entries: session.entries, detail: detail))
+            let problem = session.undetected.map { _ in String(localized: "People not told apart") }
+            self.meetingListing = false // before the event, which can start the next call's
+            let effects = self.callEvent(.sessionFinished(entries: session.entries, detail: detail, problem: problem))
             guard !effects.contains(.removeEmptyNote) else { return }
             if session.entries == 0 { id = list() }
             self.recordMeeting(record)
             guard id != nil else { return } // its warning stays on screen
             // The call panel says "Transcript ready", unless an offer or a stop countdown is in its place.
-            if case .ready = self.callOffer.panel {} else { self.panel.message("Transcript ready", detail: detail, symbol: .ready) }
+            if case .ready = self.callOffer.panel { return }
+            self.panel.message("Transcript ready", detail: [problem, detail].compactMap { $0 }.joined(separator: " · "),
+                               symbol: problem == nil ? .ready : .warning)
         }
         recorder.onDictationStart = { [weak session] in session?.dictationStarted(at: $0) }
         recorder.onDictationEnd = { [weak session] in session?.dictationEnded(at: $0) }
@@ -237,6 +273,7 @@ extension AppHost {
         } catch {
             restoreMeetingNames() // a transcript that never started leaves no name behind
             showAlert(error.localizedDescription)
+            if fromCall { callEvent(.startRefused) }
             return
         }
         session.onNotice = { [weak self] in self?.panel.message(verbatim: $0, symbol: .warning) }
@@ -244,10 +281,16 @@ extension AppHost {
         meetingTimer = TimerBox(repeating: 1) { [weak session] in session?.tick() }
         let recorder = recorder
         meetingMuted = nil
-        // The call panel knows the app; a Start by hand only guessed it from window titles, so its later looks walk every app.
-        meetingMute = MuteWatch(muteButton, app: fromCall ? app : nil) { [weak self, weak session] muted in
-            session?.micMuted(muted, at: recorder.streamPosition)
-            self?.meetingMuted = muted
+        // The call panel knows the app, and so does a Start by hand during a call Shepit follows; otherwise it was only
+        // guessed from window titles, and the later looks walk every app.
+        meetingMute = MuteWatch(muteButton, app: fromCall || callOffer.current?.app == app ? app : nil) { [weak self, weak session] event in
+            switch event {
+            case .muted(let muted):
+                session?.micMuted(muted, at: recorder.streamPosition)
+                self?.meetingMuted = muted
+            case .leftBeforeJoining(let app):
+                if let self, let session, self.meeting === session { self.callEvent(.leftBeforeJoining(app)) }
+            }
         }
         // With Language for each meeting on, the language before any notice (meeting languages spec §7).
         let shown = named.map { String(localized: "Language: \(ShepitCore.Settings.languageTitle($0))") } ?? ""
@@ -290,9 +333,6 @@ extension AppHost {
         let meeting = MeetingDictionary(dictionaryStore.dictionary, on: settings.meetingDictionary)
         // Never dictation's `language`: each phrase sets the session's below.
         let template = meeting.apply(to: request([], language: settings.meetingLanguage, segments: true))
-        let windows = settings.rememberVoices // voices are kept only while it is on (voices design §4)
-        let speakers: (@Sendable ([Float]) async throws -> Diarization)? =
-            MeetingModel.diarization.isDownloaded() ? { @Sendable samples in try await Diarizer.run(samples, windows: windows) } : nil
         return MeetingServices(
             makeVAD: { SileroDetector(vad: try SileroVAD()) },
             transcribe: { samples, leaning, language in
@@ -302,7 +342,7 @@ extension AppHost {
                 request.language = Language(rawValue: language) ?? .auto
                 return try await meeting.finish(MeetingLanguage.transcribe(request) { try await models.transcribe(.meetings, $0) })
             },
-            speakers: speakers)
+            speakers: speakerDetector(), keptCalls: { [unowned self] in self.settings.failedAudioHours > 0 ? Paths.failedDir : nil })
     }
 
     /// The meeting-name dialog: prefilled with the detected name; Enter accepts, Cancel returns nil. A name
@@ -310,8 +350,7 @@ extension AppHost {
     /// a Language row under the name (meeting languages spec §6), which `follow` moves with the later look until it is
     /// picked by hand.
     private func askMeetingName(_ detected: String, recent: [String], later: LaterScan, language: String?,
-                                follow: @escaping @MainActor (MeetingApps.Scan) -> String?) -> (name: String, language: String?)? {
-        NSApp.activate()
+                                follow: @escaping @MainActor (MeetingApps.Scan) -> String?) async -> (name: String, language: String?)? {
         let alert = NSAlert()
         alert.messageText = String(localized: "Meeting name")
         alert.informativeText = recent.isEmpty ? String(localized: "Used in the note's file name. Leave empty for none.")
@@ -362,7 +401,7 @@ extension AppHost {
                 }
             }
         }
-        let response = alert.runModal()
+        let response = await alert.ask()
         filler?.cancel()
         guard response == .alertFirstButtonReturn else { return nil }
         return (field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines), popup.map { languages[$0.indexOfSelectedItem].value })
@@ -382,14 +421,13 @@ extension AppHost {
     /// Quit mid-session: ask first (spec §5.10). Returns false when the user keeps the app running.
     func confirmQuitDuringMeeting() -> Bool {
         guard meetingActive else { return true }
-        NSApp.activate()
         let alert = NSAlert()
         alert.messageText = String(localized: "A meeting transcript is recording")
         alert.informativeText = String(localized: "Quitting stops it. What was written stays in the note, marked as interrupted.")
         alert.alertStyle = .warning
         alert.addButton(withTitle: String(localized: "Quit"))
         alert.addButton(withTitle: String(localized: "Keep recording"))
-        return alert.runModal() == .alertFirstButtonReturn
+        return alert.runInFront() == .alertFirstButtonReturn
     }
 
     func interruptMeeting() {

@@ -11,7 +11,7 @@ public final class WAVFileWriter: @unchecked Sendable {
 
     public init(file: URL) throws {
         self.file = file
-        try WAV.data(samples: []).write(to: file)
+        try OwnerOnly.create(file, WAV.data(samples: []))
         handle = try FileHandle(forWritingTo: file)
         try handle.seekToEnd()
     }
@@ -35,6 +35,11 @@ public final class WAVFileWriter: @unchecked Sendable {
 }
 
 extension WAV {
+    /// How many samples a WAV this app wrote has.
+    static func count(_ file: URL) throws -> Int {
+        max(0, (try file.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0) - 44) / 2
+    }
+
     /// Samples of a WAV this app wrote (16-bit PCM, 44-byte header).
     public static func read(_ file: URL) throws -> [Float] { try read(file, [0..<Int.max]) }
 

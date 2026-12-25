@@ -86,14 +86,18 @@ final class MainWindow: NSObject, NSWindowDelegate {
     private let model: SettingsModel
     private let actions: WindowActions
     private let snapshot: () -> AppSnapshot
+    private let returned: () -> Void
     private var window: NSWindow?
 
-    /// `snapshot` gives the app's state; it is asked only while the window is open.
-    init(model: SettingsModel, actions: WindowActions, sections: WindowSections, snapshot: @escaping () -> AppSnapshot) {
+    /// `snapshot` gives the app's state; it is asked only while the window is open. `returned`: the window is in front
+    /// again, so what the snapshot is made from is looked up anew.
+    init(model: SettingsModel, actions: WindowActions, sections: WindowSections, snapshot: @escaping () -> AppSnapshot,
+         returned: @escaping () -> Void) {
         self.model = model
         self.actions = actions
         self.sections = sections
         self.snapshot = snapshot
+        self.returned = returned
         navigation = WindowNavigation(meetings: sections.meetings, people: sections.people)
         super.init()
         // Past midnight Today and the other periods move on: the open section reads its period again.
@@ -164,11 +168,12 @@ final class MainWindow: NSObject, NSWindowDelegate {
     private func makeWindow() -> NSWindow {
         let controller = NSHostingController(rootView: MainView(model: model, actions: actions, live: live, sections: sections,
                                                                 navigation: navigation))
-        controller.sizingOptions = [] // the window keeps its own size; SwiftUI's ideal size would shrink it
+        // The window keeps its own size, as SwiftUI's ideal one would shrink it, but is never narrower than its content: an
+        // open meeting needs 976 pt, and a window set to less showed the middle of it (the author, 2026-12-20).
+        controller.sizingOptions = [.minSize]
         let window = NSWindow(contentViewController: controller)
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
         window.setContentSize(NSSize(width: 980, height: 640))
-        window.contentMinSize = NSSize(width: 760, height: 480)
         window.isReleasedWhenClosed = false
         window.center()
         window.setFrameAutosaveName("ShepitMain") // after center(): a remembered frame wins
@@ -176,11 +181,14 @@ final class MainWindow: NSObject, NSWindowDelegate {
         return window
     }
 
+    /// Also back from the Dock, or after ⌘H: nothing was gathered meanwhile, so Home is as it was then.
     func windowDidBecomeKey(_ notification: Notification) {
+        returned()
         sections.returned(to: navigation.section)
     }
 
     func windowWillClose(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        sections.dictations.clearSearch() // as leaving the section does: its view stays while the window is closed
     }
 }

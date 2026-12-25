@@ -84,13 +84,14 @@ struct MeetingSessionTests {
         let root: URL
         var notices: [String] = []
         var note: String { (try? String(contentsOf: config.noteFile, encoding: .utf8)) ?? "<missing>" }
-        var body: String { MeetingPage.copied(note, lines: []) }
+        /// The note's entries, without the line that says nobody was told apart: most tests run without a speaker model.
+        var body: String { MeetingNote.Undetected.allCases.reduce(MeetingPage.copied(note, lines: [])) { $0.replacingOccurrences(of: $1.line, with: "") } }
     }
 
     private func rig(vad: @escaping @Sendable () -> any VoiceDetector = { FakeVAD() },
                      transcribe: @escaping @Sendable ([Float], String?, String) async throws -> Transcript = fakeTranscribe,
                      speakers: (@Sendable ([Float]) async throws -> Diarization)? = { _ in Diarization(turns: [SpeakerTurn(speaker: "S3", start: 0, end: 1000)]) },
-                     second: Int = 30, change: (inout MeetingConfig) -> Void = { _ in }) -> Rig {
+                     second: Int = 30, keptCalls: Bool = true, change: (inout MeetingConfig) -> Void = { _ in }) -> Rig {
         let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
         let start = calendar.date(from: DateComponents(year: 2026, month: 7, day: 31, hour: 18, minute: 22, second: second))!
         var config = MeetingConfig(noteFile: root.appending(path: "notes/meeting.md"), frontMatter: "---\ntags: [transcript]\n---\n",
@@ -103,8 +104,9 @@ struct MeetingSessionTests {
         change(&config)
         let clock = Clock(start)
         let mic = FakeAudio(), call = FakeAudio()
+        let failed = keptCalls ? root.appending(path: "failed", directoryHint: .isDirectory) : nil
         let session = MeetingSession(config: config, mic: mic, call: call,
-                                     services: MeetingServices(makeVAD: vad, transcribe: transcribe, speakers: speakers),
+                                     services: MeetingServices(makeVAD: vad, transcribe: transcribe, speakers: speakers, keptCalls: { failed }),
                                      now: { clock.now })
         return Rig(session: session, mic: mic, call: call, config: config, clock: clock, root: root)
     }
@@ -495,17 +497,79 @@ struct MeetingSessionTests {
         #expect(speakers.heard.allSatisfy { $0.allSatisfy { $0 == 0 || abs($0 - 0.5) < 0.01 } })
     }
 
-    @Test func failedSpeakerDetectionKeepsLiveLabelsAndStillDeletesAudio() async throws {
-        var r = rig(speakers: { _ in throw MeetingError("model broke") })
+    /// Known bugs design §4.2: the live labels stay, and the note's last line says why.
+    @Test(arguments: [MeetingNote.Undetected.failed, .tooShort, .noModel])
+    func nobodyToldApartIsSaidInTheNote(why: MeetingNote.Undetected) async throws {
+        let r = switch why {
+        case .failed: rig(speakers: { _ in throw MeetingError("model broke") }, change: { $0.rememberVoices = true })
+        case .tooShort: rig(speakers: { _ in Diarization(turns: []) })
+        default: rig(speakers: nil)
+        }
         defer { try? FileManager.default.removeItem(at: r.root) }
-        let notices = collectNotices(&r)
+        let failed = r.root.appending(path: "failed")
+        var record: MeetingRecord?, kept: KeptCall.Found?, left = true
+        r.session.onFinished = { [session = r.session, config = r.config] in
+            record = $0
+            kept = KeptCall.find(session.startedAt, in: failed, hours: 24, now: .now)
+            left = FileManager.default.fileExists(atPath: config.sessionDir.path)
+                || FileManager.default.fileExists(atPath: config.stateDir.appending(path: MeetingSession.activeMeetingFile).path)
+        }
         try r.session.start()
         talk(r)
         await r.session.stop()
-        #expect(r.body.contains("[Participants] 2026-07-31 18:22:31"))
-        #expect(notices().contains("Speakers not detected: model broke"))
+        #expect(r.note.contains("[Participants] 2026-07-31 18:22:31"))
+        #expect(r.note.hasSuffix("їхній текст\n\(why.line)") && r.session.undetected == why)
+        // The call's audio is kept with where its line is, and nothing else is left, the microphone's neither.
+        #expect(!left && kept?.lines.map(\.place) == [.init(timestamp: "2026-07-31 18:22:31", order: 0)] && kept?.lines.first?.of == 1)
+        #expect(kept?.lines.first.map { $0.offsets.overlaps(2..<3) } == true) // where the call speaks in `talk`
+        #expect(try WAV.count(try #require(kept).audio) == 4 * 16_000)
+        #expect(r.session.state == .done(speakers: nil) && record?.speakers == nil && record?.diarizationSeconds == nil)
+    }
+
+    @Test func noAudioIsKeptWhenTheSettingSaysSo() async throws {
+        let r = rig(speakers: nil, keptCalls: false)
+        defer { try? FileManager.default.removeItem(at: r.root) }
+        try r.session.start()
+        talk(r)
+        await r.session.stop()
+        #expect(r.session.undetected == .noModel && !FileManager.default.fileExists(atPath: r.config.sessionDir.path))
+        #expect(!FileManager.default.fileExists(atPath: r.root.appending(path: "failed").path))
+    }
+
+    /// A quit while the speakers are detected: nothing of the call stays, whichever stream was being heard, and what that
+    /// detection still finds changes nothing.
+    @Test(arguments: [false, true], [false, true]) func aQuitDuringSpeakerDetectionKeepsNoAudio(microphone: Bool, found: Bool) async throws {
+        final class Quit: @unchecked Sendable { weak var session: MeetingSession?; var tries = 0 }
+        let quit = Quit()
+        let r = rig(speakers: { _ in
+            quit.tries += 1
+            if quit.tries == (!microphone ? 1 : found ? 2 : 3) { await MainActor.run { quit.session?.interrupt() } } // the call's tries first
+            guard found else { throw MeetingError("model broke") }
+            return Diarization(turns: [SpeakerTurn(speaker: "A", start: 0, end: 4)])
+        }, change: { $0.rememberVoices = true })
+        defer { try? FileManager.default.removeItem(at: r.root) }
+        quit.session = r.session
+        var finished = false
+        r.session.onFinished = { _ in finished = true }
+        try r.session.start()
+        talk(r)
+        await r.session.stop()
+        #expect(!finished && r.session.state == .interrupted)
+        #expect(!FileManager.default.fileExists(atPath: r.root.appending(path: "failed").path))
         #expect(!FileManager.default.fileExists(atPath: r.config.sessionDir.path))
-        #expect(r.session.state == .done(speakers: nil))
+        // The call's people were in the note already only when the quit came with the microphone's turn.
+        #expect(r.note.contains("[Person 1]") == (microphone && found) && r.session.samples.isEmpty)
+        #expect(r.session.undetected == (microphone && !found ? .failed : nil))
+    }
+
+    @Test func aCallWithoutALineHasNobodyToTellApart() async throws {
+        let r = rig(speakers: nil)
+        defer { try? FileManager.default.removeItem(at: r.root) }
+        try r.session.start()
+        r.mic.push(seconds(0.5) + seconds(1, 0.5) + seconds(2.5))
+        r.call.push(seconds(4))
+        await r.session.stop()
+        #expect(r.session.undetected == nil && !r.note.contains("⚠"))
     }
 
     @Test func missingSpeakerModelStillStartsWithANotice() throws {
@@ -513,7 +577,7 @@ struct MeetingSessionTests {
         defer { try? FileManager.default.removeItem(at: r.root) }
         let notices = collectNotices(&r)
         try r.session.start()
-        #expect(notices() == ["Speakers won't be detected: download the speaker model in Settings → Meetings"])
+        #expect(notices() == ["Speakers won't be detected: download the speaker model in Settings → Engines and models"])
     }
 
     @Test func dictationAudioIsLeftOutOfTheTranscript() async throws {
@@ -537,6 +601,36 @@ struct MeetingSessionTests {
         r.mic.push(seconds(4.5))
         await r.session.stop()
         #expect(r.body == "[Participants] 2026-07-31 18:22:32\nїхній текст\n")
+    }
+
+    /// Known bugs design §4.3: no entry, no words counted, and no language named for it.
+    @Test func whatTheEngineInventsIsLeftOut() async throws {
+        final class Said: @unchecked Sendable { var texts = [" Увага на екран!", "pull request, code review"] }
+        let said = Said()
+        let r = rig(transcribe: { _, _, _ in
+            Transcript(text: said.texts.removeFirst(), segments: [], detectedLanguage: nil)
+        }, speakers: nil, change: { $0.terms = ["pull request", "code review"]; $0.language = "en" })
+        defer { try? FileManager.default.removeItem(at: r.root) }
+        try r.session.start()
+        r.session.language = "uk"
+        r.mic.push(seconds(5))
+        r.call.push(seconds(0.5) + seconds(1, 0.3) + seconds(1) + seconds(1, 0.3) + seconds(1.5))
+        await r.session.stop()
+        #expect(said.texts.isEmpty && r.body.isEmpty && r.session.wordCount == 0 && r.session.entries == 0)
+        #expect(!r.note.contains("language:"))
+    }
+
+    @Test func onlyTheInventedSegmentOfAPhraseIsLeftOut() async throws {
+        let r = rig(transcribe: { _, _, _ in
+            Transcript(text: "", segments: [Segment(text: "Добре, дякую.", start: 0, end: 0.5), Segment(text: "Увага на екран!", start: 0.5, end: 1)],
+                       detectedLanguage: nil)
+        })
+        defer { try? FileManager.default.removeItem(at: r.root) }
+        try r.session.start()
+        r.mic.push(seconds(3))
+        r.call.push(seconds(0.5) + seconds(1, 0.3) + seconds(1.5))
+        await r.session.stop()
+        #expect(r.body == "[Person 1] 2026-07-31 18:22:30\nДобре, дякую.\n")
     }
 
     @Test func speechWhileMutedInTheCallAppIsLeftOut() async throws {

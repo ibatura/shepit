@@ -159,10 +159,21 @@ final class SettingsModel {
 
     var dictionaryIsReadOnly: Bool { !dictionaryErrors.isEmpty }
 
+
     /// One change to dictionary.json, made on the file as it is now (`DictionaryStore.change`); a refused one is shown.
     func changeDictionary(_ edit: (inout DictionaryFile) throws -> Void) {
         guard !dictionaryIsReadOnly else { return }
         write { try dictionaryStore.change(edit) }
+    }
+
+    /// The same for the open rule's row, which says itself why it was refused.
+    func saveRule(_ edit: (inout DictionaryFile) throws -> Void) throws {
+        defer {
+            refresh()
+            onChange()
+        }
+        try dictionaryStore.change(edit)
+        lastError = nil
     }
 
     /// One write to a file; a refused or failed one is shown at the top of the window. The app then applies it.
