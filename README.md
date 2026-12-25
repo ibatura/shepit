@@ -43,7 +43,7 @@ Other engines are optional and can also be downloaded later in **Settings → En
 **3. One-time setup in macOS:**
 
 1. **System Settings → Privacy & Security → Accessibility** → turn on **Shepit**. It needs this to paste. If Shepit isn't in the list, click **+** and choose `Shepit.app` in your home folder → **Applications**. Without this permission the text is put on the clipboard and Shepit says so.
-2. Make your first dictation (below). macOS asks for **Microphone** access for Shepit — click **Allow**.
+2. Open Shepit's window (the menu bar icon → **Open Shepit**): **Home** says "Shepit hasn't asked for the microphone yet". Press **Allow…** and, when macOS asks, **Allow**. The first dictation or meeting transcript asks too, and a transcript started on the call panel starts by itself once you allow it.
 3. For meeting transcripts: on the first **Start meeting transcript** macOS asks to let Shepit record system audio — click **Allow**. It's in **System Settings → Privacy & Security → Screen & System Audio Recording → System Audio Recording Only → Shepit**. Without it the call is recorded as silence (only your own voice gets into the note).
 
 ## Use
@@ -91,7 +91,7 @@ Icon: the rhombus when ready · red while recording · faded while transcribing 
 
 | Section | What is there |
 |---|---|
-| Home | **Needs attention**, only when something is wrong (the hotkey, Accessibility, microphone access, a model a job needs that isn't downloaded, Apple Speech chosen on a macOS before 26), each with its button; the dictation status; the meeting transcript with Start and Stop; your last 10 dictations with Copy; your last 10 meetings, a click opens one in Meetings |
+| Home | **Needs attention**, only when something is wrong (the hotkey, Accessibility, microphone access, a model a job needs that isn't downloaded, Apple Speech chosen on a macOS before 26), each with its button; the dictation status; the meeting transcript with Start and Stop; your last 10 dictations with their app's icon and Copy; your last 10 meetings, a click opens one in Meetings |
 | Meetings | Every meeting transcript: name the meeting and its people, merge people, give a line to another person (see [Meetings in the window](#meetings-in-the-window)) |
 | Dictations | Your kept dictations by day, newest first, with the app each went to, search, Copy and Delete (see [Dictations in the window](#dictations-in-the-window)) |
 | Dictionary | Terms, replace rules and drop phrases, and **Add word** (see [Dictionary](#dictionary)) |
@@ -111,7 +111,7 @@ While a meeting transcript runs, a card at the top of the sidebar shows its time
 - **Search** (the field at the top left, or ⌘F) finds what you type, as one phrase, in the period's dictations, whatever the case, with ’ ʼ and ' taken as one; letters with marks stay their own (й isn't и, ї isn't і). The dictations found are shown open with every find marked and the current one in orange. **3 of 24** and its arrows, Return and Shift-Return, or ⌘G and ⇧⌘G step through the finds. Esc or ✕ clears the search, and so does leaving the section. When nothing is found in a shorter period, **Search all history** searches it all.
 - The trash icon, or right-click → **Delete…**, removes one dictation (after a question) from Dictations, Home and Recent.
 - The bar at the bottom says how long history is kept (a click opens Settings → History and privacy) and has **Clear history…**.
-- Dictations from before this version (`history.log`) are not shown; see [Where things are](#where-things-are).
+- Dictations from before version 0.2.0 (`history.log`) are not shown; Clear history… deletes them too. See [Where things are](#where-things-are).
 
 ### Statistics in the window
 
@@ -132,7 +132,7 @@ Shepit can write a transcript of a Teams, Meet or any other call into a Markdown
 
 1. Join the call, then the menu bar icon → **Start meeting transcript**. A dialog asks for the meeting name, prefilled with the one found in the Teams call window, on the Google Meet page (a meeting from a calendar; a quick meet.new call has no name) or in Slack's huddle window (the channel, or the person in a DM). Zoom shows no topic, so there the note only records "Zoom". When the app gives no name, a meeting that ran at this time before (same weekday last weeks, or daily) gets the name you gave it then. ▾ in the field lists names you used recently; they are kept only on this Mac, in `~/.local/share/dictation/meeting-names.json`. If the call window was still loading, the name appears in the dialog a second or two later. Enter to accept, empty for none, Cancel to not start.
 2. The note appears at once and fills a few seconds behind the conversation. You can keep it open in Obsidian.
-3. The menu bar icon → **Stop meeting transcript** when the call ends. The last phrases are finished, then remote voices are told apart: `[Participants]` becomes `[Person 1]`, `[Person 2]`, … ("Meeting: detecting speakers…" in the menu meanwhile).
+3. The menu bar icon → **Stop meeting transcript** when the call ends. The last phrases are finished, then remote voices are told apart: `[Participants]` becomes `[Person 1]`, `[Person 2]`, … ("Meeting: detecting speakers…" in the menu meanwhile). When nobody can be told apart, the "Transcript ready" panel says so in red and stays until you close it; see **Detect again** below.
 4. Name the people in the window: **Meetings** (or **Name people** on the "Transcript ready" panel). See below.
 
 ### Meetings in the window
@@ -142,8 +142,9 @@ Shepit window → **Meetings** lists every transcript, newest first: Today and Y
 Open a finished meeting to:
 
 - **Rename it:** click its name (or ✎), type, and press **Save** or Enter; **Cancel** or Esc leaves it as it was. The note's `title` and its file name change too (the `meetingFileName` template is filled again, in the folder the note is in now). Links to the note from other Obsidian notes are not updated: Obsidian does that only for renames made inside it.
-- **Name people:** type a name next to `Person 1`; names given in earlier meetings are suggested. Every line of that person gets the name in the note. A name another person of the meeting already has asks to merge the two.
-- **Import names…:** take the names from the transcript Teams or Zoom saved of the same call (a `.vtt` file; Zoom's captions file `.cc.vtt` has no names), or from a Google Meet call's captions saved by the Chrome extension Meet Caption Saver (a `.txt` file with a time and a name on every line). Shepit finds where the file sits in the meeting, even when the transcript was turned on late, and shows a sheet: each person with the name the file gives at the times they speak and how much of their time agrees, ticked when they have no name yet. A person named otherwise is offered the file's name unticked, beside the name they have now ("Named Petro here; the file says Petro Kovalenko."); a name that agrees reads "matches the file". Two people of one voice are offered as a merge, with the seconds the file gives them as one speaker: ticked when the one merged away has no name, unticked when they have one. Your own voice heard through the call is offered as a merge into you. **Apply names** names them as typing does. A file of another meeting, or of only a few minutes, is refused ("doesn't line up with this meeting"). Only names are taken: the lines stay as they are.
+- **Name people:** type a name next to `Person 1`; names given in earlier meetings are suggested. Every line of that person gets the name in the note. A name another person of the meeting already has asks to merge the two. An emptied name makes the person a `Person N` again; your own row keeps your name.
+- **Detect again:** a meeting whose people could not be told apart has a red box that says why (nobody spoke long enough at a time, the speaker detection model isn't downloaded, the detection failed) and a red mark in the list. The sound of that call is kept for 24 hours (less with a shorter `failedAudioHours`), on this Mac only, so the detection can be tried again; it is all the Mac played meanwhile, music and notifications too; **Delete audio** deletes it at once. Your microphone is not kept. A line you gave to someone meanwhile stays theirs.
+- **Import names…:** take the names from the transcript Teams or Zoom saved of the same call (a `.vtt` file; Zoom's captions file `.cc.vtt` has no names), or from a Google Meet call's captions saved by the Chrome extension Meet Caption Saver (a `.txt` file with a time and a name on every line). Shepit finds where the file sits in the meeting, even when the transcript was turned on late, and shows a sheet: each person with the name the file gives at the times they speak and how much of their time agrees, ticked when they have no name yet. A person named otherwise is offered the file's name unticked, beside the name they have now ("Named Petro here; the file says Petro Kovalenko."); a name that agrees reads "matches the file". Two people of one voice are offered as a merge, with the seconds the file gives them as one speaker: ticked when the one merged away has no name, unticked when they have one. Your own voice heard through the call is offered as a merge into you. **Apply names** names them as typing does. A file of another meeting, or of only a few minutes, is refused ("doesn't line up with this meeting"), and so is any file when the meeting itself is too short to tell. A meeting recorded in another time zone is found too. Only names are taken: the lines stay as they are.
 - **Merge into:** all lines of one person go to another (for one voice that speaker detection split in two). Your own voice heard through the call can be merged into you.
 - **See who said what:** click people (their initials, their share or an empty spot on the row) to highlight their lines in the transcript, each in their colour; click again to turn one off. **Only highlighted people**, under the people, hides everyone else's lines; it turns off when nobody is highlighted.
 - **Join lines** (under the people, on at first) shows one person's lines in a row as one paragraph under one name and time; a new paragraph starts at another person, a pause over 3 s, or after a minute. Only the window joins them: the note and Shepit keep every line. To give or delete a line inside a paragraph, untick Join lines.
@@ -198,15 +199,17 @@ You don't have to open the menu. When Teams, Zoom, a Google Meet tab (Chrome, Ed
 
 - **Offer** (the default): a small panel appears in the top right corner with the call's name and **Start transcript**. It never takes the keyboard.
 - **Auto**: the same panel counts down 5 seconds (`callAutoStartSeconds`) and the transcript starts by itself unless you press **Don't record**.
-- **Off**: nothing. A transcript you start yourself during such a call is an ordinary one: it doesn't stop when the call ends.
+- **Off**: nothing. A transcript you start yourself still stops when such a call ends.
 
 **Rules by meeting name** decide for some meetings instead of the app's choice, for example *Teams, contains "Daily scrum", then Auto*, or *then Off* for a meeting you never record. The first rule that matches the call's name decides (↑ and ↓ move a rule); a call that matches none gets its app's choice. While an app has a rule, Shepit waits for the call's name before it decides, up to 5 seconds.
 
 - **Start transcript** starts at once, without the name dialog. The name is the one found in the call window, or the one a repeating meeting had last time; without a name the panel says "Zoom call" or "Slack call".
 - **Not this call**, or the panel hiding by itself after 15 seconds (`callOfferSeconds`), means no more panels for this call. Start from the menu still works.
 - **Nothing is recorded without your click**, unless the app or a rule says Auto.
-- **The panel waits for you**: while the pointer is on it, its countdown stands still, for up to 10 seconds each time, so a click in its last second still counts.
-- When the call ends, the panel counts down 10 seconds (`callAutoStopSeconds`) and the transcript stops by itself; **Keep recording** leaves it running. This applies to a transcript started from the panel, or from the menu during the call of an app that isn't Off. A transcript started with no call is never stopped this way.
+- **The panel waits for you**: while the pointer is on it, its countdown stands still, for up to 10 seconds each time, so a click in its last second still counts. It goes on once the pointer leaves.
+- When the call ends, the panel counts down 10 seconds (`callAutoStopSeconds`) and the transcript stops by itself; **Keep recording** leaves it running, until the next call in it ends. This goes for every transcript that had a call while it recorded, also one you started by hand before joining. A transcript with no call runs until you stop it.
+- **Two calls at once** (a Teams call while a Slack huddle stays open): the newer one gets its own panel, and Start is for it. When it ends, Start is for the older one again. While a transcript records, another call changes nothing.
+- A start that can't happen says why (the last transcript is still finishing, a model or the microphone is missing), and the panel comes back. While the name dialog of another start is open, that dialog comes to the front.
 - After Stop the panel says **Transcript ready**, with **Name people**, which opens the meeting in the window.
 - A call's transcript without a single line is removed (for example Start on a pre-join screen that you then closed).
 
@@ -248,7 +251,7 @@ Yes, the release candidate is ready.
 - All sound the Mac plays (music, videos, notification sounds) is recorded as call audio, except Shepit's own sounds.
 - With speakers instead of headphones the microphone hears the call too. Shepit drops a phrase of yours when most of its words were said on the call within 5 seconds, so most of these repeats are removed; a few misheard ones can stay. Because of that check, lines appear in the note about 5 seconds later.
 - While you are muted in Teams, Zoom, Google Meet or a Slack huddle, your microphone is left out of the transcript (Shepit reads the call's mute button). If the button can't be found, your microphone is recorded as usual.
-- Short sounds and Whisper's guesses on near-silence ("Mm-hmm.", "uh", "you") are left out.
+- Short sounds and Whisper's guesses on near-silence ("Mm-hmm.", "uh", "you", «Увага на екран», your dictionary's terms read back) are left out. A lone "Thank you" or «Дякую» stays, though Whisper can write it on a chime too.
 - Overlapping speech and similar voices reduce speaker accuracy; a phrase that spans a speaker change gets one label.
 - Bluetooth headphones switch to headset mode while their microphone is in use (lower playback quality during the call) — that's macOS, same as in Teams. Switching the output device mid-call loses about a second of call audio.
 - Teams, Meet and Slack don't tell participants about this recording. Tell them, and follow your company's policy.
@@ -311,7 +314,7 @@ Benchmark details: `docs/features/specs/2026-10-18-native-app/02-engines.md` §7
 | `historyMenuItems` | `10` | 0–50 | How many recent dictations the Recent submenu shows. `0` hides it |
 | `saveHistory` | `true` | `true`, `false` | Keep every result in the history (Dictations) |
 | `historyDays` | `0` | 0–3650 | Delete dictations older than this many days, at launch. `0` = keep forever |
-| `failedAudioHours` | `24` | 0–720 | How long the audio of a failed transcription is kept in `~/.local/share/dictation/failed/` |
+| `failedAudioHours` | `24` | 0–720 | How long the audio of a failed dictation, and of a call whose people could not be told apart (24 at most), is kept in `~/.local/share/dictation/failed/`. `0` keeps none |
 | `launchAtLogin` | `true` | `true`, `false` | Start Shepit at login |
 | `collectStats` | `true` | `true`, `false` | Record usage statistics on this Mac (numbers only) |
 | `typingSpeedWpm` | `40` | 10–200 | Your typing speed, for "time saved" in Statistics |
@@ -384,7 +387,7 @@ A meeting takes the dictionary and the switch at Start; a change applies from th
 | Field | What it does |
 |---|---|
 | `terms` | **Before recognition — a hint.** Words exactly as they should be written; the engine tries to spell them this way in any form. Whisper uses it (whisper.cpp and WhisperKit), reading the style prompt and then the terms up to about 200 tokens, so put the most important first. Apple Speech is given the terms too, but they changed nothing in its tests; Parakeet takes none |
-| `replace` | **After recognition — a guaranteed fix.** `"what was heard": "what it should be"`, with any engine. Ignores case, matches whole words, longer phrases win. Each wrong variant needs its own rule |
+| `replace` | **After recognition — a guaranteed fix.** `"what was heard": "what it should be"`, with any engine. Ignores case, matches whole words, longer phrases win. Each wrong variant needs its own rule. A replacement in small letters starts with a capital at the start of a sentence |
 | `dropPhrases` | Phrases the engine invents on silence, removed when they're the last sentence. Common ones («Дякую за перегляд!», "Thanks for watching") are built in |
 
 ## Troubleshooting
@@ -394,14 +397,14 @@ A meeting takes the dictionary and the switch at Start; a change applies from th
 | Nothing happens on the hotkey | Open the menu bar menu: "Hotkey taken" means another app uses the same shortcut — change it in Settings → Hotkeys |
 | `brew: command not found` during install | Install [Homebrew](https://brew.sh), or install cmake another way, then run `scripts/install.sh` again |
 | Text isn't pasted, "Text copied — allow Accessibility" | System Settings → Privacy & Security → Accessibility → turn on Shepit. If it's on but doesn't work: remove Shepit with **−**, add it again with **+** from `~/Applications`. The text is on the clipboard and in history meanwhile |
-| "no microphone access" | System Settings → Privacy & Security → Microphone → turn on Shepit |
+| "no microphone access" | System Settings → Privacy & Security → Microphone → turn on Shepit. If Shepit isn't in the list, it hasn't asked yet: Home and the menu bar menu have a button that asks |
 | An orange dot on the menu bar icon | Open the menu to read the error. "Not downloaded" → Settings → Engines and models → Download; otherwise quit Shepit and open it again |
 | No draft text in the panel | The draft engine isn't downloaded (Settings → Engines and models), or Settings → Dictation → Live draft is off |
 | English words come out in Cyrillic | Add them to `terms` and a `replace` rule (see Dictionary) |
 | First words cut off / worse recognition with Bluetooth headphones | Using their microphone switches Bluetooth to a low-quality headset mode, which also takes ~0.5 s to start. Choose MacBook Pro Microphone in Settings → Dictation; your music stays in high quality |
 | Meeting note has only your voice | System Settings → Privacy & Security → Screen & System Audio Recording → turn on Shepit (Shepit says so after 2 min of your speech with a silent call) |
 | "Start meeting transcript (download the model in Settings)" | Settings → Meetings → Download voice detection, and the meetings engine in Engines and models |
-| Speakers stay `[Participants]` | Settings → Meetings → Download speaker detection; it applies to the next meeting |
+| Speakers stay `[Participants]` | Open the meeting in **Meetings**: a red box says why. If the model is missing, **Download the model…**, then **Detect again** (within 24 h) |
 | Lost text | Everything is in the window's **Dictations** section (with the period menu → All history for older ones). Audio of failed attempts is kept for 24 h in `~/.local/share/dictation/failed/` |
 
 ## Update
@@ -436,14 +439,14 @@ cmake and the Shepit Local Signing certificate (Keychain Access → login) are l
 | What | Where | How long |
 |---|---|---|
 | Text of every dictation | `dictations.sqlite` in `databasesFolder` (`~/.local/share/dictation` by default), with its time, app and word count | Forever by default — limit with `historyDays`, turn off with `saveHistory`, delete one in Dictations, or Clear history…, which deletes the file. A deleted dictation's text is overwritten in the file |
-| Audio of failed attempts | `~/.local/share/dictation/failed/` | `failedAudioHours` (24 h by default) |
+| Audio of failed dictations, and of calls whose people could not be told apart (all the Mac played during the call, not your microphone, with the lines' times and no text) | `~/.local/share/dictation/failed/` | `failedAudioHours` (24 h by default, and a call's never longer; checked at launch, every hour and when you change it). Time Machine leaves the folder out; a local snapshot macOS made can still hold a deleted file for a day. A call's also goes once its people are found, with Delete audio, and with its meeting; Clear history… deletes all of it |
 | Usage statistics | `~/.local/share/dictation/stats.sqlite` | Numbers, engine and app names (the app a dictation went to, the call app of a meeting), and which dictionary corrections fired — **never** what you dictated, a meeting's name or anyone's name. Turn off with `collectStats`; Clear statistics… deletes it |
 | Clipboard | — | The dictated text passes through the clipboard for a moment; your previous clipboard is put back |
 | Meeting notes | `meetingsFolder` (`~/.local/share/dictation/meetings` by default, local) | Until you delete them. A synced folder (iCloud Drive, an Obsidian vault in iCloud) uploads the notes to that service |
 | Meeting names | `~/.local/share/dictation/meeting-names.json` | The names you gave meetings, with app and start time, to suggest them again (last 300) |
 | Meetings list | `~/.local/share/dictation/meetings.sqlite` | Each meeting's note path, name, app, start and duration, the people you named (one name each, shared by their meetings), who said each line and each line's word count and talk time — **not** what was said, which stays in the note. Remove note from list… deletes a meeting from it; `uninstall.sh --purge` deletes it |
 | Voice samples | `meetings.sqlite`, only while **Remember voices** is on | 256 numbers per transcript line describing the voice, not audio; see [People in the window](#people-in-the-window). Until Delete voice…, Delete all voices… or the meeting leaves the list; for people you never named, and for lines given across channels (a call line to you, your microphone to someone else), 30 days. A deleted sample is overwritten in the file; copies macOS keeps in freed disk space or local Time Machine snapshots are out of Shepit's reach (FileVault encrypts them) |
-| Meeting audio | a private temporary folder | Only during the meeting and speaker detection (with Remember voices on, your microphone too, silent where you were muted or dictating), then deleted — also after a failure, and at the next launch after a crash |
+| Meeting audio | a private temporary folder | Only during the meeting and speaker detection (with Remember voices on, your microphone too, silent where you were muted or dictating), then deleted — also after a failure, and at the next launch after a crash. When nobody could be told apart, the call's side is kept for a day (the row on failed audio above) |
 
 **Who can read them:** the data folder `~/.local/share/dictation` is yours only (set at every launch), and the databases, `meeting-names.json`, the failed audio and every note Shepit makes are readable and writable by you only, wherever `databasesFolder` and `meetingsFolder` point. A folder you picked keeps its own permissions, and so do notes made before version 0.10.0.
 
@@ -459,7 +462,7 @@ A transcript file opened with **Import names…** is only read: its path and tex
 | `~/.config/dictation/settings.json` | Your settings |
 | `~/.config/dictation/dictionary.json` | Your dictionary |
 | `~/.local/share/dictation/dictations.sqlite` | Everything you dictated, with the app (in `databasesFolder`) |
-| `~/.local/share/dictation/history.log` | Dictations from older versions; no longer read or written, and can be deleted |
+| `~/.local/share/dictation/history.log` | Dictations from older versions; no longer read or written. Clear history… deletes it |
 | `~/.local/share/dictation/stats.sqlite` | Usage statistics (in `databasesFolder`) |
 | `~/.local/share/dictation/models/` | Model files |
 | `~/.local/share/dictation/meetings/` | Meeting notes (default `meetingsFolder`) |

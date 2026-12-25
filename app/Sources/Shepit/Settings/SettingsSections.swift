@@ -212,7 +212,7 @@ struct HistoryPrivacySection: View {
                     NumberMenu(title: "Recent menu items", values: [0, 5, 10, 15, 20],
                                selection: model.binding("historyMenuItems", \.historyMenuItems)) { $0 == 0 ? String(localized: "None: the submenu is hidden") : "\($0)" }
                 }
-                Hinted(hint: "How long the audio of a failed transcription is kept so you can retry") {
+                Hinted(hint: "How long the audio of a failed dictation, or of a call whose people weren't told apart (a day at most), is kept so you can retry") {
                     NumberMenu(title: "Keep failed audio", values: [0, 1, 6, 24, 72, 168],
                                selection: model.binding("failedAudioHours", \.failedAudioHours)) { $0 == 0 ? String(localized: "Delete at once") : StatusText.hours($0) }
                 }

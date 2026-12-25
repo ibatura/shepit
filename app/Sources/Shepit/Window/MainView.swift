@@ -20,8 +20,8 @@ struct MainView: View {
             SectionList(navigation: navigation, iconsOnly: false)
                 .focused($focusedList, equals: false)
                 .safeAreaInset(edge: .top) { RecordingCard(live: live, open: openRunning) }
-                .navigationSplitViewColumnWidth(190)
                 .toolbar(removing: .sidebarToggle)
+                .navigationSplitViewColumnWidth(190) // outermost: under the toolbar it was lost, and the column was 148 pt ("Meet-ings")
         } detail: {
             HStack(spacing: 0) {
                 if navigation.sidebarCollapsed {
@@ -36,8 +36,10 @@ struct MainView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     ProblemBanner(model: model, actions: actions)
                     section
+                    // The narrowest window, unless the section needs more (`MainWindow`): a `minWidth` on the stack would hide its need.
+                    Color.clear.frame(minWidth: 612, maxHeight: 0)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .frame(maxWidth: .infinity, minHeight: 430, maxHeight: .infinity, alignment: .topLeading)
             }
             .navigationTitle(navigation.section.title)
             .toolbar {
@@ -103,7 +105,7 @@ private struct SectionList: View {
         if iconsOnly {
             label.labelStyle(.iconOnly).help(section.title).tag(section)
         } else {
-            label.tag(section)
+            label.lineLimit(1).tag(section)
         }
     }
 }

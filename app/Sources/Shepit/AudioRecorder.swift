@@ -72,7 +72,7 @@ final class AudioRecorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
             AVCaptureDevice.requestAccess(for: .audio) { _ in }
             throw RecorderError(String(localized: "allow microphone access for Shepit, then try again"))
         default:
-            throw RecorderError(String(localized: "no microphone access — System Settings → Privacy & Security → Microphone → Shepit"))
+            throw RecorderError(Permissions.noMicrophone)
         }
         if session != nil { // a meeting holds the microphone: record a slice of it
             let (index, already) = lock.withLock {
@@ -134,7 +134,7 @@ final class AudioRecorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
     @MainActor
     func startStream(deviceName: String, onSamples: @escaping @Sendable (_ samples: [Float], _ firstIndex: Int) -> Void) throws -> String? {
         guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else {
-            throw RecorderError(String(localized: "no microphone access — System Settings → Privacy & Security → Microphone → Shepit"))
+            throw RecorderError(Permissions.noMicrophone)
         }
         let wasDictating = lock.withLock {
             streamIndex = 0

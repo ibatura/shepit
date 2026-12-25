@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import Testing
 @testable import Shepit
 @testable import ShepitCore
@@ -14,14 +15,12 @@ struct WindowNavigationTests {
         let people: PeopleModel
         let store: MeetingStore
         let dir: URL
-        let suite: String
         /// Meeting 1 "Daily sync" with Olena and Marko, meeting 2 with Olena.
         let one: Int, two: Int
         let olena: Int, marko: Int
 
         func clean() {
             try? FileManager.default.removeItem(at: dir)
-            UserDefaults().removePersistentDomain(forName: suite)
         }
 
         /// A change of place, then a wait for the navigation to record it on the main actor's next turn.
@@ -54,15 +53,14 @@ struct WindowNavigationTests {
         try store.setName(ids[0], person: "Person 1", to: "Olena")
         try store.setName(ids[0], person: "Person 2", to: "Marko")
         try store.setName(ids[1], person: "Person 1", to: "Olena")
-        let suite = "window-navigation-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
+        let defaults = testDefaults()
         let meetings = MeetingsModel(store: store, settings: { .defaults }, defaults: defaults)
         let people = PeopleModel(store: store, settings: { .defaults }, defaults: defaults)
         meetings.reload()
         people.reload()
         let olena = try #require(try store.people(ids[0])[1].person), marko = try #require(try store.people(ids[0])[2].person)
         return Rig(navigation: WindowNavigation(meetings: meetings, people: people, defaults: defaults), meetings: meetings,
-                   people: people, store: store, dir: dir, suite: suite, one: ids[0], two: ids[1], olena: olena, marko: marko)
+                   people: people, store: store, dir: dir, one: ids[0], two: ids[1], olena: olena, marko: marko)
     }
 
     @Test func thePlaceIsTheSectionAndItsChoice() async throws {
@@ -128,6 +126,22 @@ struct WindowNavigationTests {
         #expect(r.people.people.contains { $0.id == r.marko })
         r.navigation.back()
         #expect(r.navigation.place == .section(.home))
+    }
+
+    /// Known bugs design §9: the arrows ask the store, and are drawn again only when something they read changes.
+    @Test func theArrowsAreDrawnAgainWhenAnEditTakesTheirStepAway() async throws {
+        let r = try rig()
+        defer { r.clean() }
+        await r.go { r.navigation.section = .people; r.people.selection = r.marko }
+        await r.go { r.navigation.section = .meetings; r.meetings.selection = .meeting(r.one) }
+        await r.meetings.reading?.value
+        final class Drawn: @unchecked Sendable { var again = false }
+        let drawn = Drawn()
+        let hint = withObservationTracking { r.navigation.backHint } onChange: { drawn.again = true }
+        #expect(hint == "Back to People: Marko")
+        await r.meetings.give(r.one, line: try r.store.lines(r.one)[2].place, to: "Person 1") // his only line
+        await r.meetings.reading?.value
+        #expect(drawn.again && r.navigation.backHint == "Back to Home")
     }
 
     @Test func theRunningTranscriptsStepsBecomeTheMeetings() async throws {

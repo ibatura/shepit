@@ -100,7 +100,7 @@ still apply.
 - API sequence that worked: `CATapDescription(monoGlobalTapButExcludeProcesses: [])`,
   `isPrivate = true`, `AudioHardwareCreateProcessTap`, read `kAudioTapPropertyFormat`,
   `AudioHardwareCreateAggregateDevice` with the tap in `kAudioAggregateDeviceTapListKey`
-  (`kAudioSubTapUIDKey`, drift compensation on), private, `TapAutoStart`;
+  (`kAudioSubTapUIDKey`, drift compensation on), private, `TapAutoStart` (removed 2026-12-23: it froze macOS's audio, see the known bugs plan);
   `AudioDeviceCreateIOProcIDWithBlock`; `AVAudioConverter` to 16 kHz mono; 16-bit PCM
   WAV written as it goes; SIGINT/SIGTERM finalize the header.
 - **Sample-rate trap:** with Bluetooth headphones (MOMENTUM 4) the tap reported

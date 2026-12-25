@@ -64,6 +64,8 @@ public struct CallOffer: Sendable {
     public enum Event: Equatable, Sendable {
         /// A process took or released the microphone (`CallWatch`).
         case took(CallSource, pid: Int32), released(pid: Int32)
+        /// The screen before joining was closed, and no call of that app is seen (`MuteFollow`).
+        case leftBeforeJoining(CallApp)
         /// Answers to `.lookFor` (for that app) and `.lookForName`.
         case found(CallApp, Bool), named(String)
         /// Last time's name of a repeating meeting, shown until the app shows one. With rules it decides only if the app
@@ -76,9 +78,12 @@ public struct CallOffer: Sendable {
         /// Home's Start for the call that runs now (`current`), with its offer on screen or not.
         case startCurrent
         case sessionStarted(byPanel: Bool)
+        /// The start asked for (`Effect.start`) can't happen, or its call is over: an offer's comes back.
+        case startRefused
         /// Stop was pressed or the session stopped by itself: it is finishing.
         case sessionStopping
-        case sessionFinished(entries: Int, detail: String)
+        /// `problem`: what went wrong with it, in the interface language ("People not told apart").
+        case sessionFinished(entries: Int, detail: String, problem: String? = nil)
         /// Once a second while `needsTick`.
         case tick
     }
@@ -90,8 +95,8 @@ public struct CallOffer: Sendable {
         case autoStart(title: String, app: CallApp, startsIn: Int)
         /// Keep recording · Stop now.
         case ended(stopsIn: Int)
-        /// Name people · Close.
-        case ready(detail: String)
+        /// Name people · Close. With a `problem` it stays until a button, or the next call's offer.
+        case ready(detail: String, problem: String? = nil)
     }
 
     public enum Outcome: String, Sendable, CaseIterable { case started, startedAutomatically, dismissed, hidden }
@@ -108,8 +113,10 @@ public struct CallOffer: Sendable {
 
     /// Seconds an app must hold the microphone to count as a call, and must have released it to count as the end.
     static let hold: TimeInterval = 3
-    /// How long a checked holder whose call wasn't seen waits for the next look.
-    static let lookRetry: TimeInterval = 10
+    /// How long a checked holder whose call wasn't seen waits for the next look: a moment after the first few, as the call may
+    /// still be joining (a Meet call of 12 s was over before its second look, 2026-12-22), then long, for a page that isn't
+    /// Meet.
+    static func lookRetry(after looks: Int) -> TimeInterval { looks <= 3 ? 3 : 10 }
     /// How long the choice waits for the call's name when the app has rules (settings review design §7.1).
     static let namingWait: TimeInterval = 5
     static let readySeconds: TimeInterval = 8
@@ -118,6 +125,7 @@ public struct CallOffer: Sendable {
     static let pointerWait: TimeInterval = 10
 
     private enum Phase: Equatable {
+        /// Not a call yet: the microphone for 3 s unbroken, then a checked holder's look.
         case pending
         /// A checked holder's look; `next` nil: waiting for the answer.
         case checking(next: Date?)
@@ -131,12 +139,17 @@ public struct CallOffer: Sendable {
         case quiet
     }
 
+    /// An app holding the microphone, on its way to being a call or one already.
     private struct Call {
-        var pid: Int32
-        /// A checked holder becomes `.app` once its call is seen: its microphone is the call from then on.
-        var source: CallSource
+        let pid: Int32
+        let source: CallSource
         var since: Date
         var releasedAt: Date?
+        /// A checked holder's call was seen: its microphone is the call from then on.
+        var seen = false
+        /// The looks that saw no call. After one the stop countdown doesn't wait for this holder again.
+        var looks = 0
+        var unseen: Bool { looks > 0 }
         /// The name the app shows.
         var name: String?
         var remembered: String?
@@ -145,32 +158,51 @@ public struct CallOffer: Sendable {
         var picked: String?
 
         /// nil until a checked holder's call is seen.
-        var app: CallApp? { source.app }
+        var app: CallApp? { seen ? source.kind : source.app }
         /// The name the call goes by.
         var title: String? { name ?? remembered }
+        /// Counts as a call.
+        var confirmed: Bool {
+            switch phase {
+            case .pending, .checking: false
+            case .held, .naming, .offered, .quiet: true
+            }
+        }
+
+        /// Let go of the microphone for longer than a short gap: the call is over.
+        func ended(_ now: Date) -> Bool { releasedAt.map { now.timeIntervalSince($0) >= CallOffer.hold } ?? false }
     }
 
     private struct Session {
-        /// Started from the panel, or by hand during a call: stops when the call ends.
+        /// It belongs to a call: started from the panel or during one, or a call started while it recorded (known bugs
+        /// design §4.1). Its end is that call's; without an entry it is removed.
         var ours: Bool
-        /// Started by hand while a call was not confirmed yet: ours once it is.
-        var awaitsCall = false
         var end = End.open
         var endingSince: Date? { if case .counting(let since) = end { since } else { nil } }
     }
 
-    /// How a session's end stands: nothing yet, the stop countdown, "Keep recording" pressed, or stopping.
-    private enum End: Equatable { case open, counting(since: Date), kept, stopping }
+    /// How a session's end stands: nothing yet, the stop countdown, or stopping. Keep recording opens it again: it
+    /// answers one end, and the next call's asks anew.
+    private enum End: Equatable { case open, counting(since: Date), stopping }
 
-    private var holders: [Int32: CallSource] = [:]
-    /// When each checked holder was last looked at: one that gives way and comes back waits for its retry instead of a
-    /// new look, so two unseen holders don't keep Accessibility busy (review after the merge, 2026-12-18).
-    private var lastLook: [Int32: Date] = [:]
-    private var call: Call?
+    /// Every call app holding the microphone, one set to Off too (`follows` says which count), each on its own way to being a
+    /// call. The one that was `call` last is last.
+    private var calls: [Call] = []
+    /// The process of `call`.
+    private var front: Int32?
+    /// The call the panel and Home's Start are for: the newest confirmed one (known bugs design §4.1: a Teams call joined
+    /// during an open huddle). The others confirmed are answered, and come back when it ends. Set only to change it.
+    private var call: Call? {
+        get { index(front).map { calls[$0] } }
+        set { if let newValue, let i = index(newValue.pid) { calls[i] = newValue } }
+    }
+    private func index(_ pid: Int32?) -> Int? { calls.firstIndex { $0.pid == pid } }
     private var session: Session?
-    private var ready: (until: Date, detail: String)?
-    /// A start asked of the host and not confirmed yet.
-    private var starting: (outcome: Outcome, app: CallApp)?
+    /// `until` nil: until a button (a problem mustn't go unseen).
+    private var ready: (until: Date?, detail: String, problem: String?)?
+    /// A start asked of the host and not confirmed or refused yet: macOS's microphone prompt can take a while. `outcome`:
+    /// how its offer ended; nil for Home's Start of a call answered before.
+    private var starting: (outcome: Outcome?, app: CallApp)?
     /// Since when the pointer is on the panel, and how long it held the countdowns before: `panelTime`.
     private var pointerSince: Date?
     private var pointerHeld: TimeInterval = 0
@@ -195,11 +227,8 @@ public struct CallOffer: Sendable {
 
     /// The call running now, once it counts as one (also after a dismiss): the window offers Start for it.
     public var current: Current? {
-        guard let call, let app = call.app, call.releasedAt == nil else { return nil }
-        switch call.phase {
-        case .naming, .offered, .quiet: return Current(name: call.title, app: app)
-        case .pending, .checking, .held: return nil
-        }
+        guard let call, let app = call.app, call.releasedAt == nil, call.phase != .held else { return nil }
+        return Current(name: call.title, app: app)
     }
 
     /// The language a meeting of `app` named `name` starts in (meeting languages spec §5, §6): nil with Language for each
@@ -218,9 +247,7 @@ public struct CallOffer: Sendable {
     }
 
     /// Whether time alone can change anything: without it no timer needs to run.
-    public var needsTick: Bool {
-        (call.map { ($0.phase != .quiet && $0.phase != .held) || $0.releasedAt != nil } ?? false) || session?.endingSince != nil || ready != nil
-    }
+    public private(set) var needsTick = false
 
     /// `pointerOnPanel`: the pointer is on the panel, or about to be. Its countdowns wait for it, `pointerWait` at most
     /// each time (a Start pressed in the last second was lost to the tick that hid the offer, 2026-12-16).
@@ -232,42 +259,44 @@ public struct CallOffer: Sendable {
             pointerSince = nil
         }
         lastEvent = now
-        var effects: [Effect] = []
+        var effects = letGo(now, settings)
         switch event {
         case .took(let source, let pid):
-            guard settings.callMode(for: source.kind) != .off else { break } // an app set to Off is not watched
-            holders[pid] = source
-            if call?.pid == pid {
-                // Slack lets the microphone go and takes it again as a huddle starts (Slack calls design §4.1): a name
-                // lookup dropped while it was released is asked again.
-                if let current = call, current.releasedAt != nil, current.app != nil, current.name == nil {
-                    switch current.phase {
-                    case .naming, .offered: effects.append(.lookForName)
-                    default: break
-                    }
+            guard let i = index(pid) else {
+                calls.append(Call(pid: pid, source: source, since: now))
+                break
+            }
+            // Slack lets the microphone go and takes it again as a huddle starts (Slack calls design §4.1): a name lookup
+            // dropped while it was released is asked again.
+            if pid == front, calls[i].releasedAt != nil, calls[i].name == nil {
+                switch calls[i].phase {
+                case .naming, .offered: effects.append(.lookForName)
+                default: break
                 }
-                call?.releasedAt = nil
-                if call?.phase == .pending { call?.since = now } // the hold counts unbroken seconds
-            } else if call == nil || (call?.app == nil && source.app != nil) {
-                // A checked holder whose call wasn't seen does not hold up an app's call; it stays in `holders`.
-                begin(pid, source, now)
-            } else {
-                giveWay(now)
             }
+            calls[i].releasedAt = nil
+            if calls[i].phase == .pending { calls[i].since = now } // the 3 s count unbroken seconds
         case .released(let pid):
-            holders[pid] = nil
-            lastLook[pid] = nil
-            if call?.pid == pid, call?.releasedAt == nil { call?.releasedAt = now }
-        case .found(let app, let found):
-            // Only the answer the current call waits for: a late one for another holder changes nothing.
-            guard call?.phase == .checking(next: nil), app == call?.source.kind else { break }
-            if found {
-                call?.source = .app(app)
-                effects += offer(now, settings)
-            } else {
-                call?.phase = .checking(next: now + Self.lookRetry)
-                giveWay(now)
+            if let i = index(pid), calls[i].releasedAt == nil { calls[i].releasedAt = now }
+        case .leftBeforeJoining(let app):
+            // Teams can hold the microphone for long after (41 s, 2026-12-24). The transcript's countdown begins now, and the
+            // app's microphone counts only once a call of it is seen: this one joined after all, or the next. An app set to
+            // Off isn't looked at then, so only its release is an end.
+            guard session?.end == .open, call?.app == app, settings.callMode(for: app) != .off else { break }
+            for i in calls.indices where calls[i].source.kind == app {
+                calls[i] = Call(pid: calls[i].pid, source: .checked(app), since: now, releasedAt: calls[i].releasedAt, looks: 1,
+                                phase: .checking(next: now + Self.lookRetry(after: 1)))
             }
+            front = nil
+            let time = panelTime(now)
+            session?.end = .counting(since: time)
+        case .found(let app, let found):
+            guard let i = calls.firstIndex(where: { $0.phase == .checking(next: nil) && $0.source.kind == app }) else { break }
+            // Seen after a look that saw none (a Meet lobby before): it began since then, whenever the microphone was taken.
+            if found, calls[i].unseen { calls[i].since = now - Self.hold }
+            calls[i].seen = found
+            calls[i].looks = found ? 0 : calls[i].looks + 1
+            calls[i].phase = found ? .pending : .checking(next: now + Self.lookRetry(after: calls[i].looks)) // seen, it counts at once
         case .named(let name):
             call?.name = name
             if case .naming = call?.phase { decide(now, settings) }
@@ -277,7 +306,7 @@ public struct CallOffer: Sendable {
             // The buttons act on the panel that was on screen.
             switch panel {
             case .ended:
-                session?.end = .kept
+                session?.end = .open
             case .offer(_, let app, _), .autoStart(_, let app, _):
                 effects.append(start(app, .started, settings))
             case .ready:
@@ -291,7 +320,9 @@ public struct CallOffer: Sendable {
             if case .offered = call?.phase {
                 effects.append(start(app, .started, settings)) // counted like its offer's Start
             } else {
-                effects.append(.start(title: call?.title, app: app, language: language(settings))) // the offer was answered already, or never shown
+                // The offer was answered already, or never shown; or this is its start again, after macOS's prompt.
+                if starting?.app != app { starting = (nil, app) }
+                effects.append(.start(title: call?.title, app: app, language: language(settings)))
             }
         case .pressedOther:
             switch panel {
@@ -311,47 +342,110 @@ public struct CallOffer: Sendable {
             if call?.app != nil { call?.picked = language }
         case .sessionStarted(let byPanel):
             // Counted as started only now: a start that failed (model missing, folder error) never gets here.
-            if byPanel, let starting { effects.append(.record(starting.outcome, app: starting.app)) }
+            if byPanel, let starting, let outcome = starting.outcome { effects.append(.record(outcome, app: starting.app)) }
             starting = nil
-            let confirmed = call?.app != nil && call?.phase != .pending
-            session = Session(ours: byPanel || confirmed, awaitsCall: call != nil && !confirmed)
+            session = Session(ours: byPanel || call != nil)
             switch call?.phase {
             case .naming?, .offered?: call?.phase = .quiet
             default: break
             }
             ready = nil
+        case .startRefused:
+            // Also after an automatic start, as an offer: a countdown would run into the same refusal.
+            let offered = Phase.offered(since: panelTime(now), auto: false)
+            if starting?.outcome != nil, session == nil, let app = call?.app, app == starting?.app, call?.phase == .quiet { call?.phase = offered }
+            starting = nil
         case .sessionStopping:
             session?.end = .stopping
-        case .sessionFinished(let entries, let detail):
+        case .sessionFinished(let entries, let detail, let problem):
             if session?.ours == true, entries == 0 {
                 effects.append(.removeEmptyNote)
             } else {
-                ready = (panelTime(now) + Self.readySeconds, detail)
+                ready = (problem == nil ? panelTime(now) + Self.readySeconds : nil, detail, problem)
             }
             session = nil
-            if call?.phase == .held { effects += offer(now, settings) }
+            if let call, call.phase == .held, follows(call, settings) { effects += offer(now, settings) }
         case .tick:
             break
         }
         effects += advance(now, settings)
         panel = currentPanel(now, settings)
+        needsTick = call.map { ($0.phase != .quiet && $0.phase != .held) || $0.releasedAt != nil } ?? false
+            || session?.endingSince != nil || ready?.until != nil || !waiting(settings).isEmpty
         return effects
     }
 
-    /// A checked holder whose call wasn't seen, waiting for its next look, gives way to a holder of another kind: Chrome
-    /// holds the microphone for a page that isn't Meet and a Slack huddle starts, or the reverse. That one is looked at in
-    /// its 3 s, not after the wait (end-of-branch review, 2026-12-18).
-    private mutating func giveWay(_ now: Date) {
-        guard let current = call, current.app == nil, case .checking(_?) = current.phase,
-              let other = holders.filter({ $0.value.kind != current.source.kind }).min(by: { $0.key < $1.key }) else { return }
-        begin(other.key, other.value, now)
+    /// The call that is over, or whose app was turned Off, isn't the call any more, and neither are the others that let the
+    /// microphone go. Only a call's end ends a transcript, not a holder's that never counted as one.
+    private mutating func letGo(_ now: Date, _ settings: Settings) -> [Effect] {
+        var effects: [Effect] = []
+        if let current = call, current.ended(now) || !follows(current, settings) {
+            effects = hide()
+            let time = panelTime(now)
+            if current.ended(now), session != nil, session?.end != .stopping { session?.end = .counting(since: time) }
+            front = nil
+        }
+        calls.removeAll { $0.ended(now) }
+        for i in calls.indices where !follows(calls[i], settings) { // anew once it is on again
+            calls[i] = Call(pid: calls[i].pid, source: calls[i].source, since: calls[i].since, releasedAt: calls[i].releasedAt)
+        }
+        return effects
     }
 
-    private mutating func begin(_ pid: Int32, _ source: CallSource, _ now: Date) {
-        call = Call(pid: pid, source: source, since: now)
-        if source.app == nil, let last = lastLook[pid], now < last + Self.lookRetry {
-            call?.phase = .checking(next: last + Self.lookRetry) // looked at a moment ago: back to its wait
+    /// Whether a holder can become the call. An app set to Off gets no offer, but a transcript that runs ends with its call,
+    /// so it is followed, and looked at, only while one does (known bugs design §4.1).
+    private func follows(_ holder: Call, _ settings: Settings) -> Bool {
+        session != nil || settings.callMode(for: holder.source.kind) != .off
+    }
+
+    /// The holders that can become the call now: the apps, the newest first, then the checked ones, the one waiting longest
+    /// first. None while a transcript runs during its call, or a start is on its way: the microphone is that call's. Another
+    /// process of a call's app is the same call. A transcript whose call ended doesn't go on with a call of an app set to Off.
+    private func waiting(_ settings: Settings) -> [Call] {
+        let ending = session?.endingSince != nil, call = call
+        guard call == nil || ending || (session == nil && starting == nil) else { return [] }
+        return calls.filter { holder in
+            !holder.confirmed && (holder.releasedAt == nil || holder.seen) && follows(holder, settings)
+                && (holder.app == nil || call.map { holder.since >= $0.since } ?? true) // an older call waits for the newer one's end
+                && !(ending && settings.callMode(for: holder.source.kind) == .off)
+                && !calls.contains { $0.confirmed && $0.source.kind == holder.source.kind }
+        }.sorted { a, b in
+            if (a.app == nil) != (b.app == nil) { return a.app != nil }
+            return a.app == nil ? a.since < b.since : a.since > b.since
         }
+    }
+
+    /// Each waiting holder's next step: the microphone for 3 s unbroken, then for a checked one its looks, one at a time.
+    /// The first that counts is the call now, and the one before stays as answered.
+    private mutating func follow(_ now: Date, _ settings: Settings) -> [Effect] {
+        var effects: [Effect] = []
+        for holder in waiting(settings) {
+            guard let i = index(holder.pid) else { continue }
+            switch holder.phase {
+            case .pending where now.timeIntervalSince(holder.since) >= Self.hold: break
+            case .checking(let next?) where now >= next: break
+            default: continue
+            }
+            if holder.app == nil {
+                guard !calls.contains(where: { $0.phase == .checking(next: nil) }) else { continue }
+                calls[i].phase = .checking(next: nil)
+                effects.append(.lookFor(holder.source.kind))
+            } else {
+                effects += hide()
+                calls.append(calls.remove(at: i))
+                front = holder.pid
+                return effects + offer(now, settings)
+            }
+        }
+        return effects
+    }
+
+    /// The call's panel goes with no answer.
+    private mutating func hide() -> [Effect] {
+        guard let app = call?.app else { return [] }
+        defer { call?.phase = .quiet }
+        if case .offered = call?.phase { return [.record(.hidden, app: app)] }
+        return []
     }
 
     private mutating func start(_ app: CallApp, _ outcome: Outcome, _ settings: Settings) -> Effect {
@@ -364,12 +458,13 @@ public struct CallOffer: Sendable {
     /// records: the call waits for it, back-to-back calls (the author, 2026-11-19). With rules for its app the choice
     /// waits for the name; without, the panel is up at once and the name fills in.
     private mutating func offer(_ now: Date, _ settings: Settings) -> [Effect] {
-        if session?.endingSince != nil { session?.end = .open } // a new call while the stop countdown runs: the transcript goes on
-        if session?.awaitsCall == true { session?.ours = true }
         if session?.end == .stopping {
             call?.phase = .held
             return []
         }
+        // A call confirmed while a transcript runs is its call, and one in the stop countdown goes on.
+        session?.ours = true
+        session?.end = .open
         guard session == nil, let app = call?.app else {
             call?.phase = .quiet
             return []
@@ -387,6 +482,7 @@ public struct CallOffer: Sendable {
         guard let app = call?.app else { return }
         let choice = settings.callChoice(app: app, name: call?.title), time = panelTime(now)
         call?.phase = choice == .off ? .quiet : .offered(since: time, auto: choice == .auto)
+        if choice != .off, ready?.problem != nil { ready = nil } // its place is taken for good; the meeting's page says it too
     }
 
     /// The clock of the panel's countdowns (offer, start, stop, ready): it stands while the pointer is on the panel.
@@ -396,59 +492,39 @@ public struct CallOffer: Sendable {
 
     /// What the passing of time changes.
     private mutating func advance(_ now: Date, _ settings: Settings) -> [Effect] {
-        var effects: [Effect] = []
+        var effects = letGo(now, settings) // the event may have ended the transcript an app set to Off was followed for
         let time = panelTime(now)
-        if let current = call, let released = current.releasedAt, now.timeIntervalSince(released) >= Self.hold {
-            if case .offered = current.phase, let app = current.app { effects.append(.record(.hidden, app: app)) }
-            if let running = session, running.ours, running.end != .kept, running.end != .stopping { session?.end = .counting(since: time) }
-            call = nil
-            session?.awaitsCall = false
-            // Another holder becomes the call: an app before a checked holder, then the lowest pid.
-            if let next = holders.min(by: { ($0.value.app == nil ? 1 : 0, $0.key) < ($1.value.app == nil ? 1 : 0, $1.key) }) {
-                begin(next.key, next.value, now)
-            }
-        }
-        // While a new holder may still turn out to be a call, the stop countdown waits.
-        if let current = call, current.releasedAt == nil, session?.endingSince != nil,
-           current.phase == .pending || current.phase == .checking(next: nil) {
-            session?.end = .counting(since: time)
-        }
-        if let current = call {
+        // Before a newer call can take its place: an automatic start that is due isn't lost to it.
+        if let current = call, let app = current.app {
             switch current.phase {
-            case .pending where current.releasedAt == nil && now.timeIntervalSince(current.since) >= Self.hold:
-                if current.app != nil {
-                    effects += offer(now, settings)
-                } else {
-                    call?.phase = .checking(next: nil)
-                    lastLook[current.pid] = now
-                    effects.append(.lookFor(current.source.kind))
-                }
-            case .checking(let next?) where now >= next:
-                call?.phase = .checking(next: nil)
-                lastLook[current.pid] = now
-                effects.append(.lookFor(current.source.kind))
             case .naming(let since) where now.timeIntervalSince(since) >= Self.namingWait:
                 decide(now, settings)
             case .offered(let since, let auto):
-                guard let app = current.app else { break }
                 let elapsed = time.timeIntervalSince(since)
-                if auto {
-                    if elapsed >= Double(settings.callAutoStartSeconds) {
-                        effects.append(start(app, .startedAutomatically, settings))
-                    }
-                } else if settings.callOfferSeconds > 0, elapsed >= Double(settings.callOfferSeconds) {
-                    effects.append(.record(.hidden, app: app))
-                    call?.phase = .quiet
+                if auto, elapsed >= Double(settings.callAutoStartSeconds) {
+                    effects.append(start(app, .startedAutomatically, settings))
+                } else if !auto, settings.callOfferSeconds > 0, elapsed >= Double(settings.callOfferSeconds) {
+                    effects += hide()
                 }
             default:
                 break
             }
         }
-        if let since = session?.endingSince, time.timeIntervalSince(since) >= Double(settings.callAutoStopSeconds) {
+        effects += follow(now, settings)
+        if call == nil, let back = calls.last(where: \.confirmed) {
+            front = back.pid
+            // Its name may not have been found before its place was taken.
+            if session == nil, back.title == nil { effects.append(.lookForName) }
+        }
+        // While a new holder may still turn out to be a call, the stop countdown waits.
+        if session?.endingSince != nil, waiting(settings).contains(where: { !$0.unseen }) { session?.end = .counting(since: time) }
+        // A look under way may see that the call goes on.
+        if let since = session?.endingSince, time.timeIntervalSince(since) >= Double(settings.callAutoStopSeconds),
+           !calls.contains(where: { $0.phase == .checking(next: nil) }) {
             effects.append(.stop)
             session?.end = .stopping
         }
-        if let shown = ready, time >= shown.until { ready = nil }
+        if let until = ready?.until, time >= until { ready = nil }
         return effects
     }
 
@@ -461,7 +537,7 @@ public struct CallOffer: Sendable {
             if auto { return .autoStart(title: title, app: app, startsIn: left(settings.callAutoStartSeconds, since)) }
             return .offer(title: title, app: app, hidesIn: settings.callOfferSeconds == 0 ? nil : left(settings.callOfferSeconds, since))
         }
-        return ready.map { .ready(detail: $0.detail) }
+        return ready.map { .ready(detail: $0.detail, problem: $0.problem) }
     }
 }
 
@@ -480,6 +556,8 @@ extension CallOffer.Panel {
     /// What the floating panel says (visual style §6). `seconds` is the countdown behind the progress bar.
     public struct Text: Equatable, Sendable {
         public var title, status: String
+        /// In red under the title.
+        public var problem: String?
         public var seconds: Int?
         public var main, other: String
     }
@@ -495,8 +573,8 @@ extension CallOffer.Panel {
         case .ended(let stopsIn):
             Text(title: String(localized: "Call ended"), status: String(localized: "Transcript stops in \(stopsIn) s", comment: "not a count: s is seconds"),
                  seconds: stopsIn, main: String(localized: "Keep recording"), other: String(localized: "Stop now"))
-        case .ready(let detail):
-            Text(title: String(localized: "Transcript ready"), status: detail, seconds: nil,
+        case .ready(let detail, let problem):
+            Text(title: String(localized: "Transcript ready"), status: detail, problem: problem, seconds: nil,
                  main: String(localized: "Name people"), other: String(localized: "Close"))
         }
     }

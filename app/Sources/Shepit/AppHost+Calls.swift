@@ -20,6 +20,7 @@ extension AppHost {
         }
         watch.start()
         callWatch = watch
+        callPanel.onPointer = { [unowned self] in Task { self.callEvent(.tick) } } // after the event that moved or hid the panel
     }
 
     /// Feeds the state machine, does what it asks, and shows its panel. Returns the effects.
@@ -29,7 +30,7 @@ extension AppHost {
         if event == .pressedMain || event == .pressedOther {
             NSLog("Shepit call panel: %@ pressed on %@", event == .pressedMain ? "main" : "other", callOffer.panel?.text.main ?? "no panel")
         }
-        let effects = callOffer.handle(event, at: Date(), settings: settings, pointerOnPanel: callPanel.hasPointer)
+        let effects = callOffer.handle(event, at: Date(), settings: settings, pointerOnPanel: callPanel.hasPointer())
         // The panel first: an effect can open a dialog and stay in it.
         if let shown = callOffer.panel {
             callPanel.show(shown, language: callOffer.language(settings), onMain: { [unowned self] in self.callEvent(.pressedMain) },
@@ -38,12 +39,12 @@ extension AppHost {
         } else {
             callPanel.hide()
         }
-        // A name found after the call is gone must not land on the next call.
-        if callOffer.current == nil { callNameLookup?.cancel() }
+        // A name found after its call is gone, or after another took its place, must not land on that one.
+        if callOffer.current?.app != callNameApp { callNameLookup?.cancel() }
         // The timer runs only while time alone can change something.
         if callOffer.needsTick {
             // Also under a dialog or an open menu: the next call's offer and the stop countdown don't wait for it.
-            callTicker = callTicker ?? TimerBox(repeating: 1, underDialogs: true) { [unowned self] in self.callEvent(.tick) }
+            callTicker = callTicker ?? TimerBox(repeating: 1, underMenus: true) { [unowned self] in self.callEvent(.tick) }
         } else {
             callTicker?.cancel()
             callTicker = nil
@@ -66,6 +67,7 @@ extension AppHost {
             let names = MeetingNames.load(Paths.dataDir.appending(path: MeetingNames.fileName))
             if let remembered = MeetingNames.repeating(names, at: Date(), app: app.rawValue) { callEvent(.remembered(remembered)) }
             callNameLookup?.cancel()
+            callNameApp = app
             callNameLookup = Task {
                 // The name the app shows wins. The call window's tree can still be building: look up to 5 times, as Start does.
                 for attempt in 0..<5 {
@@ -81,10 +83,14 @@ extension AppHost {
                 }
             }
         case .start(let title, let app, let language):
+            // A start that can't happen says why, and the offer comes back (known bugs design §4.4).
             if startingByHand {
-                break // the name dialog is open: that Start decides
-            } else if let missing = meetingMissing {
-                panel.message("Meeting transcript not started", detail: missing, symbol: .warning)
+                Dialogs.showOpen() // that Start's name dialog, if it is open: it decides
+                callEvent(.startRefused)
+            } else if !canStartMeeting() {
+                callEvent(.startRefused)
+            } else if Permissions.microphoneNotAsked {
+                startOnceAllowed(app)
             } else {
                 startMeeting(title: title, app: app, fromCall: true, language: language)
             }
@@ -97,6 +103,22 @@ extension AppHost {
             showWindow(.meetings)
         case .record(let outcome, let app):
             recordStats { try $0.insertOffer(OfferRow(time: Date(), app: app, outcome: outcome)) }
+        }
+    }
+
+    /// The first meeting on a new Mac (known bugs design §7): the start waits for macOS's microphone prompt, then goes on
+    /// with the call as it is by then. Refused, it fails as any other and says where to allow it.
+    private func startOnceAllowed(_ app: CallApp) {
+        let asking = waitsForMicrophone != nil
+        waitsForMicrophone = app
+        guard !asking else { return } // a second Start while the prompt is up: its answer starts the latest one
+        panel.message("Allow the microphone", detail: String(localized: "The transcript starts once it is allowed."), symbol: .info)
+        Task {
+            _ = await Permissions.askMicrophone()
+            let app = waitsForMicrophone
+            waitsForMicrophone = nil
+            // Forgotten when its call is over, or when macOS gave no answer (it would only be asked again).
+            callEvent(callOffer.current?.app == app && !Permissions.microphoneNotAsked ? .startCurrent : .startRefused)
         }
     }
 }

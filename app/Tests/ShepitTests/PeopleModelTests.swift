@@ -37,12 +37,8 @@ struct PeopleModelTests {
         return (model, store, dir)
     }
 
-    private func defaults() throws -> UserDefaults {
-        try #require(UserDefaults(suiteName: "people-model-\(UUID().uuidString)"))
-    }
-
     @Test func listsPeopleAndRemembersTheChoice() async throws {
-        let defaults = try defaults()
+        let defaults = testDefaults()
         let (model, store, dir) = try await rig(defaults)
         defer { try? FileManager.default.removeItem(at: dir) }
         #expect(model.people.map(\.isYou) == [true, false])
@@ -56,7 +52,7 @@ struct PeopleModelTests {
     }
 
     @Test func deleteVoiceAsksFirst() async throws {
-        let (model, store, dir) = try await rig(try defaults())
+        let (model, store, dir) = try await rig(testDefaults())
         defer { try? FileManager.default.removeItem(at: dir) }
         let olena = model.people[1]
         #expect(olena.voiceMeetings == 1)
@@ -71,7 +67,7 @@ struct PeopleModelTests {
     }
 
     @Test func deleteAllVoicesAsksFirst() async throws {
-        let (model, store, dir) = try await rig(try defaults())
+        let (model, store, dir) = try await rig(testDefaults())
         defer { try? FileManager.default.removeItem(at: dir) }
         await model.answer(.deleteAll, yes: false)
         #expect(try store.voiceRows().count == 2)
@@ -83,7 +79,7 @@ struct PeopleModelTests {
     }
 
     @Test func renameAsksWhenAnotherPersonHasTheName() async throws {
-        let (model, store, dir) = try await rig(try defaults())
+        let (model, store, dir) = try await rig(testDefaults())
         defer { try? FileManager.default.removeItem(at: dir) }
         let meeting = try #require(try store.meetings().first)
         try store.change([meeting]) { try store.setName(meeting.id, person: "Person 2", to: "Marko") }
@@ -103,7 +99,7 @@ struct PeopleModelTests {
     }
 
     @Test func renameAsksAlsoForTheNameOfSomeoneWithNoLinesLeft() async throws {
-        let (model, store, dir) = try await rig(try defaults())
+        let (model, store, dir) = try await rig(testDefaults())
         defer { try? FileManager.default.removeItem(at: dir) }
         let meeting = try #require(try store.meetings().first)
         try store.change([meeting]) { try store.setName(meeting.id, person: "Person 2", to: "Marko") }
@@ -117,7 +113,7 @@ struct PeopleModelTests {
     }
 
     @Test func mergeChoosesTheOtherPerson() async throws {
-        let (model, store, dir) = try await rig(try defaults())
+        let (model, store, dir) = try await rig(testDefaults())
         defer { try? FileManager.default.removeItem(at: dir) }
         let meeting = try #require(try store.meetings().first)
         try store.change([meeting]) { try store.setName(meeting.id, person: "Person 2", to: "Marko") }
@@ -150,7 +146,7 @@ struct PeopleModelTests {
         let (store, ids, dir) = try olenaRig()
         defer { try? FileManager.default.removeItem(at: dir) }
         var settings = Settings.defaults
-        let model = PeopleModel(store: store, settings: { settings }, defaults: try defaults())
+        let model = PeopleModel(store: store, settings: { settings }, defaults: testDefaults())
         await model.reload().value
         let olenaID = try #require(model.people.first { $0.name == "Olena" }).id
         model.selection = olenaID
@@ -182,7 +178,7 @@ struct PeopleModelTests {
         defer { try? FileManager.default.removeItem(at: dir) }
         var settings = Settings.defaults
         settings.rememberVoices = true
-        let model = PeopleModel(store: store, settings: { settings }, defaults: try defaults())
+        let model = PeopleModel(store: store, settings: { settings }, defaults: testDefaults())
         await model.reload().value
         let olenaID = try #require(model.people.first { $0.name == "Olena" }).id
         model.selection = olenaID
@@ -198,7 +194,7 @@ struct PeopleModelTests {
     }
 
     @Test func talkAndMeetingsFollowThePeriodWhichIsRemembered() async throws {
-        let defaults = try defaults()
+        let defaults = testDefaults()
         let (model, store, dir) = try await rig(defaults)
         defer { try? FileManager.default.removeItem(at: dir) }
         #expect(model.talk.isEmpty && model.meetingRows.isEmpty) // nobody chosen

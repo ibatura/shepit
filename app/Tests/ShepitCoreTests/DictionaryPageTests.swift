@@ -50,6 +50,13 @@ struct DictionaryPageTests {
 
     private let jira = DictionaryPage.Rule(heard: "джира", written: "Jira")
 
+    /// Saves the row into the fixture; what the dictionary is then.
+    @discardableResult private func save(_ edit: inout RuleEdit) -> DictionaryFile {
+        var file = dictionary
+        edit.save { try $0(&file) }
+        return file
+    }
+
     @Test func openingARuleFillsItsFieldsAndOpeningAnotherDropsTheFirst() {
         var edit = RuleEdit()
         edit.open(jira)
@@ -64,21 +71,39 @@ struct DictionaryPageTests {
         edit.open(nil)
         edit.heard = "Джира"
         edit.written = "Jira"
-        #expect(edit.save(in: dictionary) == false)
+        var unchanged = save(&edit)
+        #expect(unchanged == dictionary)
         #expect(edit.row == .new)
         #expect(edit.error == DictionaryStoreError.ruleExists("Джира").localizedDescription)
         edit.written = " "
-        #expect(edit.save(in: dictionary) == false)
+        unchanged = save(&edit)
+        #expect(unchanged == dictionary)
         #expect(edit.error == DictionaryStoreError.emptyRule.localizedDescription)
         edit.open(DictionaryPage.Rule(heard: "кубернетіс", written: "Kubernetes"))
         edit.heard = "джира" // another rule's heard phrase
-        #expect(edit.save(in: dictionary) == false)
+        unchanged = save(&edit)
+        #expect(unchanged == dictionary)
         #expect(edit.error == DictionaryStoreError.ruleExists("джира").localizedDescription)
+    }
+
+    /// Known bugs design §8: the error was there until the next Save, even with the field fixed.
+    @Test(arguments: [\RuleEdit.heard, \.written]) func theNextEditTakesTheErrorAway(field: WritableKeyPath<RuleEdit, String> & Sendable) {
+        var edit = RuleEdit()
+        edit.open(nil)
+        edit.heard = "джира"
+        edit.written = "Jira"
+        save(&edit)
+        let same = edit[keyPath: field]
+        edit[keyPath: field] = same // SwiftUI writes the same text back
+        #expect(edit.error != nil)
+        edit[keyPath: field] += "1"
+        #expect(edit.error == nil)
     }
 
     @Test func savingWithNoRowOpenDoesNothing() {
         var edit = RuleEdit()
-        #expect(edit.save(in: dictionary) == false)
+        let unchanged = save(&edit)
+        #expect(unchanged == dictionary)
         #expect(edit.row == nil && edit.error == nil)
     }
 
@@ -87,37 +112,34 @@ struct DictionaryPageTests {
         edit.open(jira)
         edit.heard = "Джіра"
         edit.written = "JIRA"
-        #expect(edit.save(in: dictionary) == true)
-        #expect(edit.error == nil && edit.row == .rule(jira)) // closed by the caller once the write is done
-        var written = dictionary
-        try edit.write(to: &written)
-        #expect(written.replace == ["джіра": "JIRA", "кубернетіс": "Kubernetes"]) // the rule it was opened on is renamed
+        var saved = save(&edit)
+        #expect(saved.replace == ["джіра": "JIRA", "кубернетіс": "Kubernetes"]) // the rule it was opened on is renamed
+        #expect(edit.error == nil && edit.row == nil)
         edit.open(nil)
         edit.heard = "терраформ"
         edit.written = "Terraform"
-        #expect(edit.save(in: dictionary) == true)
-        written = dictionary
-        try edit.write(to: &written)
-        #expect(written.replace == ["джира": "Jira", "кубернетіс": "Kubernetes", "терраформ": "Terraform"])
+        saved = save(&edit)
+        #expect(saved.replace == ["джира": "Jira", "кубернетіс": "Kubernetes", "терраформ": "Terraform"])
     }
 
-    @Test func anUnchangedRuleWritesNothingAndCloses() {
+    @Test func anUnchangedRuleChangesNothingAndCloses() {
         var edit = RuleEdit()
         edit.open(jira)
         edit.heard = " Джира "
-        #expect(edit.save(in: dictionary) == false)
+        let unchanged = save(&edit)
+        #expect(unchanged == dictionary)
         #expect(edit.row == nil && edit.error == nil)
     }
 
     @Test func closingAndOpeningClearTheError() {
         var edit = RuleEdit()
         edit.open(nil)
-        _ = edit.save(in: dictionary) // both sides empty
+        save(&edit) // both sides empty
         #expect(edit.error != nil)
         edit.close()
         #expect(edit.row == nil && edit.error == nil)
         edit.open(nil)
-        _ = edit.save(in: dictionary)
+        save(&edit)
         edit.open(jira)
         #expect(edit.error == nil)
     }

@@ -107,14 +107,38 @@ struct NameImportTests {
     }
 
     @Test func equalScoresPickTheShiftNearestZero() throws {
-        let lines = [Line(person: "Person 1", start: 0, length: 1), Line(person: "Person 1", start: 30, length: 1)]
-        #expect(try NameImport.align(lines, [Cue(start: 0, end: 1, speaker: "Olena K.")]).shift == 0) // 0 and 30 tie
-        #expect(try NameImport.align(lines, [Cue(start: 30, end: 31, speaker: "Olena K.")]).shift == 0) // -30 and 0 tie
+        let lines = [Line(person: "Person 1", start: 0, length: 20), Line(person: "Person 1", start: 30, length: 20),
+                     Line(person: "Person 2", start: 200, length: 1)]
+        #expect(try NameImport.align(lines, [Cue(start: 0, end: 20, speaker: "Olena K.")]).shift == 0) // 0 and 30 tie
+        #expect(try NameImport.align(lines, [Cue(start: 30, end: 50, speaker: "Olena K.")]).shift == 0) // -30 and 0 tie
+    }
+
+    /// Known bugs design §6: with every shift within a minute of the best, any file would fit.
+    @Test func aMeetingAndAFileUnderAMinuteAreTooShortToCheck() {
+        let line = [Line(person: "Person 1", start: 0, length: 20)]
+        #expect(throws: NameImport.TooShort.self) { try NameImport.align(line, [Cue(start: 5, end: 25, speaker: "Olena K.")]) }
+        // A long file fits a short meeting in many places, and is refused as before.
+        let long = turns(seed: 1, minutes: 5)
+        #expect(throws: NameImport.NotLinedUp.self) { try NameImport.align(line, cues(long)) }
+    }
+
+    /// Known bugs design §6: a note read in another time zone than it was recorded in.
+    @Test func linesReadInAnotherTimeZoneAreMovedBackIntoTheMeeting() {
+        let quiet = [Line(person: "Me", start: 1200, length: 5), Line(person: "Me", start: 1700, length: 5)] // 20 quiet minutes first
+        func starts(_ hours: Double, _ duration: Double?) -> [Double] {
+            NameImport.inside(quiet.map { Line(person: $0.person, start: $0.start + hours * 3600, length: $0.length) }, duration).map(\.start)
+        }
+        for hours in [0, 2, -1, 10, 5.5] where hours != 5.5 { #expect(starts(hours, 1800) == [1200, 1700], "\(hours) h") }
+        #expect(starts(5.5, 1800).map { $0.truncatingRemainder(dividingBy: 900) } == [300, 800]) // by quarters, into the meeting
+        #expect(starts(5.5, 1800).allSatisfy { (-60...1860).contains($0) })
+        #expect(starts(2, nil) == [8400, 8900] && starts(2, 100) == [8400, 8900]) // no duration, or it fits nowhere
+        #expect(NameImport.inside([], 1800).isEmpty)
     }
 
     @Test func eachSecondHasOneOwnerTheLaterLineWhereTwoOverlap() throws {
         // Person 2's line covers seconds 10–19 and is later than Person 1's 0–19: Person 1 keeps 0–9 only.
-        let lines = [Line(person: "Person 1", start: 0, length: 20), Line(person: "Person 2", start: 10, length: 10)]
+        let lines = [Line(person: "Person 1", start: 0, length: 20), Line(person: "Person 2", start: 10, length: 10),
+                     Line(person: "Person 3", start: 200, length: 1)]
         let cues = [Cue(start: 0, end: 10, speaker: "Olena K."), Cue(start: 10, end: 20, speaker: "Marko D.")]
         let alignment = try NameImport.align(lines, cues)
         #expect(alignment.matches == ["Person 1": .init(speaker: "Olena K.", share: 1, seconds: 10),
@@ -148,7 +172,8 @@ extension NameImportTests {
             return MeetingStore.Line(place: .init(timestamp: key, order: 0), original: Self.people[turn.voice], current: Self.people[turn.voice],
                                      seconds: turn.end - turn.start)
         }
-        let alignment = try NameImport.align(lines, start: start, cues(turns, from: 1200))
+        // The meeting's start as another time zone's clock has it: the keys are 2 hours ahead, and so is every one without a clock.
+        let alignment = try NameImport.align(lines, start: lineTime == .start ? start : start - 7200, duration: 1800, cues(turns, from: 1200))
         #expect(alignment.shift == 1200)
         for (person, speaker) in zip(Self.people, Self.speakers) {
             #expect(alignment.matches[person]?.speaker == speaker && alignment.matches[person]?.share == 1)

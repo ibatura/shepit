@@ -18,7 +18,9 @@ public enum MeetingTitle {
     /// Teams views that are not a meeting.
     static let teamsViews: Set<String> = ["Chat", "Calendar", "Activity", "Teams", "Calls", "Files", "Apps", "Copilot",
                                           "Microsoft Teams", "Search", "Settings", "Notifications", "Communities", "OneDrive",
-                                          "Meeting join"] // the pre-join screen (2026-11-12)
+                                          beforeJoining]
+    /// Teams' screen before joining, a scheduled meeting's too (2026-11-12). In English only (known bugs design §11).
+    static let beforeJoining = "Meeting join"
     public static let zoom = "zoom.us"
     public static let slack = "Slack"
     /// Zoom window titles that are not a meeting topic.
@@ -87,11 +89,22 @@ public enum MeetingTitle {
     }
 
     /// The call window's title without " | Microsoft Teams"; nil for a view name or nothing left.
-    static func teamsCall(_ title: String) -> String? {
-        let parts = title.components(separatedBy: " | ").map { $0.trimmingCharacters(in: .whitespaces) }
+    static func teamsCall(_ title: String) -> String? { teamsParts(title).first.flatMap { teamsViews.contains($0) ? nil : $0 } }
+
+    /// Whether a window with the call's mute control is Teams' screen before joining: there is no call yet.
+    static func isBeforeJoining(_ title: String) -> Bool { teamsParts(title).first == beforeJoining }
+
+    /// Whether that screen, now closed, was left without a call, by the windows Teams has: none can be a call's. A lobby or a
+    /// call still opening may have no mute control yet, so any title but a view's can be one; with no window to be seen
+    /// (another Space) nothing is known.
+    static func leftBeforeJoining(_ windows: [Window]) -> Bool {
+        let teams = windows.filter { $0.app.hasPrefix("Microsoft Teams") }
+        return !teams.isEmpty && teams.allSatisfy { !$0.inCall && !isBeforeJoining($0.title) && teamsCall($0.title) == nil }
+    }
+
+    private static func teamsParts(_ title: String) -> [String] {
+        title.components(separatedBy: " | ").map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty && !$0.hasPrefix("Microsoft Teams") }
-        guard let first = parts.first, !teamsViews.contains(first) else { return nil }
-        return first
     }
 
     /// "Meet - Weekly sync - Google Chrome - Work" → "Weekly sync"; a bare code like abc-defg-hij → "" (Meet, no name).

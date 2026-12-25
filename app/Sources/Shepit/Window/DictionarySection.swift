@@ -83,14 +83,14 @@ struct DictionarySection: View {
         VStack(spacing: 0) {
             ForEach(rules, id: \.self) { rule in
                 if edit.row == .rule(rule) {
-                    OpenRuleRow(edit: $edit, save: save)
+                    OpenRuleRow(edit: $edit) { edit.save(model.saveRule) }
                 } else {
                     RuleRow(rule: rule, open: { edit.open(rule) }) { model.changeDictionary { $0.replace[rule.heard] = nil } }
                 }
                 Divider().padding(.leading, 10)
             }
             if edit.row == .new {
-                OpenRuleRow(edit: $edit, save: save)
+                OpenRuleRow(edit: $edit) { edit.save(model.saveRule) }
             } else {
                 Button { edit.open(nil) } label: { Label("Add rule", systemImage: "plus") }
                     .buttonStyle(.borderless)
@@ -109,13 +109,6 @@ struct DictionarySection: View {
             }
             AddChip { phrase in model.changeDictionary { $0.add(dropPhrase: phrase) } }
         }
-    }
-
-    /// The row closes once the change is written; a refused write keeps it open, the reason at the top of the window.
-    private func save() {
-        guard edit.save(in: model.dictionary) else { return }
-        model.changeDictionary { try edit.write(to: &$0) }
-        if model.lastError == nil, !model.dictionaryIsReadOnly { edit.close() }
     }
 }
 
@@ -164,7 +157,7 @@ private struct Chip: View {
 
     var body: some View {
         HStack(spacing: 3) {
-            Text(text).lineLimit(1)
+            Text(text).lineLimit(1).help(text)
             Button(action: remove) { Image(systemName: "xmark.circle.fill") }
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
@@ -228,9 +221,9 @@ private struct RuleRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Text(rule.heard).foregroundStyle(.secondary).lineLimit(1).frame(width: 180, alignment: .leading)
+            Text(rule.heard).foregroundStyle(.secondary).lineLimit(1).help(rule.heard).frame(width: 180, alignment: .leading)
             Image(systemName: "arrow.right").foregroundStyle(.secondary)
-            Text(rule.written).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+            Text(rule.written).lineLimit(1).help(rule.written).frame(maxWidth: .infinity, alignment: .leading)
             Button(action: open) { Image(systemName: "pencil") }
                 .buttonStyle(.borderless).help("Edit this rule").accessibilityLabel("Edit this rule")
                 .modifier(Revealed(hover: hover))

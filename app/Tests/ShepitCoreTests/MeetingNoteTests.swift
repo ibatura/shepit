@@ -151,6 +151,13 @@ struct MeetingNoteTests {
         #expect(body("звичайний текст") == "звичайний текст")
     }
 
+    @Test(arguments: MeetingNote.Undetected.allCases) func whyNobodyWasToldApartReadsBack(why: MeetingNote.Undetected) throws {
+        let note = "---\ndate: 2026-07-31\n---\n" + MeetingNote.entry(label: "Participants", at: Date(), text: "hi") + why.line
+        let last = try #require(MeetingNote.parse(note).entries.last)
+        #expect(last.label == nil && MeetingNote.Undetected(line: last.text) == why && !why.text.isEmpty)
+        #expect(MeetingNote.Undetected(line: "⚠ Recording interrupted at 10:00:00") == nil)
+    }
+
     @Test func noticeLines() {
         #expect(MeetingNote.interruptedLine(at: at(15, 4, 9), calendar: calendar) == "⚠ Recording interrupted at 15:04:09\n")
         #expect(MeetingNote.stoppedLine(.mine, at: at(15, 4, 9), calendar: calendar) == "⚠ The microphone stopped recording at 15:04:09\n")
@@ -199,6 +206,23 @@ struct MeetingNoteTests {
         try handle.close()
         try writer.append("[B] t\nдва\n")
         #expect(try read(file) == "---\nx\n---\n[A] t\nодин\nмоя примітка\n[B] t\nдва\n")
+    }
+
+    /// Known bugs design §4.5: an empty transcript leaves no folder of its own behind.
+    @Test func aRemovedNoteTakesOnlyTheFoldersMadeForIt() throws {
+        let (file, dir) = tempFile("there/2026/07/note.md")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let there = dir.appending(path: "there")
+        try FileManager.default.createDirectory(at: there, withIntermediateDirectories: true)
+        let writer = NoteWriter(file: file, frontMatter: "")
+        try writer.create()
+        writer.remove()
+        #expect(try FileManager.default.contentsOfDirectory(atPath: there.path).isEmpty)
+        try writer.create()
+        let other = dir.appending(path: "there/2026/other.md")
+        try Data().write(to: other)
+        writer.remove()
+        #expect(try FileManager.default.contentsOfDirectory(atPath: there.appending(path: "2026").path) == ["other.md"])
     }
 
     @Test func createFailsWhenTheFolderCannotBeMade() throws {
@@ -261,6 +285,35 @@ struct MeetingNoteTests {
         #expect(note.start == calendar.date(from: DateComponents(year: 2026, month: 7, day: 31, hour: 9, minute: 5)))
         #expect(note.title == "It's on")
         #expect(note.entries == [.init(label: "Me", timestamp: "2026-07-31 09:05:01", text: "hi", line: 5)])
+    }
+
+    /// Known bugs design §4.5: what other tools write where Shepit writes one quoted line.
+    @Test(arguments: [
+        ("title: >-\n  Sprint\n  planning", "Sprint planning"), ("title: |\n  Sprint planning", "Sprint planning"),
+        ("title: Sprint\n  planning", "Sprint planning"), ("title: \"Sprint\n  planning\"", "Sprint planning"),
+        ("title: \"Sprint plan\\\n  ning\"", "Sprint planning"), ("title: 'Sprint\n\n  planning'", "Sprint planning"),
+        (#"title: "Sprint\nplanning\tA\x41 \u0404 \U0001F600 \\ \"x\"""#, "Sprint planning AA Є 😀 \\ \"x\""),
+        ("title: # 5", "# 5"), ("title: a: b", "a: b"), (#"title: "\u04""#, "u04"),
+    ]) func aTitleWrittenByAnotherToolIsRead(line: String, title: String) {
+        for mark in ["", "\u{FEFF}"] {
+            let note = "\(mark)---\ndate: 2026-07-31\ntime: \"14:30\"\n\(line)\napp: Teams\ntags:\n- transcript\n- work\n---\n[Me] 2026-07-31 14:30:05\nhi\n"
+            let parsed = MeetingNote.parse(note, calendar: calendar)
+            #expect(parsed.title == title && parsed.app == "Teams" && parsed.start == at(14, 30, 0) && parsed.entries.count == 1)
+            // A rename takes every line of it, and nothing else; a removed name too.
+            let renamed = note.replacingOccurrences(of: line, with: "title: \"New\"")
+            #expect(MeetingNote.settingTitle(note, "New") == renamed)
+            #expect(MeetingNote.settingTitle(note, nil) == note.replacingOccurrences(of: line + "\n", with: ""))
+            let crlf = { (text: String) in text.replacingOccurrences(of: "\n", with: "\r\n") }
+            #expect(MeetingNote.settingTitle(crlf(note), "New") == crlf(renamed))
+        }
+    }
+
+    @Test func commentsAndEmptyLinesInTheFrontMatterAreNoFieldsOwn() {
+        let note = "---\ndate: 2026-07-31\n# when\ntime: \"14:30\"\ntitle: >-\n  Sprint\n  planning\n# mine\n\napp: Teams\n\n---\n[Me] 2026-07-31 14:30:05\nhi\n"
+        let parsed = MeetingNote.parse(note, calendar: calendar)
+        #expect(parsed.title == "Sprint planning" && parsed.app == "Teams" && parsed.start == at(14, 30, 0))
+        #expect(MeetingNote.settingTitle(note, "New") == note.replacingOccurrences(of: "title: >-\n  Sprint\n  planning", with: "title: \"New\""))
+        #expect(MeetingNote.settingTitle(note, nil) == note.replacingOccurrences(of: "title: >-\n  Sprint\n  planning\n", with: ""))
     }
 
     @Test func timestampsReadBackAsDates() {

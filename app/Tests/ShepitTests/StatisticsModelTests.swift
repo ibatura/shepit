@@ -11,7 +11,7 @@ struct StatisticsModelTests {
 
     private func rig() throws -> (StatsDatabase, UserDefaults, URL) {
         let dir = FileManager.default.temporaryDirectory.appending(path: "statistics-model-\(UUID().uuidString)")
-        let defaults = try #require(UserDefaults(suiteName: "statistics-model-\(UUID().uuidString)"))
+        let defaults = testDefaults()
         return (StatsDatabase(file: dir.appending(path: "stats.sqlite")), defaults, dir)
     }
 

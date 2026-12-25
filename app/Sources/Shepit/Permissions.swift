@@ -17,6 +17,18 @@ enum Permissions {
             || AVCaptureDevice.authorizationStatus(for: .audio) == .restricted
     }
 
+    /// macOS has never asked: its prompt still comes, and System Settings doesn't list Shepit yet (known bugs design §7).
+    static var microphoneNotAsked: Bool {
+        AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined
+    }
+
+    static let noMicrophone = String(localized: "no microphone access — System Settings → Privacy & Security → Microphone → Shepit")
+
+    /// Whether Shepit may record: macOS's prompt while it has never asked, the known answer after that.
+    static func askMicrophone() async -> Bool {
+        await AVCaptureDevice.requestAccess(for: .audio)
+    }
+
     static func requestAccessibility() {
         let prompt = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
         _ = AXIsProcessTrustedWithOptions(prompt)

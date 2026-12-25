@@ -29,6 +29,8 @@ final class AppHost: ControllerHost {
     var restartRequested = false
     /// The current or last meeting (AppHost+Meetings.swift).
     var meeting: MeetingSession?
+    /// The last meeting is done but not yet listed and its people not yet named: a new one waits for that.
+    var meetingListing = false
     var meetingTimer: TimerBox?
     var meetingMute: MuteWatch?
     /// What `meetingMute` read last; nil until it has read the call app's button.
@@ -41,6 +43,10 @@ final class AppHost: ControllerHost {
     let callPanel = CallPanel()
     var callTicker: TimerBox?
     var callNameLookup: Task<Void, Never>?
+    /// The app whose call `callNameLookup` looks for.
+    var callNameApp: CallApp?
+    /// The app whose call starts once macOS's microphone prompt is answered; nil while none is up for a call.
+    var waitsForMicrophone: CallApp?
     /// Start from the menu is under way (its scan, its name dialog): an automatic start stays out.
     var startingByHand = false
     private lazy var settingsModel = SettingsModel(store: settingsStore, dictionaryStore: dictionaryStore)
@@ -61,11 +67,12 @@ final class AppHost: ControllerHost {
         downloads: downloads)
     lazy var mainWindow = MainWindow(
         model: settingsModel, actions: windowActions,
-        sections: WindowSections(meetings: MeetingsModel(store: meetingStore, settings: { [unowned self] in self.settings }),
+        sections: WindowSections(meetings: MeetingsModel(store: meetingStore, settings: { [unowned self] in self.settings },
+                                                         speakers: { [unowned self] in self.speakerDetector() }, calls: Paths.failedDir),
                                  dictations: DictationsModel(store: dictations),
                                  statistics: StatisticsModel(stats: stats, typingSpeed: { [unowned self] in self.settings.typingSpeedWpm }),
                                  people: PeopleModel(store: meetingStore, settings: { [unowned self] in self.settings })),
-        snapshot: { [unowned self] in self.snapshot() })
+        snapshot: { [unowned self] in self.snapshot() }, returned: { [unowned self] in self.refreshLookups() })
     /// The snapshot's device and disk lookups (AppHost+Window.swift says when they are gathered).
     var lookups = Lookups()
     private let downloads = ModelDownloads()
@@ -75,6 +82,7 @@ final class AppHost: ControllerHost {
     /// The settings the hotkeys and engines were last set up for.
     private var applied: ShepitCore.Settings?
     private var poller: TimerBox?
+    private var audioCleaner: TimerBox?
     /// Engine, language and draft count as they were when the recording stopped (settings may change meanwhile).
     private var finishedRecording: (engine: EngineChoice?, language: String, previews: Int)?
 
@@ -117,6 +125,8 @@ final class AppHost: ControllerHost {
         // Settings files, model status and the Lua tool's hotkey change without an event we can rely on
         // (a directory watch misses in-place saves), so check every 2 s; the files are tiny.
         poller = TimerBox(repeating: 2) { [unowned self] in self.poll() }
+        // Kept for hours, so checked by the hour and not only at launch: a call's audio goes when the window says it does.
+        audioCleaner = TimerBox(repeating: 3600) { [unowned self] in self.cleanFailedAudio() }
     }
 
     // MARK: settings
@@ -147,6 +157,10 @@ final class AppHost: ControllerHost {
         if before?.liveDraft == false, after.liveDraft { Task { await self.models.preload([.preview]) } }
         if initial || before?.theme != after.theme { applyTheme(after.theme) }
         if initial || before?.accentColor != after.accentColor { applyAccentColor(after.accentColor) }
+        if !initial, before?.failedAudioHours != after.failedAudioHours { // a shorter time holds at once
+            cleanFailedAudio()
+            mainWindow.reload(.meetings) // "kept until"
+        }
         if announce, settingsOK, dictionaryOK { panel.message("Config reloaded", symbol: .reloaded) }
         refreshStatus()
     }
@@ -191,7 +205,12 @@ final class AppHost: ControllerHost {
         if settings.historyDays > 0 {
             _ = try? dictations.prune(before: Date().addingTimeInterval(-Double(settings.historyDays) * 86_400))
         }
-        FailedAudio.cleanup(Paths.failedDir, olderThanHours: settings.failedAudioHours, now: Date())
+        cleanFailedAudio()
+    }
+
+    private func cleanFailedAudio() {
+        guard FailedAudio.cleanup(Paths.failedDir, olderThanHours: settings.failedAudioHours, now: Date()) else { return }
+        mainWindow.reload(.meetings) // a meeting's box and mark go with its audio
     }
 
     private func recordLoad(_ choice: EngineChoice, _ seconds: Double) {
@@ -218,6 +237,7 @@ final class AppHost: ControllerHost {
         view.history = lookups.history
         view.accessibilityGranted = lookups.accessibilityGranted
         view.microphoneDenied = lookups.microphoneDenied
+        view.microphoneNotAsked = lookups.microphoneNotAsked
         view.recentMeetings = lookups.recentMeetings
         return view
     }
@@ -229,6 +249,7 @@ final class AppHost: ControllerHost {
         var history: [DictationStore.Entry] = []
         var accessibilityGranted = true
         var microphoneDenied = false
+        var microphoneNotAsked = false
         var recentMeetings: [MeetingStore.Meeting] = []
     }
 
@@ -241,6 +262,7 @@ final class AppHost: ControllerHost {
         lookups = Lookups(downloaded: ModelCatalog.downloadedChoices(), meetingModels: MeetingModel.allCases.filter { $0.isDownloaded() },
                           history: recentHistory,
                           accessibilityGranted: Permissions.accessibilityGranted, microphoneDenied: Permissions.microphoneDenied,
+                          microphoneNotAsked: Permissions.microphoneNotAsked,
                           recentMeetings: (try? meetingStore.meetings(limit: HomeModel.recentCount)) ?? [])
     }
 
@@ -305,8 +327,7 @@ final class AppHost: ControllerHost {
         alert.addButton(withTitle: String(localized: "Clear"))
         alert.addButton(withTitle: String(localized: "Cancel"))
         guard let window = NSApp.keyWindow else {
-            NSApp.activate()
-            if alert.runModal() == .alertFirstButtonReturn { clear() }
+            if alert.runInFront() == .alertFirstButtonReturn { clear() }
             return
         }
         alert.beginSheetModal(for: window) { response in
@@ -368,13 +389,15 @@ final class AppHost: ControllerHost {
     }
 
     private func clearHistory() {
-        askToClear("Clear dictation history?", "Deletes every kept dictation and the kept audio of failed attempts. This cannot be undone.") { [unowned self] in
+        askToClear("Clear dictation history?", "Deletes every kept dictation, those of older versions too, and the kept audio of failed attempts, calls included. This cannot be undone.") { [unowned self] in
             do {
                 try dictations.clear()
             } catch {
                 return panel.message("Could not clear history: \(error.localizedDescription)", symbol: .warning)
             }
-            FailedAudio.cleanup(Paths.failedDir, olderThanHours: 0, now: Date().addingTimeInterval(1))
+            FailedAudio.cleanup(Paths.failedDir, olderThanHours: 0, now: Date())
+            try? FileManager.default.removeItem(at: Paths.dataDir.appending(path: "history.log")) // an older version's history
+            mainWindow.reload(.meetings)
             panel.message("History cleared", symbol: .cleared)
         }
     }
@@ -382,9 +405,10 @@ final class AppHost: ControllerHost {
     /// Selected text (or nothing) → dialog → rule in dictionary.json. The window's Add word reads no selection: ⌘C
     /// would go to Shepit itself.
     private func addToDictionary(readSelection: Bool = true) async {
+        guard !Dialogs.showOpen() else { return } // one question at a time
         let selected = readSelection ? await Paster.readSelection() : ""
+        guard !Dialogs.showOpen() else { return } // the hotkey pressed twice
         let prompt = AddWord.prompt(selected: selected, existing: selected.isEmpty ? nil : dictionaryStore.ruleFor(selected))
-        NSApp.activate() // the dialog needs Shepit in front to take keyboard input
         let alert = NSAlert()
         alert.messageText = prompt.title
         alert.informativeText = prompt.message
@@ -394,7 +418,7 @@ final class AppHost: ControllerHost {
         alert.window.initialFirstResponder = field
         alert.addButton(withTitle: String(localized: "Add"))
         alert.addButton(withTitle: String(localized: "Cancel"))
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        guard await alert.ask() == .alertFirstButtonReturn else { return }
         switch AddWord.parse(selected: selected, input: field.stringValue) {
         case .error(let message):
             panel.message(verbatim: message, symbol: .warning)
@@ -409,12 +433,12 @@ final class AppHost: ControllerHost {
         }
     }
 
+    /// Returns at once: the caller doesn't wait for OK.
     func showAlert(_ message: String) {
-        NSApp.activate()
         let alert = NSAlert()
         alert.messageText = "Shepit"
         alert.informativeText = message
-        alert.runModal()
+        Task { await alert.ask() }
     }
 
     // MARK: ControllerHost
@@ -521,19 +545,21 @@ final class AppHost: ControllerHost {
     }
 }
 
-/// A main-run-loop Timer as a controller TimerToken.
+/// A main-run-loop Timer as a controller TimerToken. It goes on while a dialog waits for an answer.
 final class TimerBox: TimerToken {
     private var timer: Timer?
 
     @MainActor
     init(after seconds: Double, _ action: @escaping @MainActor () -> Void) {
-        timer = Timer.scheduledTimer(withTimeInterval: seconds, repeats: false) { _ in MainActor.assumeIsolated { action() } }
+        let timer = Timer.scheduledTimer(withTimeInterval: seconds, repeats: false) { _ in MainActor.assumeIsolated { action() } }
+        RunLoop.main.add(timer, forMode: .modalPanel)
+        self.timer = timer
     }
 
     @MainActor
-    init(repeating seconds: Double, underDialogs: Bool = false, _ action: @escaping @MainActor () -> Void) {
+    init(repeating seconds: Double, underMenus: Bool = false, _ action: @escaping @MainActor () -> Void) {
         let timer = Timer.scheduledTimer(withTimeInterval: seconds, repeats: true) { _ in MainActor.assumeIsolated { action() } }
-        if underDialogs { RunLoop.main.add(timer, forMode: .common) }
+        RunLoop.main.add(timer, forMode: underMenus ? .common : .modalPanel) // common: dialogs and open menus
         self.timer = timer
     }
 

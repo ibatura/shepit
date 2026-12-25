@@ -8,6 +8,7 @@ struct WAVFileTests {
         defer { try? FileManager.default.removeItem(at: file) }
         let samples: [Float] = (0..<5000).map { Float(sin(Double($0) / 10)) * 0.5 }
         let writer = try WAVFileWriter(file: file)
+        #expect(try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? Int == 0o600) // a whole call
         try writer.append(Array(samples[..<1234]))
         try writer.append(Array(samples[1234...]))
         try writer.finish()

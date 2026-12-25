@@ -83,8 +83,9 @@ public struct RuleEdit: Equatable, Sendable {
     }
 
     public private(set) var row: Row?
-    public var heard = ""
-    public var written = ""
+    public var heard = "" { didSet { if heard != oldValue { error = nil } } }
+    public var written = "" { didSet { if written != oldValue { error = nil } } }
+    /// Why the last Save was refused; gone with the next edit of either field.
     public private(set) var error: String?
 
     public init() {}
@@ -102,29 +103,18 @@ public struct RuleEdit: Equatable, Sendable {
         error = nil
     }
 
-    /// Whether to write the open row, checked on a copy of `dictionary`; false when it is refused (the row keeps its
-    /// error) or changes nothing (the row closes). The caller then writes it with `write(to:)` and closes the row.
-    public mutating func save(in dictionary: DictionaryFile) -> Bool {
-        guard row != nil else { return false }
-        var copy = dictionary
+    /// Writes the open row with `change`, which edits the dictionary as its file is now: as a new rule, or as the one it was
+    /// opened on, changed. The row then closes; refused, it stays open with its error.
+    public mutating func save(_ change: ((inout DictionaryFile) throws -> Void) throws -> Void) {
+        guard let row else { return }
+        let replacing: String? = if case .rule(let rule) = row { rule.heard } else { nil }
+        let heard = heard, written = written
         do {
-            try write(to: &copy)
+            try change { try $0.setRule(heard: heard, written: written, replacing: replacing) }
+            close()
         } catch {
             self.error = error.localizedDescription
-            return false
         }
-        guard copy != dictionary else {
-            close()
-            return false
-        }
-        error = nil
-        return true
-    }
-
-    /// The open row as a rule of `dictionary`: a new one, or the one it was opened on, changed.
-    public func write(to dictionary: inout DictionaryFile) throws {
-        let replacing: String? = if case .rule(let rule) = row { rule.heard } else { nil }
-        try dictionary.setRule(heard: heard, written: written, replacing: replacing)
     }
 
     /// After a change of the file: an open rule that is gone or changed there closes, as its edit no longer applies.

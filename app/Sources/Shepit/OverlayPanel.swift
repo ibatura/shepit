@@ -25,8 +25,8 @@ final class OverlayPanel {
     private var panel: NSPanel?
     /// The screen it appeared on: it stays there until it hides.
     private var screen: NSScreen?
-    private var ticker: Timer?
-    private var clock: Timer?
+    private var ticker: TimerBox?
+    private var clock: TimerBox?
     /// Counts the states, so a hide or a notice's end timed for one state leaves the next alone.
     private var generation = 0
     private var startedAt = Date()
@@ -45,9 +45,9 @@ final class OverlayPanel {
         model.draft = ""
         model.scales = OverlayLayout.meterScales([])
         model.time = OverlayLayout.formatElapsed(0)
-        ticker = repeating(OverlayLayout.frameSeconds) { [weak self] in self?.updateMeter() }
+        ticker = TimerBox(repeating: OverlayLayout.frameSeconds) { [weak self] in self?.updateMeter() }
         if model.showTimer {
-            clock = repeating(1) { [weak self] in
+            clock = TimerBox(repeating: 1) { [weak self] in
                 guard let self else { return }
                 self.model.time = OverlayLayout.formatElapsed(Date().timeIntervalSince(self.startedAt))
                 self.refit()
@@ -220,13 +220,9 @@ final class OverlayPanel {
         }
     }
 
-    private func repeating(_ seconds: Double, _ action: @escaping @MainActor () -> Void) -> Timer {
-        Timer.scheduledTimer(withTimeInterval: seconds, repeats: true) { _ in MainActor.assumeIsolated { action() } }
-    }
-
     private func stopTimers() {
-        ticker?.invalidate()
-        clock?.invalidate()
+        ticker?.cancel()
+        clock?.cancel()
         ticker = nil
         clock = nil
     }

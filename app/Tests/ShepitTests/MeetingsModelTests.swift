@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 @testable import Shepit
-import ShepitCore
+@testable import ShepitCore
 
 // Meetings design §6, §8: the questions, notices and choices of the Meetings section. The note and store changes themselves are tested in MeetingStoreTests.
 @MainActor
@@ -29,7 +29,7 @@ struct MeetingsModelTests {
         try Data(note.utf8).write(to: file)
         let store = MeetingStore(file: dir.appending(path: "meetings.sqlite"))
         let id = try #require(try store.add(note: file, you: "Ivan"))
-        let defaults = try #require(UserDefaults(suiteName: "meetings-model-\(UUID().uuidString)"))
+        let defaults = testDefaults()
         let model = MeetingsModel(store: store, settings: { .defaults }, defaults: defaults)
         model.reload()
         return (model, store, id, file, dir)
@@ -91,18 +91,196 @@ struct MeetingsModelTests {
         #expect(off.notice == nil && off.edits == 0)
         let remembering = { var settings = ShepitCore.Settings.defaults; settings.rememberVoices = true; return settings }()
         let on = MeetingsModel(store: store, settings: { remembering },
-                               defaults: try #require(UserDefaults(suiteName: "meetings-model-\(UUID().uuidString)")))
+                               defaults: testDefaults())
         on.reload()
         #expect(on.remembersVoices)
         await on.recogniseAgain(id)
         #expect(on.notice == .init(title: "Nobody recognised", message: "Everyone here has a name."))
     }
 
+    /// Known bugs design §5: a note added by hand with "[Olena]". Cleared, the name field used to do nothing.
+    @Test func clearingANameThatIsTheLabelMakesAPersonWithoutAName() async throws {
+        let (model, store, _, _, dir) = try rig()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let file = dir.appending(path: "hand.md")
+        try Data(note.replacingOccurrences(of: "[Person 2]", with: "[Olena]").utf8).write(to: file)
+        let id = try #require(try store.add(note: file, you: "Ivan"))
+        model.reload()
+        await model.name(id, person: "Olena", typed: "Olena")
+        #expect(model.edits == 0)
+        await model.name(id, person: "Olena", typed: "")
+        #expect(try headers(file).map { $0.prefix { $0 != "]" } } == ["[Ivan", "[Person 1", "[Person 2", "[Person 1"])
+        #expect(try store.people(id).first { $0.key == "Person 2" } == .init(key: "Person 2", name: nil))
+        #expect(try store.people(id).count == 3)
+        try store.change([try #require(try store.meeting(id))]) { try store.reset(id) }
+        #expect(try store.lines(id).map(\.current) == ["Ivan", "Person 1", "Person 2", "Person 1"]) // no way back to the label
+        await model.name(id, person: "Person 2", typed: "")
+        #expect(model.edits == 1) // it has none already
+    }
+
+    /// Locate note… (known bugs design §4.5): the same file through a link or in another letter case.
+    @Test func aNoteAnotherMeetingHasIsToldByItsFile() async throws {
+        let (model, store, id, file, dir) = try rig()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try store.rename(id, title: "Daily")
+        _ = try store.add(path: dir.appending(path: "gone.md").path, start: Date(), duration: nil, title: "Lost", app: nil, you: nil, entries: [])
+        model.reload()
+        let lost = try #require(model.meetings.first { $0.title == "Lost" }), link = dir.appending(path: "link.md")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: file)
+        for other in [file, link, dir.appending(path: "N.md")] {
+            model.notice = nil
+            model.use(other, for: lost)
+            #expect(model.notice == .init(title: "Can't use this note", message: "It is already in the list as “Daily”."), "\(other.path)")
+        }
+        let copy = dir.appending(path: "copy.md")
+        try FileManager.default.copyItem(at: file, to: copy)
+        model.notice = nil
+        model.use(copy, for: lost)
+        #expect(try model.notice == nil && store.meeting(lost.id)?.path == copy.path)
+    }
+
+    // Detect again (known bugs design §4.2)
+
+    @MainActor private struct Detector {
+        var model: MeetingsModel
+        var store: MeetingStore
+        var id: Int
+        var file: URL
+        var calls: URL
+        var dir: URL
+        func text() throws -> String { try String(contentsOf: file, encoding: .utf8) }
+        /// The kept audio, or its lines.
+        func kept(_ type: String) throws -> URL {
+            try #require(try FileManager.default.contentsOfDirectory(at: calls, includingPropertiesForKeys: nil).first { $0.pathExtension == type })
+        }
+        func page() async -> MeetingPage.Page? {
+            await model.reading?.value
+            if case .page(let page) = model.open?.content { return page } else { return nil }
+        }
+    }
+
+    /// A meeting whose call of 4 s is kept, with a line at 1 s and one at 3 s.
+    private func unplaced(_ speakers: SpeakerDetection.Detect?) async throws -> Detector {
+        let dir = FileManager.default.temporaryDirectory.appending(path: "meetings-model-\(UUID().uuidString)")
+        let calls = dir.appending(path: "failed"), file = dir.appending(path: "n.md"), audio = dir.appending(path: "call.wav")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try Data("""
+        ---
+        date: 2026-07-31
+        time: "10:00"
+        ---
+        [Participants] 2026-07-31 10:00:01
+        hi
+        [Participants] 2026-07-31 10:00:03
+        yes
+        ⚠ Speakers not detected: the speaker detection model isn't downloaded
+
+        """.utf8).write(to: file)
+        let store = MeetingStore(file: dir.appending(path: "meetings.sqlite"))
+        let id = try #require(try store.add(note: file, you: nil)), meeting = try #require(try store.meeting(id))
+        try WAV.data(samples: [Float](repeating: 0.1, count: 64_000)).write(to: audio)
+        let lines = try JSONDecoder().decode([KeptCall.Line].self, from: Data("""
+        [{"timestamp":"2026-07-31 10:00:01","order":0,"start":1,"end":2,"of":1},{"timestamp":"2026-07-31 10:00:03","order":0,"start":3,"end":4,"of":1}]
+        """.utf8))
+        try KeptCall.keep(audio, lines: lines, of: meeting.start, in: calls)
+        let model = MeetingsModel(store: store, settings: { .defaults }, speakers: { speakers }, calls: calls, defaults: testDefaults())
+        model.reload()
+        model.selection = .meeting(id)
+        return Detector(model: model, store: store, id: id, file: file, calls: calls, dir: dir)
+    }
+
+    private func turns(_ turns: SpeakerTurn...) -> SpeakerDetection.Detect {
+        { @Sendable _ in Diarization(turns: turns) }
+    }
+
+    @Test func peopleFoundAgainGetTheirLinesAndTheAudioGoes() async throws {
+        let d = try await unplaced(turns(.init(speaker: "a", start: 0, end: 2), .init(speaker: "b", start: 3, end: 4)))
+        defer { try? FileManager.default.removeItem(at: d.dir) }
+        #expect(d.model.kept.keys.contains(d.id) && d.model.canDetect)
+        #expect(await d.page()?.undetected == .noModel)
+        await d.model.detectAgain(d.id)
+        #expect(try headers(d.file) == ["[Person 1] 2026-07-31 10:00:01", "[Person 2] 2026-07-31 10:00:03"])
+        #expect(try !d.text().contains("⚠"))
+        let page = await d.page()
+        #expect(page?.undetected == nil && page?.people.map(\.key) == ["Person 1", "Person 2"])
+        #expect(d.model.kept.isEmpty && d.model.detecting == nil && d.model.notice == nil)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: d.calls.path).isEmpty)
+    }
+
+    @Test func nobodyFoundAgainSaysWhyAndKeepsTheAudio() async throws {
+        let d = try await unplaced(turns())
+        defer { try? FileManager.default.removeItem(at: d.dir) }
+        await d.model.detectAgain(d.id)
+        #expect(d.model.notice == .init(title: "People not told apart", message: "Nobody spoke long enough at a time to tell the voices apart."))
+        #expect(await d.page()?.undetected == .tooShort) // the note's reason was the missing model
+        #expect(d.model.kept.keys.contains(d.id))
+    }
+
+    @Test func detectAgainWaitsForTheModelAndForARunningTranscript() async throws {
+        let without = try await unplaced(nil), running = try await unplaced(turns(.init(speaker: "a", start: 0, end: 4)))
+        defer { for d in [without, running] { try? FileManager.default.removeItem(at: d.dir) } }
+        #expect(!without.model.canDetect)
+        running.model.setLive(LiveMeeting(state: .recording(elapsed: 1, waiting: 0)))
+        for d in [without, running] {
+            let before = try d.text()
+            await d.model.detectAgain(d.id)
+            #expect(try d.text() == before && d.model.kept.keys.contains(d.id))
+        }
+    }
+
+    @Test func peopleFoundForLinesThatChangedAreNotGuessed() async throws {
+        let d = try await unplaced(turns(.init(speaker: "a", start: 0, end: 4)))
+        defer { try? FileManager.default.removeItem(at: d.dir) }
+        // As if each second had had two lines at Stop, and one was deleted since.
+        let info = try d.kept("json")
+        try Data(String(contentsOf: info, encoding: .utf8).replacingOccurrences(of: #""of":1"#, with: #""of":2"#).utf8).write(to: info)
+        let before = try d.text()
+        await d.model.detectAgain(d.id)
+        #expect(d.model.notice?.message == "The lines have changed since the call, so the people found can't be matched to them.")
+        #expect(try d.text() == before && d.model.kept.isEmpty)
+    }
+
+    /// Given to people by hand, the call's lines need no detection: its audio goes at once.
+    @Test func theAudioGoesWhenEveryLineWasGivenToSomeone() async throws {
+        let d = try await unplaced(turns(.init(speaker: "a", start: 0, end: 4)))
+        defer { try? FileManager.default.removeItem(at: d.dir) }
+        _ = await d.page()
+        #expect(await d.model.giveToNewPerson(d.id, line: .init(timestamp: "2026-07-31 10:00:01", order: 0)) == "Person 1")
+        _ = await d.page()
+        #expect(!d.model.kept.isEmpty)
+        // Only a change takes it away, never a read: one that failed once looked like a call with no line left.
+        d.model.reload()
+        _ = await d.page()
+        #expect(!d.model.kept.isEmpty)
+        await d.model.give(d.id, line: .init(timestamp: "2026-07-31 10:00:03", order: 0), to: "Person 1")
+        #expect(await d.page()?.undetected == nil && d.model.kept.isEmpty)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: d.calls.path).isEmpty)
+    }
+
+    @Test func audioThatWentMeanwhileOrWithItsMeetingIsNotOffered() async throws {
+        let d = try await unplaced(turns(.init(speaker: "a", start: 0, end: 4)))
+        defer { try? FileManager.default.removeItem(at: d.dir) }
+        let wav = try d.kept("wav")
+        let copy = try Data(contentsOf: wav)
+        try FileManager.default.removeItem(at: wav) // the hourly cleanup
+        await d.model.detectAgain(d.id)
+        #expect(d.model.kept.isEmpty)
+        #expect(try d.text().contains("⚠"))
+        try copy.write(to: wav)
+        d.model.reload()
+        #expect(!d.model.kept.isEmpty)
+        d.model.deleteAudio(try #require(try d.store.meeting(d.id)))
+        #expect(d.model.kept.isEmpty && !FileManager.default.fileExists(atPath: wav.path))
+        try copy.write(to: wav)
+        await d.model.answer(.remove(try #require(try d.store.meeting(d.id))), yes: true)
+        #expect(!FileManager.default.fileExists(atPath: wav.path))
+    }
+
     // Paragraphs (transcript format design §5)
 
     @Test func joinLinesIsOnAtFirstAndRemembered() throws {
         let store = MeetingStore(file: FileManager.default.temporaryDirectory.appending(path: "meetings-model-\(UUID().uuidString)/m.sqlite"))
-        let defaults = try #require(UserDefaults(suiteName: "meetings-model-\(UUID().uuidString)"))
+        let defaults = testDefaults()
         let model = MeetingsModel(store: store, settings: { .defaults }, defaults: defaults)
         #expect(model.joinLines)
         model.joinLines = false
@@ -175,6 +353,7 @@ struct MeetingsModelTests {
         try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: notes.path) // no temp file, no rename
         await model.name(id, person: "Person 1", typed: "Olena")
         #expect(model.notice?.title == "Can't change n.md")
+        #expect(model.notice?.message.contains(dir.path) == false) // the title names the note
         #expect(try store.people(id).first { $0.key == "Person 1" }?.name == nil)
         #expect(try headers(locked)[1] == "[Person 1] 2026-07-31 10:00:03")
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: notes.path)
@@ -238,11 +417,12 @@ struct MeetingsModelTests {
     }
 
     // Import names design §6–7.
-    /// The sheet for a file that lines up with the rig's meeting (Person 1 and Person 2, no clear match).
+    /// The sheet for a file that lines up with the rig's meeting (Person 1 and Person 2, no clear match); its last cue makes
+    /// it long enough to check.
     private func imported(_ model: MeetingsModel, _ id: Int, in dir: URL) async throws -> NameImport.Sheet {
         model.selection = .meeting(id)
         let file = dir.appending(path: "Daily.vtt")
-        try Data("WEBVTT\n\n1\n00:00:05.000 --> 00:00:08.000\nOlena K.: hi\n".utf8).write(to: file)
+        try Data("WEBVTT\n\n1\n00:00:05.000 --> 00:00:08.000\nOlena K.: hi\n\n2\n00:01:50.000 --> 00:01:51.000\nOlena K.: bye\n".utf8).write(to: file)
         await model.importNames(from: file)
         return try #require(model.importing?.sheet)
     }

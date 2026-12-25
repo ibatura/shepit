@@ -34,6 +34,28 @@ struct SettingsModelTests {
         #expect(applied == 1)
     }
 
+    /// Known bugs design §8: a rule added by hand since the last 2-s poll is refused under the row, not at the window's top.
+    @Test func aRuleJustAddedByHandIsRefusedInItsRow() throws {
+        let file = try makeFile("{}")
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        let dictionary = file.deletingLastPathComponent().appending(path: "dictionary.json")
+        let model = SettingsModel(store: SettingsStore(file: file), dictionaryStore: DictionaryStore(file: dictionary))
+        var edit = RuleEdit(), applied = 0
+        model.onChange = { applied += 1 }
+        edit.open(nil)
+        edit.heard = "джира"
+        edit.written = "Jira"
+        try Data(#"{"replace": {"джира": "JIRA"}}"#.utf8).write(to: dictionary)
+        edit.save(model.saveRule)
+        #expect(edit.row == .new && edit.error != nil && model.lastError == nil)
+        #expect(model.dictionary.replace == ["джира": "JIRA"]) // and the list has it
+        edit.heard = "джіра"
+        model.changeDictionary { try $0.setRule(heard: "", written: "") } // an error at the window's top
+        #expect(model.lastError != nil)
+        edit.save(model.saveRule)
+        #expect(edit.row == nil && model.dictionary.replace == ["джира": "JIRA", "джіра": "Jira"] && applied == 3 && model.lastError == nil)
+    }
+
     @Test func hotkeysAreWrittenInTheFileFormat() throws {
         let file = try makeFile("{}")
         defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
@@ -226,10 +248,8 @@ struct SettingsModelTests {
     }
 
     @Test func theWindowRemembersItsSections() throws {
-        let name = "shepit-test-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: name))
-        defer { defaults.removePersistentDomain(forName: name) }
-        let store = MeetingStore(file: FileManager.default.temporaryDirectory.appending(path: "\(name).sqlite")) // never written
+        let defaults = testDefaults()
+        let store = MeetingStore(file: FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).sqlite")) // never written
         func navigation() -> WindowNavigation {
             WindowNavigation(meetings: MeetingsModel(store: store, settings: { .defaults }, defaults: defaults),
                              people: PeopleModel(store: store, settings: { .defaults }, defaults: defaults), defaults: defaults)

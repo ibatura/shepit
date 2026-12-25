@@ -92,6 +92,32 @@ struct DictionaryTests {
         #expect(result.fired == ["pool", "Kuber", "pool"])
     }
 
+    /// Known bugs design §8: a rule's word in small letters took a sentence's capital away.
+    @Test(arguments: [
+        ("Коміт готовий. Коміт тут! Коміт? Коміт… Коміт", "Commit готовий. Commit тут! Commit? Commit… Commit"),
+        ("«Коміт» готовий", "«Commit» готовий"), ("Роблю Коміт, потім коміт", "Роблю commit, потім commit"), ("коміт. коміт", "commit. commit"),
+        ("Гітхаб упав. Айфон теж", "GitHub упав. iPhone теж"), ("Пул реквест відкрито", "Pull request відкрито"),
+    ]) func aSentenceKeepsItsCapital(text: String, result: String) {
+        let rules = ["коміт": "commit", "гітхаб": "GitHub", "айфон": "iPhone", "пул реквест": "pull request"]
+        #expect(replace(text, rules) == result)
+        #expect(DictionaryRules.applyReplacements(text, rules).fired.allSatisfy(rules.values.contains)) // as the rule has it
+    }
+
+    /// Known bugs design §8: only a hand edit of the file makes these.
+    @Test func aHandEditedFileHasEachTermOnceAndTwinRulesAreOne() throws {
+        let (dictionary, errors) = validateDictionary(["terms": ["GitHub", "Jira", "GitHub"], "dropPhrases": ["а", "а"]])
+        #expect(errors.isEmpty && dictionary?.terms == ["GitHub", "Jira"] && dictionary?.dropPhrases == ["а"])
+        let twins = DictionaryFile(terms: [], replace: ["Foo": "Bar", "foo": "Baz", "x": "y"], dropPhrases: [])
+        var edited = twins
+        try edited.setRule(heard: "Foo", written: "Qux", replacing: "Foo")
+        #expect(edited.replace == ["foo": "Qux", "x": "y"])
+        edited = twins
+        try edited.setRule(heard: "fool", written: "Bar", replacing: "Foo") // another phrase now: the twin stays
+        #expect(edited.replace == ["fool": "Bar", "foo": "Baz", "x": "y"])
+        #expect(throws: DictionaryStoreError.ruleExists("X")) { try edited.setRule(heard: "X", written: "z", replacing: "foo") }
+        #expect(throws: DictionaryStoreError.ruleExists("foo")) { try edited.setRule(heard: "foo", written: "z") }
+    }
+
     // stripHallucinations
 
     @Test func dropsOutputThatIsEntirelyAKnownPhrase() {

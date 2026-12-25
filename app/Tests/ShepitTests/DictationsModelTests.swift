@@ -44,7 +44,7 @@ struct DictationsModelTests {
         var model: DictationsModel?
         let store = DictationStore(file: file) { model?.changed($0) }
         for i in 0..<count { try store.add(text: "entry \(i)", app: nil, at: start.addingTimeInterval(Double(i) * apart)) }
-        let defaults = try defaults()
+        let defaults = testDefaults()
         defaults.set("all", forKey: "dictationsPeriod")
         var search: DictationsModel.Search?
         if let hold {
@@ -72,10 +72,6 @@ struct DictationsModelTests {
         model.lines.compactMap { if case .day(let day) = $0 { day.title } else { nil } }
     }
 
-    private func defaults() throws -> UserDefaults {
-        try #require(UserDefaults(suiteName: "dictations-model-\(UUID().uuidString)"))
-    }
-
     @Test func aPeriodListsOnlyItsDictationsAndIsRemembered() throws {
         let dir = FileManager.default.temporaryDirectory.appending(path: "dictations-model-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -84,7 +80,7 @@ struct DictationsModelTests {
         try store.add(text: "old", app: nil, at: now.addingTimeInterval(-40 * 86_400))
         try store.add(text: "this week", app: nil, at: now.addingTimeInterval(-3 * 86_400))
         try store.add(text: "now", app: nil, at: now)
-        let defaults = try defaults()
+        let defaults = testDefaults()
         let model = DictationsModel(store: store, defaults: defaults)
         #expect(model.period == .preset(.month))
         model.reload()
@@ -412,7 +408,7 @@ struct DictationsModelTests {
         let file = dir.appending(path: "dictations.sqlite")
         let store = DictationStore(file: file)
         try store.add(text: "entry", app: nil, at: start)
-        let model = DictationsModel(store: store, defaults: try defaults(), search: { query, range in
+        let model = DictationsModel(store: store, defaults: testDefaults(), search: { query, range in
             guard query != "fails" else { throw Failed() }
             return try await DictationStore.search(query, in: file, range: range)
         }, pause: .zero)

@@ -110,6 +110,9 @@ public enum MenuModel {
         if view.microphoneDenied {
             problems.append(MenuItem(title: "⚠ Microphone access denied — click to open Settings", action: .grantMicrophone))
         }
+        if view.microphoneNotAsked {
+            problems.append(MenuItem(title: "⚠ Shepit hasn't asked for the microphone yet — click to allow", action: .grantMicrophone))
+        }
         var meeting = view.meeting.flatMap { meetingLine($0.state, title: $0.title, language: $0.language) }.map { [MenuItem(verbatim: $0, enabled: false)] } ?? []
         meeting.append(meetingItem(view))
         if let state = view.meeting?.state, state.isActive, let language = view.meeting?.language {
