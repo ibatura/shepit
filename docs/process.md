@@ -10,9 +10,11 @@ idea → future-ideas.md → spec → plan → plan review → branch → tasks 
 
 ## 1. Ideas
 
-- Every idea of the author's goes to `docs/future-ideas.md` under "New ideas", with its date, even when it is not for now.
-- The build order is its "Planned, in this order" list and "Next" there. Read it before planning.
-- What is set aside goes under "Set aside", with why. What a finished part leaves goes under "<Part>: left open".
+- Every idea of the author's goes to `docs/future-ideas.md`, with its date, even when it is not for now: to "Not sorted yet", or to the place in the order the author gives it. It gets a card of the same name on the author's backlog page.
+- **A task is called by its name,** never by its place: names don't change, the order does (the author, 2026-12-18; the numbers made every new order an edit of the whole file).
+- The build order is "Next" there. The author sorts on the page; the shared session (§10) copies the order into "Next" before a task starts, not after every move.
+- What is set aside goes under "Set aside", with why.
+- **A finished task leaves the file:** its section and its line in the list go, and what it left open goes to "Left open", under the part's name. What it did is in `CHANGELOG.md`, its spec and its plan.
 
 ## 2. Spec
 
@@ -68,7 +70,7 @@ On a branch of its own (never on `main`), one task at a time:
 
 ## 5. End of branch
 
-1. **Docs:** the README; `examples/settings.json` when keys changed; the part's manual checks in `docs/manual-test-checklist.md`; `docs/future-ideas.md` (the item built, "<Part>: left open"); the part in `docs/architecture.md`. `CLAUDE.md` changes only when a rule or a pointer changes, never for the state of the work.
+1. **Docs:** the README; `examples/settings.json` when keys changed; the part's manual checks in `docs/manual-test-checklist.md`; `docs/future-ideas.md` (the task leaves it, §1); the part in `docs/architecture.md`. `CLAUDE.md` changes only when a rule or a pointer changes, never for the state of the work.
 2. **Reviews of the whole branch** (`git diff main...HEAD`), in one round with one pick (the author, 2026-12-18). The task reviews of §4 stay as they are.
    1. Once the docs are done, Claude spawns the **code reviewer**, the **everyday reviewer** and, where the branch touches what it looks at, the **security reviewer** (§7) at the same time, without waiting to be asked. A reviewer left out is named in Progress with why. In the same message it asks the author to run `/thermo-nuclear-code-quality-review`; only the author can start it.
    2. When all of them have reported, Claude shows the author one numbered list, by review, most severe first, with its opinion on each finding (fix it or leave it, and why). A review that ends earlier gets no list of its own, and a point two reviews found is listed once.
@@ -122,10 +124,10 @@ Each agent's brief is a file in `.claude/agents/`, with its model, effort and to
 | What | Where |
 |---|---|
 | What every session needs, and only what stays true from one branch to the next | `CLAUDE.md` |
-| Where the work stands: what is merged, what is built now, what comes next | `docs/future-ideas.md` ("Next"), and the plan's Progress for the part being built |
+| Where the work stands | What is merged: `CHANGELOG.md`. What is built now and what comes next: `docs/future-ideas.md` ("Next"), and the plan's Progress for the part being built |
 | This process | `docs/process.md`; the agents' briefs: `.claude/agents/` |
 | How the code fits together | `docs/architecture.md` |
-| Ideas, the build order, left open, set aside | `docs/future-ideas.md` |
+| Ideas, the build order, left open, set aside | `docs/future-ideas.md`; the author sorts the same tasks on their backlog page |
 | Designs | `docs/features/specs/` |
 | Plans and their progress | `docs/features/plans/` |
 | Manual checks and their results | `docs/manual-test-checklist.md` |
