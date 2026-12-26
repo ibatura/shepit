@@ -78,7 +78,7 @@ Above the rows, one line for someone who has never seen Shepit: "Shepit types wh
 | 3 Microphone | Never asked: "So Shepit can hear you", Allow… asks macOS. Allowed: ticked. Refused: "Refused. Turn Shepit on in System Settings", Open… goes to that page |
 | 4 Accessibility | "To put the text where the cursor is. Without it the text waits on the clipboard", Allow… asks macOS and opens that page. Allowed: ticked, by itself within 2 seconds |
 
-**Try it,** under the rows: "Press ⌥Space, say something, and press it again. It works the same in any app", the hotkey with its Change (the recorder from Settings, with its warnings about a hotkey that is taken), and a text field.
+**Try it,** under the rows: "Press ⌥Space, say something, and press it again. It works the same in any app.", the hotkey with its Change (the recorder from Settings, with its warnings about a hotkey that is taken), and a text field.
 
 - The sentence names the hotkey as it is set, and in Hold mode says to hold the key and let it go.
 - Under it, for a hotkey that does nothing: "Nothing happens? Another app may use these keys: change them here." macOS doesn't tell Shepit about that. What it does tell, that the keys couldn't be taken, is shown in orange, as in Settings → Hotkeys.
@@ -142,7 +142,7 @@ The pages are a list in `ShepitCore`, and a page's rows are its view. A new sett
 
 **Home, "Needs attention".**
 
-- **The setup isn't finished:** the dictation model is missing, or macOS was never asked for the microphone. One row says so in place of the rows for the models, the microphone and Accessibility: "Shepit isn't ready yet", under it what is missing in plain words ("The speech model isn't downloaded · the microphone isn't allowed"), and "Finish setting up", which opens the wizard.
+- **The setup isn't finished:** the dictation model is missing, or macOS was never asked for the microphone. One row says so in place of the rows for the models, the microphone and Accessibility: "Shepit isn't ready yet", under it what is missing in plain words ("The speech model isn't downloaded · The microphone isn't allowed"), and "Finish setting up", which opens the wizard.
 - **Otherwise the rows are today's:** a refused microphone, no Accessibility and a missing model for another job each have their own button, one click from the cure.
 - While the model downloads, the row says "The speech model is downloading: 40%".
 

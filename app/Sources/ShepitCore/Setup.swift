@@ -11,6 +11,11 @@ public enum SetupPage: CaseIterable, Sendable {
         case .privacy: String(localized: "Privacy")
         }
     }
+
+    /// The page after this one; nil after the last.
+    public var next: SetupPage? { Self.allCases[(place + 1)...].first }
+    public var previous: SetupPage? { Self.allCases[..<place].last }
+    private var place: Int { Self.allCases.firstIndex(of: self)! }
 }
 
 /// The setup's first page as data: what dictation needs, and whether it can be tried (first-run wizard design §4.1, §5).
@@ -43,8 +48,8 @@ public struct Setup: Equatable, Sendable {
         return Setup(
             rows: [model(view), microphone(view), accessibility(view)],
             howToTry: view.settings.mode == "hold"
-                ? String(localized: "Hold \(hotkey), say something, and let it go. It works the same in any app")
-                : String(localized: "Press \(hotkey), say something, and press it again. It works the same in any app"),
+                ? String(localized: "Hold \(hotkey), say something, and let it go. It works the same in any app.")
+                : String(localized: "Press \(hotkey), say something, and press it again. It works the same in any app."),
             tryBlocked: view.dictationModelMissing ? String(localized: "You can try it as soon as the model is downloaded")
                 : view.microphoneDenied || view.microphoneNotAsked ? String(localized: "You can try it as soon as the microphone is allowed") : nil,
             hotkeyProblem: view.hotkeyProblem)

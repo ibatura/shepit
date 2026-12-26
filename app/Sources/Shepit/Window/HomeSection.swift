@@ -17,7 +17,14 @@ struct HomeSection: View {
                 Section("Needs attention") {
                     ForEach(home.warnings, id: \.text) { warning in
                         HStack {
-                            Label(warning.text, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                            Label {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(warning.text).foregroundStyle(.orange)
+                                    if let detail = warning.detail { Text(detail).font(.caption).foregroundStyle(.secondary).monospacedDigit() }
+                                }
+                            } icon: {
+                                Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange)
+                            }
                             Spacer()
                             if let button = warning.button { self.button(button) }
                         }

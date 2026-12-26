@@ -84,9 +84,9 @@ struct SetupTests {
         #expect(setup { ready(&$0); $0.microphoneNotAsked = true }.tryBlocked == "You can try it as soon as the microphone is allowed")
         #expect(setup { ready(&$0); $0.microphoneDenied = true }.tryBlocked == "You can try it as soon as the microphone is allowed")
         #expect(setup { ready(&$0); $0.meetingModels = []; $0.accessibilityGranted = false }.tryBlocked == nil) // dictation needs neither
-        #expect(setup().howToTry == "Press ⌥Space, say something, and press it again. It works the same in any app")
+        #expect(setup().howToTry == "Press ⌥Space, say something, and press it again. It works the same in any app.")
         let other = setup { $0.settings.mode = "hold"; $0.settings.hotkey = Hotkey(mods: ["ctrl", "cmd"], key: "f5"); $0.hotkeyProblem = "taken" }
-        #expect(other.howToTry == "Hold ⌃⌘F5, say something, and let it go. It works the same in any app" && other.hotkeyProblem == "taken")
+        #expect(other.howToTry == "Hold ⌃⌘F5, say something, and let it go. It works the same in any app." && other.hotkeyProblem == "taken")
     }
 
     @Test func itOpensByItselfOnce() throws {

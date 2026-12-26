@@ -18,6 +18,9 @@ struct GeneralSection: View {
             Hinted(hint: "Start / done / error sounds") {
                 Toggle("Sounds", isOn: model.binding("sounds", \.sounds))
             }
+            Hinted(hint: "The pages of the first start: the speech model, permissions, calls, what Shepit keeps") {
+                LabeledContent("Set up Shepit") { Button("Open…") { actions.perform(.openSetup) } }
+            }
         }
         Section("Files") {
             HStack {
@@ -87,6 +90,8 @@ struct ShortcutField: View {
     let actions: WindowActions
     /// Why a recorded shortcut can't be used, or nil when it can.
     var refuse: (Hotkey) -> String? = { _ in nil }
+    /// Its button says Change, beside the keys, for someone who has never seen one.
+    var saysChange = false
     /// Set for a shortcut that may be absent: shows Remove.
     var onRemove: (() -> Void)?
     let onChange: (Hotkey) -> Void
@@ -97,10 +102,11 @@ struct ShortcutField: View {
         LabeledContent {
             HStack {
                 if let problem { Text(problem).foregroundStyle(.orange).font(.caption) }
-                Button(monitor == nil ? label : String(localized: "Press keys… (click to stop)")) {
+                if saysChange { Text(label).fontWeight(.medium) }
+                Button(monitor != nil ? String(localized: "Press keys… (click to stop)") : saysChange ? String(localized: "Change") : label) {
                     monitor == nil ? start() : stop()
                 }
-                .frame(minWidth: 150)
+                .frame(minWidth: saysChange ? nil : 150)
                 if let onRemove, hotkey != nil, monitor == nil { Button("Remove", action: onRemove) }
             }
         } label: {

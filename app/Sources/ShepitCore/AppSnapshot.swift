@@ -12,6 +12,8 @@ public enum AppAction: Equatable, Sendable {
     case openSettings
     /// Settings → Engines and models, where a missing model is downloaded.
     case openModels
+    /// The first-run setup, on its first page (first-run wizard design §7.2).
+    case openSetup
     /// Every model the settings need and this Mac lacks (`AppSnapshot.missing`); after a break it goes on.
     case downloadModels
     case cancelDownload

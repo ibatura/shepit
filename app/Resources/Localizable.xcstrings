@@ -1355,6 +1355,16 @@
         }
       }
     },
+    "Accessibility isn't allowed" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доступність не дозволено"
+          }
+        }
+      }
+    },
     "Accessibility not granted (needed to paste)" : {
       "localizations" : {
         "uk" : {
@@ -2125,6 +2135,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Посередині"
+          }
+        }
+      }
+    },
+    "Change" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Змінити"
           }
         }
       }
@@ -3213,6 +3233,26 @@
         }
       }
     },
+    "Finish setting up" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завершити підготовку"
+          }
+        }
+      }
+    },
+    "Finish setting up…" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завершити підготовку…"
+          }
+        }
+      }
+    },
     "Finishing" : {
       "localizations" : {
         "uk" : {
@@ -3559,12 +3599,12 @@
         }
       }
     },
-    "Hold %@, say something, and let it go. It works the same in any app" : {
+    "Hold %@, say something, and let it go. It works the same in any app." : {
       "localizations" : {
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Утримуйте %@, скажіть щось і відпустіть. Так само це працює в будь-якій програмі"
+            "value" : "Утримуйте %@, скажіть щось і відпустіть. Так само це працює в будь-якій програмі."
           }
         }
       }
@@ -3585,6 +3625,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Головна"
+          }
+        }
+      }
+    },
+    "Hotkey" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Гаряча клавіша"
           }
         }
       }
@@ -3963,6 +4013,16 @@
         }
       }
     },
+    "Language you dictate in" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мова, якою ви диктуєте"
+          }
+        }
+      }
+    },
     "Language: %@" : {
       "localizations" : {
         "uk" : {
@@ -4059,6 +4119,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Останній рік"
+          }
+        }
+      }
+    },
+    "Later" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пізніше"
           }
         }
       }
@@ -5209,6 +5279,16 @@
         }
       }
     },
+    "Nothing happens? Another app may use these keys: change them here." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нічого не відбувається? Можливо, ці клавіші зайняла інша програма: змініть їх тут."
+          }
+        }
+      }
+    },
     "Nothing in %@." : {
       "localizations" : {
         "uk" : {
@@ -5713,12 +5793,12 @@
         }
       }
     },
-    "Press %@, say something, and press it again. It works the same in any app" : {
+    "Press %@, say something, and press it again. It works the same in any app." : {
       "localizations" : {
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Натисніть %@, скажіть щось і натисніть ще раз. Так само це працює в будь-якій програмі"
+            "value" : "Натисніть %@, скажіть щось і натисніть ще раз. Так само це працює в будь-якій програмі."
           }
         }
       }
@@ -6509,6 +6589,16 @@
         }
       }
     },
+    "Set up Shepit" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підготовка Shepit"
+          }
+        }
+      }
+    },
     "Settings" : {
       "localizations" : {
         "uk" : {
@@ -6539,12 +6629,12 @@
         }
       }
     },
-    "Shepit hasn't asked for the microphone yet" : {
+    "Shepit isn't ready yet" : {
       "localizations" : {
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shepit ще не просив доступу до мікрофона"
+            "value" : "Shepit ще не готовий"
           }
         }
       }
@@ -6615,6 +6705,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shepit починає транскрипт, коли починається дзвінок, або за правилом для назви дзвінка"
+          }
+        }
+      }
+    },
+    "Shepit types what you say, in any app, and writes down your calls. Everything stays on this Mac." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shepit друкує те, що ви кажете, у будь-якій програмі й записує ваші дзвінки текстом. Усе лишається на цьому Mac."
           }
         }
       }
@@ -7428,6 +7528,16 @@
         }
       }
     },
+    "The microphone isn't allowed" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мікрофон не дозволено"
+          }
+        }
+      }
+    },
     "The note stays. Names given here and Reset people are lost; Add notes… adds the note again with the labels it has." : {
       "localizations" : {
         "uk" : {
@@ -7444,6 +7554,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Нотатку перемістили, перейменували або видалили:"
+          }
+        }
+      }
+    },
+    "The pages of the first start: the speech model, permissions, calls, what Shepit keeps" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сторінки першого запуску: модель мовлення, дозволи, дзвінки, що Shepit зберігає"
           }
         }
       }
@@ -7474,6 +7594,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Модель визначення мовців не завантажено."
+          }
+        }
+      }
+    },
+    "The speech model is downloading: %@" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Модель мовлення завантажується: %@"
           }
         }
       }
@@ -7732,6 +7862,16 @@
         }
       }
     },
+    "To do" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ще не зроблено"
+          }
+        }
+      }
+    },
     "To put the text where the cursor is. Without it the text waits on the clipboard" : {
       "localizations" : {
         "uk" : {
@@ -7758,6 +7898,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Щоб почати транскрипт, завантажте модель: «Завантажити…» вище"
+          }
+        }
+      }
+    },
+    "To start a transcript, finish setting up: the button above" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Щоб почати транскрипт, завершіть підготовку: кнопка вище"
           }
         }
       }
@@ -7929,6 +8079,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Спробувати ще раз"
+          }
+        }
+      }
+    },
+    "Try it" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спробуйте"
           }
         }
       }
@@ -8489,6 +8649,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ваша частка: ваші слова від усіх слів у зустрічах. Люди: голоси, які розрізнило визначення мовців, і ви."
+          }
+        }
+      }
+    },
+    "Your text will be here" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тут зʼявиться ваш текст"
           }
         }
       }
@@ -9144,6 +9314,24 @@
         }
       }
     },
+    "setup.next" : {
+      "comment" : "To the setup's next page",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Next"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Далі"
+          }
+        }
+      }
+    },
     "the correct spelling is empty" : {
       "localizations" : {
         "uk" : {
@@ -9327,16 +9515,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "⚠ Не завантажено — %@"
-          }
-        }
-      }
-    },
-    "⚠ Shepit hasn't asked for the microphone yet — click to allow" : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "⚠ Shepit ще не просив доступу до мікрофона — натисніть, щоб дозволити"
           }
         }
       }

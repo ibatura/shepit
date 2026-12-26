@@ -12,6 +12,14 @@ enum Paster {
     static let keyV: CGKeyCode = 9 // physical V; works in the Ukrainian layout too (where it types «м»)
     static let keyC: CGKeyCode = 8
 
+    /// The field of Shepit's own window a dictation goes into, with no clipboard and no Accessibility (first-run wizard
+    /// design §4.1): the one with the cursor, when Shepit is in front (`active`) and the dictation began there, or goes
+    /// wherever the person is now. nil: it is pasted.
+    static func ownField(active: Bool, beganHere: Bool, refocus: Bool, responder: NSResponder?) -> NSTextView? {
+        guard active, beganHere || !refocus, let field = responder as? NSTextView, field.isEditable else { return nil }
+        return field
+    }
+
     static func paste(_ text: String, into app: AppRef?, refocus: Bool, restoreClipboard: Bool) async -> PasteOutcome {
         let pasteboard = NSPasteboard.general
         guard AXIsProcessTrusted() else {

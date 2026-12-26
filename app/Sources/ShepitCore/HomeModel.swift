@@ -10,6 +10,7 @@ public struct Home: Equatable, Sendable {
 
     public struct Warning: Equatable, Sendable {
         public var text: String
+        public var detail: String?
         /// nil: nothing to press.
         public var button: Button?
     }
@@ -72,28 +73,39 @@ public enum HomeModel {
 
     private static func warnings(_ view: AppSnapshot) -> [Home.Warning] {
         var warnings = view.hotkeyProblem.map { [Home.Warning(text: $0)] } ?? []
-        if !view.accessibilityGranted {
-            warnings.append(Home.Warning(text: String(localized: "Accessibility not granted (needed to paste)"),
-                                         button: Home.Button(title: String(localized: "Allow…"), action: .grantAccessibility)))
-        }
-        if view.microphoneDenied {
-            warnings.append(Home.Warning(text: String(localized: "Microphone access denied"),
-                                         button: Home.Button(title: String(localized: "Open System Settings"), action: .grantMicrophone)))
-        }
-        if view.microphoneNotAsked {
-            warnings.append(Home.Warning(text: String(localized: "Shepit hasn't asked for the microphone yet"),
-                                         button: Home.Button(title: String(localized: "Allow…"), action: .grantMicrophone)))
-        }
         let missing = missingModels(view)
-        if !missing.models.isEmpty {
-            warnings.append(Home.Warning(text: String(localized: "Not downloaded: \(missing.models.joined(separator: ", "))"),
-                                         button: Home.Button(title: String(localized: "Download…"), action: .openModels)))
+        if view.setupUnfinished {
+            warnings.append(Home.Warning(text: String(localized: "Shepit isn't ready yet"), detail: unfinished(view),
+                                         button: Home.Button(title: String(localized: "Finish setting up"), action: .openSetup)))
+        } else {
+            if !view.accessibilityGranted {
+                warnings.append(Home.Warning(text: String(localized: "Accessibility not granted (needed to paste)"),
+                                             button: Home.Button(title: String(localized: "Allow…"), action: .grantAccessibility)))
+            }
+            if view.microphoneDenied {
+                warnings.append(Home.Warning(text: String(localized: "Microphone access denied"),
+                                             button: Home.Button(title: String(localized: "Open System Settings"), action: .grantMicrophone)))
+            }
+            if !missing.models.isEmpty {
+                warnings.append(Home.Warning(text: String(localized: "Not downloaded: \(missing.models.joined(separator: ", "))"),
+                                             button: Home.Button(title: String(localized: "Download…"), action: .openModels)))
+            }
         }
         if !missing.apple.isEmpty {
             warnings.append(Home.Warning(text: String(localized: "Apple Speech needs macOS 26 (\(missing.apple.joined(separator: ", ")))"),
                                          button: Home.Button(title: String(localized: "Choose another…"), action: .openModels)))
         }
         return warnings
+    }
+
+    /// What the setup's first page still waits for: its rows without a tick, in a line.
+    private static func unfinished(_ view: AppSnapshot) -> String {
+        let percent = view.missing.contains(where: view.isDownloading) ? view.download?.percent : nil
+        return [
+            view.missing.isEmpty ? nil : percent.map { String(localized: "The speech model is downloading: \($0)") } ?? String(localized: "The speech model isn't downloaded"),
+            view.microphoneNotAsked || view.microphoneDenied ? String(localized: "The microphone isn't allowed") : nil,
+            view.accessibilityGranted ? nil : String(localized: "Accessibility isn't allowed"),
+        ].compactMap { $0 }.joined(separator: " · ")
     }
 
     /// Each missing model once with its jobs ("whisper.cpp large-v3 (Dictation, Live draft)", "Silero VAD (Voice detection)"),
@@ -116,7 +128,8 @@ public enum HomeModel {
         let engine = view.settings.engine(for: .meetings)
         if engine.engine == .apple, !view.downloaded.contains(engine) { return String(localized: "To start a transcript, \(missing)") } // no Download… cures it
         let models = view.missing.filter { [.engine(engine), .meeting(.vad)].contains($0) }
-        return models.allSatisfy(view.isDownloading) ? String(localized: "To start a transcript, wait until the model is downloaded")
+        if models.allSatisfy(view.isDownloading) { return String(localized: "To start a transcript, wait until the model is downloaded") }
+        return view.setupUnfinished ? String(localized: "To start a transcript, finish setting up: the button above")
             : String(localized: "To start a transcript, download the model: Download… above")
     }
 

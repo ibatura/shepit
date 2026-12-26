@@ -3,6 +3,7 @@ import Testing
 @testable import ShepitCore
 
 private let turbo = EngineChoice(engine: .whispercpp, model: "large-v3-turbo")
+private let parakeet = EngineChoice(engine: .parakeet, model: "parakeet-tdt-0.6b-v3")
 private let kit = EngineChoice(engine: .whisperkit, model: "large-v3")
 
 private func home(_ change: (inout AppSnapshot) -> Void = { _ in }) -> Home {
@@ -41,10 +42,28 @@ struct HomeModelTests {
             Home.Warning(text: "Accessibility not granted (needed to paste)", button: .init(title: "Allow…", action: .grantAccessibility)),
             Home.Warning(text: "Microphone access denied", button: .init(title: "Open System Settings", action: .grantMicrophone)),
         ])
-        // Never asked: it isn't in System Settings' list yet, so Shepit asks (known bugs design §7).
-        #expect(home { $0.microphoneNotAsked = true }.warnings == [
-            Home.Warning(text: "Shepit hasn't asked for the microphone yet", button: .init(title: "Allow…", action: .grantMicrophone)),
-        ])
+    }
+
+    // First-run wizard design §6.
+    @Test func anUnfinishedSetupIsOneRowInPlaceOfTheOthers() {
+        let button = Home.Button(title: "Finish setting up", action: .openSetup)
+        func row(_ change: @escaping (inout AppSnapshot) -> Void) -> Home.Warning? {
+            let warnings = home(change).warnings
+            #expect(warnings.count == 1)
+            return warnings.first
+        }
+        // Never asked: it isn't in System Settings' list yet, so the setup asks (known bugs design §7).
+        #expect(row { $0.microphoneNotAsked = true } == Home.Warning(text: "Shepit isn't ready yet", detail: "The microphone isn't allowed", button: button))
+        #expect(row { $0.downloaded = []; $0.meetingModels = [] }
+            == Home.Warning(text: "Shepit isn't ready yet", detail: "The speech model isn't downloaded", button: button))
+        #expect(row { $0.downloaded = []; $0.microphoneDenied = true; $0.accessibilityGranted = false }?.detail
+            == "The speech model isn't downloaded · The microphone isn't allowed · Accessibility isn't allowed")
+        var download = ModelDownload([.engine(turbo), .meeting(.vad)])
+        download.came(.init(received: 665_000_000), of: .engine(turbo))
+        #expect(row { $0.downloaded = []; $0.download = download }?.detail == "The speech model is downloading: 40%")
+        // What the setup can't cure keeps its row.
+        #expect(home { $0.microphoneNotAsked = true; $0.hotkeyProblem = "Hotkey taken" }.warnings.map(\.text) == ["Hotkey taken", "Shepit isn't ready yet"])
+        #expect(home { $0.downloaded = [] }.meeting.hint == "To start a transcript, finish setting up: the button above")
     }
 
     // Settings review design §5: a model a job uses that isn't on this Mac.
@@ -53,7 +72,9 @@ struct HomeModelTests {
         let warnings = home { $0.settings.engines[.meetings] = kit; $0.meetingModels = [.diarization] }.warnings
         #expect(warnings == [Home.Warning(text: "Not downloaded: WhisperKit large-v3 (Meetings), Silero VAD (Voice detection)",
                                           button: .init(title: "Download…", action: .openModels))])
-        #expect(home { $0.downloaded = [] }.warnings.map(\.text) == ["Not downloaded: whisper.cpp large-v3-turbo (Dictation, Live draft, Meetings)"])
+        // One model of two jobs, once.
+        let two = home { $0.downloaded = [parakeet]; $0.settings.engines[.dictation] = parakeet }.warnings
+        #expect(two.map(\.text) == ["Not downloaded: whisper.cpp large-v3-turbo (Live draft, Meetings)"])
         #expect(home { $0.meetingModels = [.vad] }.warnings.map(\.text) == ["Not downloaded: pyannote + WeSpeaker (Speaker detection)"])
         // The live draft's model only while the live draft is on.
         #expect(home { $0.settings.engines[.preview] = kit; $0.settings.livePreview = false }.warnings.isEmpty)
@@ -127,7 +148,7 @@ struct HomeModelTests {
         let missing = "download the model: Download… above" // the button on the same page
         #expect(home { $0.meetingModels = [.diarization] }.meeting
             == Home.MeetingRow(title: "No call right now", hint: "To start a transcript, \(missing)", button: .init(title: "Start transcript")))
-        #expect(home { $0.downloaded = []; $0.call = CallOffer.Current(name: nil, app: .zoom) }.meeting
+        #expect(home { $0.settings.engines[.meetings] = kit; $0.call = CallOffer.Current(name: nil, app: .zoom) }.meeting
             == Home.MeetingRow(title: "Zoom call", hint: "To start a transcript, \(missing)", button: .init(title: "Start transcript")))
         #expect(home { $0.meetingModels = []; $0.call = CallOffer.Current(name: "Weekly sync", app: .teams) }.meeting.hint
             == "Teams · To start a transcript, \(missing)")
@@ -137,7 +158,8 @@ struct HomeModelTests {
             home { $0.downloaded = []; $0.meetingModels = [.diarization]; $0.download = ModelDownload(downloading) }.meeting.hint
         }
         #expect(hint(downloading: [.engine(turbo), .meeting(.vad)]) == "To start a transcript, wait until the model is downloaded")
-        #expect(hint(downloading: [.engine(turbo)]) == "To start a transcript, \(missing)") // voice detection isn't on its way
+        // Voice detection isn't on its way; dictation's model isn't here either, so the button above is the setup's.
+        #expect(hint(downloading: [.engine(turbo)]) == "To start a transcript, finish setting up: the button above")
         // There is no Download… for Apple Speech on a macOS without it.
         #expect(home { $0.settings.engines[.meetings] = EngineChoice(engine: .apple, model: ""); $0.meetingModels = [] }.meeting.hint
             == "To start a transcript, download the model in Settings")

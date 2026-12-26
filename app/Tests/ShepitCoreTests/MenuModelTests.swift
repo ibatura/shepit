@@ -147,8 +147,11 @@ struct MenuModelTests {
         let items = MenuModel.build(view { $0.accessibilityGranted = false; $0.microphoneDenied = true })
         #expect(items[0].action == .grantAccessibility)
         #expect(items[1].action == .grantMicrophone)
-        let notAsked = MenuModel.build(view { $0.microphoneNotAsked = true })
-        #expect(notAsked[0].title == "⚠ Shepit hasn't asked for the microphone yet — click to allow" && notAsked[0].action == .grantMicrophone)
+        // First-run wizard design §6: one item for all the setup has.
+        for unfinished in [view { $0.microphoneNotAsked = true; $0.accessibilityGranted = false }, view { $0.downloaded = []; $0.microphoneDenied = true }] {
+            let items = MenuModel.build(unfinished)
+            #expect(items[0].title == "Finish setting up…" && items[0].action == .openSetup && items[1] == .separator)
+        }
     }
 
     @Test func actionItemsCarryTheirActions() {

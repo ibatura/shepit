@@ -14,6 +14,14 @@ struct MainView: View {
     @FocusState private var focusedList: Bool?
 
     var body: some View {
+        if let page = navigation.setup {
+            SetupView(model: model, actions: actions, live: live, navigation: navigation, page: page)
+        } else {
+            split
+        }
+    }
+
+    private var split: some View {
         NavigationSplitView(columnVisibility: Binding(get: { navigation.sidebarCollapsed ? .detailOnly : .all },
                                                       set: { collapse($0 == .detailOnly) })) { // the divider dragged
             // The card and Home read `live` themselves: the meeting clock then redraws them, not the whole window.
@@ -179,7 +187,7 @@ private struct RecordingDot: View {
 }
 
 /// settings.json errors (controls are read-only until the file is fixed) and refused writes.
-private struct ProblemBanner: View {
+struct ProblemBanner: View {
     let model: SettingsModel
     let actions: WindowActions
 

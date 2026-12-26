@@ -107,6 +107,7 @@ final class AppHost: ControllerHost {
             process: { [unowned self] in DictionaryRules.process($0, self.dictionaryStore.dictionary).text },
             onText: { [unowned self] in self.panel.preview($0) }))
         lookUpModels() // before the icon: it shows whether there is one
+        let setsUp = beginFirstSetup()
         menu = MenuController(view: { [unowned self] in self.gatherLookups(); return self.snapshot() }, icon: { [unowned self] in self.snapshot() },
                               perform: { [unowned self] in self.perform($0) })
         hotkeys.onDictationDown = { [unowned self] in self.controller.hotkeyDown() }
@@ -120,7 +121,7 @@ final class AppHost: ControllerHost {
         tidyUp()
         recoverMeeting()
         startCallWatch()
-        syncLoginItem()
+        if !setsUp { syncLoginItem() } // else when the setup ends (§7.4): not before the person knows what Shepit is
         Task { await self.models.preload(self.preloaded) }
         downloads.onChange = { [unowned self] in self.refreshStatus() }
         downloads.onDownloaded = { [unowned self] in self.lookUpModels() }
@@ -129,6 +130,7 @@ final class AppHost: ControllerHost {
         poller = TimerBox(repeating: 2) { [unowned self] in self.poll() }
         // Kept for hours, so checked by the hour and not only at launch: a call's audio goes when the window says it does.
         audioCleaner = TimerBox(repeating: 3600) { [unowned self] in self.cleanFailedAudio() }
+        if setsUp { perform(.openSetup) }
     }
 
     // MARK: settings
@@ -167,7 +169,7 @@ final class AppHost: ControllerHost {
         refreshStatus()
     }
 
-    private func update(_ key: String, _ value: Any) {
+    func update(_ key: String, _ value: Any) {
         do {
             try settingsStore.update(key, value)
         } catch {
@@ -196,6 +198,10 @@ final class AppHost: ControllerHost {
     private func poll() {
         reloadConfig(announce: false)
         refreshLookups()
+        if !snapshot().missing.isEmpty { // a script may put one here while the window is closed
+            lookUpModels()
+            refreshStatus()
+        }
         Task {
             let load = await self.models.loadState(.dictation)
             if load != self.dictationLoad {
@@ -316,7 +322,7 @@ final class AppHost: ControllerHost {
     }
 
     /// The login item follows `launchAtLogin` (default on) — set up on the first start after install.
-    private func syncLoginItem() {
+    func syncLoginItem() {
         let registered = SMAppService.mainApp.status == .enabled || SMAppService.mainApp.status == .requiresApproval
         if settings.launchAtLogin != registered { _ = Self.setLaunchAtLogin(settings.launchAtLogin) }
     }
@@ -385,6 +391,9 @@ final class AppHost: ControllerHost {
             panel.message("Copied", symbol: .copied)
         case .grantAccessibility: Permissions.requestAccessibility()
         case .grantMicrophone: Permissions.requestMicrophone()
+        case .openSetup:
+            mainWindow.navigation.openSetup()
+            showWindow()
         case .downloadModels:
             lookUpModels()
             downloads.download(snapshot().missing)
@@ -515,7 +524,12 @@ final class AppHost: ControllerHost {
     }
 
     func paste(_ text: String, into app: AppRef?) async -> PasteOutcome {
-        await Paster.paste(text, into: app, refocus: settings.refocusOriginalApp, restoreClipboard: settings.restoreClipboard)
+        if let field = Paster.ownField(active: NSApp.isActive, beganHere: app?.bundleID == Bundle.main.bundleIdentifier,
+                                       refocus: settings.refocusOriginalApp, responder: NSApp.keyWindow?.firstResponder) {
+            field.insertText(text, replacementRange: NSRange(location: NSNotFound, length: 0)) // over what is selected
+            return .pasted
+        }
+        return await Paster.paste(text, into: app, refocus: settings.refocusOriginalApp, restoreClipboard: settings.restoreClipboard)
     }
 
     func keepFailed(_ samples: [Float]) -> URL? {
