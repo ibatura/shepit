@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>First-run wizard drawings</title>
+<!-- Round 1, 2026-12-26: three looks. Invented names. Open with #a, #b or #c for one look alone (as it was sent to the author). -->
+<style>
+:root{--win:#fff;--page:#e9e9ee;--box:#f5f5f7;--line:rgba(0,0,0,.1);--line2:rgba(0,0,0,.2);--text:#1d1d1f;--dim:#6e6e73;--acc:#0a7aff;--ok:#28a745;--side:#efeff3}
+body{margin:0;background:var(--page);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}
+section{width:500px;box-sizing:border-box;padding:18px 16px 20px;margin:0 auto}
+h1{font-size:18px;margin:0 0 3px}
+.sub{color:var(--dim);font-size:14px;margin:0 0 12px}
+.win{background:var(--win);border:1px solid var(--line2);border-radius:12px;overflow:hidden;box-shadow:0 6px 22px rgba(0,0,0,.13);margin-bottom:14px}
+.top{height:30px;display:flex;align-items:center;padding-left:12px;gap:7px}
+.top i{width:11px;height:11px;border-radius:50%;background:#ff5f57}.top i+i{background:#febc2e}.top i+i+i{background:#28c840}
+.pad{padding:4px 20px 18px}
+.c{text-align:center}
+.t{font-size:20px;font-weight:650;margin:6px 0 2px}
+.d{color:var(--dim);font-size:14px}
+.btn{display:inline-block;border:1px solid var(--line2);border-radius:7px;padding:4px 12px;font-size:14px;background:var(--win);white-space:nowrap}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.off{opacity:.45}
+.box{background:var(--box);border:1px solid var(--line);border-radius:10px;margin:12px 0}
+.row{display:flex;gap:11px;align-items:center;padding:11px 12px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row>div{flex:1;min-width:0}
+.n{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line2);box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--dim);background:var(--win)}
+.n.ok{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:700}
+.n.now{border-color:var(--acc);color:var(--acc);font-weight:700}
+.bar{height:6px;border-radius:3px;background:rgba(0,0,0,.11);margin:7px 0 4px;overflow:hidden}.bar b{display:block;height:100%;background:var(--acc)}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+.field{border:1px solid var(--line2);border-radius:7px;background:var(--win);padding:9px 11px;min-height:22px;color:var(--dim)}
+.dots{display:flex;gap:6px;justify-content:center}.dots i{width:7px;height:7px;border-radius:50%;background:rgba(0,0,0,.17)}.dots i.on{background:var(--acc)}
+.key{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:0 7px;background:var(--win);color:var(--text)}
+.app{width:52px;height:52px;margin:0 auto;border-radius:13px;background:linear-gradient(#4a4f63,#23263a);display:flex;align-items:center;justify-content:center;gap:3px}
+.app b{width:4px;border-radius:2px;background:#fff}
+.main{display:flex}.sb{width:104px;flex:none;background:var(--side);border-right:1px solid var(--line);font-size:13px;padding:6px 6px 12px}
+.sb p{margin:0;padding:4px 7px;border-radius:6px}.sb p.on{background:var(--acc);color:#fff}
+.main .pad{flex:1;min-width:0;padding:4px 12px 14px}
+.g{font-weight:600;font-size:14px;margin:12px 2px 6px}
+</style>
+</head>
+<body>
+
+<section id="a">
+<h1>А. Крок за кроком</h1>
+<p class="sub">Окреме маленьке вікно, на кожній сторінці одна дія. Модель завантажується, поки ви йдете далі.</p>
+<div class="win"><div class="top"><i></i><i></i><i></i></div><div class="pad c">
+<div class="app"><b style="height:9px"></b><b style="height:20px"></b><b style="height:30px"></b><b style="height:20px"></b><b style="height:9px"></b></div>
+<p class="t">Модель мовлення</p>
+<p class="d" style="margin:0 0 14px">Вона перетворює голос на текст на цьому Mac. Завантажується один раз, 1,6 ГБ.</p>
+<div class="bar"><b style="width:40%"></b></div>
+<div class="d">640 МБ з 1,6 ГБ</div>
+<div class="foot"><span class="btn">Назад</span><span class="dots"><i></i><i class="on"></i><i></i><i></i><i></i></span><span class="btn pri">Далі</span></div>
+</div></div>
+<div class="win" style="margin-bottom:0"><div class="top"><i></i><i></i><i></i></div><div class="pad c">
+<p class="t">Мікрофон</p>
+<p class="d" style="margin:0 0 14px">Щоб чути вас, поки ви диктуєте. Звук не залишає цей Mac.</p>
+<span class="btn pri">Дозволити…</span>
+<div class="foot"><span class="btn">Назад</span><span class="dots"><i></i><i></i><i class="on"></i><i></i><i></i></span><span class="btn">Пропустити</span></div>
+</div></div>
+</section>
+
+<section id="b">
+<h1>Б. Усе на одній сторінці</h1>
+<p class="sub">Вікно Shepit, поки що без бічної панелі. Видно, що готово і що лишилося; порядок довільний.</p>
+<div class="win" style="margin-bottom:0"><div class="top"><i></i><i></i><i></i></div><div class="pad">
+<p class="t">Підготуймо Shepit</p>
+<p class="d" style="margin:0">Кілька хвилин, і можна диктувати.</p>
+<div class="box">
+<div class="row"><span class="n ok">✓</span><div>Мова диктування</div><span class="btn">Українська ⌄</span></div>
+<div class="row"><span class="n now">2</span><div>Модель мовлення<div class="bar"><b style="width:40%"></b></div><div class="d">640 МБ з 1,6 ГБ</div></div><span class="btn">Скасувати</span></div>
+<div class="row"><span class="n ok">✓</span><div>Мікрофон<div class="d">Дозволено</div></div></div>
+<div class="row"><span class="n">4</span><div>Доступність<div class="d">Щоб вставляти текст туди, де курсор</div></div><span class="btn pri">Дозволити…</span></div>
+</div>
+<div class="g">Спробуйте</div>
+<div class="d" style="margin:0 2px 7px">Натисніть <span class="key">⌥ Пробіл</span>, скажіть щось і натисніть ще раз.</div>
+<div class="field">Тут зʼявиться ваш текст</div>
+<div class="g">Для дзвінків, якщо треба</div>
+<div class="box" style="margin-top:0"><div class="row"><div>Ваше імʼя в транскриптах</div><span class="btn">Олена Коваль</span></div></div>
+<div class="foot"><span class="btn">Пізніше</span><span class="btn pri off">Готово</span></div>
+</div></div>
+</section>
+
+<section id="c">
+<h1>В. Картка на Головній</h1>
+<p class="sub">Звичайне вікно Shepit. Кроки стоять угорі Головної і зникають, коли все готово.</p>
+<div class="win" style="margin-bottom:0"><div class="top"><i></i><i></i><i></i></div><div class="main">
+<div class="sb"><p class="on">Головна</p><p>Зустрічі</p><p>Диктування</p><p>Словник</p><p>Люди</p><p>Статистика</p><p style="border-top:1px solid var(--line);border-radius:0;margin-top:5px">Налаштування</p></div>
+<div class="pad">
+<div class="g">Підготуймо Shepit</div>
+<div class="box" style="margin:0">
+<div class="row"><span class="n ok">✓</span><div>Українська</div></div>
+<div class="row"><span class="n now">2</span><div>Модель мовлення<div class="bar"><b style="width:40%"></b></div><div class="d">640 МБ з 1,6 ГБ</div></div></div>
+<div class="row"><span class="n ok">✓</span><div>Мікрофон</div></div>
+<div class="row"><span class="n">4</span><div>Доступність</div><span class="btn pri">Дозволити…</span></div>
+<div class="row"><span class="n">5</span><div>Спробуйте: <span class="key">⌥ Пробіл</span></div></div>
+</div>
+<div class="g">Диктування</div>
+<div class="box" style="margin:0"><div class="row"><div>Стан</div><span class="d">Завантажується модель</span></div></div>
+<div class="g">Зустріч</div>
+<div class="box" style="margin:0"><div class="row"><div>Дзвінка зараз немає</div><span class="btn off">Почати</span></div></div>
+</div></div></div>
+</section>
+
+<script>
+const only = location.hash.slice(1);
+if (only) document.querySelectorAll('section').forEach(s => { if (s.id !== only) s.remove() });
+</script>
+</body>
+</html>
