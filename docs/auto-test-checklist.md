@@ -34,3 +34,4 @@ The models come from this Mac in X7 and X8, through a local server.
 | X9 | ⌥Space (the copy's hotkey) without a model, and while it downloads | It says so at once, nothing is recorded | |
 | X10 | Home without a model, both cases of §6; the menu; the icon's tooltip | Plain words, and the hint names the button on the page | |
 | X16 | A new person's launch at login (Shepit Check has an entry of its own in Login Items) | No entry while the wizard is open; one after Done with the switch on; none after Done with it off | |
+| X17 | The window on Settings → General, the model and the microphone ready: Open… beside Set up Shepit | The field for trying has the cursor; typing goes into it | |
