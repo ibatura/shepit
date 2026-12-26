@@ -173,7 +173,7 @@ Then the end of the branch, as `docs/process.md` §5 and §6 say. Every reviewer
 
 ## Open questions
 
-- May the calls' sound be built before it is tried (Task 7)? Asked when Task 6 is done, if the author isn't back at the Mac by then.
+- May the calls' sound be built before it is tried (Task 7)? The author, 2026-12-26: «Будувати зараз». It is tried at the gate (X13); if macOS doesn't ask from so short a listen, the row only says that it will at the first transcript.
 
 ## Progress
 
@@ -183,4 +183,5 @@ Then the end of the branch, as `docs/process.md` §5 and §6 say. Every reviewer
 - Task 3, 2026-12-26. While the models a transcript needs are on their way, the hint says to wait, which the spec left open. After its review: no orange dot in the first 2 seconds of a start, and a model a script put there is loaded as a downloaded one is.
 - Task 4, 2026-12-26. `downloadModels` and `cancelDownload` came with it, as page 1's buttons name them. The model server was tried with `curl`: a cut answer, the rest of it, a damaged one. Its review found that the server gave out any file of this Mac's behind a second slash: fixed, with a test. The check of the free space no longer reads the models here on the main thread.
 - Task 5, 2026-12-26. `ShortcutField` got a look with Change beside the keys, as in the drawing. SwiftUI gives no title to a window that opens on the setup ("Untitled"), so the window has it from the beginning. Shepit Check started as a new person: `first-setup` says `open`, no database, no key written; quit in the middle, it still says `open`.
-- Task 6, 2026-12-26. Launch at login only writes the setting; the login item follows when the setup ends, also when it was opened again (§7.4). So the switch there never shows the login item's problem, which Settings → General does. The first row says both the apps and what the choice does. A name typed and not saved is lost only if Shepit quits on that very page.
+- Task 6, 2026-12-26. Launch at login only writes the setting; the login item follows when the setup ends, also when it was opened again (§7.4). So the switch there shows no problem with the login item, and in a setup opened again it isn't followed if Shepit quits before the end; the next start does. The first row says both the apps and what the choice does. After its review: the name typed here has a draft of its own (one left unsaved in Settings → Meetings was saved by going through the setup), and is saved also when Shepit quits; page 2 says that Meet and Slack calls need Accessibility, and that a synced folder uploads the notes.
+- Task 7, 2026-12-26. Not tried yet: only macOS's own prompt can tell (X13). What Allow… did is kept while Shepit runs, so the row says it also after another page.

@@ -4,6 +4,8 @@ import ShepitCore
 /// Page 2 of the setup: calls (first-run wizard design §4.2). Its controls write what those of Settings write.
 struct SetupCallsPage: View {
     let model: SettingsModel
+    let actions: WindowActions
+    let live: WindowModel
 
     var body: some View {
         let settings = model.settings, all = settings.callModeForAll
@@ -21,7 +23,7 @@ struct SetupCallsPage: View {
                     .compactMap { $0 }.joined(separator: "\n"))
             }
             LabeledContent {
-                SettingField(saved: settings.meetingMyName, drafts: model.drafts, keep: "meetingMyName", prompt: settings.myName()) { model.set("meetingMyName", $0) }
+                SettingField(saved: settings.meetingMyName, drafts: model.drafts, keep: SettingsModel.setupNameDraft, prompt: settings.myName()) { model.set("meetingMyName", $0) }
             } label: {
                 Text("Your name")
                 Text("In transcripts")
@@ -30,12 +32,37 @@ struct SetupCallsPage: View {
                 Button("Choose…") { FolderRow.choose(model, "meetingsFolder", now: settings.meetingsFolderURL(home: Paths.home)) }
             } label: {
                 Text("Folder for notes")
-                if settings.meetingsFolder == ShepitCore.Settings.defaults.meetingsFolder { Text("On this Mac") } else { Text(verbatim: settings.meetingsFolder) }
+                if settings.meetingsFolder == ShepitCore.Settings.defaults.meetingsFolder {
+                    Text("On this Mac")
+                } else {
+                    Text(verbatim: settings.meetingsFolder + "\n" + String(localized: "A synced folder (iCloud) uploads the notes"))
+                }
+            }
+            LabeledContent {
+                if live.callSound == .asked {
+                    Button("Open…", action: Permissions.openCallSound)
+                } else {
+                    let allow = Button("Allow…") {
+                        live.callSound = .asking
+                        Task { live.callSound = await actions.askForCallSound().map(CallSound.failed) ?? .asked }
+                    }
+                    .disabled(live.callSound == .asking || live.home.meeting.recording)
+                    if live.callSoundWaits { allow.buttonStyle(.borderedProminent) } else { allow }
+                }
+            } label: {
+                Text("Sound of the call")
+                switch live.callSound {
+                case .notAsked, .asking: Text("So a transcript has the others too, not only you")
+                case .asked: Text("If macOS asked, press Allow there. Shepit can't see the answer: you can check it in System Settings")
+                case .failed(let problem): Text(problem).foregroundStyle(.orange)
+                }
             }
             Toggle(isOn: model.binding("rememberVoices", \.rememberVoices)) {
                 Text("Remember voices")
                 Text("To name people by their voice in later calls. Voice prints stay on this Mac")
             }
+        } footer: {
+            CallsAccessibilityNote(settings: settings).frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

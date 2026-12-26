@@ -155,9 +155,14 @@ final class SettingsModel {
         Binding(get: { self.settings.overlayStyle[keyPath: path] }, set: { self.setStyle(key, $0) })
     }
 
-    /// Saves a text typed and not saved yet, where going on is as good as Save (the setup).
-    func saveDraft(_ key: String, _ path: KeyPath<ShepitCore.Settings, String>) {
-        if let draft = drafts.draft(key, saved: settings[keyPath: path]) { set(key, draft) }
+    /// The setup's own, not that of Settings → Meetings, which is saved only on purpose.
+    static let setupNameDraft = "setup.meetingMyName"
+
+    /// Saves the name typed in the setup, where going on is as good as Save.
+    func saveSetupName() {
+        guard let name = drafts.draft(Self.setupNameDraft, saved: settings.meetingMyName) else { return }
+        set("meetingMyName", name)
+        if settings.meetingMyName == name { drafts.keep(Self.setupNameDraft, saved: name, draft: name) }
     }
 
     // MARK: dictionary.json

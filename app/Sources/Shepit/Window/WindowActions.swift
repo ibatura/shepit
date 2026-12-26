@@ -15,6 +15,8 @@ struct WindowActions {
     var openDataFolder: () -> Void
     var clearStatistics: () -> Void
     var setLaunchAtLogin: (Bool) -> String?
+    /// Makes macOS ask for the calls' sound; returns why it couldn't.
+    var askForCallSound: () async -> String?
     /// The shortcut recorder turns the global hotkeys off while it listens, and back on after.
     var suspendHotkeys: () -> Void
     var resumeHotkeys: () -> Void

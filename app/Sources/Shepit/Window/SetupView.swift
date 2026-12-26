@@ -19,7 +19,7 @@ struct SetupView: View {
             Form {
                 switch page {
                 case .dictation: SetupDictationPage(model: model, actions: actions, live: live)
-                case .calls: SetupCallsPage(model: model)
+                case .calls: SetupCallsPage(model: model, actions: actions, live: live)
                 case .privacy: SetupPrivacyPage(model: model)
                 }
             }
@@ -65,7 +65,7 @@ struct SetupView: View {
             let next = Button(action: navigation.nextInSetup) {
                 Text(page.next == nil ? String(localized: "Done") : String(localized: "setup.next", defaultValue: "Next", comment: "To the setup's next page"))
             }
-            if page == .dictation, live.setup.next != nil { next } else { next.buttonStyle(.borderedProminent) }
+            if page == .dictation && live.setup.next != nil || page == .calls && live.callSoundWaits { next } else { next.buttonStyle(.borderedProminent) }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 12)

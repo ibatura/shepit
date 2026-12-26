@@ -74,8 +74,18 @@ struct WindowSections {
 final class WindowModel {
     var home = HomeModel.build(AppSnapshot())
     var setup = Setup.build(AppSnapshot())
+    var callSound = CallSound.notAsked
+    /// Off while a transcript runs: Shepit listens already.
+    var callSoundWaits: Bool { callSound == .notAsked && !home.meeting.recording }
     /// Why Restart Shepit has to wait now; nil when it can run.
     var restartBlocked: String?
+}
+
+/// The setup's Allow… for the calls' sound (first-run wizard design §8), since Shepit started: macOS never says what the
+/// person answered, so there is no "allowed".
+enum CallSound: Equatable {
+    case notAsked, asking, asked
+    case failed(String)
 }
 
 /// The one window (window shell design §4). Shepit is a regular app with a Dock icon only while it is open.

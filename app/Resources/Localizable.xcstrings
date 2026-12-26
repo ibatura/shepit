@@ -1315,6 +1315,16 @@
         }
       }
     },
+    "A synced folder (iCloud) uploads the notes" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Синхронізована папка (iCloud) передає нотатки в хмару"
+          }
+        }
+      }
+    },
     "A transcript of a call stops by itself unless you press Keep recording" : {
       "localizations" : {
         "uk" : {
@@ -3745,6 +3755,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Як ви диктуєте: мова, мікрофон, вставлення й панель, яку видно, поки ви говорите."
+          }
+        }
+      }
+    },
+    "If macOS asked, press Allow there. Shepit can't see the answer: you can check it in System Settings" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Якщо macOS запитала, натисніть там «Дозволити». Shepit не бачить відповіді: перевірити її можна в Системних параметрах"
           }
         }
       }
@@ -6925,6 +6945,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Щоб Shepit вас чув"
+          }
+        }
+      }
+    },
+    "So a transcript has the others too, not only you" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Щоб у транскрипті були й інші, а не лише ви"
+          }
+        }
+      }
+    },
+    "Sound of the call" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Звук дзвінка"
           }
         }
       }

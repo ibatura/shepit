@@ -243,12 +243,13 @@ struct SettingsModelTests {
         let store = SettingsStore(file: file)
         store.load()
         let model = SettingsModel(store: store, dictionaryStore: DictionaryStore(file: file.deletingLastPathComponent().appending(path: "dictionary.json")))
-        model.saveDraft("meetingMyName", \.meetingMyName) // nothing typed
+        model.drafts.keep("meetingMyName", saved: "", draft: "left in Settings")
+        model.saveSetupName() // nothing typed here
         #expect(try json(file).isEmpty)
         model.setCallModes(.auto)
         #expect(try json(file) as? [String: [String: String]] == ["callModes": ["Teams": "auto", "Zoom": "auto", "Meet": "auto", "Slack": "auto"]])
-        model.drafts.keep("meetingMyName", saved: "", draft: "Olena")
-        model.saveDraft("meetingMyName", \.meetingMyName)
+        model.drafts.keep(SettingsModel.setupNameDraft, saved: "", draft: "Olena")
+        model.saveSetupName()
         #expect(try json(file)["meetingMyName"] as? String == "Olena" && model.settings.meetingMyName == "Olena")
     }
 

@@ -37,6 +37,13 @@ enum Permissions {
         }
     }
 
+    /// The page with System Audio Recording, which has no call that asks or tells (`AppHost.askForCallSound`).
+    static func openCallSound() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
     static func requestMicrophone() {
         if microphoneDenied {
             if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") {

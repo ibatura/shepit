@@ -446,6 +446,7 @@ extension AppHost {
     /// unload every engine before quitting.
     func prepareToQuit() async {
         interruptMeeting()
+        if let page = mainWindow.navigation.setup { mainWindow.navigation.onSetupLeft(page) } // macOS's Quit & Reopen after a permission
         await models.setChoices([:])
     }
 }

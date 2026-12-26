@@ -60,6 +60,7 @@ final class AppHost: ControllerHost {
         openDataFolder: { NSWorkspace.shared.open(Paths.dataDir) },
         clearStatistics: { [unowned self] in self.clearStatistics() },
         setLaunchAtLogin: { Self.setLaunchAtLogin($0) },
+        askForCallSound: { await Self.askForCallSound() },
         suspendHotkeys: { [unowned self] in self.hotkeys.suspend() },
         resumeHotkeys: { [unowned self] in self.hotkeys.apply(self.settings) },
         previewOverlay: { [unowned self] in self.previewOverlay() },

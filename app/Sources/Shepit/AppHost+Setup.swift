@@ -14,12 +14,26 @@ extension AppHost {
             if settingsStore.errors.isEmpty, settingsStore.rawValue("language") == nil, language != settings.language { update("language", language) }
         }
         mainWindow.navigation.onSetupLeft = { [unowned self] in
-            if $0 == .calls { settingsModel.saveDraft("meetingMyName", \.meetingMyName) }
+            if $0 == .calls { settingsModel.saveSetupName() }
         }
         mainWindow.navigation.onSetupEnd = { [unowned self] in
             if opens { try? first.write(open: false) }
             syncLoginItem()
         }
         return opens
+    }
+
+    /// macOS asks for the calls' sound only when something starts to listen to it (§8): this does for a moment, and keeps
+    /// nothing. Returns why it couldn't.
+    static func askForCallSound() async -> String? {
+        let tap = CallTap()
+        do {
+            try tap.start()
+        } catch {
+            return String(localized: "Can't record call audio (\(String(describing: error))). Allow Shepit in System Settings → Privacy & Security → Screen & System Audio Recording.")
+        }
+        try? await Task.sleep(for: .seconds(2))
+        tap.stop()
+        return nil
     }
 }
