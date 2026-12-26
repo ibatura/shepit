@@ -480,6 +480,7 @@ What the reviews and the author's checks found in each part and was left as it i
 ### Known bugs (2026-12-19)
 
 - **A call joined while the name dialog of another is open** takes its place, so the transcript started from that dialog ends with the newer call.
+- **A call that ends while its name dialog is open** leaves the transcript running (two reviewers on an old change, 2026-12-26; read in 0.14.0's code, not yet seen on a call). Start by hand opens the dialog; the call's end is noticed, but there is no transcript yet to end. OK then starts one with no call, and only the next call's end, or Stop, ends it. `AppHost.startMeeting()` doesn't look again whether the call is still there after the dialog.
 - **The note's ⚠ line deleted by hand** takes the red box with it, and Detect again too, though the audio stays until its time is up: the box is drawn from that line.
 - **An empty transcript goes without a reason.** "Empty meeting transcript removed" doesn't say that the microphone was off in the call's app all along, so it looks like lost speech (J12, 2026-12-25).
 - **The kept audio's rules are spread out** (the quality review, 2026-12-25). "0 hours keeps nothing" is in three places (`FailedAudio.keep` and `until`, `AppHost.meetingServices`), `FailedAudio` knows a call by its file's name to end it after a day, and the folder, the hours and the time go into nearly every call. Better: one type that has the folder and the hours, with both rules in it.
