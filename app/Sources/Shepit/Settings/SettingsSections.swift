@@ -113,10 +113,7 @@ struct ShortcutField: View {
     }
 
     private var label: String {
-        guard let hotkey else { return String(localized: "Record shortcut") }
-        let symbols = ["ctrl": "⌃", "alt": "⌥", "shift": "⇧", "cmd": "⌘"]
-        // The space bar has no name on the key; the other keys are named as written on them.
-        return hotkey.mods.compactMap { symbols[$0] }.joined() + (hotkey.key == "space" ? String(localized: "Space") : hotkey.key.capitalized)
+        hotkey.map(KeyNames.symbols) ?? String(localized: "Record shortcut")
     }
 
     private func start() {

@@ -178,6 +178,7 @@ Then the end of the branch, as `docs/process.md` §5 and §6 say. Every reviewer
 ## Progress
 
 - 2026-12-26: the spec approved; this plan written, reviewed by the critic and the improver, and changed. The author, on the plan as changed: «Так».
-- Task 1, 2026-12-26. Different from the plan: a file two jobs share counts twice in both the bytes and their total (885 KB of 1.65 GB), so the two agree without a list of files seen.
-- Task 2, 2026-12-26. The downloader now also tells what is here before it asks for more: Continue with still no internet said that nothing had come.
-- Task 3, 2026-12-26. While the models a transcript needs are on their way, the hint says to wait, which the spec left open.
+- Task 1, 2026-12-26. Different from the plan: a file two jobs share counts twice in both the bytes and their total (885 KB of 1.65 GB), so the two agree without a list of files seen. Its review found one bad thing, fixed: a Cancel in the moment before the request started could leave the download hanging until a restart. A full disk while writing has no test (the reviewer tried it on a disk image, X8 does too).
+- Task 2, 2026-12-26. The downloader now also tells what is here before it asks for more: Continue with still no internet said that nothing had come. After its review the free space is asked for all the models before the first. Left: Continue after one model is whole counts from what is still to come ("0 of 22.7 MB"), as the plan has it.
+- Task 3, 2026-12-26. While the models a transcript needs are on their way, the hint says to wait, which the spec left open. After its review: no orange dot in the first 2 seconds of a start, and a model a script put there is loaded as a downloaded one is.
+- Task 4, 2026-12-26. `downloadModels` and `cancelDownload` came with it, as page 1's buttons name them. The model server was tried with `curl`: a cut answer, the rest of it, a damaged one.

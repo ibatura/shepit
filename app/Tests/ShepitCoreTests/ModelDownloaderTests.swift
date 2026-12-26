@@ -180,6 +180,10 @@ struct ModelDownloaderTests {
         let job = fileJob(dir, model)
         await #expect(throws: ModelDownloader.NoSpace.self) { try await downloader(free: 9).install([job]) }
         #expect(requests.isEmpty)
+        // Room for the first model of a download, not for both.
+        let second = folderJob(dir, [ManifestEntry(sha256: sha(model), path: "a.bin")], bytes: 10)
+        #expect(throws: ModelDownloader.NoSpace.self) { try downloader(free: 15).checkSpace([job, second]) }
+        #expect(throws: Never.self) { try downloader(free: 20).checkSpace([job, second]) }
         await #expect(throws: URLError.self) { try await downloader(free: 10).install([job]) }
         try await downloader(free: 6).install([job]) // what came is there already
         #expect(job.isInstalled)
@@ -202,6 +206,8 @@ struct ModelDownloaderTests {
         #expect(DownloadProblem(ModelDownloader.NoSpace()) == .noSpace)
         #expect(DownloadProblem(ModelDownloader.ChecksumMismatch(description: "x")) == .damaged)
         #expect(DownloadProblem(Manifest.Invalid(description: "empty manifest")) == .other("empty manifest"))
+        let macOS = CocoaError(.fileWriteNoPermission, userInfo: [NSFilePathErrorKey: "/x/y"])
+        #expect(DownloadProblem(macOS) == .other(macOS.localizedDescription)) // its sentence, not the program's dump
     }
 
     /// On this Mac, where a model is downloaded: the sizes the page tells beforehand.
@@ -271,23 +277,25 @@ struct ModelDownloaderTests {
         #expect(try Data(contentsOf: job.destination.appending(path: "a.bin")) == a)
     }
 
-    @Test func cancellingLeavesNoFolder() async throws {
+    @Test(arguments: [false, true]) func cancellingLeavesNoFolder(afterABreak: Bool) async throws {
         let a = Data("weights".utf8)
-        let dir = reset(["a.bin": a, "b.bin": a])
+        let dir = reset(["a.bin": a, "b.bin": a], faults: afterABreak ? ["b.bin": .cut(3)] : [:])
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let job = folderJob(dir, [ManifestEntry(sha256: sha(a), path: "a.bin"), ManifestEntry(sha256: sha(a), path: "b.bin")])
+        if afterABreak { await #expect(throws: URLError.self) { try await downloader.install([job]) } }
         StubProtocol.lock.withLock {
             StubProtocol.delaySeconds = 2
             StubProtocol.slowPath = "b.bin"
         }
-        defer { try? FileManager.default.removeItem(at: dir) }
-        let job = folderJob(dir, [ManifestEntry(sha256: sha(a), path: "a.bin"), ManifestEntry(sha256: sha(a), path: "b.bin")])
+        let asked = requests.count
         let task = Task { try await downloader.install([job]) }
         let firstFile = job.destination.appendingPathExtension("part").appending(path: "a.bin")
-        for _ in 0..<200 where ModelDownloader.size(of: firstFile) == 0 {
+        for _ in 0..<200 where requests.count == asked || requests.last?.hasPrefix("b.bin") != true {
             try await Task.sleep(for: .milliseconds(5))
         }
         #expect(ModelDownloader.size(of: firstFile) > 0) // cancelled mid-download, not before it
         task.cancel()
-        _ = await task.result
+        await #expect(throws: CancellationError.self) { try await task.value }
         #expect(!FileManager.default.fileExists(atPath: job.destination.path))
         #expect(!FileManager.default.fileExists(atPath: job.destination.path + ".part"))
     }

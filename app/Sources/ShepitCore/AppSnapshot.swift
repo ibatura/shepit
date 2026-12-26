@@ -12,6 +12,9 @@ public enum AppAction: Equatable, Sendable {
     case openSettings
     /// Settings → Engines and models, where a missing model is downloaded.
     case openModels
+    /// Every model the settings need and this Mac lacks (`AppSnapshot.missing`); after a break it goes on.
+    case downloadModels
+    case cancelDownload
     case reloadConfig
     case clearHistory
     case copyText(String)
@@ -42,6 +45,8 @@ public struct AppSnapshot: Sendable {
     public var meetingModels: [MeetingModel] = MeetingModel.allCases
     /// The download that runs, or why the last one stopped.
     public var download: ModelDownload?
+    /// False in a developer's build without the models' list.
+    public var canDownload = true
     public var accessibilityGranted = true
     public var microphoneDenied = false
     /// macOS lists Shepit under Microphone only once it has asked (known bugs design §7).
@@ -72,6 +77,9 @@ public struct AppSnapshot: Sendable {
     }
 
     public var dictationModelMissing: Bool { missing.contains(.engine(settings.engine(for: .dictation))) }
+
+    /// Dictation can't work yet: the setup says what is missing (first-run wizard design §6).
+    public var setupUnfinished: Bool { dictationModelMissing || microphoneNotAsked }
 
     /// "40%" while dictation's model is on its way, the models downloaded with it counted in.
     var dictationModelPercent: String? { isDownloading(.engine(settings.engine(for: .dictation))) ? download?.percent : nil }

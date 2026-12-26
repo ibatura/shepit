@@ -34,6 +34,12 @@ public enum KeyNames {
         (hotkey.mods + [hotkey.key]).joined(separator: "+")
     }
 
+    /// "⌥Space". The space bar has no name on the key; the other keys are named as written on them.
+    public static func symbols(_ hotkey: Hotkey) -> String {
+        let symbols = ["ctrl": "⌃", "alt": "⌥", "shift": "⇧", "cmd": "⌘"]
+        return hotkey.mods.compactMap { symbols[$0] }.joined() + (hotkey.key == "space" ? String(localized: "Space") : hotkey.key.capitalized)
+    }
+
     // Several names may share a code ("delete"/…); any one is fine for writing settings.
     private static let names: [Int: String] = Dictionary(codes.map { ($0.value, $0.key) }, uniquingKeysWith: { min($0, $1) })
 

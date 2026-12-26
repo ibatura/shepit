@@ -113,8 +113,9 @@ public enum HomeModel {
     /// Why Start transcript is off, by the button that is above it on the page; nil when it is on.
     private static func startMissing(_ view: AppSnapshot) -> String? {
         guard let missing = view.meetingMissing else { return nil }
-        let models = view.missing.filter { [.engine(view.settings.engine(for: .meetings)), .meeting(.vad)].contains($0) }
-        if models.isEmpty { return String(localized: "To start a transcript, \(missing)") } // Apple Speech on a macOS without it
+        let engine = view.settings.engine(for: .meetings)
+        if engine.engine == .apple, !view.downloaded.contains(engine) { return String(localized: "To start a transcript, \(missing)") } // no Download… cures it
+        let models = view.missing.filter { [.engine(engine), .meeting(.vad)].contains($0) }
         return models.allSatisfy(view.isDownloading) ? String(localized: "To start a transcript, wait until the model is downloaded")
             : String(localized: "To start a transcript, download the model: Download… above")
     }

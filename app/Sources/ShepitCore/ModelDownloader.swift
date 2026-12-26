@@ -90,7 +90,8 @@ public enum DownloadProblem: Equatable, Sendable {
         case is ModelDownloader.NoSpace, CocoaError.fileWriteOutOfSpace, POSIXError.ENOSPC: .noSpace
         case let error as URLError:
             [.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .internationalRoamingOff].contains(error.code) ? .offline : .server
-        default: .other((error as? LocalizedError)?.errorDescription ?? String(describing: error))
+        case let error as Manifest.Invalid: .other(error.description)
+        default: .other(error.localizedDescription)
         }
     }
 
@@ -125,16 +126,21 @@ public final class ModelDownloader: Sendable {
 
     /// Runs the jobs in order, skipping ones already installed. `progress` ends at the jobs' `bytes` together.
     public func install(_ jobs: [DownloadJob], progress: @escaping @Sendable (Progress) -> Void = { _ in }) async throws {
-        let missing = jobs.filter { !$0.isInstalled }
-        var done = jobs.reduce(0) { $0 + $1.bytes } - missing.reduce(0) { $0 + $1.bytes }
-        let needed = missing.reduce(0) { $0 + $1.bytes - Self.size(of: $1.part) }
-        if let first = missing.first, let free = freeSpace(first.destination), free < needed { throw NoSpace() }
-        for job in missing {
+        try checkSpace(jobs)
+        var done: Int64 = 0
+        for job in jobs {
             let before = done
-            try await run(job) { progress(Progress(received: before + $0.received, checking: $0.checking)) }
+            if !job.isInstalled { try await run(job) { progress(Progress(received: before + $0.received, checking: $0.checking)) } }
             done += job.bytes
         }
         progress(Progress(received: done))
+    }
+
+    /// Throws `NoSpace` when what is still to come doesn't fit: asked for all the models of a download before the first.
+    public func checkSpace(_ jobs: [DownloadJob]) throws {
+        let missing = jobs.filter { !$0.isInstalled }
+        let needed = missing.reduce(0) { $0 + $1.bytes - Self.size(of: $1.part) }
+        if let first = missing.first, let free = freeSpace(first.destination), free < needed { throw NoSpace() }
     }
 
     private func run(_ job: DownloadJob, progress: @escaping @Sendable (Progress) -> Void) async throws {
@@ -169,9 +175,9 @@ public final class ModelDownloader: Sendable {
             }
             if job.kind == .folder { try Data().write(to: job.destination.appending(path: ".complete")) }
         } catch {
-            let cancelled = error is CancellationError || (error as? URLError)?.code == .cancelled
+            let cancelled = Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled
             if cancelled || !DownloadProblem(error).keepsWhatCame || Self.size(of: part) == 0 { try? fm.removeItem(at: part) }
-            throw error
+            throw cancelled ? CancellationError() : error
         }
     }
 
@@ -240,6 +246,10 @@ private final class FileAppender: NSObject, URLSessionDataDelegate, @unchecked S
     private var status = 0
     private var failure: (any Error)?
     private var finished: CheckedContinuation<Int, any Error>?
+    /// A Cancel that comes before the start waits for it: a task cancelled earlier can end before it has its delegate,
+    /// and nobody would hear of it.
+    private let lock = NSLock()
+    private var started = false, cancelled = false
 
     init(_ file: FileHandle, from offset: Int64, progress: @escaping @Sendable (Int64) -> Void) {
         self.file = file
@@ -254,10 +264,17 @@ private final class FileAppender: NSObject, URLSessionDataDelegate, @unchecked S
             try await withCheckedThrowingContinuation { continuation in
                 finished = continuation
                 task.delegate = self
-                task.resume()
+                lock.withLock {
+                    task.resume()
+                    started = true
+                    if cancelled { task.cancel() }
+                }
             }
         } onCancel: {
-            task.cancel()
+            lock.withLock {
+                cancelled = true
+                if started { task.cancel() }
+            }
         }
     }
 
@@ -301,7 +318,8 @@ private final class FileAppender: NSObject, URLSessionDataDelegate, @unchecked S
 
 /// Where each engine+model comes from: the same pinned repos and revisions as download-models.sh.
 public enum ModelSources {
-    private static let hf = URL(string: "https://huggingface.co")!
+    /// The key is only in Shepit Check, whose downloads come from this Mac (scripts/try.sh); the checksums are the same.
+    private static let hf = URL(string: Bundle.main.object(forInfoDictionaryKey: "ShepitModelServer") as? String ?? "https://huggingface.co")!
 
     /// Each pinned model's bytes, by its file or folder. The tests compare them with the models on this Mac.
     private static let bytes: [String: Int64] = [

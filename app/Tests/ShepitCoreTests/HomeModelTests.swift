@@ -139,7 +139,7 @@ struct HomeModelTests {
         #expect(hint(downloading: [.engine(turbo), .meeting(.vad)]) == "To start a transcript, wait until the model is downloaded")
         #expect(hint(downloading: [.engine(turbo)]) == "To start a transcript, \(missing)") // voice detection isn't on its way
         // There is no Download… for Apple Speech on a macOS without it.
-        #expect(home { $0.settings.engines[.meetings] = EngineChoice(engine: .apple, model: "") }.meeting.hint
+        #expect(home { $0.settings.engines[.meetings] = EngineChoice(engine: .apple, model: ""); $0.meetingModels = [] }.meeting.hint
             == "To start a transcript, download the model in Settings")
     }
 

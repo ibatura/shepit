@@ -16,13 +16,8 @@ public enum ModelCatalog {
 
     /// Bytes on disk of a model's file or folder (nil when absent; Apple's assets are the system's).
     public static func sizeOnDisk(_ choice: EngineChoice, paths: Paths.Resolved = Paths.resolve()) -> Int64? {
-        guard let url = folder(for: choice, paths: paths),
-              let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey]) else { return nil }
-        guard values.isDirectory == true else { return values.fileSize.map(Int64.init) }
-        let files = FileManager.default.enumerator(at: url, includingPropertiesForKeys: [.fileSizeKey])
-        return (files?.allObjects as? [URL] ?? []).reduce(0) { total, file in
-            total + Int64((try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
-        }
+        guard let url = folder(for: choice, paths: paths), FileManager.default.fileExists(atPath: url.path) else { return nil }
+        return ModelDownloader.size(of: url)
     }
 
     /// Every engine+model pair that can run now (Apple only on macOS 26).

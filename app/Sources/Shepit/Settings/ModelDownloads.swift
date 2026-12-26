@@ -23,7 +23,7 @@ final class ModelDownloads {
     /// `current` changed.
     @ObservationIgnored var onChange: () -> Void = {}
     /// A model is here whole.
-    @ObservationIgnored var onDownloaded: (DownloadItem) -> Void = { _ in }
+    @ObservationIgnored var onDownloaded: () -> Void = {}
 
     var canDownload: Bool {
         manifests.map { FileManager.default.fileExists(atPath: $0.appending(path: "ggml.sha256").path) } ?? false
@@ -39,16 +39,16 @@ final class ModelDownloads {
         let awake = ProcessInfo.processInfo.beginActivity(options: .idleSystemSleepDisabled, reason: "Downloading a speech model")
         task = Task {
             do {
+                if let manifests { try downloader.checkSpace(items.flatMap { try $0.jobs(manifests: manifests) }) }
                 for item in items {
                     try await install(item, language: language)
                     current?.finishedFirst()
                     revision += 1
-                    onDownloaded(item)
+                    onDownloaded()
+                    onChange()
                 }
                 current = nil
             } catch is CancellationError {
-                current = nil
-            } catch let error as URLError where error.code == .cancelled {
                 current = nil
             } catch {
                 current?.stopped(DownloadProblem(error))

@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Run this checkout's Shepit without installing it, with settings and data of its own in build/home.
 # It is signed as the installed one, so macOS gives it the permissions Shepit already has.
-# Usage: scripts/try.sh [--calls | --check] [--new]
+# Usage: scripts/try.sh [--calls | --check] [--new | --first]
 #   (none)   beside the installed Shepit: hotkeys ⌃⌥⌘Space, ⌃⌥⌘D, ⌃⌥⌘M; calls aren't watched
 #   --calls  in place of the installed Shepit (quit it first): the usual hotkeys, and calls are offered
 #   --check  for Claude's own checks: a copy named "Shepit Check" with its own app id, which reads nothing of the
-#            installed Shepit's and has none of its permissions; its data is in build/check
+#            installed Shepit's and has none of its permissions; its data is in build/check, and it downloads models
+#            only from this Mac (tests/model-server.py)
 #   --new    start over with empty data
+#   --first  start over as a new person: no models, no dictionary, no settings but what a copy needs
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
@@ -14,13 +16,14 @@ H="${DICTATION_HOME:-$HOME}" INSTALLED="${DICTATION_HOME:-$HOME}" # the installe
 TRY="$REPO/build/home"
 CHECK="$REPO/build/check" CHECK_APP="$REPO/build/check/Shepit Check.app"
 DATA=".local/share/dictation"
-calls=0 check=0 new=0
-usage() { echo "Usage: scripts/try.sh [--calls | --check] [--new]" >&2; exit 2; }
+calls=0 check=0 new=0 first=0
+usage() { echo "Usage: scripts/try.sh [--calls | --check] [--new | --first]" >&2; exit 2; }
 for arg in "$@"; do
   case "$arg" in
     --calls) calls=1 ;;
     --check) check=1 ;;
     --new) new=1 ;;
+    --first) new=1 first=1 ;;
     *) usage ;;
   esac
 done
@@ -40,12 +43,13 @@ fi
 
 [[ $new == 0 ]] || rm -rf "$TRY"
 mkdir -p "$TRY/.config/dictation" "$TRY/$DATA"
-[[ -f "$TRY/.config/dictation/dictionary.json" ]] || cp "$REPO/examples/dictionary.json" "$TRY/.config/dictation/"
+[[ $first == 0 ]] || mkdir "$TRY/$DATA/models" # an empty one: the next start without --first doesn't fill it
+[[ $first == 1 || -f "$TRY/.config/dictation/dictionary.json" ]] || cp "$REPO/examples/dictionary.json" "$TRY/.config/dictation/"
 # Clones: they take no space, and deleting a model in the tried Shepit leaves the installed one's alone.
 [[ -d "$TRY/$DATA/models" || ! -d "$H/$DATA/models" ]] || cp -Rc "$H/$DATA/models" "$TRY/$DATA/models"
-python3 -I - "$REPO/examples/settings.json" "$H/.config/dictation/settings.json" "$TRY/.config/dictation/settings.json" "$calls" "$H/Applications/Shepit.app" <<'PY'
+python3 -I - "$REPO/examples/settings.json" "$H/.config/dictation/settings.json" "$TRY/.config/dictation/settings.json" "$calls" "$H/Applications/Shepit.app" "$first" "$check" <<'PY'
 import json, os, sys
-example, real, tried, calls, app = sys.argv[1:]
+example, real, tried, calls, app, new_person, check = sys.argv[1:]
 first = not os.path.exists(tried)
 settings = json.load(open(example if first else tried))
 mine = json.load(open(real)) if os.path.exists(real) else {}
@@ -62,6 +66,10 @@ for key, usual in mods.items():
 modes = settings["callModes"]
 if calls == "0" or set(modes.values()) == {"off"}:
     settings["callModes"] = dict.fromkeys(modes, "offer" if calls == "1" else "off")
+if new_person == "1":
+    # Shepit Check is an app of its own: there the two shared ones are a new person's as well.
+    needed = [*mods, "callModes"] + ([] if check == "1" else ["launchAtLogin", "accentColor"])
+    settings = {key: settings[key] for key in needed}
 json.dump(settings, open(tried, "w"), ensure_ascii=False, indent=2)
 PY
 [[ "${DICTATION_SKIP_DEPS:-}" == "1" ]] && exit 0
@@ -83,6 +91,8 @@ if [[ $check == 1 ]]; then
   # In the app itself: however the copy is opened again, it never gets the installed one's data, nor its temporary
   # folder, where a starting Shepit deletes audio. macOS takes that folder from this variable, not from TMPDIR.
   plutil -replace LSEnvironment -json "$(python3 -I -c 'import json, sys; print(json.dumps({"DICTATION_HOME": sys.argv[1], "DIRHELPER_USER_DIR_SUFFIX": "dev.shepit.ShepitCheck"}))' "$TRY")" "$plist"
+  plutil -replace ShepitModelServer -string "http://127.0.0.1:8750" "$plist"
+  plutil -replace NSAppTransportSecurity -json '{"NSAllowsLocalNetworking": true}' "$plist"
   codesign --force --sign - "$CHECK_APP"
   open -n -g "$CHECK_APP"; sleep 5
   open -g "$CHECK_APP" # the second open shows its window; computer use sees the copy only while the window is open

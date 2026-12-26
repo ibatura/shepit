@@ -56,8 +56,19 @@ value() { plutil -extract "$1" raw "$T/repo/build/check/Shepit Check.app/Content
 [[ "$(value CFBundleIdentifier)" == dev.shepit.ShepitCheck && "$(value CFBundleName)" == "Shepit Check" ]] || fail "the copy's id or name"
 [[ "$(value LSEnvironment.DICTATION_HOME)" == "$T/repo/build/check/home" ]] || fail "the copy's data folder"
 [[ "$(value LSEnvironment.DIRHELPER_USER_DIR_SUFFIX)" == dev.shepit.ShepitCheck ]] || fail "the copy's temporary folder"
+[[ "$(value ShepitModelServer)" == http://127.0.0.1:* ]] || fail "the copy would download from the internet"
+grep -q "ShepitModelServer\|NSAppTransportSecurity" "$T/repo/build/Shepit.app/Contents/Info.plist" && fail "the key is in the app itself"
 [[ "$(grep -c "Shepit Check.app" "$T/opened")" == 2 ]] || fail "the copy is opened twice, to show its window"
+
+# A new person's start: none of the installed one's models or dictionary, also at the next start, and few settings.
+"$T/repo/scripts/try.sh" --check --first
+is 'set(s) == {"hotkey", "addWordHotkey", "meetingHotkey", "callModes"} and "cmd" in s["hotkey"]["mods"]'
 tried="$T/repo/build/home/.config/dictation/settings.json"
+"$T/repo/scripts/try.sh" --first
+is 'set(s) == {"hotkey", "addWordHotkey", "meetingHotkey", "callModes", "launchAtLogin", "accentColor"} and s["launchAtLogin"] is False and s["accentColor"] == "red"'
+[[ ! -e "$T/repo/build/home/.config/dictation/dictionary.json" ]] || fail "a new person has a dictionary"
+"$T/repo/scripts/try.sh"
+[[ -z "$(ls "$T/repo/build/home/.local/share/dictation/models")" ]] || fail "a new person has models"
 
 # With no Shepit installed there is no login item to keep, and none is made.
 rmdir "$T/home/Applications/Shepit.app"; rm "$mine"
