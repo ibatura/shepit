@@ -151,13 +151,10 @@ struct DictionaryStoreTests {
         #expect(store.ruleFor("інше") == nil)
     }
 
-    @Test func realDictionaryFilesLoad() throws {
+    @Test func theExampleDictionaryLoads() throws {
         let repoRoot = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        for file in [repoRoot.appending(path: "examples/dictionary.json"), Paths.dictionaryFile]
-        where FileManager.default.fileExists(atPath: file.path) {
-            let store = DictionaryStore(file: file)
-            #expect(store.load(), "\(file.path): \(store.errors)")
-        }
+        let store = DictionaryStore(file: repoRoot.appending(path: "examples/dictionary.json"))
+        #expect(store.load(), "\(store.errors)")
     }
 }

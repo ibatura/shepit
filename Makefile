@@ -2,9 +2,11 @@
 test:
 	cd tools/accuracy && python3 -m unittest -q test_evaluate
 	bash tests/install_test.sh
+	bash tests/try_test.sh
 	bash tests/icon_test.sh
 	bash scripts/build-whisper-lib.sh
-	swift test --package-path app
+	@# One checkout at a time: two at once fail on the Neural Engine. The second waits.
+	lockf -k /tmp/shepit-swift-test.lock swift test --package-path app
 	bash tests/strings_test.sh
 	bash tests/signing_test.sh
 

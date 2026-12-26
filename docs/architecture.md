@@ -1,6 +1,6 @@
 # How Shepit fits together
 
-The code, part by part, and the numbers settled along the way. Read the part you are changing. Each part's spec and plan are in `docs/features/`; what it left open is in `docs/future-ideas.md` under "<Part>: left open"; its manual checks are in `docs/manual-test-checklist.md`.
+The code, part by part, and the numbers settled along the way. Read the part you are changing. Each part's spec and plan are in `docs/features/`; what it left open is in `docs/future-ideas.md` under "Left open"; its manual checks are in `docs/manual-test-checklist.md`.
 
 ## Packages
 
