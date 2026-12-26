@@ -483,6 +483,7 @@ What the reviews and the author's checks found in each part and was left as it i
 
 - **Whether macOS allowed the call's sound** can't be seen: macOS has no call for it, so the row is never ticked, and a transcript says so only after 2 minutes of a silent call.
 - **Continue after one of several models is whole** counts from what is still to come ("0 of 22.7 MB"), not from the whole download.
+- **Orange text is pale in light mode** (the design reviewer, 2026-12-26): 2.2:1 on the page's grey, while small text needs 4.5:1. All of Shepit's warnings have the system orange (Settings, Home, the Dictionary, the setup). Better: one colour for them, darker in light mode (#B25000 in the setup's drawing).
 - **Launch at login changed in a setup opened again** is followed only when it ends, and shows no problem with the login item; Settings → General does both.
 
 ## Set aside

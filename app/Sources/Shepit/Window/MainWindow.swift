@@ -75,8 +75,14 @@ final class WindowModel {
     var home = HomeModel.build(AppSnapshot())
     var setup = Setup.build(AppSnapshot())
     var callSound = CallSound.notAsked
-    /// Off while a transcript runs: Shepit listens already.
-    var callSoundWaits: Bool { ![.asking, .asked].contains(callSound) && !home.meeting.recording }
+    /// A row of this page of the setup waits for the person, so the blue button is the row's and not Next.
+    func waits(_ page: SetupPage) -> Bool {
+        switch page {
+        case .dictation: setup.next != nil
+        case .calls: ![.asking, .asked].contains(callSound) && !home.meeting.recording // recording, Shepit listens already
+        case .privacy: false
+        }
+    }
     /// Why Restart Shepit has to wait now; nil when it can run.
     var restartBlocked: String?
 }

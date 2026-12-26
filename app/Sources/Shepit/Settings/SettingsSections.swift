@@ -18,8 +18,10 @@ struct GeneralSection: View {
             Hinted(hint: "Start / done / error sounds") {
                 Toggle("Sounds", isOn: model.binding("sounds", \.sounds))
             }
-            Hinted(hint: "The pages of the first start: the speech model, permissions, calls, what Shepit keeps") {
-                LabeledContent("Set up Shepit") { Button("Open…") { actions.perform(.openSetup) } }
+            LabeledContent {
+                Button("Open…") { actions.perform(.openSetup) }
+            } label: {
+                Hinted(hint: "The pages of the first start: the speech model, permissions, calls, what Shepit keeps") { Text("Set up Shepit") }
             }
         }
         Section("Files") {
@@ -102,7 +104,11 @@ struct ShortcutField: View {
         LabeledContent {
             HStack {
                 if let problem { Text(problem).foregroundStyle(.orange).font(.caption) }
-                if saysChange { Text(label).fontWeight(.medium) }
+                if saysChange { // drawn as a key
+                    Text(label).fontWeight(.medium).foregroundStyle(.primary)
+                        .padding(.horizontal, 7).padding(.vertical, 2)
+                        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.separator))
+                }
                 Button(monitor != nil ? String(localized: "Press keys… (click to stop)") : saysChange ? String(localized: "Change") : label) {
                     monitor == nil ? start() : stop()
                 }

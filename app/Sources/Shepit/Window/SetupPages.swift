@@ -9,6 +9,7 @@ struct SetupCallsPage: View {
 
     var body: some View {
         let settings = model.settings, all = settings.callModeForAll
+        let failed = if case .failed = live.callSound { true } else { false }
         Section {
             LabeledContent {
                 Picker("When a call starts", selection: Binding(get: { all }, set: { if let mode = $0 { model.setCallModes(mode) } })) {
@@ -39,22 +40,23 @@ struct SetupCallsPage: View {
                 }
             }
             LabeledContent {
-                if live.callSound == .asked {
-                    Button("Open…", action: Permissions.openCallSound)
-                } else {
-                    let allow = Button("Allow…") {
-                        live.callSound = .asking
-                        Task { live.callSound = await actions.askForCallSound().map(CallSound.failed) ?? .asked }
+                HStack {
+                    if live.callSound != .asked {
+                        Button(failed ? "Try again" : "Allow…") {
+                            live.callSound = .asking
+                            Task { live.callSound = await actions.askForCallSound().map(CallSound.failed) ?? .asked }
+                        }
+                        .disabled(live.callSound == .asking || live.home.meeting.recording)
+                        .prominent(live.waits(.calls))
                     }
-                    .disabled(live.callSound == .asking || live.home.meeting.recording)
-                    if live.callSoundWaits { allow.buttonStyle(.borderedProminent) } else { allow }
+                    if failed || live.callSound == .asked { Button("Open…", action: Permissions.openCallSound) }
                 }
             } label: {
                 Text("Sound of the call")
                 switch live.callSound {
                 case .notAsked, .asking: Text("So a transcript has the others too, not only you")
                 case .asked: Text("If macOS asked, press Allow there. Shepit can't see the answer: you can check it in System Settings")
-                case .failed(let problem): Text(problem).foregroundStyle(.orange)
+                case .failed(let problem): Text("⚠ \(problem)").foregroundStyle(.orange)
                 }
             }
             Toggle(isOn: model.binding("rememberVoices", \.rememberVoices)) {

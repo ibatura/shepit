@@ -65,11 +65,18 @@ struct SetupView: View {
             let next = Button(action: navigation.nextInSetup) {
                 Text(page.next == nil ? String(localized: "Done") : String(localized: "setup.next", defaultValue: "Next", comment: "To the setup's next page"))
             }
-            if page == .dictation && live.setup.next != nil || page == .calls && live.callSoundWaits { next } else { next.buttonStyle(.borderedProminent) }
+            next.prominent(!live.waits(page))
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 12)
         .frame(maxWidth: Self.width)
+    }
+}
+
+extension View {
+    /// A button that is the page's one blue button now, and may stop being it.
+    @ViewBuilder func prominent(_ blue: Bool) -> some View {
+        if blue { buttonStyle(.borderedProminent) } else { self }
     }
 }
 
@@ -97,8 +104,7 @@ private struct SetupDictationPage: View {
                     }
                     Spacer()
                     if let button = row.button {
-                        let button = Button(button.title) { if let action = button.action { actions.perform(action) } }
-                        if index == setup.next { button.buttonStyle(.borderedProminent) } else { button }
+                        Button(button.title) { if let action = button.action { actions.perform(action) } }.prominent(index == setup.next)
                     }
                 }
             }
@@ -137,6 +143,7 @@ private struct TryField: View {
         TextField("Try it", text: $text, prompt: Text("Your text will be here"), axis: .vertical)
             .labelsHidden()
             .lineLimit(2...6)
+            .textFieldStyle(.roundedBorder)
             .focused($focused)
             .onAppear { Task { focused = true } } // a moment later: at once, a window that was open already keeps the cursor out
     }
