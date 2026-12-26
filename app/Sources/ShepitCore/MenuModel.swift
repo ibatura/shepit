@@ -97,7 +97,7 @@ public enum MenuModel {
         case .transcribing: return .transcribing
         case .idle:
             if case .failed = view.load { return .problem }
-            return view.hotkeyProblem == nil ? .ready : .problem
+            return view.hotkeyProblem == nil && !view.dictationModelMissing ? .ready : .problem
         }
     }
 

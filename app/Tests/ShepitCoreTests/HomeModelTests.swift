@@ -124,7 +124,7 @@ struct HomeModelTests {
     }
 
     @Test func withoutTheModelStartIsOffButTheCallIsStillNamed() {
-        let missing = "download the model in Settings"
+        let missing = "download the model: Download… above" // the button on the same page
         #expect(home { $0.meetingModels = [.diarization] }.meeting
             == Home.MeetingRow(title: "No call right now", hint: "To start a transcript, \(missing)", button: .init(title: "Start transcript")))
         #expect(home { $0.downloaded = []; $0.call = CallOffer.Current(name: nil, app: .zoom) }.meeting
@@ -133,6 +133,14 @@ struct HomeModelTests {
             == "Teams · To start a transcript, \(missing)")
         #expect(home { $0.meetingModels = []; $0.call = CallOffer.Current(name: "Weekly sync", app: .teams, language: "en") }.meeting.hint
             == "Teams · English · To start a transcript, \(missing)")
+        func hint(downloading: [DownloadItem]) -> String? {
+            home { $0.downloaded = []; $0.meetingModels = [.diarization]; $0.download = ModelDownload(downloading) }.meeting.hint
+        }
+        #expect(hint(downloading: [.engine(turbo), .meeting(.vad)]) == "To start a transcript, wait until the model is downloaded")
+        #expect(hint(downloading: [.engine(turbo)]) == "To start a transcript, \(missing)") // voice detection isn't on its way
+        // There is no Download… for Apple Speech on a macOS without it.
+        #expect(home { $0.settings.engines[.meetings] = EngineChoice(engine: .apple, model: "") }.meeting.hint
+            == "To start a transcript, download the model in Settings")
     }
 
     @Test func lastDictationsWithTheirAppAndTheDateWhenNotToday() {

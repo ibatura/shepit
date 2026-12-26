@@ -97,25 +97,26 @@ public enum HomeModel {
     }
 
     /// Each missing model once with its jobs ("whisper.cpp large-v3 (Dictation, Live draft)", "Silero VAD (Voice detection)"),
-    /// and the jobs given to Apple Speech on a macOS without it, which has nothing to download. The live draft's model
-    /// counts only while a draft is made: Live draft on, with the card (dictation look design §5).
+    /// and the jobs given to Apple Speech on a macOS without it, which has nothing to download.
     private static func missingModels(_ view: AppSnapshot) -> (models: [String], apple: [String]) {
-        var engines: [(EngineChoice, [String])] = []
-        var apple: [String] = []
-        for task in EngineTask.allCases where task != .preview || view.settings.liveDraft {
-            let choice = view.settings.engine(for: task)
-            guard !view.downloaded.contains(choice) else { continue }
-            if choice.engine == .apple {
-                apple.append(task.title)
-            } else if let at = engines.firstIndex(where: { $0.0 == choice }) {
-                engines[at].1.append(task.title)
-            } else {
-                engines.append((choice, [task.title]))
+        func titles(_ engine: EngineChoice) -> [String] { view.jobs.filter { view.settings.engine(for: $0) == engine }.map(\.title) }
+        let models = view.missing.map { item in
+            switch item {
+            case .engine(let choice): "\(item.title) (\(titles(choice).joined(separator: ", ")))"
+            case .meeting(let model): "\(item.title) (\(model.job))"
             }
         }
-        let models = engines.map { "\($0.0.title) (\($0.1.joined(separator: ", ")))" }
-            + MeetingModel.allCases.filter { !view.meetingModels.contains($0) }.map { "\($0.title) (\($0.job))" }
-        return (models, apple)
+        let apple = view.jobs.filter { view.settings.engine(for: $0).engine == .apple && !view.downloaded.contains(view.settings.engine(for: $0)) }
+        return (models, apple.map(\.title))
+    }
+
+    /// Why Start transcript is off, by the button that is above it on the page; nil when it is on.
+    private static func startMissing(_ view: AppSnapshot) -> String? {
+        guard let missing = view.meetingMissing else { return nil }
+        let models = view.missing.filter { [.engine(view.settings.engine(for: .meetings)), .meeting(.vad)].contains($0) }
+        if models.isEmpty { return String(localized: "To start a transcript, \(missing)") } // Apple Speech on a macOS without it
+        return models.allSatisfy(view.isDownloading) ? String(localized: "To start a transcript, wait until the model is downloaded")
+            : String(localized: "To start a transcript, download the model: Download… above")
     }
 
     /// What happens when a call starts, by the apps' choices; rules by name can change it for some calls.
@@ -155,7 +156,7 @@ public enum HomeModel {
         case .idle, .done, .interrupted: break
         }
         // Without the model Start is off, but the row still names the call that runs (spec §10).
-        let missing = view.meetingMissing.map { String(localized: "To start a transcript, \($0)") }
+        let missing = startMissing(view)
         if let call = view.call {
             let hint = [call.name == nil ? nil : call.app.title, call.language.map(Settings.languageTitle), missing].compactMap { $0 }.joined(separator: " · ")
             return Home.MeetingRow(title: call.name ?? call.app.callName, hint: hint.isEmpty ? nil : hint,

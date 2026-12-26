@@ -62,6 +62,38 @@ struct MenuModelTests {
         #expect(view { $0.state = .transcribing }.statusLine == "Transcribing…")
     }
 
+    // First-run wizard design §6: by the models on the disk, whatever the engine said.
+    @Test func withoutTheModelTheStatusTheIconAndTheHotkeySaySo() {
+        let failed = LoadState.failed("modelMissing(\"/Users/x\")")
+        let missing = view { $0.downloaded = []; $0.load = failed }
+        #expect(missing.missing == [.engine(turbo)]) // one model of three jobs
+        #expect(missing.statusLine == "The speech model isn't downloaded")
+        #expect(missing.dictationBlocked == "The speech model isn't downloaded yet: open Shepit to finish setting up")
+        #expect(MenuModel.icon(missing).mark == .problem)
+        #expect(MenuModel.iconLabel(missing) == "Shepit: The speech model isn't downloaded")
+
+        var download = ModelDownload([.engine(turbo), .meeting(.vad)])
+        download.came(.init(received: 665_000_000), of: .engine(turbo)) // 40.9%
+        let downloading = view { $0.downloaded = []; $0.load = failed; $0.download = download }
+        #expect(downloading.statusLine == "Downloading the speech model… 40%")
+        #expect(downloading.dictationBlocked == "The speech model is still downloading: 40%")
+        #expect(MenuModel.icon(downloading).mark == .problem)
+        download.stopped(.offline)
+        #expect(view { $0.downloaded = []; $0.download = download }.statusLine == "The speech model isn't downloaded")
+        #expect(view { $0.downloaded = []; $0.download = ModelDownload([.meeting(.vad)]) }.statusLine == "The speech model isn't downloaded")
+
+        // Another job's model is Home's to say; the engine's own trouble is told as before.
+        let draft = view { $0.settings.engines[.preview] = EngineChoice(engine: .parakeet, model: "parakeet-tdt-0.6b-v3"); $0.meetingModels = [.diarization] }
+        #expect(draft.missing.count == 2 && draft.missing.last == .meeting(.vad))
+        #expect(draft.statusLine == "Ready — whisper.cpp large-v3-turbo" && draft.dictationBlocked == nil && MenuModel.icon(draft).mark == .ready)
+        #expect(view { $0.settings.engines[.preview] = EngineChoice(engine: .parakeet, model: "parakeet-tdt-0.6b-v3"); $0.settings.livePreview = false }.missing.isEmpty)
+        #expect(view { $0.load = .failed("out of memory") }.statusLine == "Error: out of memory")
+        #expect(view { $0.downloaded = []; $0.state = .transcribing }.statusLine == "Transcribing…")
+        // Apple Speech has no model to download.
+        let apple = view { $0.downloaded = []; $0.settings.engines[.dictation] = EngineChoice(engine: .apple, model: "") }
+        #expect(apple.dictationBlocked == nil && apple.missing == [.engine(turbo)])
+    }
+
     @Test func longErrorDetailsAreShortened() {
         #expect(view { $0.load = .failed(String(repeating: "x", count: 200)) }.statusLine.count <= 90)
     }

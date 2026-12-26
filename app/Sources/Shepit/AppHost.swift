@@ -120,6 +120,7 @@ final class AppHost: ControllerHost {
         recoverMeeting()
         startCallWatch()
         syncLoginItem()
+        lookUpModels() // the icon says at once when there is none
         Task { await self.models.preload(self.preloaded) }
         downloads.onChange = { [unowned self] in self.refreshStatus() }
         downloads.onDownloaded = { [unowned self] in self.modelDownloaded($0) }
@@ -213,6 +214,7 @@ final class AppHost: ControllerHost {
             let load = await self.models.loadState(.dictation)
             if load != self.dictationLoad {
                 self.dictationLoad = load
+                self.lookUpModels() // one loaded may have come without Shepit's download
                 self.refreshStatus()
             }
         }
@@ -252,6 +254,7 @@ final class AppHost: ControllerHost {
         view.call?.language = callOffer.language(settings)
         view.downloaded = lookups.downloaded
         view.meetingModels = lookups.meetingModels
+        view.download = downloads.current
         view.history = lookups.history
         view.accessibilityGranted = lookups.accessibilityGranted
         view.microphoneDenied = lookups.microphoneDenied
@@ -274,6 +277,12 @@ final class AppHost: ControllerHost {
     /// Enough history for Home and for the menu's Recent.
     var recentHistory: [DictationStore.Entry] {
         (try? dictations.page(limit: max(HomeModel.recentCount, settings.historyMenuItems))) ?? []
+    }
+
+    /// Without a database, which a first start mustn't make.
+    private func lookUpModels() {
+        lookups.downloaded = ModelCatalog.downloadedChoices()
+        lookups.meetingModels = MeetingModel.allCases.filter { $0.isDownloaded() }
     }
 
     func gatherLookups() {
@@ -464,7 +473,10 @@ final class AppHost: ControllerHost {
     var mode: String { settings.mode }
     var maxRecordingSeconds: Double { Double(settings.maxRecordingSeconds) }
     var dictationBlocked: String? {
-        settings.meetingBlocksDictation && meetingActive ? String(localized: "Dictation is off while a meeting is recording (Settings → Meetings)") : nil
+        if settings.meetingBlocksDictation && meetingActive { return String(localized: "Dictation is off while a meeting is recording (Settings → Meetings)") }
+        guard !ModelCatalog.isDownloaded(settings.engine(for: .dictation)) else { return nil } // the disk, as it is now
+        lookUpModels()
+        return snapshot().dictationBlocked
     }
 
     func now() -> Date { Date() }

@@ -40,6 +40,8 @@ public struct AppSnapshot: Sendable {
     public var now = Date()
     /// The meetings' voice and speaker detection models on this Mac.
     public var meetingModels: [MeetingModel] = MeetingModel.allCases
+    /// The download that runs, or why the last one stopped.
+    public var download: ModelDownload?
     public var accessibilityGranted = true
     public var microphoneDenied = false
     /// macOS lists Shepit under Microphone only once it has asked (known bugs design §7).
@@ -54,6 +56,34 @@ public struct AppSnapshot: Sendable {
     public var recentMeetings: [MeetingStore.Meeting] = []
 
     public init() {}
+
+    /// The jobs whose models are needed. The live draft's counts only while a draft is made: Live draft on, with the card
+    /// (dictation look design §5).
+    var jobs: [EngineTask] { EngineTask.allCases.filter { $0 != .preview || settings.liveDraft } }
+
+    /// The models the settings need and this Mac lacks, each once (first-run wizard design §6). Without Apple Speech on a
+    /// macOS that has none: there is nothing to download.
+    public var missing: [DownloadItem] {
+        var items: [DownloadItem] = []
+        for engine in jobs.map(settings.engine(for:)) where engine.engine != .apple && !downloaded.contains(engine) && !items.contains(.engine(engine)) {
+            items.append(.engine(engine))
+        }
+        return items + MeetingModel.allCases.filter { !meetingModels.contains($0) }.map(DownloadItem.meeting)
+    }
+
+    public var dictationModelMissing: Bool { missing.contains(.engine(settings.engine(for: .dictation))) }
+
+    /// "40%" while dictation's model is on its way, the models downloaded with it counted in.
+    var dictationModelPercent: String? { isDownloading(.engine(settings.engine(for: .dictation))) ? download?.percent : nil }
+
+    func isDownloading(_ item: DownloadItem) -> Bool { download?.isRunning == true && download?.items.contains(item) == true }
+
+    /// What the dictation hotkey says in place of recording without a model; nil when there is one.
+    public var dictationBlocked: String? {
+        guard dictationModelMissing else { return nil }
+        return dictationModelPercent.map { String(localized: "The speech model is still downloading: \($0)") }
+            ?? String(localized: "The speech model isn't downloaded yet: open Shepit to finish setting up")
+    }
 
     /// nil when a meeting can start; else what to download first.
     public var meetingMissing: String? {

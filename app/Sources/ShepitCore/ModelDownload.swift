@@ -51,6 +51,11 @@ public struct ModelDownload: Equatable, Sendable {
     /// 0…1; nil while the amount isn't known (Apple's system assets).
     public var fraction: Double? { total > 0 ? Double(received) / Double(total) : nil }
 
+    /// "40%"; "100%" only when all of it is here.
+    public var percent: String {
+        (fraction ?? 0).formatted(.percent.precision(.fractionLength(0)).rounded(rule: .down).locale(InterfaceLanguage.shownLocale))
+    }
+
     /// More of `item` came. A word of one that is finished meanwhile comes too late.
     public mutating func came(_ progress: ModelDownloader.Progress, of item: DownloadItem) {
         if isRunning, items.first == item { current = progress }

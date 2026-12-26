@@ -2903,6 +2903,16 @@
         }
       }
     },
+    "Downloading the speech model… %@" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завантаження моделі мовлення… %@"
+          }
+        }
+      }
+    },
     "Downloading…" : {
       "localizations" : {
         "uk" : {
@@ -7378,6 +7388,36 @@
         }
       }
     },
+    "The speech model is still downloading: %@" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Модель мовлення ще завантажується: %@"
+          }
+        }
+      }
+    },
+    "The speech model isn't downloaded" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Модель мовлення не завантажено"
+          }
+        }
+      }
+    },
+    "The speech model isn't downloaded yet: open Shepit to finish setting up" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Модель мовлення ще не завантажено: відкрийте Shepit, щоб завершити підготовку"
+          }
+        }
+      }
+    },
     "The style prompt and terms as hints, and replace rules, from the next meeting. Your drop phrases are for dictation only" : {
       "localizations" : {
         "uk" : {
@@ -7598,6 +7638,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Щоб почати транскрипт, %@"
+          }
+        }
+      }
+    },
+    "To start a transcript, download the model: Download… above" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Щоб почати транскрипт, завантажте модель: «Завантажити…» вище"
+          }
+        }
+      }
+    },
+    "To start a transcript, wait until the model is downloaded" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Щоб почати транскрипт, дочекайтеся, поки модель завантажиться"
           }
         }
       }
