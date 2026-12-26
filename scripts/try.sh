@@ -5,7 +5,7 @@
 #   (none)   beside the installed Shepit: hotkeys ⌃⌥⌘Space, ⌃⌥⌘D, ⌃⌥⌘M; calls aren't watched
 #   --calls  in place of the installed Shepit (quit it first): the usual hotkeys, and calls are offered
 #   --check  for Claude's own checks: a copy named "Shepit Check" with its own app id, which reads nothing of the
-#            installed Shepit's and has none of its permissions; everything of it is in build/check
+#            installed Shepit's and has none of its permissions; its data is in build/check
 #   --new    start over with empty data
 set -euo pipefail
 
@@ -31,8 +31,8 @@ done
 if pgrep -f "^$REPO/build/Shepit.app/Contents/MacOS/Shepit" >/dev/null; then
   echo "The last try of this checkout still runs: quit it first (its menu → Quit)." >&2; exit 1
 fi
-if [[ $check == 1 ]] && pgrep -f "^$CHECK_APP/Contents/MacOS/Shepit" >/dev/null; then
-  echo "Shepit Check still runs: quit it first." >&2; exit 1
+if [[ $check == 1 ]] && pgrep -fl "/build/check/Shepit Check.app/Contents/MacOS/Shepit" >&2; then
+  echo "Shepit Check runs already, from this checkout or another: they share the app id, so only one at a time." >&2; exit 1
 fi
 if [[ $calls == 1 ]] && pgrep -f "^$H/Applications/Shepit.app/Contents/MacOS/Shepit" >/dev/null; then
   echo "Quit the installed Shepit first: both would offer the same call." >&2; exit 1
@@ -73,18 +73,21 @@ if [[ -e "$INSTALLED/$DATA/active-meeting" ]]; then
   echo "The installed Shepit is making a transcript: try again when it has finished." >&2; exit 1
 fi
 if [[ $check == 1 ]]; then
-  rm -rf "$CHECK_APP"; mkdir -p "$CHECK/tmp"
+  rm -rf "$CHECK_APP"
+  [[ $new == 0 ]] || defaults delete dev.shepit.ShepitCheck 2>/dev/null || true # the window's place and last page
   cp -Rc "$REPO/build/Shepit.app" "$CHECK_APP"
   plist="$CHECK_APP/Contents/Info.plist"
   plutil -replace CFBundleIdentifier -string dev.shepit.ShepitCheck "$plist"
   plutil -replace CFBundleName -string "Shepit Check" "$plist"
   plutil -replace CFBundleDisplayName -string "Shepit Check" "$plist"
-  # In the app itself: however the copy is opened again, it never gets the installed one's data.
-  plutil -replace LSEnvironment -json "$(python3 -I -c 'import json, sys; print(json.dumps({"DICTATION_HOME": sys.argv[1]}))' "$TRY")" "$plist"
+  # In the app itself: however the copy is opened again, it never gets the installed one's data, nor its temporary
+  # folder, where a starting Shepit deletes audio. macOS takes that folder from this variable, not from TMPDIR.
+  plutil -replace LSEnvironment -json "$(python3 -I -c 'import json, sys; print(json.dumps({"DICTATION_HOME": sys.argv[1], "DIRHELPER_USER_DIR_SUFFIX": "dev.shepit.ShepitCheck"}))' "$TRY")" "$plist"
   codesign --force --sign - "$CHECK_APP"
-  open -n -g --env TMPDIR="$CHECK/tmp/" "$CHECK_APP"; sleep 5 # macOS takes no TMPDIR from the app itself
+  open -n -g "$CHECK_APP"; sleep 5
   open -g "$CHECK_APP" # the second open shows its window; computer use sees the copy only while the window is open
-  echo "Running Shepit Check ($(git -C "$REPO" rev-parse --short HEAD)), app id dev.shepit.ShepitCheck, data in build/check/home. Open it only with this script."
+  echo "Running Shepit Check ($(git -C "$REPO" rev-parse --short HEAD)), app id dev.shepit.ShepitCheck, data in build/check/home."
+  echo "Quit it when the checks are done: kill $(pgrep -f "^$CHECK_APP/Contents/MacOS/Shepit")"
   exit 0
 fi
 
