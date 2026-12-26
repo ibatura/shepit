@@ -6,37 +6,14 @@ import ShepitCore
 /// name, and the delays. With Language for each meeting on, apps and rules have a language too (meeting languages spec §5).
 struct CallsSection: View {
     let model: SettingsModel
+    /// Counts the times a rule here got another place.
+    @State private var moves = 0
 
     var body: some View {
         let settings = model.settings
         let languages = settings.languageForEachMeeting
         Section {
-            ForEach(CallApp.allCases, id: \.self) { app in
-                let mode = settings.callMode(for: app)
-                Hinted(verbatim: mode.about(autoStartSeconds: settings.callAutoStartSeconds) + (app == .meet ? String(localized: " · in Chrome, Edge, Brave or Arc") : "")) {
-                    LabeledContent(app.title) { // on the right, as every other control
-                        let modes = Picker(app.title, selection: Binding(get: { mode }, set: { model.setCallMode(app, $0) })) {
-                            ForEach(CallMode.allCases, id: \.self) { Text($0.title).tag($0) }
-                        }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
-                        .fixedSize()
-                        if languages {
-                            let language = ChoicePicker(title: "Language", choices: [("", String(localized: "Main language"))] + ShepitCore.Settings.languages,
-                                                        selection: Binding(get: { settings.callLanguages[app] ?? "" }, set: { model.setCallLanguage(app, $0.isEmpty ? nil : $0) }))
-                                .labelsHidden()
-                                .fixedSize()
-                            // Below the choice where one line has no room: in Ukrainian, Auto was cut off in a narrow window.
-                            ViewThatFits(in: .horizontal) {
-                                HStack { modes; language }
-                                VStack(alignment: .trailing) { modes; language }
-                            }
-                        } else {
-                            modes
-                        }
-                    }
-                }
-            }
+            ForEach(CallApp.allCases, id: \.self) { AppRow(app: $0, model: model) }
         } header: {
             Text("Calls")
         } footer: {
@@ -52,26 +29,27 @@ struct CallsSection: View {
         Section {
             let rules = settings.callRules
             ForEach(Array(rules.enumerated()), id: \.offset) { index, rule in
-                // The draft is kept for this rule in this place: the hash stands for the rule while Shepit runs.
-                RuleRow(rule: rule, drafts: model.drafts, keep: "callRules.\(index).\(rule.hashValue)", ignored: settings.callMode(for: rule.app) == .off,
+                RuleRow(rule: rule, drafts: model.drafts, keep: SettingsModel.ruleDraftKey(index, rule), ignored: settings.callMode(for: rule.app) == .off,
                         languages: languages, first: index == 0, last: index == rules.count - 1) { changed in
-                    // The rules as they are now, not as this row was drawn.
-                    var rules = model.settings.callRules
-                    guard rules.indices.contains(index) else { return }
-                    if let changed { rules[index] = changed } else { rules.remove(at: index) }
-                    model.setCallRules(rules)
+                    model.editCallRules { rules in
+                        guard rules.indices.contains(index) else { return }
+                        if let changed { rules[index] = (changed, nil) } else { rules.remove(at: index) }
+                    }
+                    if changed == nil { moves += 1 }
                 } move: { by in
-                    var rules = model.settings.callRules
-                    guard rules.indices.contains(index), rules.indices.contains(index + by) else { return }
-                    rules.swapAt(index, index + by)
-                    model.setCallRules(rules)
+                    model.editCallRules { rules in
+                        guard rules.indices.contains(index), rules.indices.contains(index + by) else { return }
+                        rules.swapAt(index, index + by)
+                    }
+                    moves += 1
                 }
-                // A row is kept by its place: when another rule comes to it (one above removed, or moved), its drafts must go.
-                .id(rule)
+                // A row is kept by its place, and its field reads the draft only when it appears: another rule in the place
+                // needs a new row, an equal one too (`moves`). Any other change leaves the other rows, and the cursor in them.
+                .id([AnyHashable(rule), AnyHashable(moves)])
             }
             Button {
                 let app = CallApp.allCases.first { settings.callMode(for: $0) != .off } ?? .teams
-                model.setCallRules(settings.callRules + [CallRule(app: app, match: .contains, text: "", then: .off)])
+                model.editCallRules { $0.append((CallRule(app: app, match: .contains, text: "", then: .off), nil)) }
             } label: {
                 Label("Add rule", systemImage: "plus")
             }
@@ -102,6 +80,56 @@ struct CallsSection: View {
                            selection: model.binding("callAutoStopSeconds", \.callAutoStopSeconds), text: StatusText.seconds)
             }
         }
+    }
+}
+
+/// An app: Auto, Offer or Off, and its language when `languageForEachMeeting` is on.
+private struct AppRow: View {
+    let app: CallApp
+    let model: SettingsModel
+
+    var body: some View {
+        let settings = model.settings
+        let mode = settings.callMode(for: app)
+        Hinted(verbatim: mode.about(autoStartSeconds: settings.callAutoStartSeconds) + (app == .meet ? String(localized: " · in Chrome, Edge, Brave or Arc") : "")) {
+            LabeledContent(app.title) { // on the right, as every other control
+                if settings.languageForEachMeeting {
+                    // Below the choice where one line has no room: in Ukrainian, Auto was cut off in a narrow window.
+                    ViewThatFits(in: .horizontal) {
+                        HStack { modes(mode); language }
+                        VStack(alignment: .trailing) { modes(mode); language }
+                    }
+                } else {
+                    modes(mode)
+                }
+            }
+        }
+    }
+
+    private func modes(_ mode: CallMode) -> some View {
+        Picker(app.title, selection: Binding(get: { mode }, set: { model.setCallMode(app, $0) })) {
+            ForEach(CallMode.allCases, id: \.self) { Text($0.title).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+    }
+
+    private var language: some View {
+        LanguageMenu(none: "Main language", language: Binding(get: { model.settings.callLanguages[app] }, set: { model.setCallLanguage(app, $0) }))
+    }
+}
+
+/// An app's or a rule's language menu; `none` names the choice of having none of its own.
+private struct LanguageMenu: View {
+    let none: LocalizedStringResource
+    let language: Binding<String?>
+
+    var body: some View {
+        ChoicePicker(title: "Language", choices: [("", String(localized: none))] + ShepitCore.Settings.languages,
+                     selection: Binding(get: { language.wrappedValue ?? "" }, set: { language.wrappedValue = $0.isEmpty ? nil : $0 }))
+            .labelsHidden()
+            .fixedSize()
     }
 }
 
@@ -167,9 +195,7 @@ private struct RuleRow: View {
         Picker("Then", selection: field(\.then)) { ForEach(CallMode.allCases, id: \.self) { Text($0.title).tag($0) } }
             .labelsHidden().fixedSize()
         if languages {
-            ChoicePicker(title: "Language", choices: [("", String(localized: "App's language"))] + ShepitCore.Settings.languages,
-                         selection: Binding(get: { rule.language ?? "" }, set: { field(\.language).wrappedValue = $0.isEmpty ? nil : $0 }))
-                .labelsHidden().fixedSize()
+            LanguageMenu(none: "App's language", language: field(\.language))
         }
     }
 
@@ -201,6 +227,24 @@ extension SettingsModel {
         set("callModes", Dictionary(uniqueKeysWithValues: CallApp.allCases.map {
             ($0.rawValue, ($0 == app ? mode : settings.callMode(for: $0)).rawValue)
         }))
+    }
+
+    /// Where a rule's typed name is kept while it isn't saved: by its place, as two rules can be equal. The hash stands for
+    /// the rule while Shepit runs.
+    static func ruleDraftKey(_ index: Int, _ rule: CallRule) -> String { "callRules.\(index).\(rule.hashValue)" }
+
+    /// Changes the list as it is now, each rule with its typed name (nil: none), so the name goes where its rule goes and
+    /// ends when the rule is saved or removed: moving a rule lost it, and a new rule got the name of a removed one.
+    func editCallRules(_ change: (inout [(rule: CallRule, typed: String?)]) -> Void) {
+        let before = settings.callRules
+        var rules = before.enumerated().map { (rule: $1, typed: drafts.draft(Self.ruleDraftKey($0, $1), saved: $1.text)) }
+        change(&rules)
+        setCallRules(rules.map(\.rule))
+        guard settings.callRules == rules.map(\.rule) else { return } // not written: every typed name stays where it is
+        for (index, rule) in before.enumerated() { drafts.keep(Self.ruleDraftKey(index, rule), saved: rule.text, draft: rule.text) }
+        for (index, (rule, typed)) in rules.enumerated() {
+            drafts.keep(Self.ruleDraftKey(index, rule), saved: rule.text, draft: typed ?? rule.text)
+        }
     }
 
     /// A rule's `language` is written only when it has one.
