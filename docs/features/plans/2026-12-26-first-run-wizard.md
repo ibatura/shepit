@@ -41,6 +41,7 @@
 
 Left as it is:
 - X8's "too little space" stays a check in the running app (both would drop it): a small disk image as the copy's models folder does it, and also tries what macOS says of the space there.
+- Page 2 doesn't take `FolderRow` whole (the improver): its field would show a new person `~/.local/share/dictation/meetings`, where the drawing says "On this Mac". Only its folder picker is shared.
 
 ## Global constraints
 
@@ -172,7 +173,7 @@ Then the end of the branch, as `docs/process.md` §5 and §6 say. Every reviewer
 
 ## Open questions
 
-- May the calls' sound be built before it is tried (Task 7)? Asked with the plan.
+- May the calls' sound be built before it is tried (Task 7)? Asked when Task 6 is done, if the author isn't back at the Mac by then.
 
 ## Progress
 
