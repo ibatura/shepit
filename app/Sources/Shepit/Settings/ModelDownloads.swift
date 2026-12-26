@@ -59,8 +59,9 @@ final class ModelDownloads {
                 } else {
                     guard let manifests else { throw RecorderError(String(localized: "model manifests aren't bundled in this build")) }
                     let jobs = try Self.jobs(for: item, manifests: manifests)
-                    try await downloader.install(jobs) { value in
-                        Task { @MainActor in if self.running == item { self.progress[item] = max(self.progress[item] ?? 0, value) } }
+                    let total = Double(jobs.reduce(0) { $0 + $1.bytes })
+                    try await downloader.install(jobs) { now in
+                        Task { @MainActor in if self.running == item { self.progress[item] = Double(now.received) / total } }
                     }
                 }
             } catch is CancellationError {

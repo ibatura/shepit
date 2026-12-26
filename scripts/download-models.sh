@@ -64,10 +64,7 @@ fetch_dir() { # hf-repo revision remote-dir local-dir manifest [only-path ...]
     fi
     rm -r "$local_dir"
   fi
-  if [[ -e "$part" ]]; then
-    echo "refusing to overwrite partial download: $part" >&2
-    exit 1
-  fi
+  [[ ! -e "$part" ]] || rm -r "$part" # a download Shepit was stopped in; it starts over here
   mkdir -p "$part"
   seen_paths='|'
   while IFS= read -r line || [[ -n "$line" ]]; do
