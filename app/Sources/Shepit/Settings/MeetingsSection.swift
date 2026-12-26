@@ -84,19 +84,18 @@ struct FolderRow: View {
             LabeledContent("Folder") {
                 HStack {
                     SettingField(saved: model.settings[keyPath: path], drafts: model.drafts, keep: key) { model.set(key, $0) }
-                    Button("Choose…", action: choose)
+                    Button("Choose…") { Self.choose(model, key, now: url(model.settings)) }
                 }
             }
         }
     }
 
-    private func choose() {
+    static func choose(_ model: SettingsModel, _ key: String, now current: URL) {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.canCreateDirectories = true
         panel.prompt = String(localized: "Use this folder")
-        let current = url(model.settings)
         if FileManager.default.fileExists(atPath: current.path) { panel.directoryURL = current }
         guard panel.runModal() == .OK, let url = panel.url else { return }
         let home = Paths.home.path.hasSuffix("/") ? Paths.home.path : Paths.home.path + "/"

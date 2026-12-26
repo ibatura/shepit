@@ -222,6 +222,11 @@ private struct RuleRow: View {
 }
 
 extension SettingsModel {
+    /// The same choice for every app (the setup).
+    func setCallModes(_ mode: CallMode) {
+        set("callModes", Dictionary(uniqueKeysWithValues: CallApp.allCases.map { ($0.rawValue, mode.rawValue) }))
+    }
+
     /// One app's choice; writes every app's, so the first write turns the old keys into `callModes` (the store drops them).
     func setCallMode(_ app: CallApp, _ mode: CallMode) {
         set("callModes", Dictionary(uniqueKeysWithValues: CallApp.allCases.map {

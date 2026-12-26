@@ -25,6 +25,12 @@ struct CallRulesTests {
         #expect(modes.map { CallApp.allCases.map($0.callMode) } == [.auto, .offer, .offer, .offer])
     }
 
+    @Test func theAppsHaveOneChoiceOnlyWhenAllHaveIt() {
+        #expect(Settings.defaults.callModeForAll == .offer)
+        #expect(settings { $0.callModes = [:] }.callModeForAll == .off)
+        #expect(settings { $0.callModes[.slack] = .auto }.callModeForAll == nil)
+    }
+
     @Test func theFirstMatchingRuleOfTheAppDecides() {
         let rules = settings {
             $0.callModes = [.teams: .offer, .zoom: .offer, .meet: .off]

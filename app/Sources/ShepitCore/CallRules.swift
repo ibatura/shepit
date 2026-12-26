@@ -75,6 +75,12 @@ extension Settings {
     /// The app's choice; an app missing from `callModes` is Off (settings read from a file have every app).
     public func callMode(for app: CallApp) -> CallMode { callModes[app] ?? .off }
 
+    /// The choice every app has; nil when they differ.
+    public var callModeForAll: CallMode? {
+        let modes = Set(CallApp.allCases.map(callMode))
+        return modes.count == 1 ? modes.first : nil
+    }
+
     /// Whether the app's choice can turn on the call's name: it has a rule with some text.
     public func hasCallRules(for app: CallApp) -> Bool {
         callRules.contains { $0.app == app && !$0.text.trimmingCharacters(in: .whitespaces).isEmpty }

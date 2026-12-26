@@ -49,7 +49,7 @@ final class AppHost: ControllerHost {
     var waitsForMicrophone: CallApp?
     /// Start from the menu is under way (its scan, its name dialog): an automatic start stays out.
     var startingByHand = false
-    private lazy var settingsModel = SettingsModel(store: settingsStore, dictionaryStore: dictionaryStore)
+    lazy var settingsModel = SettingsModel(store: settingsStore, dictionaryStore: dictionaryStore)
     private lazy var windowActions = WindowActions(
         microphones: { AudioRecorder.inputDevices().map(\.name) },
         perform: { [unowned self] in self.perform($0) },

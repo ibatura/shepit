@@ -37,9 +37,13 @@ final class WindowNavigation {
     var sidebarCollapsed: Bool { didSet { defaults.set(sidebarCollapsed, forKey: "sidebarCollapsed") } }
     /// The first-run setup's page, shown in place of the sidebar and the section; nil when it isn't open. It is no step
     /// of back and forward.
-    private(set) var setup: SetupPage?
+    private(set) var setup: SetupPage? {
+        didSet { if let left = oldValue, left != setup { onSetupLeft(left) } }
+    }
     /// Its pages left with Next, which have a tick.
     private(set) var setupDone: Set<SetupPage> = []
+    /// A page of it was left for another, or with the setup's end.
+    @ObservationIgnored var onSetupLeft: (SetupPage) -> Void = { _ in }
     @ObservationIgnored var onSetupEnd: () -> Void = {}
     private var history = BackForward<WindowPlace>()
     @ObservationIgnored private let meetings: MeetingsModel

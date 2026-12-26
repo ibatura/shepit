@@ -1,0 +1,67 @@
+import SwiftUI
+import ShepitCore
+
+/// Page 2 of the setup: calls (first-run wizard design §4.2). Its controls write what those of Settings write.
+struct SetupCallsPage: View {
+    let model: SettingsModel
+
+    var body: some View {
+        let settings = model.settings, all = settings.callModeForAll
+        Section {
+            LabeledContent {
+                Picker("When a call starts", selection: Binding(get: { all }, set: { if let mode = $0 { model.setCallModes(mode) } })) {
+                    ForEach(CallMode.allCases, id: \.self) { Text($0.title).tag(CallMode?.some($0)) }
+                    if all == nil { Text("Different for each app").tag(CallMode?.none) }
+                }
+                .labelsHidden()
+                .fixedSize()
+            } label: {
+                Text("When a call starts")
+                Text(verbatim: [CallApp.allCases.map(\.title).joined(separator: ", "), all?.about(autoStartSeconds: settings.callAutoStartSeconds)]
+                    .compactMap { $0 }.joined(separator: "\n"))
+            }
+            LabeledContent {
+                SettingField(saved: settings.meetingMyName, drafts: model.drafts, keep: "meetingMyName", prompt: settings.myName()) { model.set("meetingMyName", $0) }
+            } label: {
+                Text("Your name")
+                Text("In transcripts")
+            }
+            LabeledContent {
+                Button("Choose…") { FolderRow.choose(model, "meetingsFolder", now: settings.meetingsFolderURL(home: Paths.home)) }
+            } label: {
+                Text("Folder for notes")
+                if settings.meetingsFolder == ShepitCore.Settings.defaults.meetingsFolder { Text("On this Mac") } else { Text(verbatim: settings.meetingsFolder) }
+            }
+            Toggle(isOn: model.binding("rememberVoices", \.rememberVoices)) {
+                Text("Remember voices")
+                Text("To name people by their voice in later calls. Voice prints stay on this Mac")
+            }
+        }
+    }
+}
+
+/// Page 3 of the setup: what Shepit keeps, and where it goes when the window is closed (§4.3).
+struct SetupPrivacyPage: View {
+    let model: SettingsModel
+
+    var body: some View {
+        Section {
+            Toggle(isOn: model.binding("saveHistory", \.saveHistory)) {
+                Text("Dictation history")
+                Text("Keeps the text you dictated, so nothing is lost")
+            }
+            Toggle(isOn: model.binding("collectStats", \.collectStats)) {
+                Text("Statistics")
+                Text("Only numbers: how many words, how many calls")
+            }
+            Toggle("Launch at login", isOn: model.binding("launchAtLogin", \.launchAtLogin)) // followed when the setup ends (§7.4)
+        } footer: {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Everything is kept on this Mac. Shepit uses the internet only when you press Download.")
+                Text("Shepit stays in the menu bar, at the top of the screen. Open Shepit again to see this window.")
+            }
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}

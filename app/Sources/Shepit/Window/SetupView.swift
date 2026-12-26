@@ -19,7 +19,8 @@ struct SetupView: View {
             Form {
                 switch page {
                 case .dictation: SetupDictationPage(model: model, actions: actions, live: live)
-                case .calls, .privacy: EmptyView()
+                case .calls: SetupCallsPage(model: model)
+                case .privacy: SetupPrivacyPage(model: model)
                 }
             }
             .formStyle(.grouped)
@@ -91,7 +92,7 @@ private struct SetupDictationPage: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(row.title)
                         if let bar = row.bar { ProgressView(value: bar).labelsHidden() }
-                        Text(row.detail).font(.caption).foregroundStyle(row.mark == .problem ? .orange : .secondary).monospacedDigit()
+                        Text(row.detail).font(.subheadline).foregroundStyle(row.mark == .problem ? .orange : .secondary).monospacedDigit()
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer()

@@ -13,6 +13,9 @@ extension AppHost {
             let language = Setup.language(macOS: InterfaceLanguage.macOS)
             if settingsStore.errors.isEmpty, settingsStore.rawValue("language") == nil, language != settings.language { update("language", language) }
         }
+        mainWindow.navigation.onSetupLeft = { [unowned self] in
+            if $0 == .calls { settingsModel.saveDraft("meetingMyName", \.meetingMyName) }
+        }
         mainWindow.navigation.onSetupEnd = { [unowned self] in
             if opens { try? first.write(open: false) }
             syncLoginItem()

@@ -236,6 +236,22 @@ struct SettingsModelTests {
         #expect(try json(file)["callLanguages"] as? [String: String] == ["Teams": "en"])
     }
 
+    // First-run wizard design §4.2: one choice for every app, and a name typed on a page that was left.
+    @Test func theSetupsCallsPageWritesOneKeyAtATime() throws {
+        let file = try makeFile("{}")
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        let store = SettingsStore(file: file)
+        store.load()
+        let model = SettingsModel(store: store, dictionaryStore: DictionaryStore(file: file.deletingLastPathComponent().appending(path: "dictionary.json")))
+        model.saveDraft("meetingMyName", \.meetingMyName) // nothing typed
+        #expect(try json(file).isEmpty)
+        model.setCallModes(.auto)
+        #expect(try json(file) as? [String: [String: String]] == ["callModes": ["Teams": "auto", "Zoom": "auto", "Meet": "auto", "Slack": "auto"]])
+        model.drafts.keep("meetingMyName", saved: "", draft: "Olena")
+        model.saveDraft("meetingMyName", \.meetingMyName)
+        #expect(try json(file)["meetingMyName"] as? String == "Olena" && model.settings.meetingMyName == "Olena")
+    }
+
     /// A rule's typed name that isn't saved is kept by the rule's place, so a change of the list takes it along.
     @Test func aRulesTypedNameGoesWithItAndEndsWithIt() throws {
         let file = try makeFile("{}")

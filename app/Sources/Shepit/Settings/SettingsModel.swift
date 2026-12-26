@@ -155,6 +155,11 @@ final class SettingsModel {
         Binding(get: { self.settings.overlayStyle[keyPath: path] }, set: { self.setStyle(key, $0) })
     }
 
+    /// Saves a text typed and not saved yet, where going on is as good as Save (the setup).
+    func saveDraft(_ key: String, _ path: KeyPath<ShepitCore.Settings, String>) {
+        if let draft = drafts.draft(key, saved: settings[keyPath: path]) { set(key, draft) }
+    }
+
     // MARK: dictionary.json
 
     var dictionaryIsReadOnly: Bool { !dictionaryErrors.isEmpty }

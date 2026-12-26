@@ -2729,6 +2729,16 @@
         }
       }
     },
+    "Dictation history" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Історія диктувань"
+          }
+        }
+      }
+    },
     "Dictation hotkey" : {
       "localizations" : {
         "uk" : {
@@ -2839,6 +2849,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Словник"
+          }
+        }
+      }
+    },
+    "Different for each app" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Різне для кожної програми"
           }
         }
       }
@@ -3163,6 +3183,16 @@
         }
       }
     },
+    "Everything is kept on this Mac. Shepit uses the internet only when you press Download." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Усе зберігається на цьому Mac. Інтернет потрібен лише коли ви натискаєте «Завантажити»."
+          }
+        }
+      }
+    },
     "Example text the engine imitates. Keep English terms in Latin script here — this is what makes it write pull request instead of «пул реквест». Also used in meetings while Use the dictionary and style prompt is on (Settings → Meetings)" : {
       "localizations" : {
         "uk" : {
@@ -3367,6 +3397,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Папка"
+          }
+        }
+      }
+    },
+    "Folder for notes" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папка для нотаток"
           }
         }
       }
@@ -3749,6 +3789,16 @@
         }
       }
     },
+    "In transcripts" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У транскриптах"
+          }
+        }
+      }
+    },
     "In use — choose another engine for those tasks first" : {
       "localizations" : {
         "uk" : {
@@ -3915,6 +3965,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Зберігає відбиток голосу кожної людини, яку ви назвете, щоб її називали на наступних зустрічах. Зберігається лише на цьому Mac. Поки вимкнено, голоси не зберігаються й не впізнаються; збережені голоси лишаються, доки їх не видалити."
+          }
+        }
+      }
+    },
+    "Keeps the text you dictated, so nothing is lost" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зберігає надиктований текст, щоб нічого не загубилося"
           }
         }
       }
@@ -5453,6 +5513,16 @@
         }
       }
     },
+    "On this Mac" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На цьому Mac"
+          }
+        }
+      }
+    },
     "One download at a time" : {
       "localizations" : {
         "uk" : {
@@ -5479,6 +5549,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Лише виділені люди"
+          }
+        }
+      }
+    },
+    "Only numbers: how many words, how many calls" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лише числа: скільки слів і дзвінків"
           }
         }
       }
@@ -6709,6 +6789,16 @@
         }
       }
     },
+    "Shepit stays in the menu bar, at the top of the screen. Open Shepit again to see this window." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shepit лишається в рядку меню вгорі екрана. Щоб знову побачити це вікно, відкрийте Shepit ще раз."
+          }
+        }
+      }
+    },
     "Shepit types what you say, in any app, and writes down your calls. Everything stays on this Mac." : {
       "localizations" : {
         "uk" : {
@@ -7872,6 +7962,16 @@
         }
       }
     },
+    "To name people by their voice in later calls. Voice prints stay on this Mac" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Щоб називати людей за голосом у наступних дзвінках. Зразки лишаються на цьому Mac"
+          }
+        }
+      }
+    },
     "To put the text where the cursor is. Without it the text waits on the clipboard" : {
       "localizations" : {
         "uk" : {
@@ -8369,6 +8469,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Що Shepit зберігає на цьому Mac, як довго і як це очистити."
+          }
+        }
+      }
+    },
+    "When a call starts" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коли починається дзвінок"
           }
         }
       }
