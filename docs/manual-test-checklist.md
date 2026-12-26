@@ -474,7 +474,7 @@ X13 and X14 need a macOS that never asked: Shepit Check (`scripts/try.sh --check
 | X11 | The tried build as a new person: the wizard to the first dictated text, by voice | The text is in the field, without the README | |
 | X12 | Download for real: 1.65 GB from the internet; turn Wi-Fi off in the middle, on again, Continue | It goes on from where it was, and dictation works at once | |
 | X13 | Allow… for the calls' sound, on a Shepit macOS never asked for | macOS's question comes up; with Allow a transcript has the others' voices | |
-| X14 | Microphone and Accessibility on a Shepit macOS never asked for; then refused | The rows follow by themselves; the refused one leads to System Settings | |
+| X14 | Microphone and Accessibility on a Shepit macOS never asked for; a dictation into the wizard's field with Accessibility still refused | The rows follow by themselves; the refused one leads to System Settings; the text is in the field all the same | |
 | X15 | The author's own Shepit after the update | No wizard, nothing else changed | |
 
 ## Need to test later

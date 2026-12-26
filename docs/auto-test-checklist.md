@@ -30,6 +30,7 @@ The models come from this Mac in X7 and X8, through a local server.
 | X5 | Change each setting in the wizard; look in Settings and in `settings.json` | The same values; nothing written that wasn't changed | |
 | X6 | Open it from Settings → General with calls set differently for each app | "Different for each app"; nothing changes until a choice is picked | |
 | X7 | Download, with the models served from this Mac: progress, another page, the window closed, the end | Bytes grow; the status and the row follow; at the end the model loads and the error and the orange dot are gone without a restart | |
-| X8 | The server stops in the middle; Continue. Then too little space; then a damaged file | The three texts of §5; Continue goes on from where it was | |
+| X8 | The server stops in the middle; Continue; quit in the middle, start, Download. Then too little space (a small disk image as the copy's models folder); then a damaged file | The three texts of §5; Continue goes on from where it was | |
 | X9 | ⌥Space (the copy's hotkey) without a model, and while it downloads | It says so at once, nothing is recorded | |
 | X10 | Home without a model, both cases of §6; the menu; the icon's tooltip | Plain words, and the hint names the button on the page | |
+| X16 | A new person's launch at login (Shepit Check has an entry of its own in Login Items) | No entry while the wizard is open; one after Done with the switch on; none after Done with it off | |

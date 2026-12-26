@@ -1,7 +1,7 @@
 # First-run wizard: design
 
 - **Date:** 2026-12-26
-- **Status:** Approved by the author on 2026-12-26. Changed since, while the plan was written: a broken download is kept over a restart too (§5).
+- **Status:** Approved by the author on 2026-12-26. Changed since, while the plan was written and reviewed: a broken download is kept over a restart too (§5); a wizard quit in the middle comes back whatever was made meanwhile (§7.1); a line for a hotkey that does nothing (§4.1); how a missing model is found out (§9).
 - **Place in the build order:** "First-run wizard" in `docs/future-ideas.md`, "Next". It also takes "Home shows a program's error when a model is missing" from "Left open" → "Known bugs".
 - **Builds on:**
   - the window shell design, `2026-11-13-window-shell-design.md`: one window, Home, a Dock icon only while the window is open;
@@ -81,6 +81,7 @@ Above the rows, one line for someone who has never seen Shepit: "Shepit types wh
 **Try it,** under the rows: "Press ⌥Space, say something, and press it again. It works the same in any app", the hotkey with its Change (the recorder from Settings, with its warnings about a hotkey that is taken), and a text field.
 
 - The sentence names the hotkey as it is set, and in Hold mode says to hold the key and let it go.
+- Under it, for a hotkey that does nothing: "Nothing happens? Another app may use these keys: change them here." macOS doesn't tell Shepit about that. What it does tell, that the keys couldn't be taken, is shown in orange, as in Settings → Hotkeys.
 - The field takes the cursor when the page opens and everything it needs is there, so the text has somewhere to go.
 - While the model is missing or downloading: "You can try it as soon as the model is downloaded", and no field. While the microphone isn't allowed: "You can try it as soon as the microphone is allowed".
 - It is a real dictation: the card, the sounds, the dictionary, history and statistics as they are set. A person who doesn't want it kept turns history off on page 3, or deletes it in Dictations.
@@ -157,13 +158,13 @@ The pages are a list in `ShepitCore`, and a page's rows are its view. A new sett
 
 At a start, when **all** of these hold:
 
-- it hasn't been finished or put off on this Mac;
+- it has never opened by itself on this Mac;
 - there is no `dictations.sqlite`, `stats.sqlite` or `meetings.sqlite` in the databases folder: nobody has used Shepit here;
 - the dictation model is missing, or macOS was never asked for the microphone.
 
 So someone who used `scripts/install.sh`, which downloads the models, still gets it, with the model's row ticked. Someone who updates Shepit doesn't.
 
-A small file in the data folder, `first-setup`, says `open` from the moment it opened by itself and `closed` after Later, Done or closing the window. Quitting in the middle leaves `open`, so the wizard is there again at the next start: macOS's own "Quit & Reopen" after a permission would otherwise leave a new person with no window at all.
+A small file in the data folder, `first-setup`, says `open` from the moment it opened by itself and `closed` after Later, Done or closing the window. Quitting in the middle leaves `open`, and then the wizard is there again at the next start, whatever else is true by then: Shepit writes `stats.sqlite` as soon as the model loads, so a database no longer means that someone used it. macOS's own "Quit & Reopen" after a permission would otherwise leave a new person with no window at all.
 
 ### 7.2 By a button
 
@@ -191,8 +192,8 @@ macOS lets a program hear the Mac's sound only after asking, in Shepit's name, w
 **`ShepitCore`**, tested without the app:
 
 - `Setup`: the pages; page 1's rows as data (mark, text, button, progress) from `AppSnapshot`, with the blue button; whether the wizard opens by itself; the language chosen beforehand; the `first-setup` file.
-- `LoadState` gets `missing`: `ModelHost` sets it for `EngineError.modelMissing`, so no text is read to find out.
-- `AppSnapshot` gets the download that runs or failed, and the actions "open the wizard", "download what is missing" and "cancel".
+- `AppSnapshot` gets the download that runs or failed, and says which models the settings need and this Mac lacks. The status, Home, the menu, the wizard and ⌥Space all ask that one place, the disk, so they can't disagree; what the engine said when it failed to load is for other failures.
+- The actions "open the wizard", "download what is missing" and "cancel".
 - `HomeModel`, `MenuModel` and `statusLine`: §6.
 - `ModelDownloader`: bytes, going on, the errors in plain words; `ModelCatalog`: each model's size.
 
@@ -209,7 +210,7 @@ macOS lets a program hear the Mac's sound only after asking, in Shepit's name, w
 - **Setup:** each row's states, the blue button, the try-it line for each state and mode; opening by itself in every combination of §7.1, a databases folder elsewhere included; the language; the file's two values, a missing and an unreadable file.
 - **Downloader,** with a server made up in memory: bytes grow and never fall back; a cut connection goes on with a range and the file is whole, by a new downloader too; a server that ignores the range or refuses it starts over; no space; a wrong checksum; Cancel leaves nothing.
 - **The sizes** match the models on this Mac, where they are downloaded.
-- **ModelHost:** `missing` after a load without a model, and `loaded` after the model has come.
+- **A dictation into Shepit's own window:** when the text is put in, and when it is pasted as anywhere else.
 - **Home and the menu:** the status, the one row and the rows of today, both hints; nobody with everything set up sees a change.
 - **Strings:** English and Ukrainian, by `make test`.
 
@@ -224,9 +225,10 @@ macOS lets a program hear the Mac's sound only after asking, in Shepit's name, w
 | X5 | Change each setting in the wizard; look in Settings and in `settings.json` | The same values; nothing written that wasn't changed |
 | X6 | Open it from Settings → General with calls set differently for each app | "Different for each app"; nothing changes until a choice is picked |
 | X7 | Download, with the models served from this Mac: progress, another page, the window closed, the end | Bytes grow; the status and the row follow; at the end the model loads and the error and the orange dot are gone without a restart |
-| X8 | The server stops in the middle; Continue. Then too little space; then a damaged file | The three texts of §5; Continue goes on from where it was |
+| X8 | The server stops in the middle; Continue; quit in the middle, start, Download. Then too little space (a small disk image as the copy's models folder); then a damaged file | The three texts of §5; Continue goes on from where it was |
 | X9 | ⌥Space (the copy's hotkey) without a model, and while it downloads | It says so at once, nothing is recorded |
 | X10 | Home without a model, both cases of §6; the menu; the icon's tooltip | Plain words, and the hint names the button on the page |
+| X16 | A new person's launch at login (Shepit Check has an entry of its own in Login Items) | No entry while the wizard is open; one after Done with the switch on; none after Done with it off |
 
 The models come from this Mac in X7 and X8, from a local server with the models already here, so nothing is downloaded from the internet. The address is in Shepit Check's own `Info.plist`, written by `scripts/try.sh --check`; the released app's has none, and every file's checksum is the same pinned one.
 
@@ -237,7 +239,7 @@ The models come from this Mac in X7 and X8, from a local server with the models 
 | X11 | The tried build as a new person: the wizard to the first dictated text, by voice | The text is in the field, without the README |
 | X12 | Download for real: 1.65 GB from the internet; turn Wi-Fi off in the middle, on again, Continue | It goes on from where it was, and dictation works at once |
 | X13 | Allow… for the calls' sound, on a Shepit macOS never asked for | macOS's question comes up; with Allow a transcript has the others' voices |
-| X14 | Microphone and Accessibility on a Shepit macOS never asked for; then refused | The rows follow by themselves; the refused one leads to System Settings |
+| X14 | Microphone and Accessibility on a Shepit macOS never asked for; a dictation into the wizard's field with Accessibility still refused | The rows follow by themselves; the refused one leads to System Settings; the text is in the field all the same |
 | X15 | The author's own Shepit after the update | No wizard, nothing else changed |
 
 X13 and X14 need a macOS that never asked: Shepit Check, whose permissions are its own, or another user account.
@@ -252,6 +254,7 @@ Claude's decisions, not asked one by one:
 - "Shepit isn't ready yet" replaces the separate rows only while the model is missing or the microphone was never asked (§6). With only Accessibility missing Home keeps its own row, whose button is one step shorter.
 - Closing the window counts as Later. Quitting doesn't (§7.1).
 - The Ukrainian/English choice from macOS's languages (§7.3); the login item only after the wizard (§7.4).
+- The name on page 2 is saved when the page is left, not only with Save: a new person won't look for that button.
 - The Mac stays awake during a download, and Cancel throws away what came (§5).
 - What came of a broken download is kept over a restart (§5). macOS's own way of going on asks the address the first request was sent on to, and Hugging Face's holds for an hour or so; asking the first address again for the rest works at any time.
 - "1.65 GB" rather than 1.6: it is the real sum.
