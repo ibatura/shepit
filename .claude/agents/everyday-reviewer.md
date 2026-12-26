@@ -10,7 +10,7 @@ First read `docs/process.md` §7: you only read and report, and it says how to w
 
 Review the whole branch, `git diff main...HEAD`, for how it behaves in the author's day, not for its code. The bugs that reached a release were states nobody had tried and failures that said nothing; find those.
 
-Read the spec and the part's manual checks, then follow each thing the branch adds or changes through the code, from the click or the event to what the person sees. Take it through every situation that can meet it:
+Read the spec and the part's auto and manual checks, then follow each thing the branch adds or changes through the code, from the click or the event to what the person sees. Take it through every situation that can meet it:
 
 - **A new install:** no settings file, no models yet; and each permission the part needs (Microphone, Accessibility, System Audio Recording) never asked for, refused, or taken away later.
 - **Files from another version:** an old settings file or database, and one a newer build wrote.

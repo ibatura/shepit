@@ -28,7 +28,7 @@ idea → future-ideas.md → spec → plan → plan review → branch → tasks 
   - 3 Goals, non-goals, anti-goals.
   - One section per area of the part.
   - Structure: what goes in `ShepitCore` and what in the app.
-  - Tests and manual checks.
+  - Tests, auto checks and manual checks (§8): each check is on one of the two lists, written before the code.
   - My calls (not confirmed one by one): what Claude decided alone, so the author can overrule it.
   - The state today, when the part changes something that exists.
 - **Status:** first draft → complete, for the author's approval → "Approved by the author on <date>". A commit at each step.
@@ -59,7 +59,8 @@ On a branch of its own (never on `main`), one task at a time:
 3. **`make test` green.**
 4. **Task review:** Claude spawns the task reviewer (§7) on the task's diff. Its findings come back to the main session, and Claude fixes them there; a finding left unfixed goes in Progress with why. `make test` again.
 5. **A commit per task** with a short message that says what changed and why, and a Progress line.
-6. **At a GATE** the author looks at the branch's build, and their remarks are fixed in the same task, before the next one. The build runs without being installed (the author, 2026-12-19): `scripts/try.sh` signs it as the installed Shepit, so macOS gives it the same permissions, and keeps its settings and data in `build/home`. The app has no code for this.
+6. **Before a GATE** Claude goes through the auto checks of the tasks so far (§8) in Shepit Check, and fixes what fails: `scripts/try.sh --check` makes this copy of the branch's build, with an app id and data of its own, and Claude asks for computer use of it alone, never of the author's Shepit (the author, 2026-12-26). The data in it is invented. A check that still fails after one fix and one more try is shown to the author with what was seen.
+7. **At a GATE** the author looks at the branch's build, and their remarks are fixed in the same task, before the next one. The build runs without being installed (the author, 2026-12-19): `scripts/try.sh` signs it as the installed Shepit, so macOS gives it the same permissions, and keeps its settings and data in `build/home`. The app has no code for this.
    - **Everything but calls:** `scripts/try.sh`, beside the author's Shepit, which goes on as it was. Nothing to ask first.
    - **Real calls:** the author quits their Shepit, `scripts/try.sh --calls`, and opens theirs again afterwards. Tried on a Teams call on 2026-12-25: both sides recorded, nothing added to the author's own list.
    - **After the gate:** quit the tried build, and `rm -rf build/home` when it holds a real call.
@@ -70,12 +71,12 @@ On a branch of its own (never on `main`), one task at a time:
 
 ## 5. End of branch
 
-1. **Docs:** the README; `examples/settings.json` when keys changed; the part's manual checks in `docs/manual-test-checklist.md`; `docs/future-ideas.md` (the task leaves it, §1); the part in `docs/architecture.md`. `CLAUDE.md` changes only when a rule or a pointer changes, never for the state of the work.
+1. **Docs:** the README; `examples/settings.json` when keys changed; the part's checks in `docs/auto-test-checklist.md` and `docs/manual-test-checklist.md`; `docs/future-ideas.md` (the task leaves it, §1); the part in `docs/architecture.md`. `CLAUDE.md` changes only when a rule or a pointer changes, never for the state of the work.
 2. **Reviews of the whole branch** (`git diff main...HEAD`), in one round with one pick (the author, 2026-12-18). The task reviews of §4 stay as they are.
    1. Once the docs are done, Claude spawns the **code reviewer**, the **everyday reviewer** and, where the branch touches what it looks at, the **security reviewer** (§7) at the same time, without waiting to be asked. A reviewer left out is named in Progress with why. In the same message it asks the author to run `/thermo-nuclear-code-quality-review`; only the author can start it.
    2. When all of them have reported, Claude shows the author one numbered list, by review, most severe first, with its opinion on each finding (fix it or leave it, and why). A review that ends earlier gets no list of its own, and a point two reviews found is listed once.
    3. The author picks once; Claude fixes what was picked, runs `make test` and commits. When a fix changes logic, the task reviewer reads the fixes' diff, as in §4.
-3. **Manual checks of the branch:** each one is marked ✅ or ❌, or moves to "Need to test later" with its reason, or is removed with the author's OK.
+3. **Checks of the branch:** Claude goes through the auto checks once more after the last fix, before it asks the author for theirs. Each check on both lists is marked ✅ or ❌; a manual one may move to "Need to test later" with its reason, or be removed with the author's OK.
 
 ## 6. Pull request and release
 
@@ -120,7 +121,11 @@ Each agent's brief is a file in `.claude/agents/`, with its model, effort and to
 - `make test` in two checkouts at once: the Swift tests of the second wait for the first (a lock in the `Makefile`), as both need the Neural Engine.
 - A test reads nothing of the author's own but the downloaded models: not their settings, not their data. The WhisperKit tests look whether Shepit is making a transcript: they are skipped then, as both need the Neural Engine. Before a pull request `make test` runs once with no transcript running, so nothing is skipped.
 - Tests run only on this Mac. GitHub runs none (the author, 2026-11-24; looked at again on 2026-12-18: free for a public repository, but the speech models aren't there, and the rest takes about a minute here); its one workflow makes the release.
-- Manual checks live only in `docs/manual-test-checklist.md`. A spec says what to check; the checklist gives each check its number (a letter per part, R1–R11 for the settings review), its result and its date.
+- **Two checklists** (the author, 2026-12-26), and a check is on one of them only:
+  - `docs/auto-test-checklist.md` is Claude's: what it can see for itself on a running build, with no call and no voice. ✅ only for what was seen, with what showed it (a screenshot, a file, a log line); never from reading the code.
+  - `docs/manual-test-checklist.md` is the author's: real calls, voice, devices, macOS permissions, and how it looks.
+  - An auto check Claude can't do moves to the manual list with why, and the author is told.
+- A spec says what to check; the checklist gives each check its number (a letter per part, R1–R11 for the settings review; the two lists share a part's letter and never a number), its result and its date.
 
 ## 9. Where things are written
 
@@ -133,7 +138,7 @@ Each agent's brief is a file in `.claude/agents/`, with its model, effort and to
 | Ideas, the build order, left open, set aside | `docs/future-ideas.md`; the author sorts the same tasks on their backlog page |
 | Designs | `docs/features/specs/` |
 | Plans and their progress | `docs/features/plans/` |
-| Manual checks and their results | `docs/manual-test-checklist.md` |
+| Checks on the running app and their results | Claude's: `docs/auto-test-checklist.md`; the author's: `docs/manual-test-checklist.md` |
 | Release notes | `docs/releases/<version>.md`; every version in a few words: `CHANGELOG.md` |
 | User docs | `README.md` |
 

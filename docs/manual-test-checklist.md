@@ -1,6 +1,6 @@
 # Manual acceptance checklist — Shepit
 
-Every manual check on a real Mac and real calls lives here: one section per part, each check with its number (a letter per part). How they fit in the work is in `docs/process.md`.
+The author's checks: real calls, voice, devices, macOS permissions, and how it looks. One section per part, each check with its number (a letter per part). Claude's own checks are in `docs/auto-test-checklist.md` since 2026-12-26; the parts before that have all of theirs here. How they fit in the work is in `docs/process.md`.
 
 - **Result:** ✅ passed or ❌ failed (note what happened), with the date; empty means not checked yet.
 - **Put off:** a check the author leaves for later moves to "Need to test later" at the bottom, with its reason, and keeps its number.
