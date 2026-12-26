@@ -105,9 +105,14 @@ struct SettingsModelTests {
         #expect(model.settings.mode == "hold")
     }
 
-    @Test func theUsersRealFileRoundTripsWithoutLosingKeys() throws {
-        guard let original = try? Data(contentsOf: Paths.settingsFile) else { return } // no real file on this machine
-        let file = try makeFile(String(decoding: original, as: UTF8.self))
+    /// The example holds every kind of key; `foo` stands for one this version doesn't know. Never the author's own file:
+    /// one a newer build wrote failed this test on every older branch.
+    @Test func aFullFileRoundTripsWithoutLosingKeys() throws {
+        var repo = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { repo.deleteLastPathComponent() }
+        var raw = try json(repo.appending(path: "examples/settings.json"))
+        raw["foo"] = ["keep": 1]
+        let file = try makeFile(String(decoding: JSONSerialization.data(withJSONObject: raw), as: UTF8.self))
         defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
         let store = SettingsStore(file: file)
         #expect(store.load())

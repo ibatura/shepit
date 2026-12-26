@@ -6,7 +6,13 @@ import Testing
 private let whisperKitLargeV3 = EngineChoice(engine: .whisperkit, model: "large-v3")
 private let whisperKitTurbo = EngineChoice(engine: .whisperkit, model: "large-v3-turbo")
 
-@Suite(.enabled(if: ModelCatalog.isDownloaded(whisperKitLargeV3)), .serialized)
+/// Shepit's own transcript has the Neural Engine while it runs: these tests fail then, and slow it down.
+private let noTranscript = ConditionTrait.enabled("A transcript is running: run make test again when it ends") {
+    let running = Paths.dataDir.appending(path: await MeetingSession.activeMeetingFile)
+    return !FileManager.default.fileExists(atPath: running.path)
+}
+
+@Suite(.enabled(if: ModelCatalog.isDownloaded(whisperKitLargeV3)), noTranscript, .serialized)
 struct WhisperKitSmokeTests {
     private func fixture() throws -> [Float] {
         let url = try #require(Bundle.module.url(forResource: "hello", withExtension: "wav", subdirectory: "Fixtures"))
@@ -57,7 +63,7 @@ struct WhisperKitSmokeTests {
     }
 }
 
-@Suite(.enabled(if: ModelCatalog.isDownloaded(whisperKitTurbo)), .serialized)
+@Suite(.enabled(if: ModelCatalog.isDownloaded(whisperKitTurbo)), noTranscript, .serialized)
 struct WhisperKitTurboSmokeTests {
     @Test func transcribesFixture() async throws {
         let url = try #require(Bundle.module.url(forResource: "hello", withExtension: "wav", subdirectory: "Fixtures"))

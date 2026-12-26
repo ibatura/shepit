@@ -1,6 +1,6 @@
 # Manual acceptance checklist — Shepit
 
-Every manual check on a real Mac and real calls lives here: one section per part, each check with its number (a letter per part). How they fit in the work is in `docs/process.md`.
+The author's checks: real calls, voice, devices, macOS permissions, and how it looks. One section per part, each check with its number (a letter per part). Claude's own checks are in `docs/auto-test-checklist.md` since 2026-12-26; the parts before that have all of theirs here. How they fit in the work is in `docs/process.md`.
 
 - **Result:** ✅ passed or ❌ failed (note what happened), with the date; empty means not checked yet.
 - **Put off:** a check the author leaves for later moves to "Need to test later" at the bottom, with its reason, and keeps its number.
@@ -450,7 +450,7 @@ Spec `docs/features/specs/2026-12-18-known-bugs-design.md` §10.
 | J5 | An app set to Off; join its call; Start by hand; leave | No panel on joining; "Call ended" on leaving | ✅ 2026-12-24 (452fabc) |
 | J6 | A call where the other side gives only short replies ("так", "угу") | The people are told apart, or the red line and box say why not | ✅ 2026-12-24 (2f517c6) |
 | J7 | The red box (the debug build's test folder): Detect again; Delete audio | Detect again works in the background and names or says nobody; Delete audio asks nothing and the button goes | ✅ 2026-12-24 (2f517c6) |
-| J9 | Say «угу, бувайте» at the end of a call | No «Увага на екран» in the note | ✅ 2026-12-22: said three times at the end, no «Увага на екран» («бувайте» came out as other words, Next item 4) |
+| J9 | Say «угу, бувайте» at the end of a call | No «Увага на екран» in the note | ✅ 2026-12-22: said three times at the end, no «Увага на екран» («бувайте» came out as other words, "Transcripts as good as Wispr Flow's and SuperWhisper's") |
 | J10 | Start on the call panel while the name dialog is open | The dialog comes to the front, the offer comes back | ✅ 2026-12-25 (69305b0) |
 | J12 | A Teams pre-join screen with the microphone on: Start, say a phrase, Cancel | "Call ended" comes within about 5 s and the transcript stops about 10 s later; the phrase is in the note (§11: said with the microphone off, it isn't) | ✅ 2026-12-25 (69305b0, and again on 66c3aa2, where the code that notices Cancel has moved to `MuteFollow`), with Teams' microphone on; with it off, as Teams opens that screen, nothing said is kept. Before: ❌ 2026-12-24 (2f517c6), Teams held the microphone 41 s after Cancel, and the transcript went on for 53 s |
 | J13 | Minimize the window, dictate, bring it back from the Dock | Home has the dictation at once |✅ 2026-12-20 |

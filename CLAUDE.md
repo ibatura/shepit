@@ -2,13 +2,13 @@
 
 Shepit is a macOS menu-bar app: local dictation (Ukrainian and English) and meeting transcripts for Teams, Zoom and Google Meet. User docs are in `README.md`. The repository is GitHub `ibatura/shepit`; the older copy on GitLab (`local-dictation-tool`) is no longer updated.
 
-This file holds only what stays true from one branch to the next. Where the work stands (what is merged, what is built now, what comes next) is in `docs/future-ideas.md` and the plans' Progress, never here.
+This file holds only what stays true from one branch to the next. Where the work stands is in `CHANGELOG.md` (what is merged), `docs/future-ideas.md` (what comes next) and the plans' Progress, never here.
 
 ## Read first
 
 - **`docs/process.md`**: how every change is made: spec, plan, tasks, the agents that review plans and code, pull request, release. Read it before planning or building. The agents it asks for are the author's request.
 - **`docs/architecture.md`**: how the code fits together, part by part. Read the part you are changing.
-- **`docs/future-ideas.md`**: where the work stands and what comes next ("Next"), the build order, what was left open and set aside. Read it before planning.
+- **`docs/future-ideas.md`**: what comes next ("Next"), what each task is, what was left open and set aside. Before planning, read "Next" and your task's section, not the whole file.
 
 ## Working with the author
 
