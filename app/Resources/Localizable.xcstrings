@@ -235,6 +235,22 @@
         }
       }
     },
+    "%@ of %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ з %2$@"
+          }
+        }
+      }
+    },
     "%@ of %lld meetings" : {
       "localizations" : {
         "en" : {
@@ -2093,6 +2109,16 @@
         }
       }
     },
+    "Checking…" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевірка…"
+          }
+        }
+      }
+    },
     "Choose a meeting" : {
       "localizations" : {
         "uk" : {
@@ -2279,6 +2305,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Налаштування перечитано"
+          }
+        }
+      }
+    },
+    "Continue" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Продовжити"
           }
         }
       }
@@ -2863,6 +2899,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Завантажено · %@"
+          }
+        }
+      }
+    },
+    "Downloading…" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завантаження…"
           }
         }
       }
@@ -4933,6 +4979,26 @@
         }
       }
     },
+    "No internet connection" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Немає звʼязку з інтернетом"
+          }
+        }
+      }
+    },
+    "No internet connection. %@ is here already" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Немає звʼязку з інтернетом. %@ уже є"
+          }
+        }
+      }
+    },
     "No meetings in this period" : {
       "localizations" : {
         "uk" : {
@@ -5059,6 +5125,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Замало диктувань: для точки потрібно 3 диктування одного рушія за %@."
+          }
+        }
+      }
+    },
+    "Not enough space on the disk: %@ is needed" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бракує місця на диску: потрібно %@"
           }
         }
       }
@@ -7064,6 +7140,36 @@
         }
       }
     },
+    "The download server doesn't answer" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сервер завантажень не відповідає"
+          }
+        }
+      }
+    },
+    "The download server doesn't answer. %@ is here already" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сервер завантажень не відповідає. %@ уже є"
+          }
+        }
+      }
+    },
+    "The download was damaged" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завантажилося з помилкою"
+          }
+        }
+      }
+    },
     "The draft text in the panel while you speak" : {
       "localizations" : {
         "uk" : {
@@ -7643,6 +7749,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ще раз визначає мовців за звуком дзвінка"
+          }
+        }
+      }
+    },
+    "Try again" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спробувати ще раз"
           }
         }
       }

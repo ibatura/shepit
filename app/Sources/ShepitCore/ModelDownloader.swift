@@ -146,6 +146,8 @@ public final class ModelDownloader: Sendable {
                 try Task.checkCancellation()
                 let target = job.kind == .folder ? part.appending(path: entry.path) : part
                 try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+                // What is here counts at once: with still no internet, Continue mustn't say that nothing is.
+                progress(Progress(received: before + Self.size(of: target)))
                 if Self.sha256(of: target) != entry.sha256 { // else whole already, from an earlier download
                     let done = before
                     try await fetch(job.baseURL.appending(path: entry.path), to: target) { progress(Progress(received: done + $0)) }
@@ -307,6 +309,20 @@ public enum ModelSources {
         "large-v3-turbo": 1_619_531_263, "large-v3": 3_090_319_899, "tokenizer": 2_764_732, // WhisperKit
         "parakeet-tdt-0.6b-v3": 632_169_729, "silero-vad": 1_065_897, "diarization": 21_621_101,
     ]
+
+    static func bytes(of item: DownloadItem) -> Int64 {
+        let names = switch item {
+        case .engine(let choice):
+            switch choice.engine {
+            case .whispercpp: ["ggml-\(choice.model).bin", "ggml-silero-v6.2.0.bin"]
+            case .whisperkit: [choice.model, "tokenizer"]
+            case .parakeet: [choice.model]
+            case .apple: [String]()
+            }
+        case .meeting(let model): [model.rawValue]
+        }
+        return names.reduce(0) { $0 + (bytes[$1] ?? 0) }
+    }
 
     private static func job(_ name: String, _ remote: String, _ entries: [ManifestEntry], _ destination: URL, _ kind: DownloadJob.Kind) -> DownloadJob {
         DownloadJob(name: name, baseURL: hf.appending(path: remote), entries: entries, destination: destination, kind: kind,

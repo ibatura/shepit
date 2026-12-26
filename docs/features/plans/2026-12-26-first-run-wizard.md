@@ -179,3 +179,4 @@ Then the end of the branch, as `docs/process.md` §5 and §6 say. Every reviewer
 
 - 2026-12-26: the spec approved; this plan written, reviewed by the critic and the improver, and changed. The author, on the plan as changed: «Так».
 - Task 1, 2026-12-26. Different from the plan: a file two jobs share counts twice in both the bytes and their total (885 KB of 1.65 GB), so the two agree without a list of files seen.
+- Task 2, 2026-12-26. The downloader now also tells what is here before it asks for more: Continue with still no internet said that nothing had come.

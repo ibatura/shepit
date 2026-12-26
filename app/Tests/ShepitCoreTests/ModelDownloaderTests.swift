@@ -149,11 +149,15 @@ struct ModelDownloaderTests {
         let job = folderJob(dir, [ManifestEntry(sha256: sha(a), path: "a.bin"), ManifestEntry(sha256: sha(b), path: "b.bin")], bytes: 17)
         await #expect(throws: URLError.self) { try await downloader.install([job]) }
         #expect(!job.isInstalled)
+        StubProtocol.lock.withLock { StubProtocol.faults = ["b.bin": .offline] }
+        let still = Reported()
+        await #expect(throws: URLError.self) { try await downloader.install([job]) { still.add($0) } }
+        #expect(still.all.last?.received == 13) // still no internet: what came is told all the same
         let reported = Reported()
         try await downloader.install([job]) { reported.add($0) }
-        #expect(requests == ["a.bin", "b.bin", "b.bin bytes=6-"])
+        #expect(requests == ["a.bin", "b.bin", "b.bin bytes=6-", "b.bin bytes=6-"])
         #expect(try Data(contentsOf: job.destination.appending(path: "b.bin")) == b)
-        #expect(reported.all.map(\.received) == [7, 17, 17])
+        #expect(reported.all.map(\.received) == [7, 7, 13, 17, 17])
     }
 
     @Test func theBytesGrowOverAllTheFilesAndABigOneIsChecked() async throws {

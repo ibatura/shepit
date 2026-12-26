@@ -120,8 +120,9 @@ final class AppHost: ControllerHost {
         recoverMeeting()
         startCallWatch()
         syncLoginItem()
-        let preload: [EngineTask] = settings.liveDraft ? [.dictation, .preview] : [.dictation] // Minimal makes no draft
-        Task { await self.models.preload(preload) }
+        Task { await self.models.preload(self.preloaded) }
+        downloads.onChange = { [unowned self] in self.refreshStatus() }
+        downloads.onDownloaded = { [unowned self] in self.modelDownloaded($0) }
         // Settings files, model status and the Lua tool's hotkey change without an event we can rely on
         // (a directory watch misses in-place saves), so check every 2 s; the files are tiny.
         poller = TimerBox(repeating: 2) { [unowned self] in self.poll() }
@@ -172,6 +173,23 @@ final class AppHost: ControllerHost {
             showAlert(error.localizedDescription)
         }
         reloadConfig(announce: false)
+    }
+
+    /// The jobs whose models are loaded before they are needed. Minimal makes no draft.
+    private var preloaded: [EngineTask] { settings.liveDraft ? [.dictation, .preview] : [.dictation] }
+
+    /// A model dictation waited for is loaded at once: nobody has to restart Shepit, or fail a dictation first.
+    private func modelDownloaded(_ item: DownloadItem) {
+        let tasks = preloaded.filter { .engine(settings.engine(for: $0)) == item }
+        gatherLookups()
+        if tasks.contains(.dictation) { dictationLoad = .loading } // not the old error until the next poll
+        refreshStatus()
+        guard !tasks.isEmpty else { return }
+        Task {
+            await models.preload(tasks)
+            dictationLoad = await models.loadState(.dictation)
+            refreshStatus()
+        }
     }
 
     /// Draft text needs the panel, the setting with the card (not Minimal), and the preview engine on disk.
