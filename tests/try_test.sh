@@ -30,6 +30,15 @@ rm "$T/repo/build/home/.local/share/dictation/models/a.bin"
 [[ -f "$T/home/.local/share/dictation/models/a.bin" ]] || fail "deleting a tried model deleted the installed one"
 [[ "$(cat "$mine")" == "$before" ]] || fail "the installed Shepit's settings changed"
 
+# Claude's copy gets nothing of the installed Shepit's: not the look, not the models.
+tried="$T/repo/build/check/home/.config/dictation/settings.json"
+"$T/repo/scripts/try.sh" --check
+is 's["launchAtLogin"] is False and s["accentColor"] == "system" and s["theme"] != "dark"'
+is 's["callRules"] == [] and set(s["callModes"].values()) == {"off"} and "cmd" in s["hotkey"]["mods"]'
+[[ ! -e "$T/repo/build/check/home/.local/share/dictation/models" ]] || fail "Claude's copy has the installed one's models"
+"$T/repo/scripts/try.sh" --check --calls 2>/dev/null && fail "--check with --calls was accepted"
+tried="$T/repo/build/home/.config/dictation/settings.json"
+
 # With no Shepit installed there is no login item to keep, and none is made.
 rmdir "$T/home/Applications/Shepit.app"; rm "$mine"
 "$T/repo/scripts/try.sh" --new
