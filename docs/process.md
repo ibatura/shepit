@@ -73,7 +73,7 @@ On a branch of its own (never on `main`), one task at a time:
 
 1. **Docs:** the README; `examples/settings.json` when keys changed; the part's checks in `docs/auto-test-checklist.md` and `docs/manual-test-checklist.md`; `docs/future-ideas.md` (the task leaves it, §1); the part in `docs/architecture.md`. `CLAUDE.md` changes only when a rule or a pointer changes, never for the state of the work.
 2. **Reviews of the whole branch** (`git diff main...HEAD`), in one round with one stop (the author, 2026-12-18 and 2026-12-26). Every task still has its own review (§4).
-   1. Once the docs are done, Claude spawns the **code reviewer**, the **everyday reviewer** and, where the branch touches what it looks at, the **security reviewer** (§7) at the same time, without waiting to be asked. A reviewer left out is named in Progress with why. Claude runs `/thermo-nuclear-code-quality-review` itself in the same round.
+   1. Once the docs are done, Claude spawns the **code reviewer**, the **everyday reviewer** and, where the branch touches what they look at, the **Swift reviewer** and the **security reviewer** (§7) at the same time, without waiting to be asked. A reviewer left out is named in Progress with why. Claude runs `/thermo-nuclear-code-quality-review` itself in the same round.
    2. When all of them have reported, Claude fixes every finding it advises to fix, without asking, runs `make test` and commits. When a fix changes logic, the task reviewer reads the fixes' diff, as in §4.
    3. Then it shows the author, once: what was fixed, in a line each; and the findings it advises to leave, the task reviews' too, as boxes to tick (a question with several choices), each with what is wrong and why Claude would leave it. A point two reviews found is listed once. With nothing to leave, there is no question.
    4. Claude fixes what the author ticked, in the same way. What wasn't ticked stays as it is, and goes in Progress.
@@ -107,9 +107,10 @@ Each agent's brief is a file in `.claude/agents/`, with its model, effort and to
 | `task-reviewer` | after each task (§4), and on fixes that change logic (§5) | the task's diff: complete, smallest, no bugs |
 | `code-reviewer` | the end of every branch (§5) | correctness of the whole branch |
 | `everyday-reviewer` | the end of a branch that changes what the app does (§5) | situations nobody tried, failures that say nothing |
+| `swift-reviewer` | the end of a branch that changes `app/Sources` (§5) | how the Swift behaves on a real Mac: the main actor, run loops, windows, audio, room for the text |
 | `security-reviewer` | the end of a branch that touches the network, files or databases Shepit writes, permissions, logs, or files the user picks (§5) | security and privacy |
 
-- **Every agent spawned for Shepit runs on Sonnet 5.5** at `effort: "high"`. Sonnet 5.5's guidance starts routine agentic coding at `medium` and keeps `high` as the floor where judgement is the work; reviews and critique are. This file is the author's request for these agents and that effort (2026-11-24; the everyday reviewer, 2026-12-18).
+- **Every agent spawned for Shepit runs on Sonnet 5.5** at `effort: "high"`. Sonnet 5.5's guidance starts routine agentic coding at `medium` and keeps `high` as the floor where judgement is the work; reviews and critique are. This file is the author's request for these agents and that effort (2026-11-24; the everyday reviewer, 2026-12-18; the Swift reviewer, 2026-12-26).
 - **An agent missing from the session's list** (a worktree session reads `.claude/agents/` from the main checkout, which may be on an older commit): a general-purpose agent with `model: "sonnet"` and `effort: "high"`, told to follow that file.
 - **Agents only read and report.** They have no tools for editing files; Bash is for reading, tests and experiments in a temporary folder. They don't commit, push or install. What they find comes back to the main session, which decides and fixes.
 - **Each finding:** `file:line` (or the plan's task), what is wrong, a concrete case where it goes wrong, how sure the agent is, and a fix. Most severe first; nothing about style unless the brief asks.
