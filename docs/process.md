@@ -2,7 +2,7 @@
 
 How every part of Shepit is made, from an idea to a release. `CLAUDE.md` links here; read this before planning or building. The process lives in this file, and the agents' briefs in `.claude/agents/` (§7): plans and memory point here instead of copying it, and a change to the process is made here.
 
-The author decides three things: what is built (the spec), how it looks (the gates) and what is fixed after a review. Claude does the rest.
+The author decides three things: what is built (the spec), how it looks (the gates) and which findings Claude advises against are fixed all the same. Claude does the rest: what it advises to fix, it fixes at once (the author, 2026-12-26).
 
 ```
 idea → future-ideas.md → spec → plan → plan review → branch → tasks (each reviewed) → docs → end-of-branch reviews → version and pull request → the author merges → release
@@ -57,7 +57,7 @@ On a branch of its own (never on `main`), one task at a time:
 1. **Tests first** for logic in `ShepitCore`.
 2. **Ponytail (full)** (`~/.claude/skills/ponytail`): the smallest change that does the whole task.
 3. **`make test` green.**
-4. **Task review:** Claude spawns the task reviewer (§7) on the task's diff. Its findings come back to the main session, and Claude fixes them there; a finding left unfixed goes in Progress with why. `make test` again.
+4. **Task review:** Claude spawns the task reviewer (§7) on the task's diff. Its findings come back to the main session, and Claude fixes there what it advises to fix, without asking. A finding left unfixed goes in Progress with why, and into the author's list at the end of the branch (§5). `make test` again.
 5. **A commit per task** with a short message that says what changed and why, and a Progress line.
 6. **Before a GATE** Claude goes through the auto checks of the tasks so far (§8) in Shepit Check, and fixes what fails: `scripts/try.sh --check` makes this copy of the branch's build, with an app id and data of its own, and Claude asks for computer use of it alone, never of the author's Shepit (the author, 2026-12-26). The data in it is invented. A check that still fails after one fix and one more try is shown to the author with what was seen.
 7. **At a GATE** the author looks at the branch's build, and their remarks are fixed in the same task, before the next one. The build runs without being installed (the author, 2026-12-19): `scripts/try.sh` signs it as the installed Shepit, so macOS gives it the same permissions, and keeps its settings and data in `build/home`. The app has no code for this.
@@ -72,15 +72,16 @@ On a branch of its own (never on `main`), one task at a time:
 ## 5. End of branch
 
 1. **Docs:** the README; `examples/settings.json` when keys changed; the part's checks in `docs/auto-test-checklist.md` and `docs/manual-test-checklist.md`; `docs/future-ideas.md` (the task leaves it, §1); the part in `docs/architecture.md`. `CLAUDE.md` changes only when a rule or a pointer changes, never for the state of the work.
-2. **Reviews of the whole branch** (`git diff main...HEAD`), in one round with one pick (the author, 2026-12-18). The task reviews of §4 stay as they are.
-   1. Once the docs are done, Claude spawns the **code reviewer**, the **everyday reviewer** and, where the branch touches what it looks at, the **security reviewer** (§7) at the same time, without waiting to be asked. A reviewer left out is named in Progress with why. In the same message it asks the author to run `/thermo-nuclear-code-quality-review`; only the author can start it.
-   2. When all of them have reported, Claude shows the author one numbered list, by review, most severe first, with its opinion on each finding (fix it or leave it, and why). A review that ends earlier gets no list of its own, and a point two reviews found is listed once.
-   3. The author picks once; Claude fixes what was picked, runs `make test` and commits. When a fix changes logic, the task reviewer reads the fixes' diff, as in §4.
+2. **Reviews of the whole branch** (`git diff main...HEAD`), in one round with one stop (the author, 2026-12-18 and 2026-12-26). Every task still has its own review (§4).
+   1. Once the docs are done, Claude spawns the **code reviewer**, the **everyday reviewer** and, where the branch touches what it looks at, the **security reviewer** (§7) at the same time, without waiting to be asked. A reviewer left out is named in Progress with why. Claude runs `/thermo-nuclear-code-quality-review` itself in the same round.
+   2. When all of them have reported, Claude fixes every finding it advises to fix, without asking, runs `make test` and commits. When a fix changes logic, the task reviewer reads the fixes' diff, as in §4.
+   3. Then it shows the author, once: what was fixed, in a line each; and the findings it advises to leave, the task reviews' too, as boxes to tick (a question with several choices), each with what is wrong and why Claude would leave it. A point two reviews found is listed once. With nothing to leave, there is no question.
+   4. Claude fixes what the author ticked, in the same way. What wasn't ticked stays as it is, and goes in Progress.
 3. **Checks of the branch:** Claude goes through the auto checks once more after the last fix, before it asks the author for theirs. Each check on both lists is marked ✅ or ❌; a manual one may move to "Need to test later" with its reason, or be removed with the author's OK.
 
 ## 6. Pull request and release
 
-- Claude asks "open the PR?" and pushes the branch and opens it only after the author's yes. The description has **What changed** and **How it was checked** (tests, the reviews and what the author picked, the manual checks passed and those still open).
+- Claude asks "open the PR?" and pushes the branch and opens it only after the author's yes. The description has **What changed** and **How it was checked** (tests, the reviews with what was fixed and what was left, the auto and manual checks passed and those still open).
 - **The version is set here, and not before** (the author, 2026-12-18: several branches are in work at once, and which one comes first is known only now). Until then the spec, the plan and the docs say "the next version". On the author's yes Claude:
   1. merges the latest `main` into the branch, and `make test` is green;
   2. takes the next number free both on `main` and in the open pull requests, the middle one for a part (0.13.0 → 0.14.0) and the last one for fixes alone (0.13.1), unless the author names another; a branch that changes nothing in the app (docs, tests, scripts) gets no new version, as #6 didn't;
