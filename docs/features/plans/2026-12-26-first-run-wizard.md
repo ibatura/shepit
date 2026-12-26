@@ -201,3 +201,4 @@ Then the end of the branch, as `docs/process.md` §5 and §6 say. Every reviewer
   - Home says "The speech model isn't downloaded" when only the models for calls are missing: so says page 1's row, and one row has them all.
   - Apple Speech picked by hand on a macOS without it: page 1's row is ticked, Home warns. Nobody new gets there.
   - `scripts/download-models.sh` run during Shepit's own download of the same model breaks that download; the checksum catches it.
+- The task reviewer on these fixes, 2026-12-26 (a40060c): four small points, all fixed (page 2 with an error in `settings.json`, the README on `language`, two tests).

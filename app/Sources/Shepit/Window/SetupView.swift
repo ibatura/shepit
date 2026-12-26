@@ -19,7 +19,7 @@ struct SetupView: View {
             Form {
                 switch page {
                 case .dictation: SetupDictationPage(model: model, actions: actions, live: live)
-                case .calls: SetupCallsPage(model: model, actions: actions, live: live).disabled(model.isReadOnly)
+                case .calls: SetupCallsPage(model: model, actions: actions, live: live)
                 case .privacy: SetupPrivacyPage(model: model).disabled(model.isReadOnly)
                 }
             }

@@ -11,34 +11,37 @@ struct SetupCallsPage: View {
         let settings = model.settings, all = settings.callModeForAll
         let failed = if case .failed = live.callSound { true } else { false }
         Section {
-            LabeledContent {
-                Picker("When a call starts", selection: Binding(get: { all }, set: { if let mode = $0 { model.setCallModes(mode) } })) {
-                    ForEach(CallMode.allCases, id: \.self) { Text($0.title).tag(CallMode?.some($0)) }
-                    if all == nil { Text("Different for each app").tag(CallMode?.none) }
+            Group {
+                LabeledContent {
+                    Picker("When a call starts", selection: Binding(get: { all }, set: { if let mode = $0 { model.setCallModes(mode) } })) {
+                        ForEach(CallMode.allCases, id: \.self) { Text($0.title).tag(CallMode?.some($0)) }
+                        if all == nil { Text("Different for each app").tag(CallMode?.none) }
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                } label: {
+                    Text("When a call starts")
+                    Text(verbatim: [CallApp.allCases.map(\.title).joined(separator: ", "), all?.about(autoStartSeconds: settings.callAutoStartSeconds)]
+                        .compactMap { $0 }.joined(separator: "\n"))
                 }
-                .labelsHidden()
-                .fixedSize()
-            } label: {
-                Text("When a call starts")
-                Text(verbatim: [CallApp.allCases.map(\.title).joined(separator: ", "), all?.about(autoStartSeconds: settings.callAutoStartSeconds)]
-                    .compactMap { $0 }.joined(separator: "\n"))
-            }
-            LabeledContent {
-                SettingField(saved: settings.meetingMyName, drafts: model.drafts, keep: SettingsModel.setupNameDraft, prompt: settings.myName()) { model.set("meetingMyName", $0) }
-            } label: {
-                Text("Your name")
-                Text("In transcripts")
-            }
-            LabeledContent {
-                Button("Choose…") { FolderRow.choose(model, "meetingsFolder", now: settings.meetingsFolderURL(home: Paths.home)) }
-            } label: {
-                Text("Folder for notes")
-                if settings.meetingsFolder == ShepitCore.Settings.defaults.meetingsFolder {
-                    Text("On this Mac")
-                } else {
-                    Text(verbatim: settings.meetingsFolder + "\n" + String(localized: "A synced folder (iCloud) uploads the notes"))
+                LabeledContent {
+                    SettingField(saved: settings.meetingMyName, drafts: model.drafts, keep: SettingsModel.setupNameDraft, prompt: settings.myName()) { model.set("meetingMyName", $0) }
+                } label: {
+                    Text("Your name")
+                    Text("In transcripts")
+                }
+                LabeledContent {
+                    Button("Choose…") { FolderRow.choose(model, "meetingsFolder", now: settings.meetingsFolderURL(home: Paths.home)) }
+                } label: {
+                    Text("Folder for notes")
+                    if settings.meetingsFolder == ShepitCore.Settings.defaults.meetingsFolder {
+                        Text("On this Mac")
+                    } else {
+                        Text(verbatim: settings.meetingsFolder + "\n" + String(localized: "A synced folder (iCloud) uploads the notes"))
+                    }
                 }
             }
+            .disabled(model.isReadOnly) // not the sound of the call: it writes no setting
             LabeledContent {
                 HStack {
                     if live.callSound != .asked {
@@ -63,6 +66,7 @@ struct SetupCallsPage: View {
                 Text("Remember voices")
                 Text("To name people by their voice in later calls. Voice prints stay on this Mac")
             }
+            .disabled(model.isReadOnly)
         } footer: {
             CallsAccessibilityNote(settings: settings).frame(maxWidth: .infinity, alignment: .leading)
         }

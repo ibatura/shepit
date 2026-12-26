@@ -189,18 +189,22 @@ struct ModelDownloaderTests {
         try await downloader(free: 0).checkSpace([job])
     }
 
-    /// The real answer, of a folder that isn't there yet.
+    /// Neither an error nor "Not enough space", which a model with no checksum would look like.
     @Test func aCancelStopsAChecksum() async throws {
         let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: file) }
         try Data("model".utf8).write(to: file)
-        let sum = await Task {
+        let job = DownloadJob(name: "x", baseURL: file, entries: [ManifestEntry(sha256: sha(Data("model".utf8)), path: "x")], destination: file, kind: .file, bytes: 5)
+        #expect(job.isInstalled)
+        let full = downloader(free: 0)
+        await Task {
             withUnsafeCurrentTask { $0?.cancel() }
-            return ModelDownloader.sha256(of: file)
+            #expect(ModelDownloader.sha256(of: file) == nil)
+            await #expect(throws: CancellationError.self) { try await full.checkSpace([job]) }
         }.value
-        #expect(sum == nil && ModelDownloader.sha256(of: file) != nil)
     }
 
+    /// The real answer, of a folder that isn't there yet.
     @Test func freeSpaceIsAskedOfAFolderThatExists() throws {
         let free = try #require(ModelDownloader.freeSpace(FileManager.default.temporaryDirectory.appending(path: "no/such/models/x.bin")))
         #expect(free > 0)
