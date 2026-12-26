@@ -12,7 +12,7 @@ The author's order. Each is one branch, by `docs/process.md`. A task in work say
 
 - **Transcripts as good as Wispr Flow's and SuperWhisper's**
 - **Faster code throughout Shepit**
-- **First-run wizard**
+- **First-run wizard** (in work: `claude/first-run-wizard-5bf588`)
 - **Built-in manual, also for LLMs**
 - **Cleaner meeting transcripts**
 - **Quiet start from the menu bar**
