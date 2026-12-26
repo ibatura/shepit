@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>First-run wizard drawings</title>
-<!-- Round 1, 2026-12-26: three looks. Invented names. Open with #a, #b or #c for one look alone (as it was sent to the author). -->
+<!-- Round 1, 2026-12-26: three looks (#a, #b, #c). Round 2, the same day, with more settings: pages by topic (#d1, #d2, #d3) and one long page (#e).
+     Invented names. Open with a # for one picture alone, as it was sent to the author. -->
 <style>
 :root{--win:#fff;--page:#e9e9ee;--box:#f5f5f7;--line:rgba(0,0,0,.1);--line2:rgba(0,0,0,.2);--text:#1d1d1f;--dim:#6e6e73;--acc:#0a7aff;--ok:#28a745;--side:#efeff3}
 body{margin:0;background:var(--page);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}
@@ -39,6 +40,10 @@ h1{font-size:18px;margin:0 0 3px}
 .sb p{margin:0;padding:4px 7px;border-radius:6px}.sb p.on{background:var(--acc);color:#fff}
 .main .pad{flex:1;min-width:0;padding:4px 12px 14px}
 .g{font-weight:600;font-size:14px;margin:12px 2px 6px}
+.tabs{display:flex;gap:8px;margin:2px 0 14px}.tabs span{flex:1;font-size:13px;color:var(--dim);border-top:3px solid rgba(0,0,0,.12);padding-top:6px}
+.tabs span.on{color:var(--text);font-weight:600;border-color:var(--acc)}.tabs span.ok{border-color:var(--ok)}
+.sw{flex:none;width:38px;height:22px;border-radius:11px;background:rgba(0,0,0,.16);position:relative}.sw::after{content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.sw.on{background:var(--acc)}.sw.on::after{left:18px}
 </style>
 </head>
 <body>
@@ -102,6 +107,35 @@ h1{font-size:18px;margin:0 0 3px}
 <div class="g">Зустріч</div>
 <div class="box" style="margin:0"><div class="row"><div>Дзвінка зараз немає</div><span class="btn off">Почати</span></div></div>
 </div></div></div>
+</section>
+
+<section id="d1">
+<h1>Г. Сторінки за темами · 1 з 3</h1>
+<p class="sub">Три короткі сторінки. Нове налаштування потім стає ще одним рядком на своїй сторінці.</p>
+<div class="win" style="margin-bottom:0"><div class="top"><i></i><i></i><i></i></div><div class="pad">
+<div class="tabs"><span class="on">Диктування</span><span class="">Дзвінки</span><span class="">Приватність</span></div><div class="box" style="margin-top:0"><div class="row"><span class="n ok">✓</span><div>Мова, якою ви диктуєте</div><span class="btn ">Українська ⌄</span></div><div class="row"><span class="n now">2</span><div>Модель мовлення<div class="bar"><b style="width:40%"></b></div><div class="d">640 МБ з 1,6 ГБ</div></div><span class="btn ">Скасувати</span></div><div class="row"><span class="n ok">✓</span><div>Мікрофон<div class="d">Дозволено</div></div></div><div class="row"><span class="n">4</span><div>Доступність<div class="d">Щоб вставляти текст туди, де курсор</div></div><span class="btn pri">Дозволити…</span></div></div><div class="g">Спробуйте</div><div class="d" style="margin:0 2px 7px">Натисніть <span class="key">⌥ Пробіл</span>, скажіть щось і натисніть ще раз.</div><div class="field">Тут зʼявиться ваш текст</div><div class="foot"><span class="btn ">Пізніше</span><span class="btn pri">Далі</span></div>
+</div></div>
+</section>
+<section id="d2">
+<h1>Г. Сторінки за темами · 2 з 3</h1>
+<p class="sub">Для дзвінків. Усе вже має розумне значення, можна просто натиснути «Далі».</p>
+<div class="win" style="margin-bottom:0"><div class="top"><i></i><i></i><i></i></div><div class="pad">
+<div class="tabs"><span class="ok">✓ Диктування</span><span class="on">Дзвінки</span><span class="">Приватність</span></div><div class="box" style="margin-top:0"><div class="row"><div>Коли починається дзвінок<div class="d">Teams, Zoom, Google Meet, Slack</div></div><span class="btn ">Запропонувати ⌄</span></div><div class="row"><div>Ваше імʼя в транскриптах</div><span class="btn ">Олена Коваль</span></div><div class="row"><div>Папка для нотаток<div class="d">На цьому Mac</div></div><span class="btn ">Вибрати…</span></div><div class="row"><div>Запамʼятовувати голоси<div class="d">Щоб упізнавати людей у наступних дзвінках. Зразки голосу лишаються на цьому Mac</div></div><span class="sw"></span></div></div><div class="foot"><span class="btn ">Назад</span><span class="btn pri">Далі</span></div>
+</div></div>
+</section>
+<section id="d3">
+<h1>Г. Сторінки за темами · 3 з 3</h1>
+<p class="sub">Що Shepit зберігає. Усе лишається на цьому Mac.</p>
+<div class="win" style="margin-bottom:0"><div class="top"><i></i><i></i><i></i></div><div class="pad">
+<div class="tabs"><span class="ok">✓ Диктування</span><span class="ok">✓ Дзвінки</span><span class="on">Приватність</span></div><div class="box" style="margin-top:0"><div class="row"><div>Історія диктувань<div class="d">Зберігати надиктований текст, щоб нічого не загубилося</div></div><span class="sw on"></span></div><div class="row"><div>Статистика<div class="d">Лише числа: скільки слів і дзвінків</div></div><span class="sw on"></span></div><div class="row"><div>Запускати разом із Mac</div><span class="sw on"></span></div></div><div class="foot"><span class="btn ">Назад</span><span class="btn pri">Готово</span></div>
+</div></div>
+</section>
+<section id="e">
+<h1>Д. Одна довга сторінка</h1>
+<p class="sub">Ті самі налаштування разом. Нічого не гортати кнопками, але на екран не влазить, треба прокручувати.</p>
+<div class="win" style="margin-bottom:0"><div class="top"><i></i><i></i><i></i></div><div class="pad">
+<p class="t">Підготуймо Shepit</p><div class="g">Диктування</div><div class="box" style="margin-top:0"><div class="row"><span class="n ok">✓</span><div>Мова, якою ви диктуєте</div><span class="btn ">Українська ⌄</span></div><div class="row"><span class="n now">2</span><div>Модель мовлення<div class="bar"><b style="width:40%"></b></div><div class="d">640 МБ з 1,6 ГБ</div></div><span class="btn ">Скасувати</span></div><div class="row"><span class="n ok">✓</span><div>Мікрофон<div class="d">Дозволено</div></div></div><div class="row"><span class="n">4</span><div>Доступність<div class="d">Щоб вставляти текст туди, де курсор</div></div><span class="btn pri">Дозволити…</span></div></div><div class="g">Спробуйте</div><div class="d" style="margin:0 2px 7px">Натисніть <span class="key">⌥ Пробіл</span>, скажіть щось і натисніть ще раз.</div><div class="field">Тут зʼявиться ваш текст</div><div class="g" style="margin-top:16px">Дзвінки</div><div class="box" style="margin-top:0"><div class="row"><div>Коли починається дзвінок<div class="d">Teams, Zoom, Google Meet, Slack</div></div><span class="btn ">Запропонувати ⌄</span></div><div class="row"><div>Ваше імʼя в транскриптах</div><span class="btn ">Олена Коваль</span></div><div class="row"><div>Папка для нотаток<div class="d">На цьому Mac</div></div><span class="btn ">Вибрати…</span></div><div class="row"><div>Запамʼятовувати голоси<div class="d">Щоб упізнавати людей у наступних дзвінках. Зразки голосу лишаються на цьому Mac</div></div><span class="sw"></span></div></div><div class="g">Приватність</div><div class="box" style="margin-top:0"><div class="row"><div>Історія диктувань<div class="d">Зберігати надиктований текст, щоб нічого не загубилося</div></div><span class="sw on"></span></div><div class="row"><div>Статистика<div class="d">Лише числа: скільки слів і дзвінків</div></div><span class="sw on"></span></div><div class="row"><div>Запускати разом із Mac</div><span class="sw on"></span></div></div><div class="foot"><span class="btn ">Пізніше</span><span class="btn pri">Готово</span></div>
+</div></div>
 </section>
 
 <script>

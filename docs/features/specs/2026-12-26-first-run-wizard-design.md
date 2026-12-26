@@ -1,7 +1,7 @@
 # First-run wizard: design
 
 - **Date:** 2026-12-26
-- **Status:** first draft; round 1 of questions is with the author.
+- **Status:** first draft; the questions are being asked in rounds.
 - **Place in the build order:** "First-run wizard" in `docs/future-ideas.md`, "Next". It also takes "Home shows a program's error when a model is missing" from "Left open" → "Known bugs".
 - **Builds on:**
   - the window shell design, `2026-11-13-window-shell-design.md`: one window, Home, a Dock icon only while the window is open;
@@ -18,7 +18,11 @@ Today such a person opens Shepit and sees nothing: no window, only a new icon in
 
 ## 2. Decided by the author
 
-Round 1 is being asked.
+**Round 1 (2026-12-26), drawn:** (A) step by step in a small window of its own, (B) everything on one page of Shepit's window, without the sidebar (recommended), (C) a card on Home.
+
+- **More than the minimum.** The author: «Так, але дивись, а якщо ми будемо додавати ще потім якісь кроки… це мінімум мені не дуже підходить… Якісь налаштування зразу ж вибирати, щоб воно працювало. Наприклад, чи дозволяти войси, чи дозволяти статистику». So the wizard also asks for the choices a person should make at the start, remembering voices and statistics among them, and it has to take new ones later. They weren't sure the look (B) fits that, so it was drawn again.
+
+**Round 2 (2026-12-26), drawn:** the same rows with more settings, as (D) three pages by topic, Dictation, Calls and Privacy (recommended), or (E) one long page.
 
 ## 12. The state today (0.14.1)
 
