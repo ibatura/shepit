@@ -118,6 +118,12 @@ Each agent's brief is a file in `.claude/agents/`, with its model, effort and to
 - **Each finding:** `file:line` (or the plan's task), what is wrong, a concrete case where it goes wrong, how sure the agent is, and a fix. Most severe first; nothing about style unless the brief asks.
 - **The rules every review checks** are in `CLAUDE.md`: all local, no iCloud defaults, the author's `settings.json` untouched, call content confidential.
 - **What Claude tells the agent** when it spawns it: the spec, the plan, the diff or files to read, and the plan's review focus.
+- **The reviewers' exam** (the author, 2026-12-26) shows whether a brief finds what it should. Old bugs and results are in `docs/reviewers-exam.md`.
+  1. **A bug that got past the reviews** (at a gate, in a check, in use) gets a row there in the change that fixes it: the commits, what was wrong, and whose field it is. If no brief covers it, Claude proposes the line that would.
+  2. **An exam is held** when a brief is new or its rules change, before the change is committed. It isn't held for every branch.
+  3. **How:** a copy of the repository in a temporary folder that ends at the change with the bug, with nothing of what came after. The reviewer gets the brief and the diff, as on a real branch, and no hint that a bug is known. For the design reviewer, pictures instead of the diff.
+  4. **On what:** the bug the change is for, and two older ones from the same field, so what was gained isn't paid for with what is lost. The old brief gets the same, unless its result is already in the file.
+  5. **The new brief stays** if it finds more and doesn't bring more false findings. Claude writes the result in the file and tells the author in a line; a reviewer is added or removed only on the author's word.
 
 ## 8. Tests and checks
 
@@ -143,6 +149,7 @@ Each agent's brief is a file in `.claude/agents/`, with its model, effort and to
 | Designs | `docs/features/specs/` |
 | Plans and their progress | `docs/features/plans/` |
 | Checks on the running app and their results | Claude's: `docs/auto-test-checklist.md`; the author's: `docs/manual-test-checklist.md` |
+| Bugs that got past the reviews, and the reviewers' exams | `docs/reviewers-exam.md` |
 | Release notes | `docs/releases/<version>.md`; every version in a few words: `CHANGELOG.md` |
 | User docs | `README.md` |
 
