@@ -15,19 +15,24 @@ struct CallsSection: View {
                 let mode = settings.callMode(for: app)
                 Hinted(verbatim: mode.about(autoStartSeconds: settings.callAutoStartSeconds) + (app == .meet ? String(localized: " · in Chrome, Edge, Brave or Arc") : "")) {
                     LabeledContent(app.title) { // on the right, as every other control
-                        HStack {
-                            Picker(app.title, selection: Binding(get: { mode }, set: { model.setCallMode(app, $0) })) {
-                                ForEach(CallMode.allCases, id: \.self) { Text($0.title).tag($0) }
+                        let modes = Picker(app.title, selection: Binding(get: { mode }, set: { model.setCallMode(app, $0) })) {
+                            ForEach(CallMode.allCases, id: \.self) { Text($0.title).tag($0) }
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .fixedSize()
+                        if languages {
+                            let language = ChoicePicker(title: "Language", choices: [("", String(localized: "Main language"))] + ShepitCore.Settings.languages,
+                                                        selection: Binding(get: { settings.callLanguages[app] ?? "" }, set: { model.setCallLanguage(app, $0.isEmpty ? nil : $0) }))
+                                .labelsHidden()
+                                .fixedSize()
+                            // Below the choice where one line has no room: in Ukrainian, Auto was cut off in a narrow window.
+                            ViewThatFits(in: .horizontal) {
+                                HStack { modes; language }
+                                VStack(alignment: .trailing) { modes; language }
                             }
-                            .pickerStyle(.segmented)
-                            .labelsHidden()
-                            .fixedSize()
-                            if languages {
-                                ChoicePicker(title: "Language", choices: [("", String(localized: "Main language"))] + ShepitCore.Settings.languages,
-                                             selection: Binding(get: { settings.callLanguages[app] ?? "" }, set: { model.setCallLanguage(app, $0.isEmpty ? nil : $0) }))
-                                    .labelsHidden()
-                                    .fixedSize()
-                            }
+                        } else {
+                            modes
                         }
                     }
                 }
@@ -100,7 +105,7 @@ struct CallsSection: View {
     }
 }
 
-/// A rule: app, contains or is, the text (saved with Save or Enter), the choice, and the arrows that move it.
+/// A rule: the text (saved with Save or Enter), and under it app, contains or is, the choice, and the arrows that move it.
 private struct RuleRow: View {
     let rule: CallRule
     let drafts: SettingDrafts
@@ -118,39 +123,66 @@ private struct RuleRow: View {
     let move: (Int) -> Void
 
     var body: some View {
-        let row = HStack {
-            Picker("App", selection: field(\.app)) { ForEach(CallApp.allCases, id: \.self) { Text($0.title).tag($0) } }
-                .labelsHidden().fixedSize()
-            Picker("Match", selection: field(\.match)) { ForEach(CallRule.Match.allCases, id: \.self) { Text($0.title).tag($0) } }
-                .labelsHidden().fixedSize()
+        // The name has a line of its own, and the choices break in two where one line has no room (the author, 2026-12-26):
+        // beside them it had no width left, and a rule could be saved with no name unnoticed.
+        let row = VStack(alignment: .leading) {
             SettingField(saved: rule.text, drafts: drafts, keep: keep, prompt: String(localized: "Meeting name")) {
                 var changed = rule
                 changed.text = $0
                 change(changed)
             }
-            Text("then").foregroundStyle(.secondary)
-            Picker("Then", selection: field(\.then)) { ForEach(CallMode.allCases, id: \.self) { Text($0.title).tag($0) } }
-                .labelsHidden().fixedSize()
-            if languages {
-                ChoicePicker(title: "Language", choices: [("", String(localized: "App's language"))] + ShepitCore.Settings.languages,
-                             selection: Binding(get: { rule.language ?? "" }, set: { field(\.language).wrappedValue = $0.isEmpty ? nil : $0 }))
-                    .labelsHidden().fixedSize()
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    matched
+                    outcome
+                    Spacer(minLength: 0)
+                    buttons
+                }
+                VStack(alignment: .leading) {
+                    HStack {
+                        matched
+                        Spacer(minLength: 0)
+                        buttons
+                    }
+                    HStack { outcome }
+                }
             }
-            Group {
-                Button { move(-1) } label: { Image(systemName: "chevron.up") }
-                    .disabled(first).help("Move up: checked earlier")
-                Button { move(1) } label: { Image(systemName: "chevron.down") }
-                    .disabled(last).help("Move down: checked later")
-                Button { change(nil) } label: { Image(systemName: "minus.circle") }
-                    .help("Remove this rule")
-            }
-            .buttonStyle(.borderless)
         }
         if ignored {
             Hinted(hint: "Ignored: \(rule.app.title) is Off") { row.opacity(0.55) }
         } else {
             row
         }
+    }
+
+    @ViewBuilder private var matched: some View {
+        Picker("App", selection: field(\.app)) { ForEach(CallApp.allCases, id: \.self) { Text($0.title).tag($0) } }
+            .labelsHidden().fixedSize()
+        Picker("Match", selection: field(\.match)) { ForEach(CallRule.Match.allCases, id: \.self) { Text($0.title).tag($0) } }
+            .labelsHidden().fixedSize()
+    }
+
+    @ViewBuilder private var outcome: some View {
+        Text("then").foregroundStyle(.secondary)
+        Picker("Then", selection: field(\.then)) { ForEach(CallMode.allCases, id: \.self) { Text($0.title).tag($0) } }
+            .labelsHidden().fixedSize()
+        if languages {
+            ChoicePicker(title: "Language", choices: [("", String(localized: "App's language"))] + ShepitCore.Settings.languages,
+                         selection: Binding(get: { rule.language ?? "" }, set: { field(\.language).wrappedValue = $0.isEmpty ? nil : $0 }))
+                .labelsHidden().fixedSize()
+        }
+    }
+
+    private var buttons: some View {
+        Group {
+            Button { move(-1) } label: { Image(systemName: "chevron.up") }
+                .disabled(first).help("Move up: checked earlier")
+            Button { move(1) } label: { Image(systemName: "chevron.down") }
+                .disabled(last).help("Move down: checked later")
+            Button { change(nil) } label: { Image(systemName: "minus.circle") }
+                .help("Remove this rule")
+        }
+        .buttonStyle(.borderless)
     }
 
     private func field<Value>(_ path: WritableKeyPath<CallRule, Value>) -> Binding<Value> {

@@ -186,6 +186,7 @@ A SwiftPM package in `app/`:
   - `validateSettings` reads an old file's `callApps`, `callOffer` and `callAutoStart` into `callModes`, and `model` and `previewModel` into `engines`, so `Settings` has none of them.
   - `CallOffer` waits for the call's name (`naming`, 5 s at most) only while the app has a rule with text; last time's name of a repeating meeting (`.remembered`) shows until the app's, and decides at the end of the wait.
   - `CallsSection` draws the part; `SettingsModel.setCallMode` writes every app's choice, so the store drops `callOffer`, `callAutoStart` and `callApps` on the first change.
+  - A row of `.fixedSize()` menus takes the room of a text field beside it and sets the window's minimum. At the narrowest window (810 pt) a row of Settings has about 340 pt, so a rule's name has a line of its own, and `ViewThatFits` breaks the menus in two.
 - **Home and the menu:** `HomeModel` and `MenuModel` from `AppSnapshot`, which has `meetingModels` and `recentMeetings`; the actions `setLanguage`, `setMeetingLanguage` and `openModels`.
 - **Engines and models:** `EnginesSection`, the models by kind; `EngineTask.title` and `MeetingModel.job` name the jobs.
 - **Controls** (`Window/Controls.swift`): `SettingField` (a text setting with Save, Enter and Esc; `axis: .vertical` for the style prompt; its unsaved draft kept in `SettingsModel.drafts` while the page is not shown), `NumberMenu` (a number as a menu of set values), `Hinted`, `ChoicePicker`.

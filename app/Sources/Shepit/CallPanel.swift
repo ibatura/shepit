@@ -246,7 +246,8 @@ private struct CallPanelView: View {
                 }
             }
             .padding(14)
-            .frame(width: 320)
+            // Wider with the language menu: beside it at 320 both buttons lost the ends of their names (2026-12-26).
+            .frame(width: model.language == nil ? 320 : 470)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
         }
     }
