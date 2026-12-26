@@ -12,7 +12,6 @@ The author's order. Each is one branch, by `docs/process.md`. A task in work say
 
 - **Transcripts as good as Wispr Flow's and SuperWhisper's**
 - **Faster code throughout Shepit**
-- **First-run wizard** (in work: `claude/first-run-wizard-5bf588`)
 - **Built-in manual, also for LLMs**
 - **Cleaner meeting transcripts**
 - **Quiet start from the menu bar**
@@ -84,14 +83,6 @@ Go through the code and make Shepit run better and faster.
 
 - **Measure first:** start-up, model loading, a dictation from the hotkey to the paste, a meeting's Stop, opening the window's sections, and memory. Then fix what costs the most.
 - Slow points already noted elsewhere, which stay where they are: Dictations' search ("Dictations: lighter search"); the live draft that transcribes the last 20 s every 2 s ("Cheaper live preview" under "Set aside"); the two speaker detections run one after the other at Stop ("Voices" under "Left open"); a main-thread write that waits for a long read ("Query plans" under "Left open").
-
-### First-run wizard
-
-The author, 2026-12-03.
-
-A dialog with only the simplest settings Shepit can't work without, so that someone who doesn't know it at all can download it and start using it: for example their name, and downloading the models.
-
-- To find out for the spec: what exactly Shepit can't work without today (Home's "Needs attention" already lists missing models), and what the wizard does for the permissions (Microphone, Accessibility to paste, System Audio Recording for calls): the user grants them in System Settings, so the wizard can only say why, open the right page and see when one is given.
 
 ### Built-in manual, also for LLMs
 
@@ -486,8 +477,13 @@ What the reviews and the author's checks found in each part and was left as it i
 - **The kept audio's rules are spread out** (the quality review, 2026-12-25). "0 hours keeps nothing" is in three places (`FailedAudio.keep` and `until`, `AppHost.meetingServices`), `FailedAudio` knows a call by its file's name to end it after a day, and the folder, the hours and the time go into nearly every call. Better: one type that has the folder and the hours, with both rules in it.
 - **Timers stand still under an open menu** (the quality review, 2026-12-25): the longest dictation's limit, the panel's meter, a transcript's second; only the call's ticker asks for more (`TimerBox(underMenus:)`). Better: one mode for all, once it is seen on screen that the window can be drawn again under an open menu.
 - **Buttons lose the end of their names in the narrowest window** (Claude's trial of its own checks on 0.14.0, 2026-12-26; the author: a known bug). Settings → General → Files: "Open settings file" and "Open data folder", in Ukrainian all three. A meeting's page: "Import names…", in Ukrainian also «Скопіювати» and «Відкрити нотатку», and «Відкрити папку зустрічей» under the list. Settings → Meetings → Delays, in Ukrainian: two labels (seen on the 0.14.1 branch). The two languages' widths differ, so the fix is looked at in both.
-- **Home shows a program's error when a model is missing** (the design reviewer's trial on 0.14.0, 2026-12-26): "Error: modelMissing("/Users/…" as the dictation's status, so everyone sees it on a first start. Better: that the speech model isn't downloaded. Under Start transcript the hint sends to Settings, while Download… is at the top of the same page.
 - **A person's share of words disappears in the narrowest window** (the same trial): on a meeting's page in Ukrainian, with a long name, the share is squeezed to two dots between the name and «Об'єднати з».
+
+### First-run wizard (2026-12-26)
+
+- **Whether macOS allowed the call's sound** can't be seen: macOS has no call for it, so the row is never ticked, and a transcript says so only after 2 minutes of a silent call.
+- **Continue after one of several models is whole** counts from what is still to come ("0 of 22.7 MB"), not from the whole download.
+- **Launch at login changed in a setup opened again** is followed only when it ends, and shows no problem with the login item; Settings → General does both.
 
 ## Set aside
 

@@ -54,9 +54,9 @@ fi
 
 cat <<'EOF'
 
-Done. Shepit is in ~/Applications and in the menu bar (the rhombus); it starts at login.
-  1. System Settings → Privacy & Security → Accessibility → turn on Shepit (needed to paste).
-  2. Click into any text field, press ⌥Space, speak, press ⌥Space again.
-     macOS asks for Microphone access for Shepit the first time → Allow.
+Done. Shepit is in ~/Applications and in the menu bar (the rhombus).
+The first time its window opens and goes through what is left: the microphone, Accessibility (needed to paste) and
+a first dictation. What you leave for later is in the menu bar icon → Finish setting up…
+To dictate: click into any text field, press ⌥Space, speak, press ⌥Space again.
 Settings: the menu bar icon → Settings… (⌘,)   Help: README.md
 EOF

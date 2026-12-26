@@ -549,7 +549,7 @@ J8 needs the speaker model deleted. J11 needs macOS to ask for the microphone an
 | # | Scenario | Expected | Result |
 |---|---|---|---|
 | J8 | The red box with the speaker model deleted in Engines and models; Download…; Detect again | Download… opens Engines and models; after it Detect again tells the people apart | |
-| J11 | Shepit never asked for the microphone: Home and the 🎙 menu; then Start on the call panel | Both have a button that asks; the panel's start waits for macOS's prompt and starts by itself once allowed | |
+| J11 | Shepit never asked for the microphone: Home and the 🎙 menu; then Start on the call panel | Both have Finish setting up, and its Allow… asks; the panel's start waits for macOS's prompt and starts by itself once allowed | |
 | J22 | J21 for a meeting with a lobby (someone else's) | The transcript goes on while you wait to be let in | |
 
 ### On macOS 14 or 15 (put off on 2026-11-26)

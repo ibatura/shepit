@@ -32,7 +32,7 @@ It takes several minutes: it builds the app and downloads about 1.6 GB. It is sa
 - builds `Shepit.app`, signs it and installs it to `~/Applications`
 - downloads the default model, whisper.cpp `large-v3-turbo` (1.6 GB), the voice-detection model (1 MB) and the meeting models (voice detection 1 MB, speaker detection 21 MB) into `~/.local/share/dictation/models/`, checking their SHA-256
 - creates `~/.config/dictation/settings.json` and `dictionary.json` if they don't exist
-- opens Shepit; it also starts at login (Settings → General)
+- opens Shepit, which goes through its setup with you the first time; after that it also starts at login (Settings → General)
 
 When it finishes, Shepit's icon, a rhombus of bars, appears in the menu bar at the top right of the screen. On a MacBook with a notch the icon can be hidden behind it if the menu bar is full; close a few menu-bar apps to see it.
 
@@ -40,11 +40,15 @@ Other engines are optional and can also be downloaded later in **Settings → En
 
 **Signing.** On the first build, if no Apple Development or Shepit signing identity exists, the build creates the local self-signed **Shepit Local Signing** certificate; macOS asks for your login password once while it is added to your login Keychain. That keeps macOS permissions across rebuilds. To use another identity: `DICTATION_SIGN_IDENTITY="Apple Development: you@example.com (TEAMID)" scripts/install.sh`.
 
-**3. One-time setup in macOS:**
+**3. The first start.** Shepit's window opens on its setup, three pages, each with a few rows; nothing in it is final, and **Later** leaves the rest for another time:
 
-1. **System Settings → Privacy & Security → Accessibility** → turn on **Shepit**. It needs this to paste. If Shepit isn't in the list, click **+** and choose `Shepit.app` in your home folder → **Applications**. Without this permission the text is put on the clipboard and Shepit says so.
-2. Open Shepit's window (the menu bar icon → **Open Shepit**): **Home** says "Shepit hasn't asked for the microphone yet". Press **Allow…** and, when macOS asks, **Allow**. The first dictation or meeting transcript asks too, and a transcript started on the call panel starts by itself once you allow it.
-3. For meeting transcripts: on the first **Start meeting transcript** macOS asks to let Shepit record system audio — click **Allow**. It's in **System Settings → Privacy & Security → Screen & System Audio Recording → System Audio Recording Only → Shepit**. Without it the call is recorded as silence (only your own voice gets into the note).
+1. **Dictation:** the language you dictate in; the speech model (the installer has downloaded it, so it is ticked; otherwise **Download**, 1.65 GB); **Microphone** and **Accessibility**, which macOS asks about when you press **Allow…**; and a field to try your first dictation in.
+   - Accessibility is what Shepit needs to paste into other apps. If Shepit isn't in System Settings' list, click **+** and choose `Shepit.app` in your home folder → **Applications**. Without this permission the text is put on the clipboard and Shepit says so.
+2. **Calls:** what Shepit does when a call starts, your name in transcripts, the folder for notes, the **sound of the call**, and whether voices are remembered.
+   - macOS asks about the call's sound when Shepit first listens: with **Allow…** here, or at the first **Start meeting transcript**. It's in **System Settings → Privacy & Security → Screen & System Audio Recording → System Audio Recording Only → Shepit**. Without it the call is recorded as silence (only your own voice gets into the note).
+3. **Privacy:** the history of dictations, statistics, and whether Shepit starts at login.
+
+Until dictation can work, Home and the menu have **Finish setting up**. The setup can be opened again at any time: Settings → General → **Set up Shepit**.
 
 ## Use
 
@@ -67,7 +71,7 @@ The menu has the quick actions, in groups for meetings, dictation and Shepit its
 
 | Item | What it does |
 |---|---|
-| ⚠ lines | Settings errors and permission problems; a click opens the fix where there is one |
+| ⚠ lines | Settings errors and permission problems; a click opens the fix where there is one. **Finish setting up…** while the speech model or the microphone is still missing |
 | Meeting line | While a meeting runs: its name, its time, how many phrases wait for recognition and, with [Language for each meeting](#a-language-for-each-meeting) on, its language |
 | Start / Stop meeting transcript | See [Meeting transcripts](#meeting-transcripts) |
 | Meeting language | Ukrainian, English or Auto-detect, for meetings; greyed while a meeting records. With [Language for each meeting](#a-language-for-each-meeting) on it is the main language, and while a meeting records **This meeting's language** takes its place |
@@ -91,7 +95,7 @@ Icon: the rhombus when ready · red while recording · faded while transcribing 
 
 | Section | What is there |
 |---|---|
-| Home | **Needs attention**, only when something is wrong (the hotkey, Accessibility, microphone access, a model a job needs that isn't downloaded, Apple Speech chosen on a macOS before 26), each with its button; the dictation status; the meeting transcript with Start and Stop; your last 10 dictations with their app's icon and Copy; your last 10 meetings, a click opens one in Meetings |
+| Home | **Needs attention**, only when something is wrong (the hotkey, Accessibility, microphone access, a model a job needs that isn't downloaded, Apple Speech chosen on a macOS before 26), each with its button, or one row, **Shepit isn't ready yet**, until the setup is finished; the dictation status; the meeting transcript with Start and Stop; your last 10 dictations with their app's icon and Copy; your last 10 meetings, a click opens one in Meetings |
 | Meetings | Every meeting transcript: name the meeting and its people, merge people, give a line to another person (see [Meetings in the window](#meetings-in-the-window)) |
 | Dictations | Your kept dictations by day, newest first, with the app each went to, search, Copy and Delete (see [Dictations in the window](#dictations-in-the-window)) |
 | Dictionary | Terms, replace rules and drop phrases, and **Add word** (see [Dictionary](#dictionary)) |
@@ -394,16 +398,17 @@ A meeting takes the dictionary and the switch at Start; a change applies from th
 
 | Problem | Fix |
 |---|---|
-| Nothing happens on the hotkey | Open the menu bar menu: "Hotkey taken" means another app uses the same shortcut — change it in Settings → Hotkeys |
+| Nothing happens on the hotkey | Open the menu bar menu: "cannot bind hotkey" means another app uses the same shortcut — change it in Settings → Hotkeys |
 | `brew: command not found` during install | Install [Homebrew](https://brew.sh), or install cmake another way, then run `scripts/install.sh` again |
 | Text isn't pasted, "Text copied — allow Accessibility" | System Settings → Privacy & Security → Accessibility → turn on Shepit. If it's on but doesn't work: remove Shepit with **−**, add it again with **+** from `~/Applications`. The text is on the clipboard and in history meanwhile |
-| "no microphone access" | System Settings → Privacy & Security → Microphone → turn on Shepit. If Shepit isn't in the list, it hasn't asked yet: Home and the menu bar menu have a button that asks |
-| An orange dot on the menu bar icon | Open the menu to read the error. "Not downloaded" → Settings → Engines and models → Download; otherwise quit Shepit and open it again |
+| "no microphone access" | System Settings → Privacy & Security → Microphone → turn on Shepit. If Shepit isn't in the list, it hasn't asked yet: **Finish setting up** on Home or in the menu, then **Allow…** |
+| An orange dot on the menu bar icon | Open the menu to read what is wrong. "The speech model isn't downloaded" → **Finish setting up…** → Download; for another error, quit Shepit and open it again |
+| A download stopped: no internet, the server doesn't answer | Press **Continue** when the connection is back: it goes on from what is already here, also after Shepit was quit |
 | No draft text in the panel | The draft engine isn't downloaded (Settings → Engines and models), or Settings → Dictation → Live draft is off |
 | English words come out in Cyrillic | Add them to `terms` and a `replace` rule (see Dictionary) |
 | First words cut off / worse recognition with Bluetooth headphones | Using their microphone switches Bluetooth to a low-quality headset mode, which also takes ~0.5 s to start. Choose MacBook Pro Microphone in Settings → Dictation; your music stays in high quality |
 | Meeting note has only your voice | System Settings → Privacy & Security → Screen & System Audio Recording → turn on Shepit (Shepit says so after 2 min of your speech with a silent call) |
-| "Start meeting transcript (download the model in Settings)" | Settings → Meetings → Download voice detection, and the meetings engine in Engines and models |
+| "Start meeting transcript (download the model in Settings)" | Settings → Engines and models: download the meetings engine and voice detection |
 | Speakers stay `[Participants]` | Open the meeting in **Meetings**: a red box says why. If the model is missing, **Download the model…**, then **Detect again** (within 24 h) |
 | Lost text | Everything is in the window's **Dictations** section (with the period menu → All history for older ones). Audio of failed attempts is kept for 24 h in `~/.local/share/dictation/failed/` |
 
@@ -432,7 +437,7 @@ cmake and the Shepit Local Signing certificate (Keychain Access → login) are l
 
 **What stays on your Mac:** all recording and recognition. Audio is kept in memory and goes only to the speech engine inside Shepit. There is no server, no telemetry, and nothing is sent anywhere.
 
-**What touches the network:** only when you ask — the installer (`cmake` from Homebrew, the whisper.cpp source pinned to an exact commit, Swift packages pinned to exact versions) and model downloads (the installer or the Download button), from pinned Hugging Face revisions, every file checked against SHA-256. Apple Speech language assets are installed by macOS when you click Install language.
+**What touches the network:** only when you ask — the installer (`cmake` from Homebrew, the whisper.cpp source pinned to an exact commit, Swift packages pinned to exact versions) and model downloads (the installer or the Download button), from pinned Hugging Face revisions, every file checked against SHA-256. A download asks huggingface.co for those files and sends nothing about you or your Mac beyond what any download does (your IP address). Apple Speech language assets are installed by macOS when you click Install language.
 
 **What is stored on disk:**
 
@@ -452,7 +457,7 @@ cmake and the Shepit Local Signing certificate (Keychain Access → login) are l
 
 A transcript file opened with **Import names…** is only read: its path and text are not kept anywhere, and only the names you apply are written.
 
-**Shepit's permissions:** Accessibility lets it send ⌘V, read a selected word (⌘C, for ⌃⌥D) and read window and tab titles and the call's mute button, to suggest a meeting name and leave out what you say while muted (it also asks Teams, Zoom, Slack and browsers to keep their accessibility information built, which they otherwise do only for assistive apps); Microphone lets it record while you dictate or during a meeting transcript; System Audio Recording lets it record the call, only between Start and Stop. It uses them for nothing else.
+**Shepit's permissions:** Accessibility lets it send ⌘V, read a selected word (⌘C, for ⌃⌥D) and read window and tab titles and the call's mute button, to suggest a meeting name and leave out what you say while muted (it also asks Teams, Zoom, Slack and browsers to keep their accessibility information built, which they otherwise do only for assistive apps); Microphone lets it record while you dictate or during a meeting transcript; System Audio Recording lets it record the call, only between Start and Stop (and for two seconds when you press **Allow…** for it in the setup, so that macOS asks; nothing of that is kept). It uses them for nothing else.
 
 ## Where things are
 
@@ -464,7 +469,8 @@ A transcript file opened with **Import names…** is only read: its path and tex
 | `~/.local/share/dictation/dictations.sqlite` | Everything you dictated, with the app (in `databasesFolder`) |
 | `~/.local/share/dictation/history.log` | Dictations from older versions; no longer read or written. Clear history… deletes it |
 | `~/.local/share/dictation/stats.sqlite` | Usage statistics (in `databasesFolder`) |
-| `~/.local/share/dictation/models/` | Model files |
+| `~/.local/share/dictation/models/` | Model files; `….part` is a download that stopped and can go on |
+| `~/.local/share/dictation/first-setup` | Whether the first start's setup is still `open` or `closed` |
 | `~/.local/share/dictation/meetings/` | Meeting notes (default `meetingsFolder`) |
 | `~/.local/share/dictation/meetings.sqlite` | The meetings list: names, people, who said each line, and saved voices (in `databasesFolder`) |
 | `~/.local/share/dictation/meeting-names.json` | Meeting names you used, for the name dialog |
