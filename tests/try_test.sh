@@ -70,6 +70,17 @@ is 'set(s) == {"hotkey", "addWordHotkey", "meetingHotkey", "callModes", "launchA
 "$T/repo/scripts/try.sh"
 [[ -z "$(ls "$T/repo/build/home/.local/share/dictation/models")" ]] || fail "a new person has models"
 
+# The models' server gives out the models and nothing else of this Mac's.
+mkdir "$T/served"; echo model > "$T/served/ggml-silero.bin"; echo secret > "$T/secret"
+port=8917
+python3 -I "$REPO/tests/model-server.py" --models "$T/served" --port $port 2>/dev/null & server=$!
+trap 'kill $server; rm -rf "$T"' EXIT
+from="http://127.0.0.1:$port/ggml-org/whisper-vad/resolve/main"
+[[ "$(curl -sL --retry 20 --retry-delay 0 --retry-max-time 10 --retry-connrefused "$from/ggml-silero.bin")" == model ]] || fail "the server didn't give a model"
+for path in "/$T/secret" "../secret" "%2e%2e/secret"; do
+  [[ "$(curl -sL --path-as-is -o /dev/null -w '%{http_code}' "$from/$path")" == 404 ]] || fail "the server gave out $path"
+done
+
 # With no Shepit installed there is no login item to keep, and none is made.
 rmdir "$T/home/Applications/Shepit.app"; rm "$mine"
 "$T/repo/scripts/try.sh" --new

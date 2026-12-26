@@ -126,7 +126,7 @@ public final class ModelDownloader: Sendable {
 
     /// Runs the jobs in order, skipping ones already installed. `progress` ends at the jobs' `bytes` together.
     public func install(_ jobs: [DownloadJob], progress: @escaping @Sendable (Progress) -> Void = { _ in }) async throws {
-        try checkSpace(jobs)
+        try await checkSpace(jobs)
         var done: Int64 = 0
         for job in jobs {
             let before = done
@@ -137,7 +137,8 @@ public final class ModelDownloader: Sendable {
     }
 
     /// Throws `NoSpace` when what is still to come doesn't fit: asked for all the models of a download before the first.
-    public func checkSpace(_ jobs: [DownloadJob]) throws {
+    /// Off the main actor: it reads every file that is here already.
+    public func checkSpace(_ jobs: [DownloadJob]) async throws {
         let missing = jobs.filter { !$0.isInstalled }
         let needed = missing.reduce(0) { $0 + $1.bytes - Self.size(of: $1.part) }
         if let first = missing.first, let free = freeSpace(first.destination), free < needed { throw NoSpace() }

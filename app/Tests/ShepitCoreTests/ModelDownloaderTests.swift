@@ -182,8 +182,8 @@ struct ModelDownloaderTests {
         #expect(requests.isEmpty)
         // Room for the first model of a download, not for both.
         let second = folderJob(dir, [ManifestEntry(sha256: sha(model), path: "a.bin")], bytes: 10)
-        #expect(throws: ModelDownloader.NoSpace.self) { try downloader(free: 15).checkSpace([job, second]) }
-        #expect(throws: Never.self) { try downloader(free: 20).checkSpace([job, second]) }
+        await #expect(throws: ModelDownloader.NoSpace.self) { try await downloader(free: 15).checkSpace([job, second]) }
+        await #expect(throws: Never.self) { try await downloader(free: 20).checkSpace([job, second]) }
         await #expect(throws: URLError.self) { try await downloader(free: 10).install([job]) }
         try await downloader(free: 6).install([job]) // what came is there already
         #expect(job.isInstalled)

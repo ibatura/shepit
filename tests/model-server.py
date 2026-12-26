@@ -51,7 +51,7 @@ class Models(BaseHTTPRequestHandler):
     def file(self, path):
         for pattern, folder in FOLDERS:
             found = re.match(pattern, path)
-            if found and ".." not in path:
+            if found and ".." not in path and "//" not in path:  # join would take what follows "//" for a full path
                 file = os.path.join(options.models, folder, path[found.end():])
                 return file if os.path.isfile(file) else None
 

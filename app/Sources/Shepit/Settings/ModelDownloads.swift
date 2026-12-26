@@ -39,7 +39,7 @@ final class ModelDownloads {
         let awake = ProcessInfo.processInfo.beginActivity(options: .idleSystemSleepDisabled, reason: "Downloading a speech model")
         task = Task {
             do {
-                if let manifests { try downloader.checkSpace(items.flatMap { try $0.jobs(manifests: manifests) }) }
+                if let manifests { try await downloader.checkSpace(items.flatMap { try $0.jobs(manifests: manifests) }) }
                 for item in items {
                     try await install(item, language: language)
                     current?.finishedFirst()
