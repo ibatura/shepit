@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>First-run wizard drawings</title>
 <!-- Round 1, 2026-12-26: three looks (#a, #b, #c). Round 2, the same day, with more settings: pages by topic (#d1, #d2, #d3) and one long page (#e).
+     Round 3: the states of a row (#f).
      Invented names. Open with a # for one picture alone, as it was sent to the author. -->
 <style>
 :root{--win:#fff;--page:#e9e9ee;--box:#f5f5f7;--line:rgba(0,0,0,.1);--line2:rgba(0,0,0,.2);--text:#1d1d1f;--dim:#6e6e73;--acc:#0a7aff;--ok:#28a745;--side:#efeff3}
@@ -44,6 +45,7 @@ h1{font-size:18px;margin:0 0 3px}
 .tabs span.on{color:var(--text);font-weight:600;border-color:var(--acc)}.tabs span.ok{border-color:var(--ok)}
 .sw{flex:none;width:38px;height:22px;border-radius:11px;background:rgba(0,0,0,.16);position:relative}.sw::after{content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3)}
 .sw.on{background:var(--acc)}.sw.on::after{left:18px}
+.n.bad{border-color:#d97706;color:#d97706;font-weight:700}
 </style>
 </head>
 <body>
@@ -135,6 +137,34 @@ h1{font-size:18px;margin:0 0 3px}
 <p class="sub">Ті самі налаштування разом. Нічого не гортати кнопками, але на екран не влазить, треба прокручувати.</p>
 <div class="win" style="margin-bottom:0"><div class="top"><i></i><i></i><i></i></div><div class="pad">
 <p class="t">Підготуймо Shepit</p><div class="g">Диктування</div><div class="box" style="margin-top:0"><div class="row"><span class="n ok">✓</span><div>Мова, якою ви диктуєте</div><span class="btn ">Українська ⌄</span></div><div class="row"><span class="n now">2</span><div>Модель мовлення<div class="bar"><b style="width:40%"></b></div><div class="d">640 МБ з 1,6 ГБ</div></div><span class="btn ">Скасувати</span></div><div class="row"><span class="n ok">✓</span><div>Мікрофон<div class="d">Дозволено</div></div></div><div class="row"><span class="n">4</span><div>Доступність<div class="d">Щоб вставляти текст туди, де курсор</div></div><span class="btn pri">Дозволити…</span></div></div><div class="g">Спробуйте</div><div class="d" style="margin:0 2px 7px">Натисніть <span class="key">⌥ Пробіл</span>, скажіть щось і натисніть ще раз.</div><div class="field">Тут зʼявиться ваш текст</div><div class="g" style="margin-top:16px">Дзвінки</div><div class="box" style="margin-top:0"><div class="row"><div>Коли починається дзвінок<div class="d">Teams, Zoom, Google Meet, Slack</div></div><span class="btn ">Запропонувати ⌄</span></div><div class="row"><div>Ваше імʼя в транскриптах</div><span class="btn ">Олена Коваль</span></div><div class="row"><div>Папка для нотаток<div class="d">На цьому Mac</div></div><span class="btn ">Вибрати…</span></div><div class="row"><div>Запамʼятовувати голоси<div class="d">Щоб упізнавати людей у наступних дзвінках. Зразки голосу лишаються на цьому Mac</div></div><span class="sw"></span></div></div><div class="g">Приватність</div><div class="box" style="margin-top:0"><div class="row"><div>Історія диктувань<div class="d">Зберігати надиктований текст, щоб нічого не загубилося</div></div><span class="sw on"></span></div><div class="row"><div>Статистика<div class="d">Лише числа: скільки слів і дзвінків</div></div><span class="sw on"></span></div><div class="row"><div>Запускати разом із Mac</div><span class="sw on"></span></div></div><div class="foot"><span class="btn ">Пізніше</span><span class="btn pri">Готово</span></div>
+</div></div>
+</section>
+
+<section id="f">
+<h1>Стани рядків</h1>
+<p class="sub">Що бачить людина, коли ще нічого не зроблено і коли щось пішло не так.</p>
+<div class="g">До завантаження</div><div class="box" style="margin:0;background:var(--win)"><div class="row"><span class="n ">2</span><div>Модель мовлення<div class="d">Перетворює голос на текст на цьому Mac. 1,6 ГБ, один раз</div></div><span class="btn pri">Завантажити</span></div></div><div class="g">Немає інтернету або звʼязок обірвався</div><div class="box" style="margin:0;background:var(--win)"><div class="row"><span class="n bad">!</span><div>Модель мовлення<div class="bar"><b style="width:40%"></b></div><div class="d"><span style="color:#b25000">Немає звʼязку з інтернетом. 640 МБ уже є</span></div></div><span class="btn pri">Продовжити</span></div></div><div class="g">Бракує місця</div><div class="box" style="margin:0;background:var(--win)"><div class="row"><span class="n bad">!</span><div>Модель мовлення<div class="d"><span style="color:#b25000">Бракує місця на диску: потрібно 1,6 ГБ</span></div></div><span class="btn ">Спробувати ще раз</span></div></div><div class="g">Мікрофон заборонено</div><div class="box" style="margin:0;background:var(--win)"><div class="row"><span class="n bad">!</span><div>Мікрофон<div class="d"><span style="color:#b25000">Заборонено. Увімкніть Shepit у Системних параметрах</span></div></div><span class="btn pri">Відкрити…</span></div></div><div class="g">Проба, поки модель завантажується</div><div class="box" style="margin:0;background:var(--win)"><div class="row"><div class="d">Спробувати можна буде, щойно модель завантажиться</div></div></div><div class="g">На Головній, якщо щось лишилося</div><div class="box" style="margin:0;background:var(--win)"><div class="row"><div>Shepit ще не готовий<div class="d">Модель мовлення не завантажено</div></div><span class="btn ">Завершити підготовку</span></div></div>
+</section>
+
+<section id="g1">
+<h1>Остаточний вигляд · 1 з 3</h1>
+<p class="sub">Перший запуск, ще нічого не зроблено. Синя кнопка завжди одна: на тому, що робити далі.</p>
+<div class="win" style="margin-bottom:0"><div class="top"><i></i><i></i><i></i></div><div class="pad">
+<div class="tabs"><span class="on">Диктування</span><span class="">Дзвінки</span><span class="">Приватність</span></div><div class="d" style="margin:0 2px 9px">Shepit друкує те, що ви кажете, у будь-якій програмі й записує ваші дзвінки текстом. Усе лишається на цьому Mac.</div><div class="box" style="margin-top:0"><div class="row"><span class="n ok">✓</span><div>Мова, якою ви диктуєте</div><span class="btn ">Українська ⌄</span></div><div class="row"><span class="n">2</span><div>Модель мовлення<div class="d">Перетворює голос на текст на цьому Mac. 1,65 ГБ, один раз</div></div><span class="btn pri">Завантажити</span></div><div class="row"><span class="n">3</span><div>Мікрофон<div class="d">Щоб Shepit вас чув</div></div><span class="btn ">Дозволити…</span></div><div class="row"><span class="n">4</span><div>Доступність<div class="d">Щоб вставляти текст туди, де курсор. Без неї текст чекає в буфері обміну</div></div><span class="btn ">Дозволити…</span></div></div><div class="g">Спробуйте</div><div class="d" style="margin:0 2px 7px">Натисніть <span class="key">⌥ Пробіл</span>, скажіть щось і натисніть ще раз. Так само це працює в будь-якій програмі.</div><div class="box" style="margin-top:0"><div class="row"><div>Гаряча клавіша</div><span class="key">⌥ Пробіл</span> <span class="btn ">Змінити</span></div><div class="row"><div class="d">Спробувати можна буде, щойно модель завантажиться</div></div></div><div class="foot"><span class="btn ">Пізніше</span><span class="btn ">Далі</span></div>
+</div></div>
+</section>
+<section id="g2">
+<h1>Остаточний вигляд · 2 з 3</h1>
+<p class="sub">Для дзвінків. Можна нічого не міняти й натиснути «Далі».</p>
+<div class="win" style="margin-bottom:0"><div class="top"><i></i><i></i><i></i></div><div class="pad">
+<div class="tabs"><span class="ok">✓ Диктування</span><span class="on">Дзвінки</span><span class="">Приватність</span></div><div class="box" style="margin-top:0"><div class="row"><div>Коли починається дзвінок<div class="d">Teams, Zoom, Google Meet, Slack</div></div><span class="btn ">Пропонувати ⌄</span></div><div class="row"><div>Ваше імʼя<div class="d">У транскриптах</div></div><span class="btn ">Олена Коваль</span></div><div class="row"><div>Папка для нотаток<div class="d">На цьому Mac</div></div><span class="btn ">Вибрати…</span></div><div class="row"><div>Звук дзвінка<div class="d">Щоб у транскрипті були й інші, а не лише ви</div></div><span class="btn pri">Дозволити…</span></div><div class="row"><div>Запамʼятовувати голоси<div class="d">Щоб називати людей за голосом у наступних дзвінках. Зразки лишаються на цьому Mac</div></div><span class="sw"></span></div></div><div class="foot"><span class="btn ">Назад</span><span class="btn ">Далі</span></div>
+</div></div>
+</section>
+<section id="g3">
+<h1>Остаточний вигляд · 3 з 3</h1>
+<p class="sub">Що Shepit зберігає.</p>
+<div class="win" style="margin-bottom:0"><div class="top"><i></i><i></i><i></i></div><div class="pad">
+<div class="tabs"><span class="ok">✓ Диктування</span><span class="ok">✓ Дзвінки</span><span class="on">Приватність</span></div><div class="box" style="margin-top:0"><div class="row"><div>Історія диктувань<div class="d">Зберігає надиктований текст, щоб нічого не загубилося</div></div><span class="sw on"></span></div><div class="row"><div>Статистика<div class="d">Лише числа: скільки слів і дзвінків</div></div><span class="sw on"></span></div><div class="row"><div>Запускати під час входу</div><span class="sw on"></span></div></div><div class="d" style="margin:10px 2px 0">Усе зберігається на цьому Mac. Інтернет потрібен лише коли ви натискаєте «Завантажити».<br><br>Shepit лишається в рядку меню вгорі екрана. Щоб знову побачити це вікно, відкрийте Shepit ще раз.</div><div class="foot"><span class="btn ">Назад</span><span class="btn pri">Готово</span></div>
 </div></div>
 </section>
 
