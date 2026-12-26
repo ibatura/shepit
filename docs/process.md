@@ -90,9 +90,17 @@ On a branch of its own (never on `main`), one task at a time:
 
   When another pull request is merged first, the branch takes `main` again, and a new number if its own is no longer above `main`'s.
 - The author merges in the GitHub web UI. Claude never merges: not with `gh`, the API or locally, and doesn't offer to.
+- **Claude learns of the merge itself** (the author, 2026-12-26). Right after it opens a pull request, the session starts this in the background, with the pull request's address in `PR`; it ends when the pull request is merged or closed, and that wakes the session:
+
+  ```bash
+  until state=$(gh pr view "$PR" --json state --jq .state 2>/dev/null) && [ "$state" != OPEN ]; do gh event listen --resource "$PR" --event com.github.pull_request.state.changed.v1 --timeout 30m >/dev/null 2>&1 || sleep 60; done; echo "$PR $state"
+  ```
+
+  - **Merged:** the session does what follows a merge for its branch, and tells the author and the shared session in a line. **Closed without a merge:** it asks the author.
+  - The wait ends with the app or the session. So a session with an open pull request, and the shared session for those of its tasks, looks at its state at the start of a turn and starts the wait again if it is gone.
 - `.github/workflows/release.yml` sees the new version in `Info.plist` on `main` and makes the tag `v<version>` and the release with `docs/releases/<version>.md`; a version already released is skipped.
 - After the merge: `git switch main && git pull --ff-only`.
-- **Cleaning up after the merge** (the author, 2026-12-25). Once the author says a branch is merged, the shared session (§10) removes what it leaves: its worktree, and the branch here and on GitHub. A session can't remove the worktree it runs in.
+- **Cleaning up after the merge** (the author, 2026-12-25). Once a branch is merged, the shared session (§10) removes what it leaves, without waiting for the author to say so: its worktree, and the branch here and on GitHub. A session can't remove the worktree it runs in.
   - First it checks that the pull request is merged, that the branch's last commit is the pull request's, and that the worktree has nothing uncommitted. If one of them doesn't hold, it asks.
   - A merged pull request keeps its commits on GitHub without the branch, so nothing is lost.
 - A small change (a docs fix, a rule) gets no branch or pull request of its own: it is committed and goes with the next branch.

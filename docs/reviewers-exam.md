@@ -12,6 +12,7 @@ A row for each, newest last. "Change" is what the reviewer is given: the commit 
 | 2 | 08ac4fc → aa061e4 | The name dialog holds the main actor, so all of Shepit stops, and it can stay behind other apps | J19 | swift |
 | 3 | 2842e0a against its parent (ibatura/shepit#18) | Timers stand still under a dialog: the recording's clock, the longest dictation, a transcript's second | the author's check of the fix | swift, code |
 | 4 | 08ac4fc → aa061e4 | A call rule's row leaves its name's field no room | the Swift reviewer's trial, then seen in 0.14.0 | design, swift |
+| 5 | 673d18a → d9beb8f | A rule's name typed and not saved is lost when the rule is moved or one above it is removed, and a new rule comes up with a removed one's name | the everyday reviewer, on 0.14.1's branch | everyday |
 
 A commit that isn't in `main` is in its pull request: `git fetch origin refs/pull/<number>/head`.
 

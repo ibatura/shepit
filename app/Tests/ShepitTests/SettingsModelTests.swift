@@ -236,6 +236,50 @@ struct SettingsModelTests {
         #expect(try json(file)["callLanguages"] as? [String: String] == ["Teams": "en"])
     }
 
+    /// A rule's typed name that isn't saved is kept by the rule's place, so a change of the list takes it along.
+    @Test func aRulesTypedNameGoesWithItAndEndsWithIt() throws {
+        let file = try makeFile("{}")
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        let model = SettingsModel(store: SettingsStore(file: file), dictionaryStore: DictionaryStore(file: file.deletingLastPathComponent().appending(path: "dictionary.json")))
+        func typed() -> [String?] {
+            model.settings.callRules.enumerated().map { model.drafts.draft(SettingsModel.ruleDraftKey($0, $1), saved: $1.text) }
+        }
+        func type(_ text: String, at index: Int) {
+            let rule = model.settings.callRules[index]
+            model.drafts.keep(SettingsModel.ruleDraftKey(index, rule), saved: rule.text, draft: text)
+        }
+        let named = CallRule(app: .teams, match: .contains, text: "Planning", then: .auto)
+        let new = CallRule(app: .teams, match: .contains, text: "", then: .off)
+        model.setCallRules([named, new, new])
+        type("Standup", at: 1)
+        type("Retro", at: 2)
+
+        model.editCallRules { $0.swapAt(1, 2) } // two equal rules: only the typed names tell them apart
+        #expect(typed() == [nil, "Retro", "Standup"])
+        model.editCallRules { $0.swapAt(0, 1) }
+        #expect(typed() == ["Retro", nil, "Standup"])
+        model.editCallRules { $0.remove(at: 1) }
+        #expect(typed() == ["Retro", "Standup"])
+        #expect(model.settings.callRules == [new, new]) // typed, not saved
+
+        // Saved, removed and added again in the same place: the old name must not come back.
+        var saved = new
+        saved.text = "Retro"
+        model.editCallRules { $0[0] = (saved, nil) }
+        #expect(model.settings.callRules == [saved, new] && typed() == [nil, "Standup"])
+        model.editCallRules { $0.remove(at: 0) }
+        model.editCallRules { $0.remove(at: 0) }
+        model.editCallRules { $0.append((new, nil)) }
+        #expect(model.settings.callRules == [new] && typed() == [nil])
+
+        // A change that can't be written leaves the rules and the typed names as they are.
+        model.setCallRules([named, new])
+        type("Standup", at: 1)
+        try Data("{".utf8).write(to: file)
+        model.editCallRules { $0.remove(at: 0) }
+        #expect(model.settings.callRules == [named, new] && typed() == [nil, "Standup"])
+    }
+
     @Test func settingsSectionsInTheWindowsOrderAndEveryKeyOnExactlyOne() {
         #expect(SettingsModel.Section.allCases.map(\.rawValue) == [
             "General", "Hotkeys", "Dictation", "Meetings", "Engines and models", "History and privacy", "Appearance",
