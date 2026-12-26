@@ -64,7 +64,7 @@ fetch_dir() { # hf-repo revision remote-dir local-dir manifest [only-path ...]
     fi
     rm -r "$local_dir"
   fi
-  [[ ! -e "$part" ]] || rm -r "$part" # a download Shepit was stopped in; it starts over here
+  [[ ! -e "$part" ]] || rm -r "$part" # Shepit's: one that stopped starts over here, one that runs fails its checksum there
   mkdir -p "$part"
   seen_paths='|'
   while IFS= read -r line || [[ -n "$line" ]]; do

@@ -29,6 +29,8 @@ final class HotkeyCenter {
     var onAddWord: (() -> Void)?
     var onMeeting: (() -> Void)?
     private(set) var state = State.active
+    /// The dictation hotkey itself doesn't work; `state` speaks of them all.
+    private(set) var dictationRefused = false
 
     private let registrar: any HotkeyRegistrar
     private var cancelKey: (code: UInt32, mods: UInt32)?
@@ -47,7 +49,8 @@ final class HotkeyCenter {
         registered = []
         cancelKey = nil
         var errors: [String] = []
-        if !register(.dictation, settings.hotkey) {
+        dictationRefused = !register(.dictation, settings.hotkey)
+        if dictationRefused {
             errors.append(String(localized: "cannot bind hotkey \(KeyNames.label(settings.hotkey)) — change it in Settings → Hotkeys"))
         }
         if let code = KeyNames.keyCode(settings.cancelKey) {

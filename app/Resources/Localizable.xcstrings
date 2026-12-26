@@ -5389,6 +5389,16 @@
         }
       }
     },
+    "Nothing new is kept. What you dictated before is in Dictations: delete it there" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нове не зберігається. Надиктоване раніше лежить у розділі «Диктування»: видалити можна там"
+          }
+        }
+      }
+    },
     "Nothing new is recorded. What was recorded before is shown below." : {
       "localizations" : {
         "uk" : {
@@ -7862,6 +7872,16 @@
         }
       }
     },
+    "These keys can't be used: choose others here" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ці клавіші не працюють: виберіть тут інші"
+          }
+        }
+      }
+    },
     "This build can't download models" : {
       "localizations" : {
         "uk" : {
@@ -9397,6 +9417,16 @@
         }
       }
     },
+    "open Shepit to finish setting up" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "відкрийте Shepit, щоб завершити підготовку"
+          }
+        }
+      }
+    },
     "parse error at line %lld" : {
       "comment" : "not a count: a line number",
       "localizations" : {
@@ -9508,6 +9538,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "тоді"
+          }
+        }
+      }
+    },
+    "wait until the model is downloaded" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "дочекайтеся, поки модель завантажиться"
           }
         }
       }

@@ -41,7 +41,9 @@ public struct AppSnapshot: Sendable {
     public var settings: Settings = .defaults
     public var downloaded: [EngineChoice] = []
     public var configErrors: [String] = []
+    /// What is wrong with any of the hotkeys.
     public var hotkeyProblem: String?
+    public var dictationHotkeyRefused = false
     public var now = Date()
     /// The meetings' voice and speaker detection models on this Mac.
     public var meetingModels: [MeetingModel] = MeetingModel.allCases
@@ -98,6 +100,20 @@ public struct AppSnapshot: Sendable {
     /// nil when a meeting can start; else what to download first.
     public var meetingMissing: String? {
         Self.meetingMissing(engine: downloaded.contains(settings.engine(for: .meetings)), voiceDetection: meetingModels.contains(.vad))
+    }
+
+    /// The models a transcript waits for are all on their way.
+    var meetingModelsComing: Bool {
+        let engine = settings.engine(for: .meetings)
+        let needed = [downloaded.contains(engine) ? nil : DownloadItem.engine(engine), meetingModels.contains(.vad) ? nil : .meeting(.vad)].compactMap { $0 }
+        return !needed.isEmpty && needed.allSatisfy(isDownloading)
+    }
+
+    /// Why a transcript didn't start, where no button is at hand (the panel); nil when it can.
+    public var meetingBlocked: String? {
+        guard let missing = meetingMissing else { return nil }
+        if meetingModelsComing { return String(localized: "wait until the model is downloaded") }
+        return setupUnfinished ? String(localized: "open Shepit to finish setting up") : missing
     }
 
     /// A meeting needs its engine's model and voice detection; speaker detection only names the voices.

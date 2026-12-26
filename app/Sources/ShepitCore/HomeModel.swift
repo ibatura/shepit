@@ -127,8 +127,7 @@ public enum HomeModel {
         guard let missing = view.meetingMissing else { return nil }
         let engine = view.settings.engine(for: .meetings)
         if engine.engine == .apple, !view.downloaded.contains(engine) { return String(localized: "To start a transcript, \(missing)") } // no Download… cures it
-        let models = view.missing.filter { [.engine(engine), .meeting(.vad)].contains($0) }
-        if models.allSatisfy(view.isDownloading) { return String(localized: "To start a transcript, wait until the model is downloaded") }
+        if view.meetingModelsComing { return String(localized: "To start a transcript, wait until the model is downloaded") }
         return view.setupUnfinished ? String(localized: "To start a transcript, finish setting up: the button above")
             : String(localized: "To start a transcript, download the model: Download… above")
     }

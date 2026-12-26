@@ -241,6 +241,7 @@ final class AppHost: ControllerHost {
         view.settings = settings
         view.configErrors = configErrors
         view.hotkeyProblem = hotkeyProblem
+        view.dictationHotkeyRefused = hotkeys.dictationRefused
         view.now = Date()
         view.meeting = liveMeeting()
         view.call = callOffer.current
@@ -333,6 +334,7 @@ final class AppHost: ControllerHost {
         do {
             if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
         } catch {
+            NSLog("Shepit login item: %@", loggable(error))
             return String(localized: "Could not change the login item: \(error.localizedDescription)")
         }
         return SMAppService.mainApp.status == .requiresApproval ? String(localized: "Allow Shepit in System Settings → General → Login Items") : nil

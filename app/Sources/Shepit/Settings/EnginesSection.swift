@@ -161,8 +161,9 @@ private struct ModelRow: View {
 
     var body: some View {
         let _ = downloads.revision // re-read the disk after a download or delete
-        let download = downloads.current?.items.first == item ? downloads.current : nil
         let running = downloads.current?.isRunning == true
+        // One that stopped is forgotten when the model came another way (scripts/download-models.sh).
+        let download = downloads.current?.items.first == item && (running || isApple || !item.isDownloaded) ? downloads.current : nil
         LabeledContent {
             HStack(spacing: 10) {
                 VStack(alignment: .trailing, spacing: 2) {

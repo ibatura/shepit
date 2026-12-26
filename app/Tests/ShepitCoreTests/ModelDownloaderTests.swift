@@ -173,24 +173,34 @@ struct ModelDownloaderTests {
         #expect(reported.all.filter(\.checking) == [ModelDownloader.Progress(received: Int64(big.count), checking: true)])
     }
 
-    @Test func withTooLittleSpaceNothingIsAskedFor() async throws {
+    @Test func theSpaceIsForWhatIsStillToCome() async throws {
         let model = Data("0123456789".utf8)
         let dir = reset(["ggml-x.bin": model], faults: ["ggml-x.bin": .cut(4)])
         defer { try? FileManager.default.removeItem(at: dir) }
         let job = fileJob(dir, model)
-        await #expect(throws: ModelDownloader.NoSpace.self) { try await downloader(free: 9).install([job]) }
-        #expect(requests.isEmpty)
+        await #expect(throws: ModelDownloader.NoSpace.self) { try await downloader(free: 9).checkSpace([job]) }
         // Room for the first model of a download, not for both.
         let second = folderJob(dir, [ManifestEntry(sha256: sha(model), path: "a.bin")], bytes: 10)
         await #expect(throws: ModelDownloader.NoSpace.self) { try await downloader(free: 15).checkSpace([job, second]) }
         await #expect(throws: Never.self) { try await downloader(free: 20).checkSpace([job, second]) }
-        await #expect(throws: URLError.self) { try await downloader(free: 10).install([job]) }
-        try await downloader(free: 6).install([job]) // what came is there already
-        #expect(job.isInstalled)
-        try await downloader(free: 0).install([job])
+        await #expect(throws: URLError.self) { try await downloader.install([job]) }
+        try await downloader(free: 6).checkSpace([job]) // what came is there already
+        try await downloader.install([job])
+        try await downloader(free: 0).checkSpace([job])
     }
 
     /// The real answer, of a folder that isn't there yet.
+    @Test func aCancelStopsAChecksum() async throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        try Data("model".utf8).write(to: file)
+        let sum = await Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return ModelDownloader.sha256(of: file)
+        }.value
+        #expect(sum == nil && ModelDownloader.sha256(of: file) != nil)
+    }
+
     @Test func freeSpaceIsAskedOfAFolderThatExists() throws {
         let free = try #require(ModelDownloader.freeSpace(FileManager.default.temporaryDirectory.appending(path: "no/such/models/x.bin")))
         #expect(free > 0)

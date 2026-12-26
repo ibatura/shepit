@@ -19,12 +19,11 @@ struct SetupView: View {
             Form {
                 switch page {
                 case .dictation: SetupDictationPage(model: model, actions: actions, live: live)
-                case .calls: SetupCallsPage(model: model, actions: actions, live: live)
-                case .privacy: SetupPrivacyPage(model: model)
+                case .calls: SetupCallsPage(model: model, actions: actions, live: live).disabled(model.isReadOnly)
+                case .privacy: SetupPrivacyPage(model: model).disabled(model.isReadOnly)
                 }
             }
             .formStyle(.grouped)
-            .disabled(model.isReadOnly)
             .frame(maxWidth: Self.width)
             Divider()
             buttons
@@ -93,6 +92,7 @@ private struct SetupDictationPage: View {
                 SetupMark(mark: .done, number: 1)
                 ChoicePicker(title: "Language you dictate in", choices: ShepitCore.Settings.languages, selection: model.binding("language", \.language))
             }
+            .disabled(model.isReadOnly) // the rows below write no setting, and Home sends here for them
             ForEach(Array(setup.rows.enumerated()), id: \.offset) { index, row in
                 HStack {
                     SetupMark(mark: row.mark, number: index + 2)
@@ -118,6 +118,7 @@ private struct SetupDictationPage: View {
                               refuse: { model.settings.hotkeyClash($0, for: "hotkey") }, saysChange: true) {
                     model.set("hotkey", hotkey: $0)
                 }
+                .disabled(model.isReadOnly)
                 if let problem = setup.hotkeyProblem {
                     Text("⚠ \(problem)").font(.caption).foregroundStyle(.orange)
                 } else {
@@ -134,7 +135,7 @@ private struct SetupDictationPage: View {
     }
 }
 
-/// Where the first dictation goes. It has the cursor as soon as it is there.
+/// Where the first dictation goes. It has the cursor as soon as it is there, and again when the person comes back to it.
 private struct TryField: View {
     @State private var text = ""
     @FocusState private var focused: Bool
@@ -146,6 +147,7 @@ private struct TryField: View {
             .textFieldStyle(.roundedBorder)
             .focused($focused)
             .onAppear { Task { focused = true } } // a moment later: at once, a window that was open already keeps the cursor out
+            .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in focused = true }
     }
 }
 

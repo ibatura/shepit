@@ -124,9 +124,8 @@ public final class ModelDownloader: Sendable {
         self.freeSpace = freeSpace
     }
 
-    /// Runs the jobs in order, skipping ones already installed. `progress` ends at the jobs' `bytes` together.
+    /// Runs the jobs in order, skipping ones already installed; `checkSpace` comes before. `progress` ends at the jobs' `bytes` together.
     public func install(_ jobs: [DownloadJob], progress: @escaping @Sendable (Progress) -> Void = { _ in }) async throws {
-        try await checkSpace(jobs)
         var done: Int64 = 0
         for job in jobs {
             let before = done
@@ -140,6 +139,7 @@ public final class ModelDownloader: Sendable {
     /// Off the main actor: it reads every file that is here already.
     public func checkSpace(_ jobs: [DownloadJob]) async throws {
         let missing = jobs.filter { !$0.isInstalled }
+        try Task.checkCancellation()
         let needed = missing.reduce(0) { $0 + $1.bytes - Self.size(of: $1.part) }
         if let first = missing.first, let free = freeSpace(first.destination), free < needed { throw NoSpace() }
     }
@@ -218,19 +218,21 @@ public final class ModelDownloader: Sendable {
     public static func freeSpace(_ url: URL) -> Int64? {
         var folder = url
         while !FileManager.default.fileExists(atPath: folder.path), folder.path != "/" { folder.deleteLastPathComponent() }
-        let values = try? folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey])
+        // Through a link, macOS would tell of the disk the link is on.
+        let values = try? folder.resolvingSymlinksInPath().resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey])
         // The first is 0 on a disk it isn't kept for.
         if let free = values?.volumeAvailableCapacityForImportantUsage, free > 0 { return free }
         return values?.volumeAvailableCapacity.map(Int64.init)
     }
 
-    /// Streaming SHA-256 (models are gigabytes); nil when the file is missing.
+    /// Streaming SHA-256 (models are gigabytes); nil when the file is missing, or the task was cancelled meanwhile.
     public static func sha256(of file: URL) -> String? {
         guard let handle = try? FileHandle(forReadingFrom: file) else { return nil }
         defer { try? handle.close() }
         var hasher = SHA256()
         // The pool keeps multi-GB models from piling up 4 MB chunks until the loop ends.
         while let chunk = autoreleasepool(invoking: { try? handle.read(upToCount: 4 << 20) }), !chunk.isEmpty {
+            if Task.isCancelled { return nil }
             hasher.update(data: chunk)
         }
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()

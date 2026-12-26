@@ -80,6 +80,7 @@ struct HotkeyCenterTests {
         settings.cancelKey = "nope"
         settings.addWordHotkey = Hotkey(mods: ["ctrl"], key: "nope")
         let center = HotkeyCenter(registrar: registrar)
+        defer { #expect(center.dictationRefused) }
         #expect(center.apply(settings) == .failed([
             "cannot bind hotkey alt+space — change it in Settings → Hotkeys",
             #"invalid cancelKey "nope" in settings.json"#,

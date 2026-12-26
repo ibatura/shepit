@@ -77,7 +77,11 @@ struct SetupPrivacyPage: View {
         Section {
             Toggle(isOn: model.binding("saveHistory", \.saveHistory)) {
                 Text("Dictation history")
-                Text("Keeps the text you dictated, so nothing is lost")
+                if model.settings.saveHistory {
+                    Text("Keeps the text you dictated, so nothing is lost")
+                } else { // a first dictation on page 1 is kept already
+                    Text("Nothing new is kept. What you dictated before is in Dictations: delete it there")
+                }
             }
             Toggle(isOn: model.binding("collectStats", \.collectStats)) {
                 Text("Statistics")
@@ -87,6 +91,7 @@ struct SetupPrivacyPage: View {
         } footer: {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Everything is kept on this Mac. Shepit uses the internet only when you press Download.")
+                if model.settings.meetingsFolder != ShepitCore.Settings.defaults.meetingsFolder { Text("A synced folder (iCloud) uploads the notes") }
                 Text("Shepit stays in the menu bar, at the top of the screen. Open Shepit again to see this window.")
             }
             .foregroundStyle(.secondary)

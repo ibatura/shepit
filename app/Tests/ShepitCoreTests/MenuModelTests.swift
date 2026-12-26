@@ -77,6 +77,7 @@ struct MenuModelTests {
         let downloading = view { $0.downloaded = []; $0.load = failed; $0.download = download }
         #expect(downloading.statusLine == "Downloading the speech model… 40%")
         #expect(downloading.dictationBlocked == "The speech model is still downloading: 40%")
+        #expect(missing.meetingBlocked == "open Shepit to finish setting up" && downloading.meetingBlocked == "wait until the model is downloaded")
         #expect(MenuModel.icon(downloading).mark == .problem)
         download.stopped(.offline)
         #expect(view { $0.downloaded = []; $0.download = download }.statusLine == "The speech model isn't downloaded")

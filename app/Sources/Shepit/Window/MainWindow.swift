@@ -192,8 +192,8 @@ final class MainWindow: NSObject, NSWindowDelegate {
         controller.sizingOptions = [.minSize]
         let window = NSWindow(contentViewController: controller)
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
-        // SwiftUI sets the title of every page but the setup when the window opens on it: "Untitled" (2026-12-26).
-        window.title = String(localized: "Set up Shepit")
+        // SwiftUI gives a title to every page but the setup when the window opens on it: "Untitled" (2026-12-26).
+        if navigation.setup != nil { window.title = String(localized: "Set up Shepit") }
         window.setContentSize(NSSize(width: 980, height: 640))
         window.isReleasedWhenClosed = false
         window.center()

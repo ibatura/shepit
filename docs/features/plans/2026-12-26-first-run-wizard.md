@@ -188,3 +188,16 @@ Then the end of the branch, as `docs/process.md` §5 and §6 say. Every reviewer
 - Task 8, 2026-12-26, the part without the author: X1–X3 as far as they go without clicks, and every page and state drawn off screen by the app's own code, in both languages, light and dark, 980 and 612 points wide. The names of the pages got room below, where a scrolled page touched them. The design reviewer on 78 of these pictures: seven points, five fixed (the field for trying has a border; the hotkey is drawn as a key, as in #g1; a failed Allow… for the call's sound has Try again and Open…; «будь-якій» isn't split; the row in Settings → General is spaced as its neighbours). Two left:
   - In the narrowest window, page 1 with everything ticked opens scrolled to the field for trying, so its first rows are above the edge: the cursor is there, and a dictation must be seen where it lands. The window opens larger than that.
   - Orange text is pale in light mode (2.2:1; the drawing had a darker orange). It is the system orange of all of Shepit's warnings, so it is changed everywhere or nowhere: in `docs/future-ideas.md`.
+- Task 9 and the reviews of the whole branch, 2026-12-26 (d213bea): code, everyday, Swift, security, and `/thermo-nuclear-code-quality-review` by Claude itself. Nothing severe. Fixed:
+  - **Downloads:** Cancel stops a checksum too; a model that is here is read twice before the rest, not three times; Shepit with no window isn't slowed down while it downloads; the free space is asked of the disk a linked models folder is really on; what the server said goes to the log; Engines and models forgets a break when the model came another way.
+  - **The setup:** its end always closes `first-setup`; with an error in `settings.json` its Allow… and Download still work; only the dictation hotkey's own trouble shows under it, and says to choose others there; the field for trying takes the cursor again when the person comes back to the window; page 3 says what stays kept with the history off, and that a synced folder uploads the notes.
+  - **A call before the setup is finished:** the panel says to wait for the model, or to finish setting up, not to download it in Settings.
+  - **The language:** `examples/settings.json` named Ukrainian, so after `scripts/install.sh` macOS's language was never asked; the key is gone from it.
+  - One place says which button of a page is the main one, and one opens System Settings' pages.
+- Left after these reviews, with why:
+  - A stopped download can't be thrown away with a button (its `.part` stays until the model is downloaded): in `docs/future-ideas.md`.
+  - A dictation with Shepit in front and no field with the cursor goes only to the history, while the panel says Done: older than this branch, in `docs/future-ideas.md`.
+  - "Not enough space" names the whole size also when a part is here: more than needed, never less.
+  - Home says "The speech model isn't downloaded" when only the models for calls are missing: so says page 1's row, and one row has them all.
+  - Apple Speech picked by hand on a macOS without it: page 1's row is ticked, Home warns. Nobody new gets there.
+  - `scripts/download-models.sh` run during Shepit's own download of the same model breaks that download; the checksum catches it.

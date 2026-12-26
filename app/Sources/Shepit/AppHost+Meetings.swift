@@ -27,7 +27,7 @@ extension AppHost {
         case .start: return true
         case .stop: break // it records: nothing to say
         case .busy: panel.message("Transcript is finishing", symbol: .info)
-        case .blocked(let missing): panel.message("Meeting transcript not started", detail: missing, symbol: .warning)
+        case .blocked(let missing): panel.message("Meeting transcript not started", detail: snapshot().meetingBlocked ?? missing, symbol: .warning)
         }
         return false
     }

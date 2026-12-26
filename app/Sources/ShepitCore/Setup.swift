@@ -52,7 +52,7 @@ public struct Setup: Equatable, Sendable {
                 : String(localized: "Press \(hotkey), say something, and press it again. It works the same in any app."),
             tryBlocked: view.dictationModelMissing ? String(localized: "You can try it as soon as the model is downloaded")
                 : view.microphoneDenied || view.microphoneNotAsked ? String(localized: "You can try it as soon as the microphone is allowed") : nil,
-            hotkeyProblem: view.hotkeyProblem)
+            hotkeyProblem: view.dictationHotkeyRefused ? String(localized: "These keys can't be used: choose others here") : nil)
     }
 
     /// All the models the settings need, as one: nobody new has to know their names (§5).
@@ -113,9 +113,12 @@ public struct FirstSetup: Sendable {
     /// itself makes one when the model loads. `unfinished`: `AppSnapshot.setupUnfinished`.
     public func opensByItself(databases: URL, unfinished: Bool) -> Bool {
         let manager = FileManager.default
-        if manager.fileExists(atPath: file.path) { return (try? Data(contentsOf: file)) == Data("open".utf8) }
+        if manager.fileExists(atPath: file.path) { return isOpen }
         return unfinished && !["dictations", "stats", "meetings"].contains { manager.fileExists(atPath: databases.appending(path: "\($0).sqlite").path) }
     }
+
+    /// It opened by itself once, and nobody has ended it.
+    public var isOpen: Bool { (try? Data(contentsOf: file)) == Data("open".utf8) }
 
     public func write(open: Bool) throws {
         try OwnerOnly.create(file, Data((open ? "open" : "closed").utf8))

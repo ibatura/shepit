@@ -10,7 +10,6 @@
   "mode": "toggle",
   "hotkey": { "mods": ["alt"], "key": "space" },
   "cancelKey": "escape",
-  "language": "uk",
   "stylePrompt": "Сьогодні я відкрив pull request у GitHub, задеплоїв сервіс у Kubernetes і оновив README.",
   "refocusOriginalApp": true,
   "restoreClipboard": true,

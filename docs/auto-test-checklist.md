@@ -23,7 +23,7 @@ The models come from this Mac in X7 and X8, through a local server.
 
 | # | Scenario | Expected | Result |
 |---|---|---|---|
-| X1 | First start with nothing: no settings, no models, no data | The wizard opens by itself on page 1; no file but `first-setup` and the language; no request to the network | In part, 2026-12-26, c8ef5cc: a window opens by itself, only `first-setup` (`open`) is made, `settings.json` isn't touched (macOS here has Ukrainian), no connection is open. The page itself: not seen yet |
+| X1 | First start with nothing: no settings, no models, no data | The wizard opens by itself on page 1; no file but `first-setup` and the language; no request to the network | In part, 2026-12-26, c8ef5cc: a window opens by itself, only `first-setup` (`open`) is made, `settings.json` isn't touched (macOS here has Ukrainian), no connection is open. The page itself, and the menu bar's menus right after it: not seen yet |
 | X2 | Quit in the middle; start. Then Later; start | The wizard is there again; after Later it isn't, and Home has "Finish setting up" | In part, 2026-12-26, c8ef5cc: quit in the middle, a window opens again; with `closed` none does. The buttons: not yet |
 | X3 | A start with a database in the databases folder and no model | No wizard; Home has the one row | In part, 2026-12-26, c8ef5cc, with `stats.sqlite` and with `meetings.sqlite` in a folder of its own: no window, no `first-setup`. Home's row: not seen yet |
 | X4 | All three pages, English and Ukrainian, light and dark, the narrowest and the default window | Everything is whole, nothing cut off, the bottom buttons in sight | In part, 2026-12-26: every page and state drawn off screen by the app's own code (not the running window), all eight cases: whole. In the narrowest window page 1 scrolls to the field that has the cursor |
@@ -33,5 +33,7 @@ The models come from this Mac in X7 and X8, through a local server.
 | X8 | The server stops in the middle; Continue; quit in the middle, start, Download. Then too little space (a small disk image as the copy's models folder); then a damaged file | The three texts of §5; Continue goes on from where it was | |
 | X9 | ⌥Space (the copy's hotkey) without a model, and while it downloads | It says so at once, nothing is recorded | |
 | X10 | Home without a model, both cases of §6; the menu; the icon's tooltip | Plain words, and the hint names the button on the page | |
-| X16 | A new person's launch at login (Shepit Check has an entry of its own in Login Items) | No entry while the wizard is open; one after Done with the switch on; none after Done with it off | |
+| X16 | A new person's launch at login (Shepit Check has an entry of its own in Login Items) | No entry while the wizard is open; one after Done with the switch on; none after Done with it off. Last, `"build/check/Shepit Check.app/Contents/MacOS/Shepit" login-item off`: else the copy starts at every login | |
 | X17 | The window on Settings → General, the model and the microphone ready: Open… beside Set up Shepit | The field for trying has the cursor; typing goes into it | |
+| X18 | Download with `tests/model-server.py --slow 20`, go to another app until it ends, come back by the Dock | The field for trying has the cursor without a click | |
+| X19 | The server stopped with the window closed; open Shepit → Finish setting up | The reason and Continue on the row; one line in the log with what went wrong | |

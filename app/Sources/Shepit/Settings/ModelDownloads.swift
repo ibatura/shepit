@@ -35,8 +35,8 @@ final class ModelDownloads {
         for item in items { errors[item] = nil }
         current = ModelDownload(items)
         onChange()
-        // A Mac left alone would fall asleep in the middle, and the connection with it.
-        let awake = ProcessInfo.processInfo.beginActivity(options: .idleSystemSleepDisabled, reason: "Downloading a speech model")
+        // A Mac left alone would fall asleep in the middle, and Shepit with no window would be slowed down (App Nap).
+        let awake = ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "Downloading a speech model")
         task = Task {
             do {
                 if let manifests { try await downloader.checkSpace(items.flatMap { try $0.jobs(manifests: manifests) }) }
@@ -48,10 +48,12 @@ final class ModelDownloads {
                     onChange()
                 }
                 current = nil
-            } catch is CancellationError {
+            } catch where error is CancellationError || Task.isCancelled { // Apple's own download may say it in its own way
                 current = nil
             } catch {
                 current?.stopped(DownloadProblem(error))
+                // The row has plain words; here is what the server said ("ggml-large-v3.bin: HTTP 403").
+                NSLog("Shepit download: %@ %@", loggable(error), error is URLError ? error.localizedDescription : "")
             }
             ProcessInfo.processInfo.endActivity(awake)
             onChange()

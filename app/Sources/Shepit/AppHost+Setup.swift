@@ -1,3 +1,4 @@
+import Foundation
 import ShepitCore
 
 /// The first-run setup (first-run wizard design §7): when it opens by itself, and what follows its end.
@@ -6,11 +7,14 @@ extension AppHost {
     /// setup opens by itself. If so, the language a new person most likely dictates in is chosen for them.
     func beginFirstSetup() -> Bool {
         let first = FirstSetup()
+        func write(open: Bool) {
+            do { try first.write(open: open) } catch { NSLog("Shepit first-setup: %@", loggable(error)) }
+        }
         lookups.microphoneNotAsked = Permissions.microphoneNotAsked
         // With an error in settings.json the databases' folder and the engines aren't known, so nobody is taken for new.
         let opens = settingsStore.errors.isEmpty && first.opensByItself(databases: databasesFolder, unfinished: snapshot().setupUnfinished)
         if opens {
-            try? first.write(open: true)
+            write(open: true)
             let language = Setup.language(macOS: InterfaceLanguage.macOS)
             if settingsStore.rawValue("language") == nil, language != settings.language { update("language", language) }
         }
@@ -18,7 +22,7 @@ extension AppHost {
             if $0 == .calls { settingsModel.saveSetupName() }
         }
         mainWindow.navigation.onSetupEnd = { [unowned self] in
-            if opens { try? first.write(open: false) }
+            if opens || first.isOpen { write(open: false) } // left open by an earlier start, too
             syncLoginItem()
         }
         return opens
