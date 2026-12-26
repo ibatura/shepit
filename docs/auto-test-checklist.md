@@ -16,3 +16,20 @@ What was fixed in 0.14.1, after the part.
 | J24 | The call panel with Language for each meeting on (`Shepit panel-test`), in English and in Ukrainian, also with Auto-detect picked on the menu | Both buttons show their whole names beside the language menu | ✅ 2026-12-26, b02f2ea (the panel hasn't changed since) |
 | J25 | Two rules; type a name in the second without saving; ↑; ↓; then remove the first | The typed name goes with its rule, still with Save, and isn't written to settings.json | ✅ 2026-12-26, 2429f3b; also: Add rule while typing leaves the cursor in the field |
 | J26 | Add rule, type a name, Enter, remove the rule, Add rule | The new rule's name is empty, with no Save | ✅ 2026-12-26, 2429f3b |
+
+## First-run wizard
+
+The models come from this Mac in X7 and X8, through a local server.
+
+| # | Scenario | Expected | Result |
+|---|---|---|---|
+| X1 | First start with nothing: no settings, no models, no data | The wizard opens by itself on page 1; no file but `first-setup` and the language; no request to the network | |
+| X2 | Quit in the middle; start. Then Later; start | The wizard is there again; after Later it isn't, and Home has "Finish setting up" | |
+| X3 | A start with a database in the databases folder and no model | No wizard; Home has the one row | |
+| X4 | All three pages, English and Ukrainian, light and dark, the narrowest and the default window | Everything is whole, nothing cut off, the bottom buttons in sight | |
+| X5 | Change each setting in the wizard; look in Settings and in `settings.json` | The same values; nothing written that wasn't changed | |
+| X6 | Open it from Settings → General with calls set differently for each app | "Different for each app"; nothing changes until a choice is picked | |
+| X7 | Download, with the models served from this Mac: progress, another page, the window closed, the end | Bytes grow; the status and the row follow; at the end the model loads and the error and the orange dot are gone without a restart | |
+| X8 | The server stops in the middle; Continue. Then too little space; then a damaged file | The three texts of §5; Continue goes on from where it was | |
+| X9 | ⌥Space (the copy's hotkey) without a model, and while it downloads | It says so at once, nothing is recorded | |
+| X10 | Home without a model, both cases of §6; the menu; the icon's tooltip | Plain words, and the hint names the button on the page | |

@@ -1,7 +1,7 @@
 # First-run wizard: design
 
 - **Date:** 2026-12-26
-- **Status:** complete, for the author's approval.
+- **Status:** Approved by the author on 2026-12-26. Changed since, while the plan was written: a broken download is kept over a restart too (§5).
 - **Place in the build order:** "First-run wizard" in `docs/future-ideas.md`, "Next". It also takes "Home shows a program's error when a model is missing" from "Left open" → "Known bugs".
 - **Builds on:**
   - the window shell design, `2026-11-13-window-shell-design.md`: one window, Home, a Dock icon only while the window is open;
@@ -47,7 +47,7 @@ Today such a person opens Shepit and sees nothing: no window, only a new icon in
 
 - A choice of models, the calls' language, the interface's language and theme: Settings.
 - The App Store build and the built-in manual, tasks of their own. The wizard only has to work for someone who has the app and no checkout, so it names no script and no file.
-- A download that goes on after Shepit was quit.
+- A download that goes on while Shepit isn't running.
 
 **Anti-goals**
 
@@ -128,8 +128,8 @@ The pages are a list in `ShepitCore`, and a page's rows are its view. A new sett
 | A build without the models' list (a developer's) | "This build can't download models" | |
 
 - **Progress is in bytes,** for every model, in Engines and models too. Today it counts files, so the big one stands at 0%.
-- **Continue goes on from where it stopped,** if the server allows it, and otherwise starts the file over. What was downloaded is kept while Shepit runs. After Cancel or a restart it starts from the beginning.
-- **Nothing half-done is left in the models folder,** as today, and a file is used only when its checksum is right.
+- **Continue goes on from where it stopped,** if the server allows it, and otherwise starts the file over. What came is kept beside the models as `….part`, also when Shepit was quit in the middle: Download then goes on from there. Cancel deletes it, and so does a full disk.
+- **A half-done model is never used:** it gets its name only when every file's checksum is right, as today.
 - **The download goes on** on another page, on Home, and with the window closed. Quitting Shepit stops it.
 - **The Mac doesn't fall asleep by itself** while a model downloads: 1.65 GB is 10–30 minutes, and people walk away. Closing the lid still does it; then Continue.
 - **One download at a time,** as today: while one runs from Engines and models, the wizard shows it as its own.
@@ -207,7 +207,7 @@ macOS lets a program hear the Mac's sound only after asking, in Shepit's name, w
 ### 10.1 Tests
 
 - **Setup:** each row's states, the blue button, the try-it line for each state and mode; opening by itself in every combination of §7.1, a databases folder elsewhere included; the language; the file's two values, a missing and an unreadable file.
-- **Downloader,** against the tests' own server: bytes grow and never fall back; a cut connection goes on with a range and the file is whole; a server that ignores the range starts over; no space; a wrong checksum; Cancel leaves nothing; nothing half-done in the models folder.
+- **Downloader,** with a server made up in memory: bytes grow and never fall back; a cut connection goes on with a range and the file is whole, by a new downloader too; a server that ignores the range or refuses it starts over; no space; a wrong checksum; Cancel leaves nothing.
 - **The sizes** match the models on this Mac, where they are downloaded.
 - **ModelHost:** `missing` after a load without a model, and `loaded` after the model has come.
 - **Home and the menu:** the status, the one row and the rows of today, both hints; nobody with everything set up sees a change.
@@ -228,7 +228,7 @@ macOS lets a program hear the Mac's sound only after asking, in Shepit's name, w
 | X9 | ⌥Space (the copy's hotkey) without a model, and while it downloads | It says so at once, nothing is recorded |
 | X10 | Home without a model, both cases of §6; the menu; the icon's tooltip | Plain words, and the hint names the button on the page |
 
-The models come from this Mac in X7 and X8, from a local server with the real files or small invented ones, so nothing is downloaded from the internet. How Shepit Check is pointed there is the plan's to say; the released app has no such setting.
+The models come from this Mac in X7 and X8, from a local server with the models already here, so nothing is downloaded from the internet. The address is in Shepit Check's own `Info.plist`, written by `scripts/try.sh --check`; the released app's has none, and every file's checksum is the same pinned one.
 
 ### 10.3 Manual checks (the author)
 
@@ -253,6 +253,7 @@ Claude's decisions, not asked one by one:
 - Closing the window counts as Later. Quitting doesn't (§7.1).
 - The Ukrainian/English choice from macOS's languages (§7.3); the login item only after the wizard (§7.4).
 - The Mac stays awake during a download, and Cancel throws away what came (§5).
+- What came of a broken download is kept over a restart (§5). macOS's own way of going on asks the address the first request was sent on to, and Hugging Face's holds for an hour or so; asking the first address again for the rest works at any time.
 - "1.65 GB" rather than 1.6: it is the real sum.
 - The wizard asks nothing at the end about what wasn't done; Home does.
 

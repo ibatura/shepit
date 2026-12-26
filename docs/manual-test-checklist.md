@@ -465,6 +465,18 @@ Spec `docs/features/specs/2026-12-18-known-bugs-design.md` §10.
 
 J8, J11 and J22 are put off: see "Known bugs" in "Need to test later".
 
+## First-run wizard
+
+X13 and X14 need a macOS that never asked: Shepit Check (`scripts/try.sh --check`), whose permissions are its own, or another user account of the Mac.
+
+| # | Scenario | Expected | Result |
+|---|---|---|---|
+| X11 | The tried build as a new person: the wizard to the first dictated text, by voice | The text is in the field, without the README | |
+| X12 | Download for real: 1.65 GB from the internet; turn Wi-Fi off in the middle, on again, Continue | It goes on from where it was, and dictation works at once | |
+| X13 | Allow… for the calls' sound, on a Shepit macOS never asked for | macOS's question comes up; with Allow a transcript has the others' voices | |
+| X14 | Microphone and Accessibility on a Shepit macOS never asked for; then refused | The rows follow by themselves; the refused one leads to System Settings | |
+| X15 | The author's own Shepit after the update | No wizard, nothing else changed | |
+
 ## Need to test later
 
 Checks the author put off, each with its reason. Each keeps its number from its section above.
