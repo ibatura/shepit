@@ -28,7 +28,7 @@ idea → future-ideas.md → spec → plan → plan review → branch → tasks 
   - 3 Goals, non-goals, anti-goals.
   - One section per area of the part.
   - Structure: what goes in `ShepitCore` and what in the app.
-  - Tests, auto checks and manual checks (§8): each check is on one of the two lists, written before the code.
+  - Tests, auto checks and manual checks (§8): each check is on one of the two lists, written before the code. On the author's approval they go into the two checklist files, with no result yet.
   - My calls (not confirmed one by one): what Claude decided alone, so the author can overrule it.
   - The state today, when the part changes something that exists.
 - **Status:** first draft → complete, for the author's approval → "Approved by the author on <date>". A commit at each step.
@@ -59,7 +59,7 @@ On a branch of its own (never on `main`), one task at a time:
 3. **`make test` green.**
 4. **Task review:** Claude spawns the task reviewer (§7) on the task's diff. Its findings come back to the main session, and Claude fixes there what it advises to fix, without asking. A finding left unfixed goes in Progress with why, and into the author's list at the end of the branch (§5). `make test` again.
 5. **A commit per task** with a short message that says what changed and why, and a Progress line.
-6. **Before a GATE** Claude goes through the auto checks of the tasks so far (§8) in Shepit Check, and fixes what fails: `scripts/try.sh --check` makes this copy of the branch's build, with an app id and data of its own, and Claude asks for computer use of it alone, never of the author's Shepit (the author, 2026-12-26). The data in it is invented. A check that still fails after one fix and one more try is shown to the author with what was seen.
+6. **Before a GATE** Claude goes through the auto checks of the tasks so far (§8) in Shepit Check, and fixes what fails: `scripts/try.sh --check` makes this copy of the branch's build, with an app id and data of its own, and Claude asks for computer use of it alone, never of the author's Shepit (the author, 2026-12-26). The data in it is invented. Claude quits it after the checks, with the command the script prints: it has the same hotkeys as the build the author tries next. A check that still fails after one fix and one more try is shown to the author with what was seen.
 7. **At a GATE** the author looks at the branch's build, and their remarks are fixed in the same task, before the next one. The build runs without being installed (the author, 2026-12-19): `scripts/try.sh` signs it as the installed Shepit, so macOS gives it the same permissions, and keeps its settings and data in `build/home`. The app has no code for this.
    - **Everything but calls:** `scripts/try.sh`, beside the author's Shepit, which goes on as it was. Nothing to ask first.
    - **Real calls:** the author quits their Shepit, `scripts/try.sh --calls`, and opens theirs again afterwards. Tried on a Teams call on 2026-12-25: both sides recorded, nothing added to the author's own list.
@@ -71,7 +71,7 @@ On a branch of its own (never on `main`), one task at a time:
 
 ## 5. End of branch
 
-1. **Docs:** the README; `examples/settings.json` when keys changed; the part's checks in `docs/auto-test-checklist.md` and `docs/manual-test-checklist.md`; `docs/future-ideas.md` (the task leaves it, §1); the part in `docs/architecture.md`. `CLAUDE.md` changes only when a rule or a pointer changes, never for the state of the work.
+1. **Docs:** the README; `examples/settings.json` when keys changed; the part's checks in `docs/auto-test-checklist.md` and `docs/manual-test-checklist.md` as the part is now; `docs/future-ideas.md` (the task leaves it, §1); the part in `docs/architecture.md`. `CLAUDE.md` changes only when a rule or a pointer changes, never for the state of the work.
 2. **Reviews of the whole branch** (`git diff main...HEAD`), in one round with one stop (the author, 2026-12-18 and 2026-12-26). Every task still has its own review (§4).
    1. Once the docs are done, Claude spawns the **code reviewer**, the **everyday reviewer** and, where the branch touches what they look at, the **Swift reviewer** and the **security reviewer** (§7) at the same time, without waiting to be asked. A reviewer left out is named in Progress with why. Claude runs `/thermo-nuclear-code-quality-review` itself in the same round.
    2. When all of them have reported, Claude fixes every finding it advises to fix, without asking, runs `make test` and commits. When a fix changes logic, the task reviewer reads the fixes' diff, as in §4.
