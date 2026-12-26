@@ -72,9 +72,9 @@ is 'set(s) == {"hotkey", "addWordHotkey", "meetingHotkey", "callModes", "launchA
 
 # The models' server gives out the models and nothing else of this Mac's.
 mkdir "$T/served"; echo model > "$T/served/ggml-silero.bin"; echo secret > "$T/secret"
-port=8917
+port=$((20000 + RANDOM % 20000)) # another checkout's test may run at the same time
 python3 -I "$REPO/tests/model-server.py" --models "$T/served" --port $port 2>/dev/null & server=$!
-trap 'kill $server; rm -rf "$T"' EXIT
+trap 'kill $server 2>/dev/null || true; rm -rf "$T"' EXIT
 from="http://127.0.0.1:$port/ggml-org/whisper-vad/resolve/main"
 [[ "$(curl -sL --retry 20 --retry-delay 0 --retry-max-time 10 --retry-connrefused "$from/ggml-silero.bin")" == model ]] || fail "the server didn't give a model"
 for path in "/$T/secret" "../secret" "%2e%2e/secret"; do

@@ -76,7 +76,7 @@ final class WindowModel {
     var setup = Setup.build(AppSnapshot())
     var callSound = CallSound.notAsked
     /// Off while a transcript runs: Shepit listens already.
-    var callSoundWaits: Bool { callSound == .notAsked && !home.meeting.recording }
+    var callSoundWaits: Bool { ![.asking, .asked].contains(callSound) && !home.meeting.recording }
     /// Why Restart Shepit has to wait now; nil when it can run.
     var restartBlocked: String?
 }

@@ -251,6 +251,9 @@ struct SettingsModelTests {
         model.drafts.keep(SettingsModel.setupNameDraft, saved: "", draft: "Olena")
         model.saveSetupName()
         #expect(try json(file)["meetingMyName"] as? String == "Olena" && model.settings.meetingMyName == "Olena")
+        model.set("meetingMyName", "") // erased later in Settings: the old draft doesn't come back
+        model.saveSetupName()
+        #expect(model.settings.meetingMyName.isEmpty)
     }
 
     /// A rule's typed name that isn't saved is kept by the rule's place, so a change of the list takes it along.

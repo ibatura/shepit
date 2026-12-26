@@ -53,7 +53,7 @@ struct SetupView: View {
             }
         }
         .padding(.horizontal, 20)
-        .padding(.top, 12)
+        .padding(.vertical, 12) // below too: a scrolled page went right under the names
         .frame(maxWidth: Self.width)
     }
 
@@ -138,7 +138,7 @@ private struct TryField: View {
             .labelsHidden()
             .lineLimit(2...6)
             .focused($focused)
-            .onAppear { focused = true }
+            .onAppear { Task { focused = true } } // a moment later: at once, a window that was open already keeps the cursor out
     }
 }
 

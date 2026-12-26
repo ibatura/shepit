@@ -7,11 +7,12 @@ extension AppHost {
     func beginFirstSetup() -> Bool {
         let first = FirstSetup()
         lookups.microphoneNotAsked = Permissions.microphoneNotAsked
-        let opens = first.opensByItself(databases: databasesFolder, unfinished: snapshot().setupUnfinished)
+        // With an error in settings.json the databases' folder and the engines aren't known, so nobody is taken for new.
+        let opens = settingsStore.errors.isEmpty && first.opensByItself(databases: databasesFolder, unfinished: snapshot().setupUnfinished)
         if opens {
             try? first.write(open: true)
             let language = Setup.language(macOS: InterfaceLanguage.macOS)
-            if settingsStore.errors.isEmpty, settingsStore.rawValue("language") == nil, language != settings.language { update("language", language) }
+            if settingsStore.rawValue("language") == nil, language != settings.language { update("language", language) }
         }
         mainWindow.navigation.onSetupLeft = { [unowned self] in
             if $0 == .calls { settingsModel.saveSetupName() }

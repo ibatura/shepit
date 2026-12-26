@@ -23,7 +23,7 @@ The models come from this Mac in X7 and X8, through a local server.
 
 | # | Scenario | Expected | Result |
 |---|---|---|---|
-| X1 | First start with nothing: no settings, no models, no data | The wizard opens by itself on page 1; no file but `first-setup` and the language; no request to the network | |
+| X1 | First start with nothing: no settings, no models, no data | The wizard opens by itself on page 1; no file but `first-setup` and the language; no request to the network | In part, 2026-12-26, c8ef5cc: a window opens by itself, only `first-setup` (`open`) is made, `settings.json` isn't touched (macOS here has Ukrainian), no connection is open. The page itself: not seen yet |
 | X2 | Quit in the middle; start. Then Later; start | The wizard is there again; after Later it isn't, and Home has "Finish setting up" | |
 | X3 | A start with a database in the databases folder and no model | No wizard; Home has the one row | |
 | X4 | All three pages, English and Ukrainian, light and dark, the narrowest and the default window | Everything is whole, nothing cut off, the bottom buttons in sight | |

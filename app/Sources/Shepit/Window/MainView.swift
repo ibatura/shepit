@@ -100,7 +100,7 @@ private struct SectionList: View {
     let iconsOnly: Bool
 
     var body: some View {
-        List(selection: Binding(get: { navigation.section }, set: { navigation.section = $0 ?? navigation.section })) {
+        List(selection: Binding(get: { navigation.section }, set: { if let section = $0 { navigation.section = section } })) {
             ForEach(WindowSection.allCases.filter { $0 != .settings }) { row($0) }
             Divider()
             row(.settings)

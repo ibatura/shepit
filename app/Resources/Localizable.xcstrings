@@ -8844,22 +8844,22 @@
         }
       }
     },
-    "cannot bind addWordHotkey %@ — change it in settings.json" : {
+    "cannot bind addWordHotkey %@ — change it in Settings → Hotkeys" : {
       "localizations" : {
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "не вдалося призначити addWordHotkey %@ — змініть його в settings.json"
+            "value" : "не вдалося призначити addWordHotkey %@ — змініть його в Налаштуваннях → Гарячі клавіші"
           }
         }
       }
     },
-    "cannot bind hotkey %@ — change \"hotkey\" in settings.json" : {
+    "cannot bind hotkey %@ — change it in Settings → Hotkeys" : {
       "localizations" : {
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "не вдалося призначити гарячу клавішу %@ — змініть \"hotkey\" у settings.json"
+            "value" : "не вдалося призначити гарячу клавішу %@ — змініть її в Налаштуваннях → Гарячі клавіші"
           }
         }
       }
