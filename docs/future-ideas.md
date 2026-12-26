@@ -484,6 +484,7 @@ What the reviews and the author's checks found in each part and was left as it i
 - **An empty transcript goes without a reason.** "Empty meeting transcript removed" doesn't say that the microphone was off in the call's app all along, so it looks like lost speech (J12, 2026-12-25).
 - **The kept audio's rules are spread out** (the quality review, 2026-12-25). "0 hours keeps nothing" is in three places (`FailedAudio.keep` and `until`, `AppHost.meetingServices`), `FailedAudio` knows a call by its file's name to end it after a day, and the folder, the hours and the time go into nearly every call. Better: one type that has the folder and the hours, with both rules in it.
 - **Timers stand still under an open menu** (the quality review, 2026-12-25): the longest dictation's limit, the panel's meter, a transcript's second; only the call's ticker asks for more (`TimerBox(underMenus:)`). Better: one mode for all, once it is seen on screen that the window can be drawn again under an open menu.
+- **Buttons lose the end of their names in the narrowest window** (Claude's trial of its own checks on 0.14.0, 2026-12-26; the author: a known bug). Settings → General → Files: "Open settings file" and "Open data folder", in Ukrainian all three. A meeting's page: "Import names…", in Ukrainian also «Скопіювати» and «Відкрити нотатку», and «Відкрити папку зустрічей» under the list. Settings → Meetings → Delays, in Ukrainian: two labels (seen on the 0.14.1 branch). The two languages' widths differ, so the fix is looked at in both.
 
 ## Set aside
 
