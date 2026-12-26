@@ -2,6 +2,7 @@
 
 What each version added, in a few words, newest first. The full notes are in `docs/releases/<version>.md` and the GitHub releases.
 
+- **0.14.1:** a rule's meeting name has a line of its own in Settings; the call panel shows its buttons' whole names beside the language menu.
 - **0.14.0:** known bugs, fixed together: a transcript stops with its call however it was started; a meeting whose people weren't told apart says so in red and can be detected again for 24 hours; the microphone is asked for before the first meeting; a Teams call gets its panel during an open huddle; invented words left out; and smaller fixes in notes, People, the Dictionary and the window.
 - **0.13.0:** Slack huddles get the call panel, the huddle's name, the mute state, a language of their own and `app: Slack`; steadier call audio after a glitch.
 - **0.12.0:** a language for each meeting (per call app and per rule, picked on the call panel or in the name dialog, changed while recording, kept in the note, a strip of languages on the meeting's page); the call panel's countdown waits while the pointer is on it.
