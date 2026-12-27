@@ -15,7 +15,7 @@ The author's order. Each is one branch, by `docs/process.md`. A task in work say
 - **Built-in manual, also for LLMs**
 - **Cleaner meeting transcripts**
 - **Quiet start from the menu bar**
-- **Google Meet in Canary, Safari, Firefox and Opera**
+- **Google Meet in Canary, Safari, Firefox and Opera** (in work since 2026-12-27, branch `claude/meet-in-other-browsers-1b240d`; the author took it out of the order)
 - **Engines and models: who uses what, what's missing**
 - **Dictations: lighter search**
 - **Better speaker recognition: by app, then other models**

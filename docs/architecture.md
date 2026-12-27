@@ -26,7 +26,7 @@ A SwiftPM package in `app/`:
 
 ## Debug commands
 
-- `Shepit call-watch`: which app holds the microphone, and the call's name.
+- `Shepit call-watch`: which process takes and releases the microphone (its bundle ID), and what Shepit takes it for. No call's name. Set `DICTATION_HOME`: like every command it reads `settings.json` for the interface language.
 - `Shepit panel-test`: the call panel.
 - `Shepit overlay-test [light|dark] [card|minimal]`: the dictation panel in every state, printing each step's frame; runs beside the installed Shepit.
 - `Shepit menubar-test`: each menu bar icon for 2 s, in a status item of its own.
@@ -58,7 +58,7 @@ A SwiftPM package in `app/`:
 | Interface language | 2026-12-14 | v0.11.0 | `2026-12-11-interface-language` |
 | Slack calls | 2026-12-18 | v0.13.0 | `2026-12-11-slack-calls` |
 | Known bugs, fixed together | | v0.14.0 | `2026-12-18-known-bugs` |
-| First-run wizard | | v0.15.0 | `2026-12-26-first-run-wizard` |
+| First-run wizard | 2026-12-27 | v0.15.0 | `2026-12-26-first-run-wizard` |
 
 ### Meeting transcripts and names
 
