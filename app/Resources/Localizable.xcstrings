@@ -5923,6 +5923,16 @@
         }
       }
     },
+    "Press keys… (Esc to cancel)" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Натисніть клавіші… (Esc — скасувати)"
+          }
+        }
+      }
+    },
     "Preview" : {
       "localizations" : {
         "uk" : {

@@ -83,7 +83,8 @@ struct HotkeysSection: View {
     }
 }
 
-/// Click, then press the keys. The global hotkeys are off meanwhile, so pressing the current one records it.
+/// Click, then press the keys, or Esc to leave them as they were (the cancel key's own field records Esc). The global hotkeys
+/// are off meanwhile, so pressing the current one records it.
 struct ShortcutField: View {
     let title: LocalizedStringResource
     /// nil: no shortcut set.
@@ -109,7 +110,7 @@ struct ShortcutField: View {
                         .padding(.horizontal, 7).padding(.vertical, 2)
                         .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.separator))
                 }
-                Button(monitor != nil ? String(localized: "Press keys… (click to stop)") : saysChange ? String(localized: "Change") : label) {
+                Button(monitor != nil ? pressKeys : saysChange ? String(localized: "Change") : label) {
                     monitor == nil ? start() : stop()
                 }
                 .frame(minWidth: saysChange ? nil : 150)
@@ -128,6 +129,10 @@ struct ShortcutField: View {
         hotkey.map(KeyNames.symbols) ?? String(localized: "Record shortcut")
     }
 
+    private var pressKeys: String {
+        allowsModifiers ? String(localized: "Press keys… (Esc to cancel)") : String(localized: "Press keys… (click to stop)")
+    }
+
     private func start() {
         problem = nil
         actions.suspendHotkeys()
@@ -140,7 +145,7 @@ struct ShortcutField: View {
             let mods = [(NSEvent.ModifierFlags.control, "ctrl"), (.option, "alt"), (.shift, "shift"), (.command, "cmd")]
                 .filter { flags.contains($0.0) }.map(\.1)
             if allowsModifiers, mods.isEmpty, !KeyNames.isFunctionKey(key) {
-                problem = String(localized: "Add ⌃, ⌥, ⇧ or ⌘")
+                if key == "escape" { stop() } else { problem = String(localized: "Add ⌃, ⌥, ⇧ or ⌘") }
                 return nil
             }
             let recorded = Hotkey(mods: allowsModifiers ? mods : [], key: key)
@@ -158,6 +163,7 @@ struct ShortcutField: View {
         guard let monitor else { return }
         NSEvent.removeMonitor(monitor)
         self.monitor = nil
+        problem = nil // about keys that are no longer asked for
         actions.resumeHotkeys()
     }
 }
