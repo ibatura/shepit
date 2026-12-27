@@ -243,8 +243,8 @@ private struct CallPanelView: View {
                     Spacer()
                     Button(text.other) { model.onOther() }
                     Button(text.main) { model.onMain() }.buttonStyle(.borderedProminent)
-                        // The panel is never key, and macOS takes the accent colour from a prominent button of such a window
-                        // but leaves its text white: unreadable in light (2026-12-28). This changes only how it is drawn.
+                        // The panel is never key, and macOS 26 takes the accent colour from a prominent button of such a
+                        // window but leaves its text white: unreadable in light (2026-12-28). Only the drawing changes.
                         .environment(\.controlActiveState, .key)
                 }
             }

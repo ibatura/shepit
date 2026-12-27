@@ -15,6 +15,7 @@ A row for each, newest last. "Change" is what the reviewer is given: the commit 
 | 5 | 673d18a → d9beb8f | A rule's name typed and not saved is lost when the rule is moved or one above it is removed, and a new rule comes up with a removed one's name | the everyday reviewer, on 0.14.1's branch | everyday |
 | 6 | 86cf830 against its parent | Change beside the setup's hotkey can't be left with Esc: it answers "Add ⌃, ⌥, ⇧ or ⌘". Older: Settings had it from the first version | the author, trying the setup | everyday; no brief asks for it. Proposed line: "**A change of mind:** begun and left, by Esc, Cancel, a click elsewhere, closing the window" |
 | 7 | 18917a0 against its parent (ibatura/shepit#14) | A test renames a made-up meeting and writes its name into the author's own `meeting-names.json` | the dates of the author's files compared around a test run, 2026-12-27 | code; the rule is in `docs/process.md` §8 |
+| 8 | 4e85450 against its parent | The call panel's main button has no accent colour, as the panel is never key, and in light its white text is almost invisible | pictures for the author's presentation, 2026-12-28 | design, swift; no brief asks for it. Proposed line for `design-reviewer`: "**Not in front:** a floating panel, and a window behind another app, in light too: macOS draws their buttons differently" |
 
 A commit that isn't in `main` is in its pull request: `git fetch origin refs/pull/<number>/head`.
 
