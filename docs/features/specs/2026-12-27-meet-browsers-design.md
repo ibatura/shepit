@@ -26,10 +26,10 @@ Before the spec:
 Asked one at a time:
 
 1. **What goes into this branch** (2026-12-28, recommended): only the browsers, with their settings and the looks (§4). The rules files and Slack in a browser are two tasks after it.
+2. **Which browsers Settings shows** (2026-12-28, recommended): the supported ones that are installed on this Mac, and Add browser… for another one (§8). Not every app macOS lists for web pages.
 
 Not answered yet, with what Claude recommends:
 
-2. **Which browsers Settings shows** (§8). Recommended: the supported ones that are installed, and Add browser… for another.
 3. **Whether a supported browser can be switched off** (§8). Recommended: yes, and Shepit then never reads its windows.
 4. **The look** (§8), from two or three drawings.
 
@@ -91,9 +91,10 @@ The backlog's section had five pieces. The author's choice (2026-12-28):
 
 ## 8. Settings → Meetings → Calls
 
-To be settled with the author (§2, questions 2–4). What the rest of the design needs:
+Still to be settled with the author: §2, questions 3 and 4.
 
-- **Which browsers can be shown.** macOS gives a list of the apps that open web pages. On this Mac it has Chrome, Safari, Firefox and Comet, but also Hammerspoon, iTerm and two test copies of Chrome. So the whole list as rows would confuse; it fits as the menu of Add browser….
+- **The browsers shown** are the supported ones (§5) that are installed, and those the author added. One that isn't installed isn't shown.
+- **Add browser…** is a menu of the other installed apps that open web pages, by macOS's own list. On this Mac that is Comet, but also Hammerspoon, iTerm and two test copies of Chrome, which is why the list isn't shown as rows.
 - **A browser the author adds** is matched by its app's bundle ID and name, which its `Info.plist` has, by the Chromium rule (§6). A hint says that Shepit wasn't tried with it. Another browser built on WebKit can't be told from Safari and isn't offered.
 - **In the file:** `callBrowsers`, an object from bundle ID to `true` or `false`, with only what differs from the default: `{ "com.apple.Safari": false, "com.google.Chrome.beta": true }`. A browser supported later is then on without a change to the file, and builds before this one ignore the key. It is no path and no data of a call.
 - **Off** means off everywhere: its windows aren't read by a start by hand either, and it isn't asked to keep its accessibility tree built. A transcript started by hand still records the call, without its name.
