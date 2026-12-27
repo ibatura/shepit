@@ -21,11 +21,14 @@ Before the spec:
 
 - **Which browsers** (2026-12-08): Chrome Canary, Safari, Firefox and Opera; not Chrome Beta. Edge, Brave, Arc and Chromium stay as they are.
 - **Browsers in Settings** (2026-12-11): the supported ones are on by default; others can be switched on or off in Settings → Meetings → Calls.
-- **One rules file per call app** (2026-12-11), and **Slack in a browser** (2026-12-11): written down with this task; whether they are built in it is the first question.
+- **One rules file per call app** (2026-12-11), and **Slack in a browser** (2026-12-11): written down with this task.
 
-Asked one at a time, with what Claude recommends; no answers yet:
+Asked one at a time:
 
-1. **What goes into this branch** (§4). Recommended: browsers, their settings and the looks; the rules files and Slack in a browser as two tasks after it.
+1. **What goes into this branch** (2026-12-28, recommended): only the browsers, with their settings and the looks (§4). The rules files and Slack in a browser are two tasks after it.
+
+Not answered yet, with what Claude recommends:
+
 2. **Which browsers Settings shows** (§8). Recommended: the supported ones that are installed, and Add browser… for another.
 3. **Whether a supported browser can be switched off** (§8). Recommended: yes, and Shepit then never reads its windows.
 4. **The look** (§8), from two or three drawings.
@@ -48,9 +51,9 @@ Asked one at a time, with what Claude recommends; no answers yet:
   - nothing is read from a browser that is switched off;
   - no network, no browser extension.
 
-## 4. What goes into this branch (proposal)
+## 4. What goes into this branch
 
-The backlog's section has five pieces. Recommended:
+The backlog's section had five pieces. The author's choice (2026-12-28):
 
 | Piece | Where | Why |
 |---|---|---|
@@ -59,8 +62,6 @@ The backlog's section has five pieces. Recommended:
 | A browser without Meet isn't looked at every 10 s | here | more browsers mean more such looks; a small change |
 | One rules file per call app | a task of its own, right after | it moves the Teams, Zoom and Slack code and adds nothing to see. Alone, its review has one question (is everything as before?), and its calls are checked once. After this branch it is also known what a browser needs of such a file |
 | Slack in a browser | a task of its own, after the rules files | it needs a probe of its own, and then it is one new file; Teams in a browser is the same work |
-
-The other way, all five at once: the author's calls are checked once instead of twice, but a Teams or Zoom bug would hide among the new browsers, and the branch would wait for Slack's probe.
 
 ## 5. One list of browsers
 

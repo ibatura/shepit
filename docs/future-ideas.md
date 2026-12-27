@@ -16,6 +16,8 @@ The author's order. Each is one branch, by `docs/process.md`. A task in work say
 - **Cleaner meeting transcripts**
 - **Quiet start from the menu bar**
 - **Google Meet in Canary, Safari, Firefox and Opera** (in work since 2026-12-27, branch `claude/meet-in-other-browsers-1b240d`; the author took it out of the order)
+- **One rules file per call app** (after the browsers)
+- **Slack in a browser** (after the rules files)
 - **Engines and models: who uses what, what's missing**
 - **Dictations: lighter search**
 - **Better speaker recognition: by app, then other models**
@@ -121,7 +123,7 @@ Start meeting transcript in the 🎙 menu brings Shepit to the front and asks th
 
 ### Google Meet in Canary, Safari, Firefox and Opera
 
-The author, 2026-12-08; Slack in a browser, browsers in Settings and one rules file per app, 2026-12-11.
+The author, 2026-12-08; browsers in Settings, 2026-12-11. The rules files and Slack in a browser, written down here at first, are tasks of their own since 2026-12-28.
 
 A Meet call in a Chromium browser other than Google Chrome, with Chrome running too, brings no offer; Safari and Firefox likely bring none either. A transcript started by hand records the call today.
 
@@ -134,12 +136,25 @@ A Meet call in a Chromium browser other than Google Chrome, with Chrome running 
 - **Then:** one list of browsers, each with its bundle ID and name, in place of the two; the browser that holds the microphone is the one searched for a Meet tab.
 - **Browsers in Settings** (the author, 2026-12-11). The browsers Shepit supports are on by default; other browsers can be switched on or off in Settings → Meetings → Calls, beside the call apps.
   - To think through: whether the list shows only the browsers Shepit knows, or every browser installed on this Mac; whether a browser on by default can be switched off too; how a browser Shepit has no bundle ID or name for is matched, given the one list of bundle ID and name above; Chrome Beta, not supported by default, as one of the browsers to switch on.
-- **One rules file per call app** (the author, 2026-12-11). What Shepit knows about each call app is spread over several places today: `CallApp`, the bundle IDs in `CallSource`, a loop per app in `MeetingTitle.detect`, the window list and Zoom's menu in `MeetingApps`, and the mute labels shared by all. Adding Slack touched each of them. Instead: one protocol with one struct per app, holding its bundle IDs, its window or app names, whether its microphone needs a check (as Meet's and Slack's do), how its name is read from a window title, and which control is its mute. A new app is then one new file.
-  - To think through: the order between apps (Teams' call window wins over a Meet tab, a Slack huddle over a Teams chat) is a rule over all the apps, not one app's; a browser is app × browser, since Meet, and later Slack and Teams in a browser, live in one browser process; the one accessibility walk stays shared.
-  - Why in this task: it rewrites the browser lists anyway, and the Teams, Zoom and Meet code, checked on real calls, stays as it is until then.
 - **Arc, Edge and Brave:** their helper bundle IDs were never probed; the match is a case-sensitive prefix.
 - **A browser with no Meet tab** that holds the microphone is looked at every 10 s for as long as it holds it, after four looks in its first 12 s. It shouldn't be.
-- **Slack in a browser:** the microphone belongs to the browser's helper, and a browser counts only with a Meet tab (`CallSource.checked(.meet)`, `.lookFor(.meet)`). It needs a second kind of tab to look for, as Teams in a browser does. To find out: the tab title of a huddle.
+
+### One rules file per call app
+
+The author, 2026-12-11; a task of its own, after "Google Meet in Canary, Safari, Firefox and Opera", 2026-12-28.
+
+What Shepit knows about each call app is spread over several places today: `CallApp`, the bundle IDs in `CallSource`, a loop per app in `MeetingTitle.detect`, the window list and Zoom's menu in `MeetingApps`, and the mute labels shared by all. Adding Slack touched each of them. Instead: one protocol with one struct per app, holding its bundle IDs, its window or app names, whether its microphone needs a check (as Meet's and Slack's do), how its name is read from a window title, and which control is its mute. A new app is then one new file.
+
+- Nothing changes for the user: Teams, Zoom, Slack and Meet, checked on real calls, work as before, and that is what its review and its calls check.
+- To think through: the order between apps (Teams' call window wins over a Meet tab, a Slack huddle over a Teams chat) is a rule over all the apps, not one app's; a browser is app × browser, since Meet, and later Slack and Teams in a browser, live in one browser process; the one accessibility walk stays shared.
+
+### Slack in a browser
+
+The author, 2026-12-11; a task of its own, after "One rules file per call app", 2026-12-28.
+
+A huddle in the Slack app gets the call panel; the same huddle in a browser brings nothing. The microphone belongs to the browser's helper, and a browser counts only with a Meet tab (`CallSource.checked(.meet)`, `.lookFor(.meet)`). It needs a second kind of tab to look for, as Teams in a browser does.
+
+- To find out: the tab title of a huddle.
 
 ### Engines and models: who uses what, what's missing
 
