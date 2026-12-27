@@ -58,7 +58,7 @@ A SwiftPM package in `app/`:
 | Interface language | 2026-12-14 | v0.11.0 | `2026-12-11-interface-language` |
 | Slack calls | 2026-12-18 | v0.13.0 | `2026-12-11-slack-calls` |
 | Known bugs, fixed together | | v0.14.0 | `2026-12-18-known-bugs` |
-| First-run wizard | | | `2026-12-26-first-run-wizard` |
+| First-run wizard | | v0.15.0 | `2026-12-26-first-run-wizard` |
 
 ### Meeting transcripts and names
 
