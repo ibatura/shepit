@@ -474,7 +474,7 @@ X13 and X14 need a macOS that never asked: Shepit Check (`scripts/try.sh --check
 | X11 | The tried build as a new person: the wizard to the first dictated text, by voice | The text is in the field, without the README | |
 | X12 | Download for real: 1.65 GB from the internet; turn Wi-Fi off in the middle, on again, Continue | It goes on from where it was, and dictation works at once | |
 | X13 | Allow… for the calls' sound, on a Shepit macOS never asked for | macOS's question comes up; with Allow a transcript has the others' voices | |
-| X14 | Microphone and Accessibility on a Shepit macOS never asked for; a dictation into the wizard's field with Accessibility still refused | The rows follow by themselves; the refused one leads to System Settings; the text is in the field all the same | |
+| X14 | Microphone and Accessibility on a Shepit macOS never asked for; a dictation into the wizard's field with Accessibility still refused | The rows follow by themselves; the refused one leads to System Settings; the text is in the field all the same | In part, 2026-12-27, e70ba3e: macOS asked for the microphone and the row followed. The dictation isn't confirmed: the copy has none in its history |
 | X15 | The author's own Shepit after the update | No wizard, nothing else changed | |
 | X20 | A call while the model downloads: Start on the panel | It says to wait for the model; the wizard stays | |
 | X21 | The lid closed for 5 minutes during a download | The row goes on, or shows Continue with what is here; Continue doesn't start from 0 | |

@@ -78,7 +78,7 @@ Above the rows, one line for someone who has never seen Shepit: "Shepit types wh
 | 3 Microphone | Never asked: "So Shepit can hear you", Allow… asks macOS. Allowed: ticked. Refused: "Refused. Turn Shepit on in System Settings", Open… goes to that page |
 | 4 Accessibility | "To put the text where the cursor is. Without it the text waits on the clipboard", Allow… asks macOS and opens that page. Allowed: ticked, by itself within 2 seconds |
 
-**Try it,** under the rows: "Press ⌥Space, say something, and press it again. It works the same in any app.", the hotkey with its Change (the recorder from Settings, with its warnings about a hotkey that is taken), and a text field.
+**Try it,** under the rows: "Press ⌥Space, say something, and press it again. It works the same in any app.", the hotkey with its Change (the recorder from Settings, with its warnings about a hotkey that is taken; Esc leaves it as it was), and a text field.
 
 - The sentence names the hotkey as it is set, and in Hold mode says to hold the key and let it go.
 - Under it, for a hotkey that does nothing: "Nothing happens? Another app may use these keys: change them here." macOS doesn't tell Shepit about that. What it does tell, that the keys couldn't be taken, is shown in orange, as in Settings → Hotkeys.

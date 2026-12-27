@@ -488,6 +488,7 @@ What the reviews and the author's checks found in each part and was left as it i
 - **A dictation with no field to go into**, with Shepit itself in front: the panel says Done, and the text is only in the history (older than the setup, which makes it likelier). Better: leave it on the clipboard and say so.
 - **Launch at login changed in a setup opened again** is followed only when it ends, and shows no problem with the login item; Settings → General does both.
 - **Shepit's lines in the Mac's log can't be read** (seen in Shepit Check, 2026-12-27, macOS 26): macOS shows everything `NSLog` writes as `<private>`, in all of Shepit, so the log doesn't say why something failed. Better: `Logger` with the message marked public, in one helper, after checking that no line has dictated or call text.
+- **Two hotkeys recorded at once** (the task reviewer, 2026-12-27; older than the setup): in Settings → Hotkeys a click on a second field doesn't end the first one's recording, and the end of either turns the global hotkeys on again. Better: one recording at a time.
 - **Shepit Check run from a shell opens the author's own data** (2026-12-27): its folder is in `LSEnvironment`, which holds only for `open`. It happened once with `help`, and added a model's load to the author's statistics. Better: `main.swift` takes the folder from there itself, and an unknown command is an error.
 
 ## Set aside
