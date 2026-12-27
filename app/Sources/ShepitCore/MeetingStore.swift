@@ -387,7 +387,7 @@ public final class MeetingStore {
 
     /// Renames a meeting (Meetings design §8): the store, the note's `title` line and file name, and `meeting-names.json`.
     /// The store and the note change together or not at all; a missing note changes only the store and the names file.
-    public func rename(_ meeting: Meeting, to title: String?, template: String, namesFile: URL, calendar: Calendar = .current) throws {
+    public func rename(_ meeting: Meeting, to title: String?, template: String, namesFile: URL?, calendar: Calendar = .current) throws {
         let fm = FileManager.default
         let note = URL(fileURLWithPath: meeting.path)
         try transaction {
@@ -402,6 +402,7 @@ public final class MeetingStore {
             try fm.moveItem(at: note, to: target)
             undo.append((note.path, { try fm.moveItem(at: target, to: note) }))
         }
+        guard let namesFile else { return }
         // Best effort: the names file only prefills the name dialog.
         try? MeetingNames.save(MeetingNames.renaming(MeetingNames.load(namesFile), start: meeting.start, to: title, app: meeting.app), to: namesFile)
     }

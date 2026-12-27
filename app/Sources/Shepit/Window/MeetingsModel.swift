@@ -89,6 +89,8 @@ final class MeetingsModel {
     /// Where the kept calls are (`KeptCall`); nil: nowhere, as in the tests, whose removed meetings must not delete the
     /// author's.
     @ObservationIgnored private let calls: URL?
+    /// `meeting-names.json`; nil: none, as in the tests, which must not write the author's.
+    @ObservationIgnored private let names: URL?
     @ObservationIgnored private let defaults: UserDefaults
     /// The meeting added last: Name people on the "Transcript ready" panel opens it.
     @ObservationIgnored private var lastAdded: Int?
@@ -98,11 +100,12 @@ final class MeetingsModel {
     /// `settings`: the meetings folder, `meetingFileName` and your name, as they are now; `speakers`: speaker detection, nil
     /// without its model.
     init(store: MeetingStore, settings: @escaping () -> ShepitCore.Settings, speakers: @escaping () -> SpeakerDetection.Detect? = { nil },
-         calls: URL? = nil, defaults: UserDefaults = .standard) {
+         calls: URL? = nil, names: URL? = nil, defaults: UserDefaults = .standard) {
         self.store = store
         self.settings = settings
         self.speakers = speakers
         self.calls = calls
+        self.names = names
         self.defaults = defaults
         joinLines = defaults.object(forKey: "meetingJoinLines") as? Bool ?? true
         let remembered = defaults.integer(forKey: "meetingSelection")
@@ -312,8 +315,7 @@ final class MeetingsModel {
         }
         guard title != meeting.title else { return true }
         do {
-            try store.rename(meeting, to: title, template: settings().meetingFileName,
-                             namesFile: Paths.dataDir.appending(path: MeetingNames.fileName))
+            try store.rename(meeting, to: title, template: settings().meetingFileName, namesFile: names)
         } catch {
             failed("Can't rename \(file(meeting.path))", error)
             return false

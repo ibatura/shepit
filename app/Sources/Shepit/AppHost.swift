@@ -69,7 +69,8 @@ final class AppHost: ControllerHost {
     lazy var mainWindow = MainWindow(
         model: settingsModel, actions: windowActions,
         sections: WindowSections(meetings: MeetingsModel(store: meetingStore, settings: { [unowned self] in self.settings },
-                                                         speakers: { [unowned self] in self.speakerDetector() }, calls: Paths.failedDir),
+                                                         speakers: { [unowned self] in self.speakerDetector() }, calls: Paths.failedDir,
+                                                         names: Paths.dataDir.appending(path: MeetingNames.fileName)),
                                  dictations: DictationsModel(store: dictations),
                                  statistics: StatisticsModel(stats: stats, typingSpeed: { [unowned self] in self.settings.typingSpeedWpm }),
                                  people: PeopleModel(store: meetingStore, settings: { [unowned self] in self.settings })),
