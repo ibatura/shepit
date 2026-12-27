@@ -12,7 +12,6 @@ The author's order. Each is one branch, by `docs/process.md`. A task in work say
 
 - **Transcripts as good as Wispr Flow's and SuperWhisper's**
 - **Faster code throughout Shepit**
-- **First-run wizard**
 - **Built-in manual, also for LLMs**
 - **Cleaner meeting transcripts**
 - **Quiet start from the menu bar**
@@ -84,14 +83,6 @@ Go through the code and make Shepit run better and faster.
 
 - **Measure first:** start-up, model loading, a dictation from the hotkey to the paste, a meeting's Stop, opening the window's sections, and memory. Then fix what costs the most.
 - Slow points already noted elsewhere, which stay where they are: Dictations' search ("Dictations: lighter search"); the live draft that transcribes the last 20 s every 2 s ("Cheaper live preview" under "Set aside"); the two speaker detections run one after the other at Stop ("Voices" under "Left open"); a main-thread write that waits for a long read ("Query plans" under "Left open").
-
-### First-run wizard
-
-The author, 2026-12-03.
-
-A dialog with only the simplest settings Shepit can't work without, so that someone who doesn't know it at all can download it and start using it: for example their name, and downloading the models.
-
-- To find out for the spec: what exactly Shepit can't work without today (Home's "Needs attention" already lists missing models), and what the wizard does for the permissions (Microphone, Accessibility to paste, System Audio Recording for calls): the user grants them in System Settings, so the wizard can only say why, open the right page and see when one is given.
 
 ### Built-in manual, also for LLMs
 
@@ -480,13 +471,25 @@ What the reviews and the author's checks found in each part and was left as it i
 ### Known bugs (2026-12-19)
 
 - **A call joined while the name dialog of another is open** takes its place, so the transcript started from that dialog ends with the newer call.
+- **A call that ends while its name dialog is open** leaves the transcript running (two reviewers on an old change, 2026-12-26; read in 0.14.0's code, not yet seen on a call). Start by hand opens the dialog; the call's end is noticed, but there is no transcript yet to end. OK then starts one with no call, and only the next call's end, or Stop, ends it. `AppHost.startMeeting()` doesn't look again whether the call is still there after the dialog.
 - **The note's ⚠ line deleted by hand** takes the red box with it, and Detect again too, though the audio stays until its time is up: the box is drawn from that line.
 - **An empty transcript goes without a reason.** "Empty meeting transcript removed" doesn't say that the microphone was off in the call's app all along, so it looks like lost speech (J12, 2026-12-25).
 - **The kept audio's rules are spread out** (the quality review, 2026-12-25). "0 hours keeps nothing" is in three places (`FailedAudio.keep` and `until`, `AppHost.meetingServices`), `FailedAudio` knows a call by its file's name to end it after a day, and the folder, the hours and the time go into nearly every call. Better: one type that has the folder and the hours, with both rules in it.
 - **Timers stand still under an open menu** (the quality review, 2026-12-25): the longest dictation's limit, the panel's meter, a transcript's second; only the call's ticker asks for more (`TimerBox(underMenus:)`). Better: one mode for all, once it is seen on screen that the window can be drawn again under an open menu.
 - **Buttons lose the end of their names in the narrowest window** (Claude's trial of its own checks on 0.14.0, 2026-12-26; the author: a known bug). Settings → General → Files: "Open settings file" and "Open data folder", in Ukrainian all three. A meeting's page: "Import names…", in Ukrainian also «Скопіювати» and «Відкрити нотатку», and «Відкрити папку зустрічей» under the list. Settings → Meetings → Delays, in Ukrainian: two labels (seen on the 0.14.1 branch). The two languages' widths differ, so the fix is looked at in both.
-- **Home shows a program's error when a model is missing** (the design reviewer's trial on 0.14.0, 2026-12-26): "Error: modelMissing("/Users/…" as the dictation's status, so everyone sees it on a first start. Better: that the speech model isn't downloaded. Under Start transcript the hint sends to Settings, while Download… is at the top of the same page.
 - **A person's share of words disappears in the narrowest window** (the same trial): on a meeting's page in Ukrainian, with a long name, the share is squeezed to two dots between the name and «Об'єднати з».
+
+### First-run wizard (2026-12-26)
+
+- **Whether macOS allowed the call's sound** can't be seen: macOS has no call for it, so the row is never ticked, and a transcript says so only after 2 minutes of a silent call.
+- **Continue after one of several models is whole** counts from what is still to come ("0 of 22.7 MB"), not from the whole download.
+- **Orange text is pale in light mode** (the design reviewer, 2026-12-26): 2.2:1 on the page's grey, while small text needs 4.5:1. All of Shepit's warnings have the system orange (Settings, Home, the Dictionary, the setup). Better: one colour for them, darker in light mode (#B25000 in the setup's drawing).
+- **A stopped download can't be thrown away** (the everyday review, 2026-12-26): up to 3 GB stay as `.part` in the models folder until the model is downloaded, and nothing shows them. Better: Delete… on such a row in Engines and models.
+- **A dictation with no field to go into**, with Shepit itself in front: the panel says Done, and the text is only in the history (older than the setup, which makes it likelier). Better: leave it on the clipboard and say so.
+- **Launch at login changed in a setup opened again** is followed only when it ends, and shows no problem with the login item; Settings → General does both.
+- **Shepit's lines in the Mac's log can't be read** (seen in Shepit Check, 2026-12-27, macOS 26): macOS shows everything `NSLog` writes as `<private>`, in all of Shepit, so the log doesn't say why something failed. Better: `Logger` with the message marked public, in one helper, after checking that no line has dictated or call text.
+- **Two hotkeys recorded at once** (the task reviewer, 2026-12-27; older than the setup): in Settings → Hotkeys a click on a second field doesn't end the first one's recording, and the end of either turns the global hotkeys on again. Better: one recording at a time.
+- **Shepit Check run from a shell opens the author's own data** (2026-12-27): its folder is in `LSEnvironment`, which holds only for `open`. It happened once with `help`, and added a model's load to the author's statistics. Better: `main.swift` takes the folder from there itself, and an unknown command is an error.
 
 ## Set aside
 

@@ -49,7 +49,7 @@ final class AppHost: ControllerHost {
     var waitsForMicrophone: CallApp?
     /// Start from the menu is under way (its scan, its name dialog): an automatic start stays out.
     var startingByHand = false
-    private lazy var settingsModel = SettingsModel(store: settingsStore, dictionaryStore: dictionaryStore)
+    lazy var settingsModel = SettingsModel(store: settingsStore, dictionaryStore: dictionaryStore)
     private lazy var windowActions = WindowActions(
         microphones: { AudioRecorder.inputDevices().map(\.name) },
         perform: { [unowned self] in self.perform($0) },
@@ -60,6 +60,7 @@ final class AppHost: ControllerHost {
         openDataFolder: { NSWorkspace.shared.open(Paths.dataDir) },
         clearStatistics: { [unowned self] in self.clearStatistics() },
         setLaunchAtLogin: { Self.setLaunchAtLogin($0) },
+        askForCallSound: { await Self.askForCallSound() },
         suspendHotkeys: { [unowned self] in self.hotkeys.suspend() },
         resumeHotkeys: { [unowned self] in self.hotkeys.apply(self.settings) },
         previewOverlay: { [unowned self] in self.previewOverlay() },
@@ -68,7 +69,8 @@ final class AppHost: ControllerHost {
     lazy var mainWindow = MainWindow(
         model: settingsModel, actions: windowActions,
         sections: WindowSections(meetings: MeetingsModel(store: meetingStore, settings: { [unowned self] in self.settings },
-                                                         speakers: { [unowned self] in self.speakerDetector() }, calls: Paths.failedDir),
+                                                         speakers: { [unowned self] in self.speakerDetector() }, calls: Paths.failedDir,
+                                                         names: Paths.dataDir.appending(path: MeetingNames.fileName)),
                                  dictations: DictationsModel(store: dictations),
                                  statistics: StatisticsModel(stats: stats, typingSpeed: { [unowned self] in self.settings.typingSpeedWpm }),
                                  people: PeopleModel(store: meetingStore, settings: { [unowned self] in self.settings })),
@@ -106,6 +108,8 @@ final class AppHost: ControllerHost {
             transcribe: { [unowned self] samples in try await models.transcribe(.preview, self.request(samples)) },
             process: { [unowned self] in DictionaryRules.process($0, self.dictionaryStore.dictionary).text },
             onText: { [unowned self] in self.panel.preview($0) }))
+        lookUpModels() // before the icon: it shows whether there is one
+        let setsUp = beginFirstSetup()
         menu = MenuController(view: { [unowned self] in self.gatherLookups(); return self.snapshot() }, icon: { [unowned self] in self.snapshot() },
                               perform: { [unowned self] in self.perform($0) })
         hotkeys.onDictationDown = { [unowned self] in self.controller.hotkeyDown() }
@@ -119,14 +123,16 @@ final class AppHost: ControllerHost {
         tidyUp()
         recoverMeeting()
         startCallWatch()
-        syncLoginItem()
-        let preload: [EngineTask] = settings.liveDraft ? [.dictation, .preview] : [.dictation] // Minimal makes no draft
-        Task { await self.models.preload(preload) }
+        if !setsUp { syncLoginItem() } // else when the setup ends (§7.4): not before the person knows what Shepit is
+        Task { await self.models.preload(self.preloaded) }
+        downloads.onChange = { [unowned self] in self.refreshStatus() }
+        downloads.onDownloaded = { [unowned self] in self.lookUpModels() }
         // Settings files, model status and the Lua tool's hotkey change without an event we can rely on
         // (a directory watch misses in-place saves), so check every 2 s; the files are tiny.
         poller = TimerBox(repeating: 2) { [unowned self] in self.poll() }
         // Kept for hours, so checked by the hour and not only at launch: a call's audio goes when the window says it does.
         audioCleaner = TimerBox(repeating: 3600) { [unowned self] in self.cleanFailedAudio() }
+        if setsUp { perform(.openSetup) }
     }
 
     // MARK: settings
@@ -165,7 +171,7 @@ final class AppHost: ControllerHost {
         refreshStatus()
     }
 
-    private func update(_ key: String, _ value: Any) {
+    func update(_ key: String, _ value: Any) {
         do {
             try settingsStore.update(key, value)
         } catch {
@@ -173,6 +179,9 @@ final class AppHost: ControllerHost {
         }
         reloadConfig(announce: false)
     }
+
+    /// The jobs whose models are loaded before they are needed. Minimal makes no draft.
+    private var preloaded: [EngineTask] { settings.liveDraft ? [.dictation, .preview] : [.dictation] }
 
     /// Draft text needs the panel, the setting with the card (not Minimal), and the preview engine on disk.
     private var draftWanted: Bool {
@@ -191,10 +200,15 @@ final class AppHost: ControllerHost {
     private func poll() {
         reloadConfig(announce: false)
         refreshLookups()
+        if !snapshot().missing.isEmpty { // a script may put one here while the window is closed
+            lookUpModels()
+            refreshStatus()
+        }
         Task {
             let load = await self.models.loadState(.dictation)
             if load != self.dictationLoad {
                 self.dictationLoad = load
+                self.lookUpModels() // one loaded may have come without Shepit's download
                 self.refreshStatus()
             }
         }
@@ -228,12 +242,15 @@ final class AppHost: ControllerHost {
         view.settings = settings
         view.configErrors = configErrors
         view.hotkeyProblem = hotkeyProblem
+        view.dictationHotkeyRefused = hotkeys.dictationRefused
         view.now = Date()
         view.meeting = liveMeeting()
         view.call = callOffer.current
         view.call?.language = callOffer.language(settings)
         view.downloaded = lookups.downloaded
         view.meetingModels = lookups.meetingModels
+        view.download = downloads.current
+        view.canDownload = downloads.canDownload
         view.history = lookups.history
         view.accessibilityGranted = lookups.accessibilityGranted
         view.microphoneDenied = lookups.microphoneDenied
@@ -258,8 +275,25 @@ final class AppHost: ControllerHost {
         (try? dictations.page(limit: max(HomeModel.recentCount, settings.historyMenuItems))) ?? []
     }
 
+    /// Which models are here, without a database, which a first start mustn't make. One that dictation waited for is
+    /// loaded at once, whoever put it there: nobody has to restart Shepit, or fail a dictation first.
+    private func lookUpModels() {
+        let before = lookups.downloaded
+        lookups.downloaded = ModelCatalog.downloadedChoices()
+        lookups.meetingModels = MeetingModel.allCases.filter { $0.isDownloaded() }
+        let new = preloaded.filter { !before.contains(settings.engine(for: $0)) && lookups.downloaded.contains(settings.engine(for: $0)) }
+        guard !new.isEmpty else { return }
+        if new.contains(.dictation) { dictationLoad = .loading } // not the old error until the next poll
+        Task {
+            await models.preload(new)
+            dictationLoad = await models.loadState(.dictation)
+            refreshStatus()
+        }
+    }
+
     func gatherLookups() {
-        lookups = Lookups(downloaded: ModelCatalog.downloadedChoices(), meetingModels: MeetingModel.allCases.filter { $0.isDownloaded() },
+        lookUpModels()
+        lookups = Lookups(downloaded: lookups.downloaded, meetingModels: lookups.meetingModels,
                           history: recentHistory,
                           accessibilityGranted: Permissions.accessibilityGranted, microphoneDenied: Permissions.microphoneDenied,
                           microphoneNotAsked: Permissions.microphoneNotAsked,
@@ -291,7 +325,7 @@ final class AppHost: ControllerHost {
     }
 
     /// The login item follows `launchAtLogin` (default on) — set up on the first start after install.
-    private func syncLoginItem() {
+    func syncLoginItem() {
         let registered = SMAppService.mainApp.status == .enabled || SMAppService.mainApp.status == .requiresApproval
         if settings.launchAtLogin != registered { _ = Self.setLaunchAtLogin(settings.launchAtLogin) }
     }
@@ -301,6 +335,7 @@ final class AppHost: ControllerHost {
         do {
             if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
         } catch {
+            NSLog("Shepit login item: %@", loggable(error))
             return String(localized: "Could not change the login item: \(error.localizedDescription)")
         }
         return SMAppService.mainApp.status == .requiresApproval ? String(localized: "Allow Shepit in System Settings → General → Login Items") : nil
@@ -360,6 +395,13 @@ final class AppHost: ControllerHost {
             panel.message("Copied", symbol: .copied)
         case .grantAccessibility: Permissions.requestAccessibility()
         case .grantMicrophone: Permissions.requestMicrophone()
+        case .openSetup:
+            mainWindow.navigation.openSetup()
+            showWindow()
+        case .downloadModels:
+            lookUpModels()
+            downloads.download(snapshot().missing)
+        case .cancelDownload: downloads.cancel()
         case .startMeeting: Task { await startMeeting() }
         case .startCall: callEvent(.startCurrent)
         case .stopMeeting: Task { await meeting?.stop() }
@@ -446,7 +488,9 @@ final class AppHost: ControllerHost {
     var mode: String { settings.mode }
     var maxRecordingSeconds: Double { Double(settings.maxRecordingSeconds) }
     var dictationBlocked: String? {
-        settings.meetingBlocksDictation && meetingActive ? String(localized: "Dictation is off while a meeting is recording (Settings → Meetings)") : nil
+        if settings.meetingBlocksDictation && meetingActive { return String(localized: "Dictation is off while a meeting is recording (Settings → Meetings)") }
+        lookUpModels() // the disk, as it is now
+        return snapshot().dictationBlocked
     }
 
     func now() -> Date { Date() }
@@ -484,7 +528,12 @@ final class AppHost: ControllerHost {
     }
 
     func paste(_ text: String, into app: AppRef?) async -> PasteOutcome {
-        await Paster.paste(text, into: app, refocus: settings.refocusOriginalApp, restoreClipboard: settings.restoreClipboard)
+        if let field = Paster.ownField(active: NSApp.isActive, beganHere: app?.bundleID == Bundle.main.bundleIdentifier,
+                                       refocus: settings.refocusOriginalApp, responder: NSApp.keyWindow?.firstResponder) {
+            field.insertText(text, replacementRange: NSRange(location: NSNotFound, length: 0)) // over what is selected
+            return .pasted
+        }
+        return await Paster.paste(text, into: app, refocus: settings.refocusOriginalApp, restoreClipboard: settings.restoreClipboard)
     }
 
     func keepFailed(_ samples: [Float]) -> URL? {

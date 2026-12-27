@@ -173,6 +173,56 @@ struct WindowNavigationTests {
         #expect(r.navigation.place == .section(.home))
     }
 
+    // First-run wizard design §4, §7: its pages, and every way out of it.
+    @Test func theSetupsPages() async throws {
+        let r = try rig()
+        defer { r.clean() }
+        await r.go { r.navigation.section = .people }
+        var ended = 0, left: [SetupPage] = []
+        r.navigation.onSetupEnd = { ended += 1 }
+        r.navigation.onSetupLeft = { left.append($0) }
+        await r.go { r.navigation.openSetup() }
+        #expect(r.navigation.setup == .dictation && r.navigation.setupDone.isEmpty)
+        r.navigation.nextInSetup()
+        #expect(r.navigation.setup == .calls && r.navigation.setupDone == [.dictation])
+        r.navigation.openSetup(.privacy) // a click on its name: no tick for Calls
+        r.navigation.previousInSetup()
+        #expect(r.navigation.setup == .calls && r.navigation.setupDone == [.dictation])
+        r.navigation.openSetup(.privacy)
+        await r.settle()
+        #expect(r.navigation.place == .people(r.people.selection) && r.navigation.backHint == "Back to Home") // it was no step
+        #expect(ended == 0)
+        await r.go { r.navigation.nextInSetup() } // Done
+        #expect(r.navigation.setup == nil && r.navigation.section == .home && ended == 1)
+        #expect(left == [.dictation, .calls, .privacy, .calls, .privacy]) // each page is left for another, or with the end
+        r.navigation.back()
+        #expect(r.navigation.section == .people)
+        r.navigation.openSetup()
+        #expect(r.navigation.setupDone.isEmpty) // opened again: from the beginning
+        r.navigation.previousInSetup() // Later
+        #expect(r.navigation.setup == nil && r.navigation.section == .home && ended == 2)
+    }
+
+    @Test func anySectionChosenEndsTheSetup() throws {
+        let r = try rig()
+        defer { r.clean() }
+        var ended = 0
+        r.navigation.onSetupEnd = { ended += 1 }
+        let ways: [() -> Void] = [
+            { r.navigation.section = r.navigation.section }, // the one it was opened over
+            { r.navigation.openSettings(.engines) },
+            { r.navigation.openMeeting(r.one) },
+            { r.navigation.endSetup() }, // the window closed
+        ]
+        for (index, way) in ways.enumerated() {
+            r.navigation.openSetup()
+            way()
+            #expect(r.navigation.setup == nil && ended == index + 1)
+        }
+        r.navigation.section = .home // ended already
+        #expect(ended == ways.count)
+    }
+
     @Test func theHintsSayWhereTheArrowsGo() async throws {
         let r = try rig()
         defer { r.clean() }

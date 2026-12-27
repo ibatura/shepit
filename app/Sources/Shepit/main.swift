@@ -9,9 +9,10 @@ import ShepitCore
 // The interface language before anything else, for every command: the first string looked up fixes the language for the
 // whole run (interface language design §4.2). Set in the argument domain only, so nothing is written to the preferences.
 InterfaceLanguage.launched = InterfaceLanguage.read(settingsData: try? Data(contentsOf: Paths.settingsFile))
+InterfaceLanguage.macOS = Locale.preferredLanguages
 do {
     var domain = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
-    domain["AppleLanguages"] = InterfaceLanguage.launched.languages(macOS: Locale.preferredLanguages)
+    domain["AppleLanguages"] = InterfaceLanguage.launched.languages(macOS: InterfaceLanguage.macOS)
     UserDefaults.standard.setVolatileDomain(domain, forName: UserDefaults.argumentDomain)
 }
 

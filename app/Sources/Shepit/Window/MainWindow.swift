@@ -73,8 +73,25 @@ struct WindowSections {
 @Observable
 final class WindowModel {
     var home = HomeModel.build(AppSnapshot())
+    var setup = Setup.build(AppSnapshot())
+    var callSound = CallSound.notAsked
+    /// A row of this page of the setup waits for the person, so the blue button is the row's and not Next.
+    func waits(_ page: SetupPage) -> Bool {
+        switch page {
+        case .dictation: setup.next != nil
+        case .calls: ![.asking, .asked].contains(callSound) && !home.meeting.recording // recording, Shepit listens already
+        case .privacy: false
+        }
+    }
     /// Why Restart Shepit has to wait now; nil when it can run.
     var restartBlocked: String?
+}
+
+/// The setup's Allow… for the calls' sound (first-run wizard design §8), since Shepit started: macOS never says what the
+/// person answered, so there is no "allowed".
+enum CallSound: Equatable {
+    case notAsked, asking, asked
+    case failed(String)
 }
 
 /// The one window (window shell design §4). Shepit is a regular app with a Dock icon only while it is open.
@@ -122,6 +139,8 @@ final class MainWindow: NSObject, NSWindowDelegate {
     private func show(_ snapshot: AppSnapshot) {
         let home = HomeModel.build(snapshot)
         if home != live.home { live.home = home }
+        let setup = Setup.build(snapshot)
+        if setup != live.setup { live.setup = setup }
         let blocked = InterfaceLanguage.restartBlocked(snapshot)
         if blocked != live.restartBlocked { live.restartBlocked = blocked }
         sections.meetings.setLive(snapshot.meeting)
@@ -173,6 +192,8 @@ final class MainWindow: NSObject, NSWindowDelegate {
         controller.sizingOptions = [.minSize]
         let window = NSWindow(contentViewController: controller)
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+        // SwiftUI gives a title to every page but the setup when the window opens on it: "Untitled" (2026-12-26).
+        if navigation.setup != nil { window.title = String(localized: "Set up Shepit") }
         window.setContentSize(NSSize(width: 980, height: 640))
         window.isReleasedWhenClosed = false
         window.center()
@@ -189,6 +210,7 @@ final class MainWindow: NSObject, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        navigation.endSetup()
         sections.dictations.clearSearch() // as leaving the section does: its view stays while the window is closed
     }
 }

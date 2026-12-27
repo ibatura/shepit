@@ -26,10 +26,25 @@ enum WindowPlace: Equatable {
 @MainActor
 @Observable
 final class WindowNavigation {
-    var section: WindowSection { didSet { defaults.set(section.rawValue, forKey: "windowSection") } }
+    var section: WindowSection {
+        didSet {
+            defaults.set(section.rawValue, forKey: "windowSection")
+            endSetup() // also by a choice of the section it was opened over
+        }
+    }
     var settingsSection: SettingsModel.Section { didSet { defaults.set(settingsSection.rawValue, forKey: "settingsSection") } }
     /// The sidebar shows only the sections' icons (design §10).
     var sidebarCollapsed: Bool { didSet { defaults.set(sidebarCollapsed, forKey: "sidebarCollapsed") } }
+    /// The first-run setup's page, shown in place of the sidebar and the section; nil when it isn't open. It is no step
+    /// of back and forward.
+    private(set) var setup: SetupPage? {
+        didSet { if let left = oldValue, left != setup { onSetupLeft(left) } }
+    }
+    /// Its pages left with Next, which have a tick.
+    private(set) var setupDone: Set<SetupPage> = []
+    /// A page of it was left for another, or with the setup's end.
+    @ObservationIgnored var onSetupLeft: (SetupPage) -> Void = { _ in }
+    @ObservationIgnored var onSetupEnd: () -> Void = {}
     private var history = BackForward<WindowPlace>()
     @ObservationIgnored private let meetings: MeetingsModel
     @ObservationIgnored private let people: PeopleModel
@@ -45,6 +60,29 @@ final class WindowNavigation {
         sidebarCollapsed = defaults.bool(forKey: "sidebarCollapsed")
         history.visit(place)
         recordChanges()
+    }
+
+    func openSetup(_ page: SetupPage = .dictation) {
+        if setup == nil { setupDone = [] }
+        setup = page
+    }
+
+    /// Next, or Done on the last page, which shows Home.
+    func nextInSetup() {
+        guard let page = setup else { return }
+        setupDone.insert(page)
+        if let next = page.next { setup = next } else { section = .home }
+    }
+
+    /// Back, or Later on the first page, which shows Home.
+    func previousInSetup() {
+        if let previous = setup?.previous { setup = previous } else { section = .home }
+    }
+
+    func endSetup() {
+        guard setup != nil else { return }
+        setup = nil
+        onSetupEnd()
     }
 
     func openSettings(_ section: SettingsModel.Section) {

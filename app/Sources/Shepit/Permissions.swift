@@ -29,19 +29,25 @@ enum Permissions {
         await AVCaptureDevice.requestAccess(for: .audio)
     }
 
+    /// A page of System Settings → Privacy & Security.
+    private static func openSettings(_ page: String) {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_\(page)") { NSWorkspace.shared.open(url) }
+    }
+
     static func requestAccessibility() {
         let prompt = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
         _ = AXIsProcessTrustedWithOptions(prompt)
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
-            NSWorkspace.shared.open(url)
-        }
+        openSettings("Accessibility")
+    }
+
+    /// The page with System Audio Recording, which has no call that asks or tells (`AppHost.askForCallSound`).
+    static func openCallSound() {
+        openSettings("ScreenCapture")
     }
 
     static func requestMicrophone() {
         if microphoneDenied {
-            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") {
-                NSWorkspace.shared.open(url)
-            }
+            openSettings("Microphone")
         } else {
             AVCaptureDevice.requestAccess(for: .audio) { _ in }
         }

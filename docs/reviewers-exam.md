@@ -13,6 +13,8 @@ A row for each, newest last. "Change" is what the reviewer is given: the commit 
 | 3 | 2842e0a against its parent (ibatura/shepit#18) | Timers stand still under a dialog: the recording's clock, the longest dictation, a transcript's second | the author's check of the fix | swift, code |
 | 4 | 08ac4fc → aa061e4 | A call rule's row leaves its name's field no room | the Swift reviewer's trial, then seen in 0.14.0 | design, swift |
 | 5 | 673d18a → d9beb8f | A rule's name typed and not saved is lost when the rule is moved or one above it is removed, and a new rule comes up with a removed one's name | the everyday reviewer, on 0.14.1's branch | everyday |
+| 6 | 86cf830 against its parent | Change beside the setup's hotkey can't be left with Esc: it answers "Add ⌃, ⌥, ⇧ or ⌘". Older: Settings had it from the first version | the author, trying the setup | everyday; no brief asks for it. Proposed line: "**A change of mind:** begun and left, by Esc, Cancel, a click elsewhere, closing the window" |
+| 7 | 18917a0 against its parent (ibatura/shepit#14) | A test renames a made-up meeting and writes its name into the author's own `meeting-names.json` | the dates of the author's files compared around a test run, 2026-12-27 | code; the rule is in `docs/process.md` §8 |
 
 A commit that isn't in `main` is in its pull request: `git fetch origin refs/pull/<number>/head`.
 

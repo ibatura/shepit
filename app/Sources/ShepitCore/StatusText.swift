@@ -8,6 +8,9 @@ extension AppSnapshot {
         case .transcribing: return String(localized: "Transcribing…")
         case .idle: break
         }
+        if dictationModelMissing {
+            return dictationModelPercent.map { String(localized: "Downloading the speech model… \($0)") } ?? String(localized: "The speech model isn't downloaded")
+        }
         let engine = settings.engine(for: .dictation).title
         switch load {
         case .loading: return String(localized: "Loading \(engine)…")

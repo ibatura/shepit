@@ -97,21 +97,22 @@ public enum MenuModel {
         case .transcribing: return .transcribing
         case .idle:
             if case .failed = view.load { return .problem }
-            return view.hotkeyProblem == nil ? .ready : .problem
+            return view.hotkeyProblem == nil && !view.dictationModelMissing ? .ready : .problem
         }
     }
 
     /// Settings review design §6: ⚠ problems, Meeting, Dictation, Shepit, each group led by its state.
     public static func build(_ view: AppSnapshot) -> [MenuItem] {
         var problems = (view.configErrors + [view.hotkeyProblem].compactMap { $0 }).map { MenuItem(verbatim: StatusText.shorten("⚠ \($0)"), enabled: false) }
-        if !view.accessibilityGranted {
-            problems.append(MenuItem(title: "⚠ Accessibility not granted — click to allow (needed to paste)", action: .grantAccessibility))
-        }
-        if view.microphoneDenied {
-            problems.append(MenuItem(title: "⚠ Microphone access denied — click to open Settings", action: .grantMicrophone))
-        }
-        if view.microphoneNotAsked {
-            problems.append(MenuItem(title: "⚠ Shepit hasn't asked for the microphone yet — click to allow", action: .grantMicrophone))
+        if view.setupUnfinished { // its first page has them all
+            problems.append(MenuItem(title: "Finish setting up…", action: .openSetup))
+        } else {
+            if !view.accessibilityGranted {
+                problems.append(MenuItem(title: "⚠ Accessibility not granted — click to allow (needed to paste)", action: .grantAccessibility))
+            }
+            if view.microphoneDenied {
+                problems.append(MenuItem(title: "⚠ Microphone access denied — click to open Settings", action: .grantMicrophone))
+            }
         }
         var meeting = view.meeting.flatMap { meetingLine($0.state, title: $0.title, language: $0.language) }.map { [MenuItem(verbatim: $0, enabled: false)] } ?? []
         meeting.append(meetingItem(view))

@@ -18,6 +18,11 @@ struct GeneralSection: View {
             Hinted(hint: "Start / done / error sounds") {
                 Toggle("Sounds", isOn: model.binding("sounds", \.sounds))
             }
+            LabeledContent {
+                Button("Open…") { actions.perform(.openSetup) }
+            } label: {
+                Hinted(hint: "The pages of the first start: the speech model, permissions, calls, what Shepit keeps") { Text("Set up Shepit") }
+            }
         }
         Section("Files") {
             HStack {
@@ -78,7 +83,8 @@ struct HotkeysSection: View {
     }
 }
 
-/// Click, then press the keys. The global hotkeys are off meanwhile, so pressing the current one records it.
+/// Click, then press the keys, or Esc to leave them as they were (the cancel key's own field records Esc). The global hotkeys
+/// are off meanwhile, so pressing the current one records it.
 struct ShortcutField: View {
     let title: LocalizedStringResource
     /// nil: no shortcut set.
@@ -87,6 +93,8 @@ struct ShortcutField: View {
     let actions: WindowActions
     /// Why a recorded shortcut can't be used, or nil when it can.
     var refuse: (Hotkey) -> String? = { _ in nil }
+    /// Its button says Change, beside the keys, for someone who has never seen one.
+    var saysChange = false
     /// Set for a shortcut that may be absent: shows Remove.
     var onRemove: (() -> Void)?
     let onChange: (Hotkey) -> Void
@@ -97,10 +105,15 @@ struct ShortcutField: View {
         LabeledContent {
             HStack {
                 if let problem { Text(problem).foregroundStyle(.orange).font(.caption) }
-                Button(monitor == nil ? label : String(localized: "Press keys… (click to stop)")) {
+                if saysChange { // drawn as a key
+                    Text(label).fontWeight(.medium).foregroundStyle(.primary)
+                        .padding(.horizontal, 7).padding(.vertical, 2)
+                        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.separator))
+                }
+                Button(monitor != nil ? pressKeys : saysChange ? String(localized: "Change") : label) {
                     monitor == nil ? start() : stop()
                 }
-                .frame(minWidth: 150)
+                .frame(minWidth: saysChange ? nil : 150)
                 if let onRemove, hotkey != nil, monitor == nil { Button("Remove", action: onRemove) }
             }
         } label: {
@@ -113,10 +126,11 @@ struct ShortcutField: View {
     }
 
     private var label: String {
-        guard let hotkey else { return String(localized: "Record shortcut") }
-        let symbols = ["ctrl": "⌃", "alt": "⌥", "shift": "⇧", "cmd": "⌘"]
-        // The space bar has no name on the key; the other keys are named as written on them.
-        return hotkey.mods.compactMap { symbols[$0] }.joined() + (hotkey.key == "space" ? String(localized: "Space") : hotkey.key.capitalized)
+        hotkey.map(KeyNames.symbols) ?? String(localized: "Record shortcut")
+    }
+
+    private var pressKeys: String {
+        allowsModifiers ? String(localized: "Press keys… (Esc to cancel)") : String(localized: "Press keys… (click to stop)")
     }
 
     private func start() {
@@ -131,7 +145,7 @@ struct ShortcutField: View {
             let mods = [(NSEvent.ModifierFlags.control, "ctrl"), (.option, "alt"), (.shift, "shift"), (.command, "cmd")]
                 .filter { flags.contains($0.0) }.map(\.1)
             if allowsModifiers, mods.isEmpty, !KeyNames.isFunctionKey(key) {
-                problem = String(localized: "Add ⌃, ⌥, ⇧ or ⌘")
+                if key == "escape" { stop() } else { problem = String(localized: "Add ⌃, ⌥, ⇧ or ⌘") }
                 return nil
             }
             let recorded = Hotkey(mods: allowsModifiers ? mods : [], key: key)
@@ -149,6 +163,7 @@ struct ShortcutField: View {
         guard let monitor else { return }
         NSEvent.removeMonitor(monitor)
         self.monitor = nil
+        problem = nil // about keys that are no longer asked for
         actions.resumeHotkeys()
     }
 }

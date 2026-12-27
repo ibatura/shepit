@@ -58,6 +58,7 @@ A SwiftPM package in `app/`:
 | Interface language | 2026-12-14 | v0.11.0 | `2026-12-11-interface-language` |
 | Slack calls | 2026-12-18 | v0.13.0 | `2026-12-11-slack-calls` |
 | Known bugs, fixed together | | v0.14.0 | `2026-12-18-known-bugs` |
+| First-run wizard | | v0.15.0 | `2026-12-26-first-run-wizard` |
 
 ### Meeting transcripts and names
 
@@ -65,7 +66,7 @@ A SwiftPM package in `app/`:
 - **The call's sound** is a Core Audio process tap (`CallTap`), which runs from Start, on silence too. It must never wait for the first sound (`kAudioAggregateDeviceTapAutoStartKey`): another app opening a Bluetooth headset's microphone meanwhile froze the Mac's audio (2026-12-22). To check it: `tap-test` with nothing playing, then `capture-test` in a second process, with the headset as the default microphone.
 - `MeetingSession.receive` keeps each block to sound before the voice detector, the WAVs and the recognizer: NaN and infinities become silence, and the rest is held within full scale. A single such sample breaks FluidAudio's Silero VAD for good (every later frame reads as speech). The first such block of each stream is logged, with its time and no content.
 - `Inventions` leaves out entries nobody said: «Увага на екран» on its own, and a run of two or more of the prompt's terms. A lone «Дякую» stays: nothing measured tells an invented one from a spoken one (known bugs spec §12).
-- **The microphone** is asked for by a dictation, a meeting's start, Home and the menu (`Permissions.askMicrophone`). A panel's start waits for macOS's prompt (`waitsForMicrophone`) and then goes on through `.startCurrent`.
+- **The microphone** is asked for by a dictation, a meeting's start and the setup (`Permissions.askMicrophone`, `requestMicrophone`). A panel's start waits for macOS's prompt (`waitsForMicrophone`) and then goes on through `.startCurrent`.
 - **People told apart:** `SpeakerDetection.run`, at Stop and by Detect again, tries the call's whole audio, then the lines alone put together, placed only by overlap: the detector leaves out a voice with under 2 s of speech in a 10-s window.
 - **Nobody told apart:** the note's last line says why (`MeetingNote.Undetected`), and the page draws its red box from that line, so the database keeps nothing. At Stop the session itself moves the call's audio to where `MeetingServices.keptCalls` says, as a `KeptCall` (`failed/meeting-<its start>.wav`, and a `.json` with the lines' places and no text), before its folder goes.
   - A `KeptCall` goes by the meeting's start, to the millisecond: the session knows it before the meeting is listed, and no other meeting has it.
@@ -191,6 +192,17 @@ A SwiftPM package in `app/`:
 - **Engines and models:** `EnginesSection`, the models by kind; `EngineTask.title` and `MeetingModel.job` name the jobs.
 - **Controls** (`Window/Controls.swift`): `SettingField` (a text setting with Save, Enter and Esc; `axis: .vertical` for the style prompt; its unsaved draft kept in `SettingsModel.drafts` while the page is not shown), `NumberMenu` (a number as a menu of set values), `Hinted`, `ChoicePicker`.
 - `Window/PeriodMenu.swift`: `PeriodMenu` and how each section keeps its `StatsPeriod` in the app's preferences. `DictationStore.page(in:)` and `MeetingStore.presences(of:in:)` take a range with an end.
+
+### Setup and model downloads
+
+- **The setup** (first-run wizard) takes the place of the sidebar and the section while `WindowNavigation.setup` has a page; any section chosen, or the window closed, ends it. Its pages are `SetupPage`; page 1's rows, words and the one blue button are `Setup.build(AppSnapshot)` in `ShepitCore`, so they are tested without the app. Pages 2 and 3 are controls of Settings over the same keys. There is no key of its own in `settings.json`.
+- **By itself it opens once**, decided in `AppHost.beginFirstSetup`, before anything at the start opens a database: `FirstSetup` looks at the file `first-setup` in the data folder (`open`, `closed`), and without one at the databases and at what is missing. While it is `open`, Shepit makes no login item; the setup's end does.
+- **What is missing has one source, the disk:** `AppSnapshot.missing` (every model the settings need) and `dictationModelMissing`. Home, the menu, the status, the setup and ⌥Space ask it, not the engine's load error. `setupUnfinished` (dictation's model, or a microphone never asked for) turns Home's rows and the menu's lines into one.
+- **`AppHost.lookUpModels`** reads which models are here and loads one that dictation waited for, whoever put it there; it opens no database.
+- **`ModelDownloader`** appends to `<model>.part` as the bytes come, and goes on from its size with `Range`, by a new downloader too: Hugging Face's redirect is followed anew each time, as its address lives about an hour. A model gets its name only when every checksum is right. After an error of the network or the server the part stays; Cancel, a full disk and a wrong checksum delete it. Progress is in bytes of all the models of a download (`ModelDownload`), whose sizes are in `ModelSources`; `DownloadProblem` has the plain words.
+- **macOS asks for the call's sound** only when something listens: `AppHost.askForCallSound` runs a `CallTap` for 2 seconds with nobody at its end.
+- **A dictation into Shepit's own field** is inserted by `AppHost.paste` itself (`Paster.ownField`), with no clipboard and no Accessibility.
+- **To try it:** `scripts/try.sh --first` starts as a new person does. Shepit Check downloads only from `tests/model-server.py` (its Info.plist has `ShepitModelServer`), which serves this Mac's models and can be slow, break off or give a damaged file.
 
 ### Dictation panel
 

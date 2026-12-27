@@ -17,14 +17,7 @@ struct CallsSection: View {
         } header: {
             Text("Calls")
         } footer: {
-            // Meet's tab and Slack's huddle window are what make their microphone a call (Slack calls design §4).
-            let seen = [CallApp.meet, .slack].filter { settings.callMode(for: $0) != .off }
-            if !seen.isEmpty, !AXIsProcessTrusted() {
-                // "Google Meet and Slack", the "and" in the interface's language.
-                let apps = seen.map(\.title).formatted(.list(type: .and).locale(InterfaceLanguage.shownLocale))
-                Text("⚠ \(apps) calls are found by their windows: turn on Shepit in System Settings → Privacy & Security → Accessibility.")
-                    .font(.caption).foregroundStyle(.orange)
-            }
+            CallsAccessibilityNote(settings: settings)
         }
         Section {
             let rules = settings.callRules
@@ -79,6 +72,22 @@ struct CallsSection: View {
                 NumberMenu(title: "When the call ends, stop after", values: [5, 10, 15, 30, 60, 120],
                            selection: model.binding("callAutoStopSeconds", \.callAutoStopSeconds), text: StatusText.seconds)
             }
+        }
+    }
+}
+
+/// Without Accessibility the calls of some apps are never found.
+struct CallsAccessibilityNote: View {
+    let settings: ShepitCore.Settings
+
+    var body: some View {
+        // Meet's tab and Slack's huddle window are what make their microphone a call (Slack calls design §4).
+        let seen = [CallApp.meet, .slack].filter { settings.callMode(for: $0) != .off }
+        if !seen.isEmpty, !AXIsProcessTrusted() {
+            // "Google Meet and Slack", the "and" in the interface's language.
+            let apps = seen.map(\.title).formatted(.list(type: .and).locale(InterfaceLanguage.shownLocale))
+            Text("⚠ \(apps) calls are found by their windows: turn on Shepit in System Settings → Privacy & Security → Accessibility.")
+                .font(.caption).foregroundStyle(.orange)
         }
     }
 }
@@ -222,6 +231,11 @@ private struct RuleRow: View {
 }
 
 extension SettingsModel {
+    /// The same choice for every app (the setup).
+    func setCallModes(_ mode: CallMode) {
+        set("callModes", Dictionary(uniqueKeysWithValues: CallApp.allCases.map { ($0.rawValue, mode.rawValue) }))
+    }
+
     /// One app's choice; writes every app's, so the first write turns the old keys into `callModes` (the store drops them).
     func setCallMode(_ app: CallApp, _ mode: CallMode) {
         set("callModes", Dictionary(uniqueKeysWithValues: CallApp.allCases.map {

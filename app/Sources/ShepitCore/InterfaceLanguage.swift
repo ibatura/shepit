@@ -8,6 +8,8 @@ public enum InterfaceLanguage: String, CaseIterable, Sendable {
 
     /// What Shepit started with: `main.swift` sets it before any string is looked up.
     @MainActor public static var launched = InterfaceLanguage.system
+    /// The languages macOS is set to, kept by `main.swift` before it puts Shepit's own over them.
+    @MainActor public static var macOS: [String] = []
 
     /// The setting as `settings.json` has it, read raw: the first string looked up fixes the language for the whole run,
     /// and the settings' own checks speak in looked-up strings. A file that can't be read, or a wrong value, is `.system`.

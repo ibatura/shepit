@@ -81,10 +81,14 @@ struct HotkeyCenterTests {
         settings.addWordHotkey = Hotkey(mods: ["ctrl"], key: "nope")
         let center = HotkeyCenter(registrar: registrar)
         #expect(center.apply(settings) == .failed([
-            #"cannot bind hotkey alt+space — change "hotkey" in settings.json"#,
+            "cannot bind hotkey alt+space — change it in Settings → Hotkeys",
             #"invalid cancelKey "nope" in settings.json"#,
-            "cannot bind addWordHotkey ctrl+nope — change it in settings.json",
+            "cannot bind addWordHotkey ctrl+nope — change it in Settings → Hotkeys",
         ]))
+        #expect(center.dictationRefused)
+        registrar.refuse = []
+        center.apply(.defaults)
+        #expect(!center.dictationRefused)
     }
 
     @Test func reapplyingReRegistersWithNewSettings() {

@@ -30,7 +30,7 @@ struct MeetingsModelTests {
         let store = MeetingStore(file: dir.appending(path: "meetings.sqlite"))
         let id = try #require(try store.add(note: file, you: "Ivan"))
         let defaults = testDefaults()
-        let model = MeetingsModel(store: store, settings: { .defaults }, defaults: defaults)
+        let model = MeetingsModel(store: store, settings: { .defaults }, names: dir.appending(path: MeetingNames.fileName), defaults: defaults)
         model.reload()
         return (model, store, id, file, dir)
     }
@@ -51,6 +51,7 @@ struct MeetingsModelTests {
         #expect(renamed.path != file.path && FileManager.default.fileExists(atPath: renamed.path))
         #expect(!FileManager.default.fileExists(atPath: file.path))
         #expect(model.meetings.first { $0.id == id }?.title == "Planning")
+        #expect(MeetingNames.load(dir.appending(path: MeetingNames.fileName)).map(\.title) == ["Planning"])
     }
 
     @Test func renameOfANoteGoneSaysSo() async throws {

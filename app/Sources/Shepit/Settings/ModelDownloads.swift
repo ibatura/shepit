@@ -4,80 +4,75 @@ import ShepitCore
 import ShepitEngines
 import Speech
 
-/// What Settings downloads: a recognition model, or a meeting model (voice or speaker detection).
-enum DownloadItem: Hashable {
-    case engine(EngineChoice)
-    case meeting(MeetingModel)
-
-    var title: String {
-        switch self {
-        case .engine(let choice): choice.title
-        case .meeting(let model): model.title
-        }
-    }
-
-    var isDownloaded: Bool {
-        switch self {
-        case .engine(let choice): ModelCatalog.isDownloaded(choice)
-        case .meeting(let model): model.isDownloaded()
-        }
-    }
-}
-
 /// Download / delete of models from Settings. Nothing touches the network unless the user clicks Download.
 @MainActor
 @Observable
 final class ModelDownloads {
-    /// 0…1, or −1 while the amount isn't known (Apple's system assets).
-    private(set) var progress: [DownloadItem: Double] = [:]
-    /// One download at a time: models share files (the WhisperKit tokenizer, the VAD model).
-    private(set) var running: DownloadItem?
+    /// The download that runs, or why the last one stopped. One at a time: models share files (the WhisperKit
+    /// tokenizer, the VAD model).
+    private(set) var current: ModelDownload?
+    /// Why a model couldn't be deleted.
     private(set) var errors: [DownloadItem: String] = [:]
     /// Bumped after a download or delete so rows re-read what's on disk.
     private(set) var revision = 0
 
-    @ObservationIgnored private var tasks: [DownloadItem: Task<Void, Never>] = [:]
+    @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private let downloader = ModelDownloader()
     /// The pinned manifests bundled into Shepit.app (nil when running unbundled, e.g. `swift run`).
     @ObservationIgnored private let manifests = Bundle.main.resourceURL?.appending(path: "models")
+    /// `current` changed.
     @ObservationIgnored var onChange: () -> Void = {}
+    /// A model is here whole.
+    @ObservationIgnored var onDownloaded: () -> Void = {}
 
     var canDownload: Bool {
         manifests.map { FileManager.default.fileExists(atPath: $0.appending(path: "ggml.sha256").path) } ?? false
     }
 
-    func download(_ item: DownloadItem, language: String = "") {
-        guard running == nil else { return }
-        let apple = if case .engine(let choice) = item { choice.engine == .apple } else { false }
-        running = item
-        errors[item] = nil
-        progress[item] = apple ? -1 : 0
-        tasks[item] = Task {
+    /// Nothing while another download runs. After a problem it goes on from what came.
+    func download(_ items: [DownloadItem], language: String = "") {
+        guard current?.isRunning != true, !items.isEmpty else { return }
+        for item in items { errors[item] = nil }
+        current = ModelDownload(items)
+        onChange()
+        // A Mac left alone would fall asleep in the middle, and Shepit with no window would be slowed down (App Nap).
+        let awake = ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "Downloading a speech model")
+        task = Task {
             do {
-                if apple {
-                    try await installAppleAssets(language: language)
-                } else {
-                    guard let manifests else { throw RecorderError(String(localized: "model manifests aren't bundled in this build")) }
-                    let jobs = try Self.jobs(for: item, manifests: manifests)
-                    try await downloader.install(jobs) { value in
-                        Task { @MainActor in if self.running == item { self.progress[item] = max(self.progress[item] ?? 0, value) } }
-                    }
+                if let manifests { try await downloader.checkSpace(items.flatMap { try $0.jobs(manifests: manifests) }) }
+                for item in items {
+                    try await install(item, language: language)
+                    current?.finishedFirst()
+                    revision += 1
+                    onDownloaded()
+                    onChange()
                 }
-            } catch is CancellationError {
-            } catch let error as URLError where error.code == .cancelled {
+                current = nil
+            } catch where error is CancellationError || Task.isCancelled { // Apple's own download may say it in its own way
+                current = nil
             } catch {
-                errors[item] = (error as? LocalizedError)?.errorDescription ?? String(describing: error)
+                current?.stopped(DownloadProblem(error))
+                // The row has plain words; here is what the server said ("ggml-large-v3.bin: HTTP 403").
+                NSLog("Shepit download: %@ %@", loggable(error), error is URLError ? error.localizedDescription : "")
             }
-            tasks[item] = nil
-            progress[item] = nil
-            running = nil
-            revision += 1
+            ProcessInfo.processInfo.endActivity(awake)
             onChange()
         }
     }
 
-    func cancel(_ item: DownloadItem) {
-        tasks[item]?.cancel()
+    func cancel() {
+        task?.cancel()
+    }
+
+    private func install(_ item: DownloadItem, language: String) async throws {
+        if case .engine(let choice) = item, choice.engine == .apple { return try await installAppleAssets(language: language) }
+        guard let manifests else { throw RecorderError(String(localized: "model manifests aren't bundled in this build")) }
+        try await downloader.install(try item.jobs(manifests: manifests)) { progress in
+            Task { @MainActor in
+                self.current?.came(progress, of: item)
+                self.onChange()
+            }
+        }
     }
 
     /// Removes the model's own file or folder (the shared VAD model and WhisperKit tokenizer stay).
@@ -87,7 +82,8 @@ final class ModelDownloads {
             errors[item] = String(localized: "In use — choose another engine for those tasks first")
             return
         }
-        guard running != item, let manifests, let job = try? Self.jobs(for: item, manifests: manifests).first else { return }
+        if current?.items.contains(item) == true, current?.isRunning == true { return }
+        guard let manifests, let job = try? item.jobs(manifests: manifests).first else { return }
         do {
             try FileManager.default.removeItem(at: job.destination)
         } catch CocoaError.fileNoSuchFile {
@@ -96,13 +92,6 @@ final class ModelDownloads {
         }
         revision += 1
         onChange()
-    }
-
-    private static func jobs(for item: DownloadItem, manifests: URL) throws -> [DownloadJob] {
-        switch item {
-        case .engine(let choice): try ModelSources.jobs(for: choice, manifests: manifests)
-        case .meeting(let model): [try ModelSources.job(for: model, manifests: manifests)]
-        }
     }
 
     /// Apple's speech assets come from macOS, for the dictation language (both when it's auto).

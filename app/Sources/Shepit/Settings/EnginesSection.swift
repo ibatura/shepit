@@ -161,24 +161,29 @@ private struct ModelRow: View {
 
     var body: some View {
         let _ = downloads.revision // re-read the disk after a download or delete
+        let running = downloads.current?.isRunning == true
+        // One that stopped is forgotten when the model came another way (scripts/download-models.sh).
+        let download = downloads.current?.items.first == item && (running || isApple || !item.isDownloaded) ? downloads.current : nil
         LabeledContent {
             HStack(spacing: 10) {
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(state)
+                    Text(download?.isRunning == true ? download?.text ?? "" : state).monospacedDigit()
                     if let use {
                         Text(use).font(.caption).foregroundStyle(.secondary)
                     } else if item.isDownloaded, !isApple {
                         Text("Not used: can be deleted").font(.caption).foregroundStyle(.secondary)
                     }
-                    if let error = downloads.errors[item] { Text("⚠ \(error)").font(.caption).foregroundStyle(.orange) }
+                    if let error = download?.problem == nil ? downloads.errors[item] : download?.text {
+                        Text("⚠ \(error)").font(.caption).foregroundStyle(.orange)
+                    }
                 }
-                if let progress = downloads.progress[item] {
-                    if progress < 0 { ProgressView().controlSize(.small) } else { ProgressView(value: progress).frame(width: 90) }
-                    Button("Cancel") { downloads.cancel(item) }
+                if let download, download.isRunning {
+                    if let fraction = download.fraction { ProgressView(value: fraction).frame(width: 90) } else { ProgressView().controlSize(.small) }
+                    Button("Cancel") { downloads.cancel() }
                 } else if isApple {
                     if item.isDownloaded {
-                        Button("Install language") { downloads.download(item, language: language) }
-                            .disabled(downloads.running != nil)
+                        Button("Install language") { downloads.download([item], language: language) }
+                            .disabled(running)
                             .help("Asks macOS to install the speech assets for the dictation language")
                     }
                 } else if item.isDownloaded {
@@ -186,9 +191,9 @@ private struct ModelRow: View {
                         .disabled(engineInUse)
                         .help(engineInUse ? "In use — choose another engine for those tasks first" : "Remove this model from disk")
                 } else {
-                    Button("Download") { downloads.download(item, language: language) }
-                        .disabled(!downloads.canDownload || downloads.running != nil)
-                        .help(downloads.running == nil ? "Download and verify this model" : "One download at a time")
+                    Button(download?.again ?? String(localized: "Download")) { downloads.download(download?.items ?? [item], language: language) }
+                        .disabled(!downloads.canDownload || running)
+                        .help(running ? "One download at a time" : "Download and verify this model")
                 }
             }
         } label: {

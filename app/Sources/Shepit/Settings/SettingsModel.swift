@@ -155,6 +155,16 @@ final class SettingsModel {
         Binding(get: { self.settings.overlayStyle[keyPath: path] }, set: { self.setStyle(key, $0) })
     }
 
+    /// The setup's own, not that of Settings → Meetings, which is saved only on purpose.
+    static let setupNameDraft = "setup.meetingMyName"
+
+    /// Saves the name typed in the setup, where going on is as good as Save.
+    func saveSetupName() {
+        guard let name = drafts.draft(Self.setupNameDraft, saved: settings.meetingMyName) else { return }
+        set("meetingMyName", name)
+        if settings.meetingMyName == name { drafts.keep(Self.setupNameDraft, saved: name, draft: name) }
+    }
+
     // MARK: dictionary.json
 
     var dictionaryIsReadOnly: Bool { !dictionaryErrors.isEmpty }
