@@ -28,13 +28,11 @@ Asked one at a time:
 1. **What goes into this branch** (2026-12-28, recommended): only the browsers, with their settings and the looks (§4). The rules files and Slack in a browser are two tasks after it.
 2. **Which browsers Settings shows** (2026-12-28, recommended): the supported ones that are installed on this Mac, and Add browser… for another one (§8). Not every app macOS lists for web pages.
 3. **Whether a supported browser can be switched off** (2026-12-28, recommended): yes, and Shepit then never reads its windows (§8).
+4. **The look** (2026-12-28, the author's own): Google Meet's row opens, and the browsers are tiles in it across the whole width, pressed or not pressed, as Auto, Offer and Off are. None of the first three drawings (a section with switches, checkboxes, a menu). Drawings: `2026-12-27-meet-browsers-drawings.html`.
 
 Not answered yet:
 
-4. **The look** (§8), from the three drawings in `2026-12-27-meet-browsers-drawings.html`. Claude recommends A.
-   - A: a section of their own under the call apps, a switch for each browser.
-   - B: checkboxes under Google Meet's row.
-   - C: a menu beside Google Meet's choice.
+5. **How a pressed tile looks** (§8, round 2 of the drawings). Claude recommends grey, as the pressed one of Auto, Offer and Off beside it: the accent colour is kept for the selected section, a view's main button and progress bars (visual style design).
 
 ## 3. Goals, non-goals, anti-goals
 
@@ -94,16 +92,18 @@ The backlog's section had five pieces. The author's choice (2026-12-28):
 
 ## 8. Settings → Meetings → Calls
 
-Still to be settled with the author: the look (§2, question 4).
+Still to be settled with the author: a pressed tile's look (§2, question 5).
+
+- **Google Meet's row** has an arrow after its name; a press on the name opens and closes it. Closed, its hint names the browsers that are on ("· in Google Chrome, Safari and Firefox"), where today's says "in Chrome, Edge, Brave or Arc". It is closed when the page opens.
+- **The tiles** are as wide as the row lets them be, three beside each other, two in the narrowest window; the last line is filled to the edge. A press switches the browser on or off. Add browser… is the last tile.
 
 - **The browsers shown** are the supported ones (§5) that are installed, and those the author added. One that isn't installed isn't shown.
 - **Add browser…** is a menu of the other installed apps that open web pages, by macOS's own list. On this Mac that is Comet, but also Hammerspoon, iTerm and two test copies of Chrome, which is why the list isn't shown as rows.
-- **An added browser** is on until the author removes it (⊖): it has no switch, as `callBrowsers` keeps only what differs from the default.
-- **A browser the author adds** is matched by its app's bundle ID and name, which its `Info.plist` has, by the Chromium rule (§6). A hint says that Shepit wasn't tried with it. Another browser built on WebKit can't be told from Safari and isn't offered.
-- **In the file:** `callBrowsers`, an object from bundle ID to `true` or `false`, with only what differs from the default: `{ "com.apple.Safari": false, "com.google.Chrome.beta": true }`. A browser supported later is then on without a change to the file, and builds before this one ignore the key. It is no path and no data of a call.
+- **An added browser** is a tile as the others, and × in it takes it off the list. A line under the tiles says that Shepit wasn't tried with it.
+- **A browser the author adds** is matched by its app's bundle ID and name, which its `Info.plist` has, by the Chromium rule (§6). Another browser built on WebKit can't be told from Safari and isn't offered.
+- **In the file:** `callBrowsers`, an object from bundle ID to `true` or `false`, with a supported browser only when it is off, and every added one: `{ "com.apple.Safari": false, "com.google.Chrome.beta": true }`. A browser supported later is then on without a change to the file, and builds before this one ignore the key. It is no path and no data of a call.
 - **Off** means off everywhere: its windows aren't read by a start by hand either, and it isn't asked to keep its accessibility tree built. A transcript started by hand still records the call, without its name.
-- With Google Meet set to Off the browsers have no effect, and the screen shows it.
-- Meet's hint, "in Chrome, Edge, Brave or Arc", goes: the browsers are on the screen.
+- **With Google Meet set to Off** the row still opens: a start by hand looks for the call's name whatever the choice is, and only in the browsers that are on.
 
 ## 9. Structure
 
@@ -118,8 +118,9 @@ Still to be settled with the author: the look (§2, question 4).
 **Auto checks** (Claude's, letter Z, in Shepit Check):
 
 - the browsers in Settings: in English and Ukrainian, light and dark, the narrowest and the default window; what is installed is listed;
-- a switch writes only the difference to `settings.json`, and back to the default removes it;
+- a tile writes only its own browser to `settings.json`, and a supported one switched on again leaves the file;
 - Add browser… lists the others, and an added one can be removed;
+- the row closed: its hint names what is on, also with one browser and with none; the keyboard and VoiceOver reach the row and the tiles;
 - Google Meet set to Off, and no Accessibility: what the screen says.
 
 **Manual checks** (the author's, the same letter):
@@ -169,7 +170,7 @@ The same in Comet, if the author has time: it shows whether an added browser wor
 - The growing pause up to 60 s for a browser without Meet (§7), rather than no more looks at all.
 - Holders matched as `<app ID>` or `<app ID>.helper`, without case (§6).
 - WebKit's process counts as Safari's (§6), rather than asking macOS whose it is: the only call for that is private, and the App Store build ("Next") couldn't use it.
-- `callBrowsers` keeps only differences (§8).
+- `callBrowsers` keeps the supported browsers that are off and the added ones (§8).
 - Vivaldi, named in today's list of window names but not among the microphone's, isn't supported by default: it never brought an offer.
 - The checks get the letter Z.
 
