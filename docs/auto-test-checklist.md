@@ -9,7 +9,7 @@ Claude's checks on a running build (`scripts/try.sh --check`), done before the a
 
 ## Known bugs
 
-What was fixed after the part: J23–J26 in 0.14.1, J27 and J28 in the next version.
+What was fixed after the part: J23–J26 in 0.14.1, J27 and J28 in 0.15.1.
 
 | # | Scenario | Expected | Result |
 |---|---|---|---|
