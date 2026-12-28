@@ -9,15 +9,16 @@ Claude's checks on a running build (`scripts/try.sh --check`), done before the a
 
 ## Known bugs
 
-What was fixed after the part: J23–J26 in 0.14.1, J27 in the next version.
+What was fixed after the part: J23–J26 in 0.14.1, J27 and J28 in the next version.
 
 | # | Scenario | Expected | Result |
 |---|---|---|---|
 | J23 | Settings → Meetings, "Rules by meeting name": a rule of an app that is Off and one of an app that isn't, the window at its narrowest and at its default size, in English and in Ukrainian, Language for each meeting on and off; type a name | The whole name shows and can be typed, with Save beside it; no menu or button is cut off, nor in the apps' rows above; "then" is on one line | ✅ 2026-12-26, 2429f3b, invented rules, all eight cases. Before (0.14.0): ❌, the name had no width left even at 1076 pt |
-| J24 | The call panel with Language for each meeting on (`Shepit panel-test`), in English and in Ukrainian, also with Auto-detect picked on the menu | Both buttons show their whole names beside the language menu | ✅ 2026-12-28, 28deffa, window captures in both languages and themes |
+| J24 | The call panel with Language for each meeting on (`Shepit panel-test`), in English and in Ukrainian, also with Auto-detect picked on the menu | Both buttons show their whole names beside the language menu | ✅ 2026-12-28, d6597ca, window captures in both languages and themes |
 | J25 | Two rules; type a name in the second without saving; ↑; ↓; then remove the first | The typed name goes with its rule, still with Save, and isn't written to settings.json | ✅ 2026-12-26, 2429f3b; also: Add rule while typing leaves the cursor in the field |
 | J26 | Add rule, type a name, Enter, remove the rule, Add rule | The new rule's name is empty, with no Save | ✅ 2026-12-26, 2429f3b |
-| J27 | The call panel's main button in every state (`Shepit panel-test light` and `dark`), in English and in Ukrainian, and in each accent colour of Settings → Appearance, with another app in front | It has the accent colour and reads clearly, and the other button is plain; both take a click, the language menu opens, VoiceOver's names are there; the panel isn't key and the app in front stays in front | ✅ 2026-12-28, 28deffa: window captures of every state, and of the offer in all nine colours; the clicks were made inside the test copy, not with a mouse. Before (0.15.0): ❌ in light, white text on an almost white button |
+| J27 | The call panel's main button in every state (`Shepit panel-test light` and `dark`), in English and in Ukrainian, and in each accent colour of Settings → Appearance, with another app in front | It has the accent colour and reads clearly, and the other button is plain; both take a click, the language menu opens, VoiceOver's names are there; the panel isn't key and the app in front stays in front | ✅ 2026-12-28, d6597ca: window captures of every state, and (28deffa) of the offer in all nine colours; the clicks were made inside the test copy, not with a mouse. Before (0.15.0): ❌ in light, white text on an almost white button |
+| J28 | The window with another app in front, in light and in dark: Home, Home and Meetings while a transcript runs, the Dictionary, the setup's three pages | The main button keeps its colour and reads clearly: Start transcript, Stop (red) twice, Add word, Download, Next, Allow…, Done | ✅ 2026-12-28, d6597ca: window captures of every page named, invented data. Before (0.15.0): ❌ in light, white on white (Next, Allow… and Done weren't captured before). Not looked at: Save of a replace rule, Detect again and Download the model… (the same modifier) |
 
 ## First-run wizard
 
