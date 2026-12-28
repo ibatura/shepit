@@ -1,7 +1,7 @@
 # Google Meet in Canary, Safari, Firefox and Opera: design
 
 - **Date:** 2026-12-27
-- **Status:** first draft. Open: the author's answers (§2), the look (§8), and what only a real Meet call shows (§11.2), marked "unknown" where it matters.
+- **Status:** first draft. The author's questions are answered (§2). Open: what only a real Meet call shows (§11.2), marked "unknown" where it matters.
 - **Place in the build order:** "Google Meet in Canary, Safari, Firefox and Opera" in `docs/future-ideas.md`, "Next"; the author took it out of the order on 2026-12-27.
 - **Builds on:**
   - the call offer design, `2026-11-12-call-offer-design.md` §4–§5: who holds the microphone, and the look for a Meet tab;
@@ -29,10 +29,7 @@ Asked one at a time:
 2. **Which browsers Settings shows** (2026-12-28, recommended): the supported ones that are installed on this Mac, and Add browser… for another one (§8). Not every app macOS lists for web pages.
 3. **Whether a supported browser can be switched off** (2026-12-28, recommended): yes, and Shepit then never reads its windows (§8).
 4. **The look** (2026-12-28, the author's own): Google Meet's row opens, and the browsers are tiles in it across the whole width, pressed or not pressed, as Auto, Offer and Off are. None of the first three drawings (a section with switches, checkboxes, a menu). Drawings: `2026-12-27-meet-browsers-drawings.html`.
-
-Not answered yet:
-
-5. **How a pressed tile looks** (§8, round 2 of the drawings). Claude recommends grey, as the pressed one of Auto, Offer and Off beside it: the accent colour is kept for the selected section, a view's main button and progress bars (visual style design).
+5. **How a pressed tile looks** (2026-12-28, recommended): grey, as the pressed one of Auto, Offer and Off beside it, not in the accent colour (round 2 of the drawings, "Tiles 2").
 
 ## 3. Goals, non-goals, anti-goals
 
@@ -92,11 +89,8 @@ The backlog's section had five pieces. The author's choice (2026-12-28):
 
 ## 8. Settings → Meetings → Calls
 
-Still to be settled with the author: a pressed tile's look (§2, question 5).
-
 - **Google Meet's row** has an arrow after its name; a press on the name opens and closes it. Closed, its hint names the browsers that are on ("· in Google Chrome, Safari and Firefox"), where today's says "in Chrome, Edge, Brave or Arc". It is closed when the page opens.
-- **The tiles** are as wide as the row lets them be, three beside each other, two in the narrowest window; the last line is filled to the edge. A press switches the browser on or off. Add browser… is the last tile.
-
+- **The tiles** are as wide as the row lets them be, three beside each other, two in the narrowest window; the last line is filled to the edge. A press switches the browser on or off; a pressed one is grey, as in Auto, Offer and Off. Add browser… is the last tile.
 - **The browsers shown** are the supported ones (§5) that are installed, and those the author added. One that isn't installed isn't shown.
 - **Add browser…** is a menu of the other installed apps that open web pages, by macOS's own list. On this Mac that is Comet, but also Hammerspoon, iTerm and two test copies of Chrome, which is why the list isn't shown as rows.
 - **An added browser** is a tile as the others, and × in it takes it off the list. A line under the tiles says that Shepit wasn't tried with it.
