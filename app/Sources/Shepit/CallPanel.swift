@@ -242,7 +242,7 @@ private struct CallPanelView: View {
                     }
                     Spacer()
                     Button(text.other) { model.onOther() }
-                    Button(text.main) { model.onMain() }.buttonStyle(.borderedProminent)
+                    Button(text.main) { model.onMain() }.prominent()
                 }
             }
             .padding(14)

@@ -72,13 +72,6 @@ struct SetupView: View {
     }
 }
 
-extension View {
-    /// A button that is the page's one blue button now, and may stop being it.
-    @ViewBuilder func prominent(_ blue: Bool) -> some View {
-        if blue { buttonStyle(.borderedProminent) } else { self }
-    }
-}
-
 /// Page 1: what dictation needs, and a first one (§4.1).
 private struct SetupDictationPage: View {
     let model: SettingsModel

@@ -190,7 +190,7 @@ A SwiftPM package in `app/`:
   - A row of `.fixedSize()` menus takes the room of a text field beside it and sets the window's minimum. At the narrowest window (810 pt) a row of Settings has about 340 pt, so a rule's name has a line of its own, and `ViewThatFits` breaks the menus in two.
 - **Home and the menu:** `HomeModel` and `MenuModel` from `AppSnapshot`, which has `meetingModels` and `recentMeetings`; the actions `setLanguage`, `setMeetingLanguage` and `openModels`.
 - **Engines and models:** `EnginesSection`, the models by kind; `EngineTask.title` and `MeetingModel.job` name the jobs.
-- **Controls** (`Window/Controls.swift`): `SettingField` (a text setting with Save, Enter and Esc; `axis: .vertical` for the style prompt; its unsaved draft kept in `SettingsModel.drafts` while the page is not shown), `NumberMenu` (a number as a menu of set values), `Hinted`, `ChoicePicker`.
+- **Controls** (`Window/Controls.swift`): `SettingField` (a text setting with Save, Enter and Esc; `axis: .vertical` for the style prompt; its unsaved draft kept in `SettingsModel.drafts` while the page is not shown), `NumberMenu` (a number as a menu of set values), `Hinted`, `ChoicePicker`. `prominent()` is every main button's style, the call panel's too: a bare `.borderedProminent` disappears in light while its window isn't active. A `.defaultAction` button of a sheet doesn't need it: macOS turns it plain grey, readable, by itself.
 - `Window/PeriodMenu.swift`: `PeriodMenu` and how each section keeps its `StatsPeriod` in the app's preferences. `DictationStore.page(in:)` and `MeetingStore.presences(of:in:)` take a range with an end.
 
 ### Setup and model downloads
