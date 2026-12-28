@@ -15,7 +15,7 @@ struct DictionarySection: View {
         VStack(spacing: 0) {
             HStack {
                 Spacer()
-                Button("Add word", action: actions.addWord).buttonStyle(.borderedProminent).disabled(model.dictionaryIsReadOnly)
+                Button("Add word", action: actions.addWord).prominent().disabled(model.dictionaryIsReadOnly)
             }
             .padding(8)
             Divider()
@@ -260,7 +260,7 @@ private struct OpenRuleRow: View {
                 TextField("written", text: $edit.written, prompt: Text("written")).focused($focus, equals: .written).onSubmit(save)
                     .onExitCommand { edit.close() }
                 Button("Cancel") { edit.close() }
-                Button("Save", action: save).buttonStyle(.borderedProminent)
+                Button("Save", action: save).prominent()
             }
             .labelsHidden()
             .textFieldStyle(.roundedBorder)

@@ -36,6 +36,15 @@ struct NumberMenu: View {
     static func values(_ values: [Int], current: Int) -> [Int] { Set(values + [current]).sorted() }
 }
 
+extension View {
+    /// The main button, in the accent colour; `blue` false while another button is the main one. Never a bare
+    /// `.borderedProminent`: in a window that isn't active macOS 26 takes the accent colour from it but leaves its text
+    /// white, so in light it disappears (2026-12-28). Only the drawing changes, not what is active.
+    @ViewBuilder func prominent(_ blue: Bool = true) -> some View {
+        if blue { buttonStyle(.borderedProminent).environment(\.controlActiveState, .key) } else { self }
+    }
+}
+
 /// A control with the README's one-line hint under it.
 struct Hinted<Content: View>: View {
     let hint: String

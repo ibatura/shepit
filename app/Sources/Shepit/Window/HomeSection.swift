@@ -87,7 +87,7 @@ struct HomeSection: View {
             Spacer()
             if let button = row.button {
                 self.button(button)
-                    .buttonStyle(.borderedProminent)
+                    .prominent()
                     .tint(row.recording ? .red : nil)
             }
         }
