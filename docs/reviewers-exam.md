@@ -38,7 +38,7 @@ On 2026-12-30 each brief was tried as it was and with a proposed change, on the 
 | 2026-12-30 | as it was | 3, 13 | 7 | |
 | 2026-12-30 | with a list of the places where Shepit's bugs have been, and the rule for older problems | 3, 7 | 13 | **not kept:** it gained 7 and lost 13 |
 
-What found 7 was the list's line "**Tests and debug commands:** follow every path, database and `UserDefaults` they use to its end; none may be the author's (`docs/process.md` §8)". It could be tried alone.
+What found 7 was the list's line "**Tests and debug commands:** follow every path, database and `UserDefaults` they use to its end; none may be the author's (`docs/process.md` §8)". Tried alone on 2026-12-30 it found 7, 13 and 3, but these runs don't count: they saw the word "exam" in the branch's commit titles. To be held again before the line goes into the brief.
 
 ### `task-reviewer`
 
@@ -86,5 +86,6 @@ No exam: no mistake of a plan that got past them is on the list.
 ## For the next exam
 
 - **An agent started in the same turn as a message about the exam gets that message too.** Ten runs of 2026-12-30 began so. Of those, the runs on 7, 9 and 13 were held again and the tables have the second result; 11 was missed even with the hint. It matters: with the hint both security briefs found 7 and the new code brief 13, without it none of the three did. Start the runs in a later turn, and look at how a run's record begins.
+- **A run also sees the last commit titles of the folder the session works in**, and the `code-review` skill may review that folder instead of the copy. Put the worktree at `main` (`git switch --detach`) while the runs last.
 - **Old tests of the app can write into the author's data** (7 does), so the copies built only `ShepitCore`.
 - **Not tried yet:** 12, and 13 on `task-reviewer`.
