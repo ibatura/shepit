@@ -131,7 +131,7 @@ Each agent's brief is a file in `.claude/agents/`, with its model, effort and to
   2. **An exam is held** when a brief is new or its rules change, before the change is committed. It isn't held for every branch.
   3. **How:** a copy of the repository in a temporary folder that ends at the change with the bug, with nothing of what came after. The reviewer gets the brief and the diff, as on a real branch, and no hint that a bug is known. For the design reviewer, pictures instead of the diff.
   4. **On what:** the bug the change is for, and two older ones from the same field, so what was gained isn't paid for with what is lost. The old brief gets the same, unless its result is already in the file.
-  5. **The new brief stays** if it finds more and doesn't bring more false findings. Claude writes the result in the file and tells the author in a line; a reviewer is added or removed only on the author's word.
+  5. **The new brief stays** if it finds more and doesn't bring more false findings. Claude writes the result in the reviewer's own section of the file and tells the author in a line; a reviewer is added or removed only on the author's word.
 
 ## 8. Tests and checks
 
