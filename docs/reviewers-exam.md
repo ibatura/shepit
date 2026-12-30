@@ -1,6 +1,6 @@
 # The reviewers' exam
 
-Old changes with a bug that got past the reviews, to try a reviewer's brief on, and what each reviewer found in them. How the exam is held is in `docs/process.md` §7. The results are kept to compare with when a brief or the model changes: an old brief with its result here isn't run again.
+Old changes with a bug that got past the reviews, to try a reviewer's brief on, and what each reviewer found in them. How the exam is held is in `docs/process.md` §7. The results are kept to compare with when a brief changes: an old brief with its result here isn't run again.
 
 ## Bugs that got past
 

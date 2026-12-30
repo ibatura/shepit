@@ -120,9 +120,14 @@ Each agent's brief is a file in `.claude/agents/`, with its model, effort and to
 | `swift-reviewer` | the end of a branch that changes `app/Sources` (§5) | how the Swift behaves on a real Mac: the main actor, run loops, windows, audio, room for the text |
 | `security-reviewer` | the end of a branch that touches the network, files or databases Shepit writes, permissions, logs, or files the user picks (§5) | security and privacy |
 
-- **Every agent spawned for Shepit runs on Sonnet 5.5** at `effort: "high"`. Sonnet 5.5's guidance starts routine agentic coding at `medium` and keeps `high` as the floor where judgement is the work; reviews and critique are. This file is the author's request for these agents and that effort (2026-11-24; the everyday reviewer, 2026-12-18; the Swift and the design reviewer, 2026-12-26).
+- **Every agent spawned for Shepit runs on the newest Sonnet** (`model: "sonnet"`) at `effort: "high"`, as reviews and critique are judgement. This file is the author's request for these agents and that effort (2026-11-24; the everyday reviewer, 2026-12-18; the Swift and the design reviewer, 2026-12-26).
 - **An agent missing from the session's list** (a worktree session reads `.claude/agents/` from the main checkout, which may be on an older commit): a general-purpose agent with `model: "sonnet"` and `effort: "high"`, told to follow that file.
 - **Agents only read and report.** They have no tools for editing files; Bash is for reading, tests and experiments in a temporary folder. They don't commit, push or install. What they find comes back to the main session, which decides and fixes.
+- **Agents don't go online** (the author, 2026-12-30): no `curl`, `gh` or `git fetch`, no download of packages or models. In a fresh copy of the repository `swift build` and `swift test` fetch packages by themselves, so agents run them with the network shut; the packages then come from this Mac's cache. A copy needs `app/Vendor` first, cloned from its checkout (`cp -Rc`). What can't be tried this way, the agent says.
+
+  ```bash
+  sandbox-exec -p '(version 1)(allow default)(deny network*)' swift test --disable-sandbox --package-path app --filter <suite>
+  ```
 - **Each finding:** `file:line` (or the plan's task), what is wrong, a concrete case where it goes wrong, how sure the agent is, and a fix. Most severe first; nothing about style unless the brief asks.
 - **The rules every review checks** are in `CLAUDE.md`: all local, no iCloud defaults, the author's `settings.json` untouched, call content confidential.
 - **What Claude tells the agent** when it spawns it: the spec, the plan, the diff or files to read, and the plan's review focus.
