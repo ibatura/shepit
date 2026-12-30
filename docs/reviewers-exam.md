@@ -44,8 +44,10 @@ What found 7 was the list's line "**Tests and debug commands:** follow every pat
 
 | Date | Brief | Found | Missed | Beside it |
 |---|---|---|---|---|
-| 2026-12-30 | as it was | 9 | 10, 11 | also a manual check that still quoted the old text |
-| 2026-12-30 | its duties as a list, with callers, the other ways there and edges named, and the rule for older problems | 9 | 10, 11 | **not kept:** found no more |
+| 2026-12-30 | as it was | 9 | 11 | also a manual check that still quoted the old text |
+| 2026-12-30 | its duties as a list, with callers, the other ways there and edges named, and the rule for older problems | 9 | 11 | **not kept:** found no more |
+
+Both were tried on 10 too and called it right, as the spec of its time did.
 
 ### `everyday-reviewer`
 
@@ -83,6 +85,6 @@ No exam: no mistake of a plan that got past them is on the list.
 
 ## For the next exam
 
-- **An agent started in the same turn as a message about the exam gets that message too.** Ten runs of 2026-12-30 began so. Of those, the runs on 7, 9 and 13 were held again and the tables have the second result; 10 and 11 were missed even with the hint. It matters: with the hint both security briefs found 7 and the new code brief 13, without it none of the three did. Start the runs in a later turn, and look at how a run's record begins.
+- **An agent started in the same turn as a message about the exam gets that message too.** Ten runs of 2026-12-30 began so. Of those, the runs on 7, 9 and 13 were held again and the tables have the second result; 11 was missed even with the hint. It matters: with the hint both security briefs found 7 and the new code brief 13, without it none of the three did. Start the runs in a later turn, and look at how a run's record begins.
 - **Old tests of the app can write into the author's data** (7 does), so the copies built only `ShepitCore`.
 - **Not tried yet:** 12, and 13 on `task-reviewer`.
