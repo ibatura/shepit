@@ -72,7 +72,7 @@ final class SettingsModel {
             case .dictation: ["language", "microphone", "maxRecordingSeconds", "stylePrompt", "refocusOriginalApp", "restoreClipboard",
                               "overlay", "livePreview", "overlayStyle"]
             case .meetings: ["callOffer", "callOfferSeconds", "callAutoStart", "callAutoStartSeconds", "callAutoStopSeconds", "callApps", "callModes",
-                             "callLanguages", "callRules", "meetingsFolder", "meetingFileName", "meetingAskTitle", "meetingMyName", "meetingLanguage",
+                             "callLanguages", "callBrowsers", "callRules", "meetingsFolder", "meetingFileName", "meetingAskTitle", "meetingMyName", "meetingLanguage",
                              "languageForEachMeeting", "meetingDictionary", "meetingLineTime", "meetingBlocksDictation"]
             case .engines: ["engines", "idleUnloadMinutes"]
             case .historyPrivacy: ["saveHistory", "historyDays", "historyMenuItems", "failedAudioHours", "collectStats", "typingSpeedWpm", "databasesFolder"]

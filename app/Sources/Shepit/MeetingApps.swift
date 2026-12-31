@@ -1,4 +1,5 @@
 import AppKit
+import os
 import ShepitCore
 
 /// Meeting apps seen through Accessibility (which Shepit already has for pasting): window and tab titles of
@@ -30,6 +31,9 @@ enum MeetingApps {
     /// read (end-of-branch security review, 2026-12-18).
     static let bundles = [MeetingTitle.slack: CallSource.slackBundle]
 
+    /// `Settings.browsersOn`, as `AppHost` last read them; none before that. Any other browser's windows are left alone.
+    static let browsersOn = OSAllocatedUnfairLock(initialState: Set<String>())
+
     /// The name a call app's windows go by; nil for Meet, whose calls are in browsers.
     private static func name(of app: CallApp) -> String? {
         switch app {
@@ -42,13 +46,15 @@ enum MeetingApps {
 
     /// The running meeting apps and browsers, or only those of `only`; `browser`: only the one with that bundle ID.
     private static func apps(only: CallApp? = nil, browser wanted: String? = nil) -> [(app: NSRunningApplication, name: String, browser: Browser?)] {
-        let names = CallApp.allCases.filter { only == nil || $0 == only }.compactMap(name(of:))
+        let names = CallApp.allCases.filter { only == nil || $0 == only }.compactMap(name(of:)), browsers = browsersOn.withLock { $0 }
         return NSWorkspace.shared.runningApplications.compactMap { app in
             // Regular apps only: helper processes ("Google Chrome Helper (Renderer)", dozens of them) have no
             // windows and each one could hold the lookup for the whole AX timeout — that made Start take 6–8 s.
             guard app.activationPolicy == .regular else { return nil }
-            if let browser = Browser.supported.first(where: { $0.bundleID == app.bundleIdentifier }) {
-                return (only ?? .meet) == .meet && (wanted ?? browser.bundleID) == browser.bundleID ? (app, browser.name, browser) : nil
+            if let id = app.bundleIdentifier, browsers.contains(id) {
+                guard (only ?? .meet) == .meet, (wanted ?? id) == id else { return nil }
+                let browser = Browser.supported.first { $0.bundleID == id } ?? Browser(bundleID: id, name: app.localizedName ?? id)
+                return (app, browser.name, browser)
             }
             guard let name = app.bundleIdentifier.flatMap({ byBundle[$0] }) ?? app.localizedName,
                   let match = names.first(where: { name.hasPrefix($0) }),
@@ -232,16 +238,21 @@ final class MuteButton: MuteControl, @unchecked Sendable {
         return nil
     }
 
-    var muted: Bool? { Self.label(element).flatMap { MeetingTitle.micMuted(byLabel: $0) } }
+    /// Its browser was switched off: nothing of it is read, as if its window had closed.
+    private var off: Bool { browser.map { browser in !MeetingApps.browsersOn.withLock { $0.contains(browser.bundleID) } } ?? false }
 
-    var windowTitle: String { MeetingApps.string(window, kAXTitleAttribute) }
+    var muted: Bool? { off ? nil : Self.label(element).flatMap { MeetingTitle.micMuted(byLabel: $0) } }
+
+    var windowTitle: String { off ? "" : MeetingApps.string(window, kAXTitleAttribute) }
 
     var windowClosed: Bool {
+        if off { return true }
         var value: CFTypeRef?
         return AXUIElementCopyAttributeValue(window, kAXTitleAttribute as CFString, &value) == .invalidUIElement
     }
 
     var tabs: [String]? {
+        if off { return nil }
         let found = MeetingApps.tabs(window, until: Date().addingTimeInterval(1))
         return found.all ? found.titles : nil
     }
@@ -281,7 +292,7 @@ final class MuteWatch: @unchecked Sendable {
     }
 
     /// The browser of the call as it is now.
-    func look(in browser: String?) { queue.async { self.browser = browser } }
+    func look(in browser: String) { queue.async { self.browser = browser } }
 
     func callEnded() { queue.async { self.tell(self.follow.callEnded()) } }
 

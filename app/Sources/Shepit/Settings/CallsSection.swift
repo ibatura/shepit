@@ -270,6 +270,21 @@ extension SettingsModel {
         })
     }
 
+    /// Whether a browser's Google Meet calls count. A supported one is in the file only while it is off.
+    func setBrowser(_ id: String, _ on: Bool) {
+        let supported = Browser.supported.contains { $0.bundleID == id }
+        editBrowsers { $0[id] = on && supported ? nil : on }
+    }
+
+    /// An added one, off the list.
+    func removeBrowser(_ id: String) { editBrowsers { $0[id] = nil } }
+
+    private func editBrowsers(_ change: (inout [String: Bool]) -> Void) {
+        var browsers = settings.callBrowsers
+        change(&browsers)
+        if browsers.isEmpty { remove("callBrowsers") } else { set("callBrowsers", browsers) }
+    }
+
     /// One app's language; nil (Main language) takes the app out of `callLanguages`.
     func setCallLanguage(_ app: CallApp, _ language: String?) {
         var languages = settings.callLanguages

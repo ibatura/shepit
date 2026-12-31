@@ -46,8 +46,10 @@ public struct Browser: Hashable, Sendable {
 }
 
 extension Settings {
-    /// The bundle IDs of the browsers whose Google Meet calls count.
-    public var browsersOn: Set<String> { Set(Browser.supported.map(\.bundleID)) }
+    /// The bundle IDs of the browsers whose Google Meet calls count; no other's windows are read.
+    public var browsersOn: Set<String> {
+        Set(Browser.supported.map(\.bundleID)).union(callBrowsers.keys).filter { callBrowsers[$0] != false }
+    }
 
     /// Whether a holder of the microphone can be a call at all: any app can hold it, and only some are browsers.
     public func canBeCall(_ source: CallSource) -> Bool { source.browser.map(browsersOn.contains) ?? true }

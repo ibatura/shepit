@@ -94,8 +94,6 @@ final class AppHost: ControllerHost {
     func start() {
         try? FileManager.default.createDirectory(at: Paths.configDir, withIntermediateDirectories: true)
         try? OwnerOnly.folder(Paths.dataDir, tighten: true) // Shepit's own: the owner's only (meeting page design §7)
-        // Teams and Chrome build their accessibility tree only when asked, and slowly: ask early (MeetingApps).
-        DispatchQueue.global(qos: .utility).async { MeetingApps.keepAccessibilityBuilt() }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: nil) { _ in
             DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 5) { MeetingApps.keepAccessibilityBuilt() }
         }
@@ -151,6 +149,12 @@ final class AppHost: ControllerHost {
         if initial || before?.hotkey != after.hotkey || before?.addWordHotkey != after.addWordHotkey || before?.cancelKey != after.cancelKey
             || before?.meetingHotkey != after.meetingHotkey {
             hotkeys.apply(after)
+        }
+        if initial || before?.browsersOn != after.browsersOn {
+            MeetingApps.browsersOn.withLock { $0 = after.browsersOn }
+            // Teams and Chrome build their accessibility tree only when asked, and slowly: ask early (MeetingApps).
+            DispatchQueue.global(qos: .utility).async { MeetingApps.keepAccessibilityBuilt() }
+            if !initial { callEvent(.tick) } // one that holds the microphone already is looked at, or its panel goes
         }
         if initial || before?.engines != after.engines || before?.idleUnloadMinutes != after.idleUnloadMinutes {
             let engines = after.engines

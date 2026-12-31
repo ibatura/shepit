@@ -143,6 +143,9 @@ private let settingFields: [(String, Field<Settings>)] = [
     ("callLanguages", field(\.callLanguages, "must be an object from an app (\(Settings.callAppNames.joined(separator: ", "))) to uk, en or auto") {
         Settings.callLanguages(file: $0)
     }),
+    ("callBrowsers", field(\.callBrowsers, "must be an object from a browser's bundle ID to true or false") {
+        ($0 as? [String: Any]).flatMap { $0.values.allSatisfy(isBoolean) ? $0 as? [String: Bool] : nil } // 1 and 0 would pass for them
+    }),
     ("callRules", field(\.callRules, "must be a list of rules, each with app (\(Settings.callAppNames.joined(separator: ", "))), match (contains, is), text and then (auto, offer, off), and optionally language (uk, en, auto)") {
         Settings.callRules(file: $0)
     }),

@@ -347,6 +347,50 @@ struct CallOfferTwoCallsTests {
         #expect(m.log.isEmpty && m.panel == nil)
     }
 
+    /// Off means never read (Meet in other browsers design §8): not even a transcript that runs has a look at it.
+    @Test(arguments: [false, true]) func aBrowserThatIsOffIsNeverLookedAt(records: Bool) {
+        var m = Machine()
+        m.settings.callBrowsers = [firefox: false]
+        if records { m.send(.sessionStarted(byPanel: false), at: 0) }
+        m.send(.took(.checked(.meet, browser: firefox), pid: 2), at: 1)
+        #expect(m.looksThatSeeNothing(2...30) == [:])
+        m.send(.released(pid: 2), at: 31)
+        m.send(.tick, at: 35)
+        #expect(m.log.isEmpty && m.panel == nil)
+    }
+
+    /// Switched on, or a new one added, while it holds the microphone.
+    @Test(arguments: ["org.mozilla.firefox", "com.example.browser"]) func aBrowserSwitchedOnDuringItsCallIsLookedAt(id: String) {
+        var m = Machine()
+        m.settings.callBrowsers = [firefox: false]
+        m.send(.took(.checked(.meet, browser: id), pid: 2), at: 0)
+        #expect(m.looksThatSeeNothing(1...30) == [:])
+        m.settings.callBrowsers = [id: true]
+        #expect(m.send(.tick, at: 30.5) == [.lookFor(.meet, browser: id)])
+        #expect(m.send(.found(.meet, true, browser: id), at: 31) == [.lookForName])
+        #expect(m.panel == .offer(title: "Google Meet call", app: .meet, hidesIn: 15))
+    }
+
+    /// Switched off during its call: the panel goes, and a transcript goes on by itself.
+    @Test(arguments: [false, true]) func aBrowserSwitchedOffDuringItsCall(records: Bool) {
+        var m = Machine()
+        m.send(.took(.checked(.meet, browser: firefox), pid: 2), at: 0)
+        m.send(.tick, at: 3)
+        m.send(.found(.meet, true, browser: firefox), at: 3.2)
+        if records {
+            m.send(.pressedMain, at: 4)
+            m.send(.sessionStarted(byPanel: true), at: 4.2)
+        }
+        m.log = []
+        m.settings.callBrowsers = [firefox: false]
+        #expect(m.send(.tick, at: 5) == (records ? [] : [.record(.hidden, app: .meet)]))
+        #expect(m.panel == nil && m.offer.current == nil && !m.offer.needsTick)
+        m.log = []
+        m.send(.released(pid: 2), at: 10)
+        for second in 11...60 { m.send(.tick, at: Double(second)) }
+        #expect(m.log.isEmpty && m.panel == nil)
+    }
+
     private struct Seeded: RandomNumberGenerator {
         var state: UInt64
         mutating func next() -> UInt64 { // splitmix64

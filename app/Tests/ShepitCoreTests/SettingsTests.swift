@@ -346,6 +346,8 @@ struct SettingsTests {
         (#"{"languageForEachMeeting": "yes"}"#, #""languageForEachMeeting" must be a boolean"#),
         (#"{"callLanguages": {"Meet": "de"}}"#, #""callLanguages" must be an object from an app (Teams, Zoom, Meet, Slack) to uk, en or auto"#),
         (#"{"callLanguages": {"Skype": "uk"}}"#, #""callLanguages" must be an object from an app (Teams, Zoom, Meet, Slack) to uk, en or auto"#),
+        (#"{"callBrowsers": ["com.apple.Safari"]}"#, #""callBrowsers" must be an object from a browser's bundle ID to true or false"#),
+        (#"{"callBrowsers": {"com.apple.Safari": 0}}"#, #""callBrowsers" must be an object from a browser's bundle ID to true or false"#),
         (#"{"callLanguages": "uk"}"#, #""callLanguages" must be an object from an app (Teams, Zoom, Meet, Slack) to uk, en or auto"#),
         (#"{"callRules": [{"app": "Teams", "match": "contains", "text": "Sync", "then": "auto", "language": "de"}]}"#,
          #""callRules" must be a list of rules, each with app (Teams, Zoom, Meet, Slack), match (contains, is), text and then (auto, offer, off), and optionally language (uk, en, auto)"#),

@@ -2,6 +2,15 @@ import Testing
 @testable import ShepitCore
 
 struct BrowsersTests {
+    @Test func theBrowsersThatAreOn() {
+        let supported = Set(Browser.supported.map(\.bundleID))
+        #expect(supported.count == 9)
+        func on(_ file: [String: Any]) -> Set<String>? { validateSettings(file).0?.browsersOn }
+        #expect(on([:]) == supported && on(["callBrowsers": [String: Bool]()]) == supported)
+        #expect(on(["callBrowsers": ["com.apple.Safari": false, "com.google.Chrome.beta": true, "com.example.browser": false]])
+            == supported.subtracting(["com.apple.Safari"]).union(["com.google.Chrome.beta"]))
+    }
+
     /// The holders' paths as on the calls of 2026-12-31.
     @Test func theAppAProgramIsInIsTheOutermost() {
         func helper(_ app: String, _ name: String) -> String {

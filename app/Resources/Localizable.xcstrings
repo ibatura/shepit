@@ -5913,22 +5913,22 @@
         }
       }
     },
-    "Press keys… (click to stop)" : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Натисніть клавіші… (клацніть, щоб зупинити)"
-          }
-        }
-      }
-    },
     "Press keys… (Esc to cancel)" : {
       "localizations" : {
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Натисніть клавіші… (Esc — скасувати)"
+          }
+        }
+      }
+    },
+    "Press keys… (click to stop)" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Натисніть клавіші… (клацніть, щоб зупинити)"
           }
         }
       }
@@ -9293,6 +9293,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "має бути обʼєктом"
+          }
+        }
+      }
+    },
+    "must be an object from a browser's bundle ID to true or false" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "має бути обʼєктом, де bundle ID браузера відповідає true чи false"
           }
         }
       }
