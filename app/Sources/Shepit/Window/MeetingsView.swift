@@ -476,11 +476,11 @@ private struct UndetectedBox: View {
                         Button("Delete audio") { model.deleteAudio(meeting) }
                         if model.canDetect {
                             Button("Detect again") { Task { await model.detectAgain(meeting.id) } }
-                                .buttonStyle(.borderedProminent)
+                                .prominent()
                                 .disabled(model.live != nil || model.detecting != nil)
                                 .help(model.live == nil ? "Tries speaker detection on the call's audio again" : "Waits until the running transcript is ready")
                         } else {
-                            Button("Download the model…") { actions.perform(.openModels) }.buttonStyle(.borderedProminent)
+                            Button("Download the model…") { actions.perform(.openModels) }.prominent()
                         }
                     }
                 }
@@ -723,7 +723,7 @@ private struct RunningMeeting: View {
                 Text(MeetingPage.title(live.title, live.app?.rawValue)).font(.title2).fontWeight(.semibold)
                 Spacer()
                 switch live.state {
-                case .recording: Button("Stop", action: stop).buttonStyle(.borderedProminent).tint(.red)
+                case .recording: Button("Stop", action: stop).prominent().tint(.red)
                 case .finishing(let left): Text("Finishing (\(left) left)").foregroundStyle(.secondary)
                 case .detectingSpeakers: Text("Detecting speakers…").foregroundStyle(.secondary)
                 case .idle, .done, .interrupted: EmptyView()
