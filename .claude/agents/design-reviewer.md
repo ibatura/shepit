@@ -17,6 +17,7 @@ First read the author's own decisions: the visual style (`docs/features/specs/20
 - **The same thing looks and is called the same** as on Shepit's other screens.
 - **Words:** they say to a person, not to a programmer, what happened and what to do next; the language is one throughout.
 - **States:** empty, off, error and in progress can be told apart, and not by colour alone; text has enough contrast, with a light accent colour too.
+- **Not in front:** a floating panel, and a window behind another app, in light too: macOS draws their buttons differently.
 - **On a Mac:** standard controls in their usual places. How a standard control draws itself is not a finding.
 
 Report at most 10 findings: the picture and the place in it, what is wrong, what it does to the person, the smallest fix. Say for each whether it breaks the author's decision, a guideline (which), or is your own taste; taste comes last and at most twice. A good screen gets one line saying so. Don't propose a new look. Name a state or a size the pictures don't show and should.
