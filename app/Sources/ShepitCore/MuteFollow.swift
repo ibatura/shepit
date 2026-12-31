@@ -61,6 +61,7 @@ public struct MuteFollow<Control: MuteControl> {
         }
         if let browser = control.browser {
             let title = browser.page(control.windowTitle)
+            if title.isEmpty, behind, !control.windowClosed { return [] } // too busy to answer
             if !title.isEmpty, MeetingTitle.meet(title) == nil {
                 if !behind { (behind, steps, looks) = (true, 0, 0) }
                 misses = 0
@@ -76,9 +77,9 @@ public struct MuteFollow<Control: MuteControl> {
         misses += 1
         guard misses >= 6 else { return tell(muted ?? false) }
         if let page { // the small window is gone, and the tab may still be behind
-            _ = follow(page)
+            let events = follow(page)
             behind = true
-            return []
+            return events
         }
         let closed = beforeJoining && control.windowClosed
         self.control = nil

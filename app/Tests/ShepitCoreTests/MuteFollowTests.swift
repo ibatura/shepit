@@ -228,6 +228,36 @@ struct MuteBehindATabTests {
         #expect(over.callEnded() == [.muted(false)])
     }
 
+    /// Unmuted in the page while the small window goes and the look doesn't find the page's button yet.
+    @Test func thePagesButtonReadsAgainAfterTheSmallWindow() {
+        var (button, follow) = behind()
+        let small = Control(true, in: "Meet - Weekly sync", browser: safari)
+        screen.control = small
+        _ = follow.steps(6)
+        small.close()
+        screen.control = nil
+        (button.muted, button.windowTitle) = (false, "Meet - Weekly sync")
+        #expect(follow.steps(7) == [.muted(false)])
+    }
+
+    @Test func theCallEndedWhileTheSmallWindowIsFollowed() {
+        var (_, follow) = behind()
+        let small = Control(true, in: "Meet - Weekly sync", browser: safari)
+        screen.control = small
+        _ = follow.steps(6)
+        #expect(follow.callEnded() == [])
+        small.close()
+        screen.control = nil
+        #expect(follow.steps(6) == [.muted(false)])
+    }
+
+    @Test func aTitleThatCantBeReadChangesNothing() {
+        var (button, follow) = behind()
+        #expect(follow.steps(3) == [])
+        button.windowTitle = ""
+        #expect(follow.steps(20) == [])
+    }
+
     @Test func backWithoutAButtonIsNotMuted() {
         var (button, follow) = behind()
         _ = follow.steps(100)
