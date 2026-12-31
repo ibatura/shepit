@@ -42,7 +42,7 @@ extension AppHost {
         // A name found after its call is gone, or after another took its place, must not land on that one.
         let current = callOffer.current
         if current?.app != callNameApp || current?.browser != callNameBrowser { callNameLookup?.cancel() }
-        if let current { meetingMute?.look(in: current.browser) } // joined again in another browser, the transcript goes on
+        if let browser = current?.browser { meetingMute?.look(in: browser) } // joined again in another browser, the transcript goes on
         if case .ended = callOffer.panel { meetingMute?.callEnded() }
         // The timer runs only while time alone can change something.
         if callOffer.needsTick {
