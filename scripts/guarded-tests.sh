@@ -32,7 +32,7 @@ left="$(cd "$T/home" && find .local/share/dictation .config/dictation -mindepth 
 Give the test a temporary folder (docs/process.md §8). What it wrote, in the home folder:
 $left"
 # Killed, the tests stop without a word; a crash says its signal.
-if grep -q "Test run started" "$T/out" && ! grep -qE "Test run with|unexpected signal" "$T/out"; then
+if grep -q "Test Suite" "$T/out" && ! grep -qE "Test run with|unexpected signal" "$T/out"; then
   fail "the tests broke off without a word, as they do when the guard on the author's own data kills them: a test tried to
 write into the author's ~/.local/share/dictation or ~/.config/dictation, or among the downloaded models (docs/process.md §8). Nothing there changed."
 fi
