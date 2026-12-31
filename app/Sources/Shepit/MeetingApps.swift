@@ -51,15 +51,13 @@ enum MeetingApps {
             // Regular apps only: helper processes ("Google Chrome Helper (Renderer)", dozens of them) have no
             // windows and each one could hold the lookup for the whole AX timeout — that made Start take 6–8 s.
             guard app.activationPolicy == .regular else { return nil }
-            if let id = app.bundleIdentifier, browsers.contains(id) {
-                guard (only ?? .meet) == .meet, (wanted ?? id) == id else { return nil }
-                let browser = Browser.supported.first { $0.bundleID == id } ?? Browser(bundleID: id, name: app.localizedName ?? id)
-                return (app, browser.name, browser)
-            }
-            guard let name = app.bundleIdentifier.flatMap({ byBundle[$0] }) ?? app.localizedName,
-                  let match = names.first(where: { name.hasPrefix($0) }),
-                  bundles[match].map({ app.bundleIdentifier?.hasPrefix($0) == true }) ?? true else { return nil }
-            return (app, name, nil)
+            // Before the browsers: a call app put among them by hand is still that app.
+            if let name = app.bundleIdentifier.flatMap({ byBundle[$0] }) ?? app.localizedName,
+               let match = names.first(where: { name.hasPrefix($0) }),
+               bundles[match].map({ app.bundleIdentifier?.hasPrefix($0) == true }) ?? true { return (app, name, nil) }
+            guard let id = app.bundleIdentifier, browsers.contains(id), (only ?? .meet) == .meet, (wanted ?? id) == id else { return nil }
+            let browser = Browser.supported.first { $0.bundleID == id } ?? Browser(bundleID: id, name: app.localizedName ?? id)
+            return (app, browser.name, browser)
         }
     }
 
@@ -87,7 +85,8 @@ enum MeetingApps {
     /// Titles of windows and browser tabs, and the mute button of a call (Teams, Zoom, Slack, or a Meet tab), within
     /// `limit`. `only`: the windows of that call app alone, so another app's windows don't use up the time (Slack calls
     /// design §4.2); nil when the app isn't known, as at Start by hand. `browser`: of the browsers only that one, by its
-    /// bundle ID.
+    /// bundle ID. The page of a window showing Meet, and the call's controls, have a second each of their own beside
+    /// `limit`: the tabs of many windows took it all, and a button not found reads as "not muted".
     static func scan(limit: TimeInterval, depth: Depth = .name, only: CallApp? = nil, browser: String? = nil) -> Scan {
         let deadline = Date().addingTimeInterval(limit)
         var scan = Scan()
@@ -102,16 +101,20 @@ enum MeetingApps {
                 continue
             }
             for window in list {
+                AXUIElementSetMessagingTimeout(window, 0.3)
                 let title = string(window, kAXTitleAttribute)
                 guard !title.isEmpty else { continue }
                 let index = scan.windows.count
                 windows[index] = (window, browser)
                 if let browser {
-                    let shown = MeetingTitle.Window(page: browser.page(title), of: browser), found = tabs(window, until: deadline)
-                    scan.windows += [shown] + found.titles.filter { $0 != shown.title }.map { MeetingTitle.Window(page: $0, of: browser) }
+                    let shown = MeetingTitle.Window(page: browser.page(title), of: browser), showsMeet = MeetingTitle.detect([shown]).app == .meet
+                    scan.windows.append(shown)
+                    guard showsMeet || depth != .mute else { continue } // the tabs don't matter to the mute button
+                    let found = tabs(window, until: showsMeet ? Date().addingTimeInterval(1) : deadline)
+                    scan.windows += found.titles.filter { $0 != shown.title }.map { MeetingTitle.Window(page: $0, of: browser) }
                     // Only a window showing Meet has the call controls in its tree (background tabs don't), and only its page
                     // has Meet's: Safari's toolbar has a "Mute microphone" of its own (2026-12-31).
-                    if MeetingTitle.detect([shown]).app == .meet { callRoots += found.pages.map { ($0, index) } }
+                    if showsMeet { callRoots += found.pages.map { ($0, index) } }
                 } else {
                     scan.windows.append(MeetingTitle.Window(app: name, title: title))
                     callRoots.append((window, index))
@@ -130,8 +133,9 @@ enum MeetingApps {
         // One breadth-first walk over all call windows together: a chat window walked first must not use up the time.
         // A Meet page is walked on past its mute button, for the meeting name in its bottom bar.
         var queue = callRoots
+        let controlsDeadline = max(deadline, Date().addingTimeInterval(1))
         let meetWindows = depth == .name ? Set(callRoots.map(\.window).filter { scan.windows[$0].browser }) : []
-        while !queue.isEmpty, scan.visited < 20_000, Date() < deadline {
+        while !queue.isEmpty, scan.visited < 20_000, Date() < controlsDeadline {
             let (element, window) = queue.removeFirst()
             AXUIElementSetMessagingTimeout(element, 0.3)
             scan.visited += 1
@@ -192,11 +196,12 @@ enum MeetingApps {
             if AXUIElementCopyAttributeValue(element, name as CFString, &value) == .cannotComplete { answered = false }
             return value
         }
-        while !queue.isEmpty, visited < 600, Date() < deadline {
+        while !queue.isEmpty, visited < (pages.isEmpty ? 5000 : 600), Date() < deadline { // a sidebar's rows can come before the page
             let (element, group) = queue.removeFirst()
             visited += 1
             for child in read(element, kAXChildrenAttribute) as? [AXUIElement] ?? [] {
                 guard Date() < deadline else { return (titles, pages, false) }
+                AXUIElementSetMessagingTimeout(child, 0.3) // it holds for this element alone; macOS's own is 6 s
                 let tab = read(child, kAXSubroleAttribute) as? String == "AXTabButton"
                 if tab || group {
                     if let title = read(child, kAXTitleAttribute) as? String, !title.isEmpty { titles.append(title) }

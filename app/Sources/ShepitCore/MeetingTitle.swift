@@ -118,7 +118,7 @@ public enum MeetingTitle {
 
     /// A page's title: "Meet - Weekly sync" → "Weekly sync"; a meeting code ("abc-defg-hij") → "" (Meet, no name); not a
     /// call's → nil, and "Google Meet" is the home page's. Chrome during a call (2026-11-06):
-    /// `Meet: "qbu-gkgc-bjh" – Camera and microphone recording`.
+    /// `Meet: "abc-defg-hij" – Camera and microphone recording`.
     static func meet(_ title: String) -> String? {
         var text = title
         while let mark = text.firstMatch(of: chromeMarks) { text = String(text[..<mark.range.lowerBound]) }

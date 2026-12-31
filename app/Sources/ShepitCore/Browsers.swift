@@ -28,10 +28,13 @@ public struct Browser: Hashable, Sendable {
         Browser(bundleID: "org.chromium.Chromium", name: "Chromium"),
     ]
 
+    private static let firefoxPrivate = " — Private Browsing"
+
     /// The page's title in a window's: "Weekly sync - Google Chrome - Work" → "Weekly sync". What the browser adds is its
     /// last mention, at the end or before the profile or "(Incognito)": a page's title can have the name in it too.
     public func page(_ windowTitle: String) -> String {
-        guard inTitles else { return windowTitle }
+        // shortcut: Firefox's private windows, in English only; another language's words come once its window is seen.
+        guard inTitles else { return windowTitle.hasSuffix(Self.firefoxPrivate) ? String(windowTitle.dropLast(Self.firefoxPrivate.count)) : windowTitle }
         let added = [" - ", " – ", " — "].compactMap { windowTitle.range(of: $0 + name, options: .backwards) }
             .filter { windowTitle[$0.upperBound...].wholeMatch(of: /\s*|\s+[-–—(].*/) != nil }
             .max { $0.lowerBound < $1.lowerBound }

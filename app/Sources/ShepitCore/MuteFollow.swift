@@ -20,7 +20,7 @@ public enum MuteEvent: Equatable, Sendable {
 }
 
 /// Follows a call's mute control, a step twice a second (`MuteWatch`). Without one it looks for it every 3 s for a minute,
-/// then every 30 s. One that hasn't read for 3 s is gone (call ended): it says "not muted" and looks again. One on Meet's
+/// then every 30 s; for as long as Meet's tab is behind another one, every 3 s. One that hasn't read for 3 s is gone (call ended): it says "not muted" and looks again. One on Meet's
 /// page behind another tab isn't gone: the last state stays (Meet in other browsers design §7).
 public struct MuteFollow<Control: MuteControl> {
     /// A look at the windows of the call's app; nil: of every meeting app.
@@ -49,7 +49,12 @@ public struct MuteFollow<Control: MuteControl> {
     public mutating func step() -> [MuteEvent] {
         steps += 1
         guard let control else {
-            if timeToLook { self.control = look(app).control }
+            if timeToLook {
+                let found = look(app)
+                self.control = found.control
+                // Meet's tab is behind another one: its button is there as soon as the tab is back, so the looks stay close.
+                if app == .meet, found.control == nil, MeetingTitle.detect(found.windows).app != .meet { looks = 0 }
+            }
             return []
         }
         if let now = control.muted {

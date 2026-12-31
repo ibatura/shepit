@@ -371,19 +371,37 @@ struct CallOfferTwoCallsTests {
         #expect(m.panel == .offer(title: "Google Meet call", app: .meet, hidesIn: 15))
     }
 
-    /// Switched off during its call: the panel goes, and a transcript goes on by itself.
-    @Test(arguments: [false, true]) func aBrowserSwitchedOffDuringItsCall(records: Bool) {
+    /// Switched off during its call while a transcript runs: nothing is looked at, but the call's end, which only the
+    /// microphone tells, still ends the transcript. Once that is over the browser is off like any other.
+    @Test func aBrowserSwitchedOffDuringItsTranscript() {
         var m = Machine()
         m.send(.took(.checked(.meet, browser: firefox), pid: 2), at: 0)
         m.send(.tick, at: 3)
         m.send(.found(.meet, true, browser: firefox), at: 3.2)
-        if records {
-            m.send(.pressedMain, at: 4)
-            m.send(.sessionStarted(byPanel: true), at: 4.2)
-        }
+        m.send(.pressedMain, at: 4)
+        m.send(.sessionStarted(byPanel: true), at: 4.2)
+        m.settings.callBrowsers = [firefox: false]
+        #expect(m.looksThatSeeNothing(5...30) == [:] && m.panel == nil)
+        m.log = []
+        m.send(.released(pid: 2), at: 31)
+        m.send(.tick, at: 34)
+        guard case .ended = m.panel else { Issue.record("no Call ended: \(String(describing: m.panel))"); return }
+        for second in 35...45 { m.send(.tick, at: Double(second)) }
+        #expect(m.log == [.stop])
+        m.send(.sessionFinished(entries: 1, detail: "", problem: nil), at: 46)
+        m.send(.took(.checked(.meet, browser: firefox), pid: 2), at: 60)
+        #expect(m.looksThatSeeNothing(61...90) == [:] && m.offer.current == nil)
+    }
+
+    /// Switched off during its call with no transcript: the panel goes, and nothing comes of the call's end.
+    @Test func aBrowserSwitchedOffDuringItsCall() {
+        var m = Machine()
+        m.send(.took(.checked(.meet, browser: firefox), pid: 2), at: 0)
+        m.send(.tick, at: 3)
+        m.send(.found(.meet, true, browser: firefox), at: 3.2)
         m.log = []
         m.settings.callBrowsers = [firefox: false]
-        #expect(m.send(.tick, at: 5) == (records ? [] : [.record(.hidden, app: .meet)]))
+        #expect(m.send(.tick, at: 5) == [.record(.hidden, app: .meet)])
         #expect(m.panel == nil && m.offer.current == nil && !m.offer.needsTick)
         m.log = []
         m.send(.released(pid: 2), at: 10)

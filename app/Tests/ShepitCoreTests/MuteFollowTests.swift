@@ -258,6 +258,20 @@ struct MuteBehindATabTests {
         #expect(follow.steps(20) == [])
     }
 
+    /// The transcript began with Meet's tab behind another one: no button was seen yet. The looks stay close until the tab is
+    /// in front, then get rarer as for any call without one.
+    @Test func behindFromTheStartTheLooksStayClose() {
+        let screen = Screen(), firefox = Browser.supported.first { $0.name == "Firefox" }!
+        var follow = screen.follow(nil, app: .meet)
+        screen.windows = [.init(page: "Inbox", of: firefox)]
+        #expect(follow.steps(1200) == [] && screen.looks.count == 200) // ten minutes, every 3 s
+        screen.windows = [.init(page: "Meet - Weekly sync", of: firefox)]
+        screen.looks = []
+        #expect(follow.steps(240) == [] && (20...22).contains(screen.looks.count))
+        screen.control = Control(true, in: "Meet - Weekly sync", browser: firefox)
+        #expect(follow.steps(61) == [.muted(true)])
+    }
+
     @Test func backWithoutAButtonIsNotMuted() {
         var (button, follow) = behind()
         _ = follow.steps(100)

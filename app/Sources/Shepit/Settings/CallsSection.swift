@@ -108,7 +108,10 @@ private struct AppRow: View {
             row(settings, mode, browsers: open || mode == .off ? "" : browsers.map { BrowserTile.hint($0.tiles) } ?? "")
             if open, let browsers { BrowserTiles(tiles: browsers.tiles, others: browsers.others, model: model) }
         }
-        .onAppear { if app == .meet { installed = InstalledBrowsers.read() } }
+        .task(id: open) {
+            guard app == .meet, open || installed == nil else { return }
+            installed = await InstalledBrowsers.read(added: Array(settings.callBrowsers.keys), others: open)
+        }
     }
 
     private func row(_ settings: ShepitCore.Settings, _ mode: CallMode, browsers: String) -> some View {
@@ -184,7 +187,7 @@ private struct BrowserTiles: View {
                 HStack(spacing: 6) {
                     ForEach(all[start..<min(start + count, all.count)], id: \.?.browser.bundleID) { tile in // a press keeps the focus
                         Group { if let tile { browser(tile) } else { add } }
-                            .frame(minWidth: 150, maxWidth: .infinity) // "Google Chrome Canary" fits
+                            .frame(minWidth: 162, maxWidth: .infinity) // "Google Chrome Canary" fits
                     }
                 }
             }
@@ -235,16 +238,21 @@ private extension View {
     func tile() -> some View { lineLimit(1).padding(.horizontal, 10).padding(.vertical, 5).frame(maxWidth: .infinity).contentShape(.rect) }
 }
 
-/// The installed apps that open web pages, by macOS's own list, and the supported browsers.
+/// The installed ones of the supported browsers and of `added`; `others`: also every app that opens web pages, by macOS's
+/// own list. The apps are read off the main thread, and the others' only for the open row: one can be on a disk that is slow
+/// to answer, or in a folder macOS asks about.
 private enum InstalledBrowsers {
-    @MainActor static func read() -> [Browser] {
+    @MainActor static func read(added: [String], others: Bool) async -> [Browser] {
         let workspace = NSWorkspace.shared
-        let supported = Browser.supported.compactMap { workspace.urlForApplication(withBundleIdentifier: $0.bundleID) }
-        return (supported + workspace.urlsForApplications(toOpen: URL(string: "https://")!)).compactMap { url in
-            guard let app = Bundle(url: url), let id = app.bundleIdentifier else { return nil }
-            let name = ["CFBundleDisplayName", "CFBundleName"].lazy.compactMap { app.object(forInfoDictionaryKey: $0) as? String }.first { !$0.isEmpty }
-            return Browser(bundleID: id, name: name ?? url.deletingPathExtension().lastPathComponent)
-        }
+        let apps = (Browser.supported.map(\.bundleID) + added).compactMap { workspace.urlForApplication(withBundleIdentifier: $0) }
+            + (others ? workspace.urlsForApplications(toOpen: URL(string: "https://")!) : [])
+        return await Task.detached {
+            apps.compactMap { url in
+                guard let app = Bundle(url: url), let id = app.bundleIdentifier else { return nil }
+                let name = ["CFBundleDisplayName", "CFBundleName"].lazy.compactMap { app.object(forInfoDictionaryKey: $0) as? String }.first { !$0.isEmpty }
+                return Browser(bundleID: id, name: name ?? url.deletingPathExtension().lastPathComponent)
+            }
+        }.value
     }
 }
 

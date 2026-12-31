@@ -60,7 +60,7 @@ struct MeetingTitleTests {
         #expect(MeetingTitle.detect([w("Safari", "Meet - abc-defg-hij")]) == (nil, .meet))
         #expect(MeetingTitle.detect([w("Google Chrome", "abc-defg-hij - Google Chrome")]) == (nil, .meet))
         // Chrome during a call, 2026-11-06.
-        #expect(MeetingTitle.detect([w("Google Chrome", "Meet: \"qbu-gkgc-bjh\" – Camera and microphone recording - Google Chrome – Ivan (Ivan (private))")]) == (nil, .meet))
+        #expect(MeetingTitle.detect([w("Google Chrome", "Meet: \"abc-defg-hij\" – Camera and microphone recording - Google Chrome – Ivan (Ivan (private))")]) == (nil, .meet))
         #expect(MeetingTitle.detect([w("Google Chrome", "Meet: \"Weekly sync\" – Microphone recording – Part of group Work - Google Chrome – Ivan")]) == ("Weekly sync", .meet))
         #expect(MeetingTitle.detect([w("Google Chrome", "Meet - Weekly sync - Audio playing - Google Chrome")]) == ("Weekly sync", .meet))
     }

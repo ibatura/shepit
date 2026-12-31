@@ -205,7 +205,7 @@ You don't have to open the menu. When Teams, Zoom, a Google Meet tab in a browse
 - **Auto**: the same panel counts down 5 seconds (`callAutoStartSeconds`) and the transcript starts by itself unless you press **Don't record**.
 - **Off**: nothing. A transcript you start yourself still stops when such a call ends.
 
-**Google Meet's browsers:** Google Chrome, Google Chrome Canary, Safari, Firefox, Opera, Microsoft Edge, Brave, Arc and Chromium. Press **Google Meet** in Calls to see those you have, and press one to switch it on or off (`callBrowsers`). One that is off is never looked at: its calls give no panel, and a transcript you start yourself there gets no name and doesn't know when you are muted. **Add browser…** adds another one, for example Chrome Beta or Vivaldi; Shepit wasn't tried with it, but one built on Chromium, as most are, should work.
+**Google Meet's browsers:** Google Chrome, Google Chrome Canary, Safari, Firefox, Opera, Microsoft Edge, Brave, Arc and Chromium. Press **Google Meet** in Calls to see those you have, and press one to switch it on or off (`callBrowsers`). One that is off is never looked at: its calls give no panel, and a transcript you start yourself there gets no name, doesn't know when you are muted and doesn't stop when the call ends. Switched off while a transcript of its call runs, it still ends that transcript. **Add browser…** adds another one, for example Chrome Beta or Vivaldi; Shepit wasn't tried with it, but one built on Chromium, as most are, should work.
 
 **Rules by meeting name** decide for some meetings instead of the app's choice, for example *Teams, contains "Daily scrum", then Auto*, or *then Off* for a meeting you never record. The first rule that matches the call's name decides (↑ and ↓ move a rule); a call that matches none gets its app's choice. While an app has a rule, Shepit waits for the call's name before it decides, up to 5 seconds.
 
@@ -224,6 +224,7 @@ The settings are in Settings → Meetings → **Calls**. Known limits, because a
 - The panel can appear on the pre-join screen (Teams turns the microphone on there).
 - A microphone test or a voice message in Teams or Zoom longer than 3 seconds gives a panel.
 - Another web page using the microphone in the browser while a Meet tab is open in it gives a panel. Without one, Shepit looks for a Meet tab less and less often, down to once a minute, so a call joined after that can get its panel up to a minute late.
+- Shepit sees whether you are muted in Meet only while Meet's tab is in front (Chrome shows a small window of Meet's meanwhile, which counts too). Start a transcript muted, with another tab in front, and what you say goes into it until you are back at Meet.
 - While you are muted in Meet and look at another tab, Shepit goes by the last state it saw: a change made then (a headset's button, Opera's small window) counts once Meet's tab is in front again.
 - An added browser built on Safari's WebKit (Orion) gives no panel.
 - Google Meet and Slack need Accessibility (to read tab titles, and to see the huddle window); Teams and Zoom panels work without it, but without names.

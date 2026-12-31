@@ -127,7 +127,7 @@ The author, 2026-12-11; a task of its own since 2026-12-28, after Meet in other 
 What Shepit knows about each call app is spread over several places today: `CallApp`, the bundle IDs in `CallSource`, the browsers in `Browser`, a loop per app in `MeetingTitle.detect`, the window list and Zoom's menu in `MeetingApps`, and the mute labels shared by all. Adding Slack touched each of them. Instead: one protocol with one struct per app, holding its bundle IDs, its window or app names, whether its microphone needs a check (as Meet's and Slack's do), how its name is read from a window title, and which control is its mute. A new app is then one new file.
 
 - Nothing changes for the user: Teams, Zoom, Slack and Meet, checked on real calls, work as before, and that is what its review and its calls check.
-- To think through: the order between apps (Teams' call window wins over a Meet tab, a Slack huddle over a Teams chat) is a rule over all the apps, not one app's; a browser is app × browser, since Meet, and later Slack and Teams in a browser, live in one browser process; the one accessibility walk stays shared.
+- To think through: the order between apps (Teams' call window wins over a Meet tab, a Slack huddle over a Teams chat) is a rule over all the apps, not one app's; a browser is app × browser, since Meet, and later Slack and Teams in a browser, live in one browser process; the one accessibility walk stays shared. The app and its browser go side by side through `CallOffer`, `MeetingApps` and `AppHost` today (`only:browser:`, `callNameApp` and `callNameBrowser`): one type for the two.
 
 ### Slack in a browser
 
@@ -490,8 +490,10 @@ What the reviews and the author's checks found in each part and was left as it i
 
 ### Meet in other browsers (2026-12-31)
 
-- **Not tried on a call:** a transcript that goes on with a call joined again in another browser (that its mute state is then looked for there has no test either); a Meet tab with no call in it while another browser uses the microphone; Safari's profiles, whose name may come before a window's title ("Work — …"), so that it wouldn't read as Meet's; Safari's tab groups and Opera's workspaces, which may take Meet's tab out of its window; Slack, for what this part changed in the code they share.
-- **Edge, Brave, Arc and Chromium** are taken as before, without a call seen in them: none is on the author's Mac.
+- **Not tried on a call:** a transcript that goes on with a call joined again in another browser (that its mute state is then looked for there has no test either); a Meet tab with no call in it while another browser uses the microphone; Safari's profiles, whose name may come before a window's title ("Work — …"), so that it wouldn't read as Meet's; Safari's tab groups, Opera's workspaces and a collapsed tab group in Chrome or Firefox, which may take Meet's tab out of its window's tabs (muted, Shepit would then say "not muted"); Slack, for what this part changed in the code they share.
+- **Edge, Brave, Arc and Chromium** are taken as before, without a call seen in them: none is on the author's Mac. The code reviewer believes that Brave's titles end with "Brave" and Edge's have an invisible character in "Microsoft Edge": the name would then stay in the meeting's.
+- **Muted, with Meet's tab behind another one, and another meeting's lobby in a second window:** the lobby's button is followed, as Meet's small window's would be. Before this part it was too, 3 s later.
+- **A call joined in a full-screen browser, with another Space in front within 3 s:** the looks see no window there and get rarer, so back at the call its offer can take a minute (before: 10 s).
 - **Muted, and another tab in front whose title reads as Meet's** (a call left earlier): "not muted" after 3 s, as before this part. Telling the two apart by their names could lose words when a call's title changes.
 - **A second small window of Meet's** that takes the first one's place tells "not muted" when it goes. Nobody has seen Meet do that.
 - **The app of each program that takes the microphone is read** (its `Info.plist`). For an app run from Downloads or a removable disk macOS might ask about that folder; not seen.

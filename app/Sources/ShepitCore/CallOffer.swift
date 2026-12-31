@@ -407,8 +407,10 @@ public struct CallOffer: Sendable {
 
     /// Whether a holder can become the call. An app set to Off gets no offer, but a transcript that runs ends with its call,
     /// so it is followed, and looked at, only while one does (known bugs design §4.1). An app that is no browser never is.
+    /// A browser switched off during its call is followed to its end while a transcript runs: that reads nothing in it.
     private func follows(_ holder: Call, _ settings: Settings) -> Bool {
-        settings.canBeCall(holder.source) && (session != nil || settings.callMode(for: holder.source.kind) != .off)
+        guard settings.canBeCall(holder.source) else { return session != nil && holder.confirmed }
+        return session != nil || settings.callMode(for: holder.source.kind) != .off
     }
 
     /// The holders that can become the call now: the apps, the newest first, then the checked ones, the one waiting longest

@@ -51,4 +51,12 @@ struct BrowsersTests {
         #expect(Browser.app(ofProgram: "/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.GPU.xpc/Contents/MacOS/com.apple.WebKit.GPU") == nil)
         #expect(Browser.app(ofProgram: "") == nil)
     }
+
+    /// Firefox adds this to a private window's title, and only there; a meeting's name keeps its own dashes.
+    @Test func firefoxsPrivateWindow() {
+        let firefox = Browser.supported.first { $0.name == "Firefox" }!
+        #expect(firefox.page("Meet - Weekly sync — Private Browsing") == "Meet - Weekly sync")
+        #expect(firefox.page("Meet - Weekly sync — part 2") == "Meet - Weekly sync — part 2")
+        #expect(MeetingTitle.detect([.init(page: firefox.page("Meet - abc-defg-hij — Private Browsing"), of: firefox)]).title == nil)
+    }
 }
