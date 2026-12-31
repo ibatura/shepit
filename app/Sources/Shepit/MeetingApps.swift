@@ -86,7 +86,7 @@ enum MeetingApps {
         let deadline = Date().addingTimeInterval(limit)
         var scan = Scan()
         /// Where a call's controls are looked for, and the window each is in.
-        var callRoots: [(element: AXUIElement, window: Int)] = [], windows: [Int: AXUIElement] = [:]
+        var callRoots: [(element: AXUIElement, window: Int)] = [], windows: [Int: (element: AXUIElement, browser: Browser?)] = [:]
         for (app, name, browser) in apps(only: only, browser: browser) {
             let element = AXUIElementCreateApplication(app.processIdentifier)
             AXUIElementSetMessagingTimeout(element, 0.3)
@@ -99,7 +99,7 @@ enum MeetingApps {
                 let title = string(window, kAXTitleAttribute)
                 guard !title.isEmpty else { continue }
                 let index = scan.windows.count
-                windows[index] = window
+                windows[index] = (window, browser)
                 if let browser {
                     let shown = MeetingTitle.Window(page: browser.page(title), of: browser), found = tabs(window, until: deadline)
                     scan.windows += [shown] + found.titles.filter { $0 != shown.title }.map { MeetingTitle.Window(page: $0, of: browser) }
@@ -137,7 +137,7 @@ enum MeetingApps {
                 }
             }
             if scan.mute == nil, MeetingTitle.isMuteControl(role: role, app: scan.windows[window].app), MuteButton.label(element) != nil {
-                scan.mute = MuteButton(element: element, window: windows[window] ?? element)
+                scan.mute = MuteButton(element: element, window: windows[window]?.element ?? element, browser: windows[window]?.browser)
                 scan.windows[window].inCall = true
             }
             if scan.mute != nil, meetWindows.isEmpty || scan.meetName != nil { break }
@@ -177,14 +177,15 @@ enum MeetingApps {
     }
 
     /// The titles of a browser window's tabs, and its pages, which the walk doesn't go into. A tab is a tab button wherever
-    /// it is (Safari's at depth 2, Opera's at 15, or 17 in a tab island: 2026-12-31), or a tab group's child.
-    private static func tabs(_ window: AXUIElement, until deadline: Date) -> (titles: [String], pages: [AXUIElement]) {
+    /// it is (Safari's at depth 2, Opera's at 15, or 17 in a tab island: 2026-12-31), or a tab group's child. `all`: the
+    /// whole window was read.
+    static func tabs(_ window: AXUIElement, until deadline: Date) -> (titles: [String], pages: [AXUIElement], all: Bool) {
         var queue = [(element: window, group: false)], titles: [String] = [], pages: [AXUIElement] = [], visited = 0
-        while !queue.isEmpty, visited < 600 {
+        while !queue.isEmpty, visited < 600, Date() < deadline {
             let (element, group) = queue.removeFirst()
             visited += 1
             for child in children(element) {
-                guard Date() < deadline else { return (titles, pages) }
+                guard Date() < deadline else { return (titles, pages, false) }
                 let tab = string(child, kAXSubroleAttribute) == "AXTabButton"
                 if tab || group {
                     let title = string(child, kAXTitleAttribute)
@@ -195,7 +196,7 @@ enum MeetingApps {
                 if role == "AXWebArea" { pages.append(child) } else { queue.append((child, role == kAXTabGroupRole)) }
             }
         }
-        return (titles, pages)
+        return (titles, pages, queue.isEmpty)
     }
 
     static func children(_ element: AXUIElement) -> [AXUIElement] {
@@ -215,9 +216,11 @@ enum MeetingApps {
 final class MuteButton: MuteControl, @unchecked Sendable {
     let element: AXUIElement
     let window: AXUIElement
-    init(element: AXUIElement, window: AXUIElement) {
+    let browser: Browser?
+    init(element: AXUIElement, window: AXUIElement, browser: Browser?) {
         self.element = element
         self.window = window
+        self.browser = browser
     }
 
     /// The label that reads as a mute control, from its title or description.
@@ -237,6 +240,11 @@ final class MuteButton: MuteControl, @unchecked Sendable {
         var value: CFTypeRef?
         return AXUIElementCopyAttributeValue(window, kAXTitleAttribute as CFString, &value) == .invalidUIElement
     }
+
+    var tabs: [String]? {
+        let found = MeetingApps.tabs(window, until: Date().addingTimeInterval(1))
+        return found.all ? found.titles : nil
+    }
 }
 
 /// Runs `MuteFollow` twice a second, off the main queue, as a look walks the windows for up to 2 s. Its events come on the
@@ -244,6 +252,7 @@ final class MuteButton: MuteControl, @unchecked Sendable {
 final class MuteWatch: @unchecked Sendable {
     private let queue = DispatchQueue(label: "dev.shepit.mutewatch")
     private let timer: DispatchSourceTimer
+    private let onEvent: @MainActor (MuteEvent) -> Void
     /// Both on the queue only.
     private var follow: MuteFollow<MuteButton>!
     private var browser: String?
@@ -253,20 +262,28 @@ final class MuteWatch: @unchecked Sendable {
     init(_ found: MuteButton?, app: CallApp?, browser: String?, onEvent: @escaping @MainActor (MuteEvent) -> Void) {
         timer = DispatchSource.makeTimerSource(queue: queue)
         self.browser = browser
+        self.onEvent = onEvent
         follow = MuteFollow(found, app: app) { [unowned self] app in // called only in a step, below
             let scan = MeetingApps.scan(limit: 2, depth: .mute, only: app, browser: self.browser)
             return (scan.mute, scan.windows)
         }
         timer.schedule(deadline: .now(), repeating: 0.5)
         timer.setEventHandler { [weak self] in
-            guard let events = self?.follow.step(), !events.isEmpty else { return }
-            DispatchQueue.main.async { MainActor.assumeIsolated { events.forEach(onEvent) } }
+            guard let self else { return }
+            tell(follow.step())
         }
         timer.resume()
     }
 
+    private func tell(_ events: [MuteEvent]) {
+        guard !events.isEmpty else { return }
+        DispatchQueue.main.async { MainActor.assumeIsolated { events.forEach(self.onEvent) } }
+    }
+
     /// The browser of the call as it is now.
     func look(in browser: String?) { queue.async { self.browser = browser } }
+
+    func callEnded() { queue.async { self.tell(self.follow.callEnded()) } }
 
     func cancel() { timer.cancel() }
 }

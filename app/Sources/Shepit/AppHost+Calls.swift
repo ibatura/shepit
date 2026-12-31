@@ -43,6 +43,7 @@ extension AppHost {
         let current = callOffer.current
         if current?.app != callNameApp || current?.browser != callNameBrowser { callNameLookup?.cancel() }
         if let current { meetingMute?.look(in: current.browser) } // joined again in another browser, the transcript goes on
+        if case .ended = callOffer.panel { meetingMute?.callEnded() }
         // The timer runs only while time alone can change something.
         if callOffer.needsTick {
             // Also under a dialog or an open menu: the next call's offer and the stop countdown don't wait for it.

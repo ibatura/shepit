@@ -6,10 +6,20 @@ private final class Control: MuteControl {
     var muted: Bool?
     var windowTitle: String
     var windowClosed = false
+    let browser: Browser?
+    var tabs: [String]?
 
-    init(_ muted: Bool?, in window: String = "Weekly sync") {
+    init(_ muted: Bool?, in window: String = "Weekly sync", browser: Browser? = nil) {
         self.muted = muted
         windowTitle = window
+        self.browser = browser
+    }
+
+    /// Another tab is put in front of Meet's: the button isn't in the page any more.
+    func putBehind(_ title: String = "Inbox") {
+        muted = nil
+        windowTitle = title
+        tabs = ["Meet - Weekly sync", title]
     }
 
     /// Its window closes: nothing of it reads any more.
@@ -142,5 +152,110 @@ struct MuteFollowTests {
             #expect(follow.steps(6) == [], "\(before), then \(after)")
             #expect(screen.looks.isEmpty)
         }
+    }
+}
+
+/// Muted, with Meet's tab behind another one (Meet in other browsers design §7).
+struct MuteBehindATabTests {
+    private let safari = Browser.supported.first { $0.name == "Safari" }!
+    private let screen = Screen()
+
+    /// Muted in Meet, then another tab put in front of it.
+    private func behind(_ browser: Browser? = nil) -> (button: Control, follow: MuteFollow<Control>) {
+        let button = Control(true, in: "Meet - Weekly sync", browser: browser ?? safari)
+        var follow = screen.follow(button, app: .meet)
+        #expect(follow.step() == [.muted(true)])
+        button.putBehind()
+        return (button, follow)
+    }
+
+    @Test func theLastStateStaysUntilTheTabIsBack() {
+        var (button, follow) = behind()
+        #expect(follow.steps(1200) == []) // 10 minutes
+        #expect((38...42).contains(screen.looks.count)) // every 3 s for a minute, then every 30 s
+        // Back: the page has a button of its own again.
+        button.windowTitle = "Meet - Weekly sync"
+        screen.control = Control(true, in: "Meet - Weekly sync", browser: safari)
+        let looks = screen.looks.count
+        #expect(follow.steps(2) == [] && screen.looks.count == looks + 1)
+        screen.control?.muted = false
+        #expect(follow.step() == [.muted(false)])
+        // Behind a second time: the looks begin anew.
+        screen.control?.putBehind()
+        screen.control = nil
+        screen.looks = []
+        #expect(follow.steps(60) == [] && screen.looks.count == 10)
+    }
+
+    @Test func aWindowWhoseTitleEndsWithTheBrowsersName() {
+        let chrome = Browser.supported[0]
+        let button = Control(true, in: "Meet - Weekly sync - Google Chrome - Work", browser: chrome)
+        var follow = screen.follow(button, app: .meet)
+        _ = follow.step()
+        button.putBehind("Inbox - Google Chrome - Work")
+        #expect(follow.steps(100) == [])
+    }
+
+    @Test func backWithoutAButtonIsNotMuted() {
+        var (button, follow) = behind()
+        _ = follow.steps(100)
+        button.windowTitle = "Meet - Weekly sync"
+        #expect(follow.steps(5) == [])
+        #expect(follow.step() == [.muted(false)])
+    }
+
+    @Test func theTabClosedBehindAnotherIsNotMuted() {
+        var (button, follow) = behind()
+        #expect(follow.steps(10) == [])
+        button.tabs = ["Inbox", "Google Meet"]
+        #expect(follow.steps(6) == [.muted(false)])
+        #expect(follow.steps(6) == [])
+    }
+
+    /// Too many tabs to read them all, a browser too busy to answer, or its window on another Space: nothing is known.
+    @Test(arguments: [nil, []] as [[String]?]) func whatCantBeReadChangesNothing(tabs: [String]?) {
+        var (button, follow) = behind()
+        button.tabs = tabs
+        #expect(follow.steps(100) == [])
+    }
+
+    /// Chrome Canary shows Meet's button in a small window then, with Meet's title.
+    @Test func meetsSmallWindowIsFollowed() {
+        var (button, follow) = behind()
+        _ = follow.step()
+        let small = Control(true, in: "Meet - Weekly sync", browser: safari)
+        screen.control = small
+        #expect(follow.steps(6) == [])
+        small.muted = false
+        #expect(follow.step() == [.muted(false)])
+        small.muted = true
+        _ = follow.step()
+        // It closes as the tab comes back.
+        button.windowTitle = "Meet - Weekly sync"
+        small.close()
+        screen.control = Control(true, in: "Meet - Weekly sync", browser: safari)
+        let looks = screen.looks.count
+        #expect(follow.steps(3) == [] && screen.looks.count == looks + 1)
+    }
+
+    /// The page keeps Meet's title after the call is left.
+    @Test func aCallLeftIsNotMuted() {
+        let button = Control(true, in: "Meet - Weekly sync", browser: safari)
+        var follow = screen.follow(button, app: .meet)
+        _ = follow.step()
+        button.muted = nil
+        #expect(follow.steps(5) == [])
+        #expect(follow.step() == [.muted(false)])
+    }
+
+    @Test func theCallsEndEndsTheWait() {
+        var (_, follow) = behind()
+        #expect(follow.steps(10) == [])
+        #expect(follow.callEnded() == [.muted(false)])
+        #expect(follow.callEnded() == [] && follow.steps(100) == [])
+        // One that is read isn't touched.
+        var read = screen.follow(Control(true, in: "Meet - Weekly sync", browser: safari), app: .meet)
+        _ = read.step()
+        #expect(read.callEnded() == [] && read.steps(3) == [])
     }
 }

@@ -170,13 +170,14 @@ Left as it is:
 
 ### Task 7: Docs (end of the branch)
 
-- `README.md`: the browsers in the intro of the call panel, its known limits (a mute changed in Opera's small window; an offer up to a minute late in a browser that already holds the microphone; an added browser built on WebKit), Chrome Beta and Dev to be added by hand from now on, `callBrowsers`, the permissions paragraph.
+- `README.md`: the browsers in the intro of the call panel, its known limits (a mute changed in Opera's small window; an offer up to a minute late in a browser that already holds the microphone; an added browser built on WebKit), Chrome Beta, Chrome Dev and Vivaldi (its Meet name at a start by hand) to be added from now on, `callBrowsers`, the permissions paragraph.
 - `docs/architecture.md`: Call offer and Meeting transcripts and names. `docs/future-ideas.md`: the task's section and its line in Next go; what is left open is written down.
-- Version, release notes (Chrome Beta and Dev among them) and `CHANGELOG.md` at the pull request step (`docs/process.md` §6).
+- Version, release notes (Chrome Beta and Dev, and Vivaldi, among them) and `CHANGELOG.md` at the pull request step (`docs/process.md` §6).
 
 ## Open questions
 
 - Task 1: how long a look takes in a Safari window with several hundred tabs, and whether Opera's tabs, the deepest, come within the 600 elements; seen when the look is tried.
+- Task 6: whether the author uses Safari's profiles. The Task 1 reviewer believes that a window's title then begins with the profile ("Work — …"), which wouldn't read as Meet's: the offer would come by the tab, but with no mute state. In the windows seen the title was the page's alone.
 - Task 6: a meeting's name with " - " in it, on a real call; and whether Opera's title is ever Meet's in its small window.
 
 ## Progress
@@ -185,3 +186,6 @@ Left as it is:
 - 2026-12-31: the plan reviewed by the critic and the improver ("What the plan review found"); Z12 and Z13 added.
 - 2026-12-31: the plan approved by the author.
 - 2026-12-31: Task 1 done. Tried without a call in the five open browsers, counts only: every tab with a title is seen in each, against a count of its own; a look takes 0.01–0.2 s, the first in Safari 0.6 s (315 tabs). Different from the plan: a browser says whether its windows' titles name it (Safari's, Firefox's and Opera's don't), and only then is the name cut. It is needed for "Meet - Google Chrome - Ivan", Chrome's page while loading, which reads just as a meeting called "Google Chrome - Ivan" would in Safari. Arc is taken to name itself, as until now, so "Arc - planning" in Arc is still no call. The mute button and the clock are looked for from the page itself, not from the window. Whether all tabs were read comes with Task 3, which needs it. `make test` green (979 tests).
+- 2026-12-31: Task 1's review: a hanging browser could hold the tab walk past its time (fixed, with Task 3's commit); a name that ends with a full stop, on a page whose title has none, could become the number after it (now no name); a test for "Arc" inside "Architecture" with nothing added. Safari's profiles: see the open questions.
+- 2026-12-31: Task 2 done. A holder's program is traced to its app on the running Canary, Chrome, Firefox and Opera; WebKit's process is in none. Different from the plan: `Settings.browsersOn` and `canBeCall` are here already, with the supported browsers.
+- 2026-12-31: Task 3 done. Different from the plan: `MuteControl.tabs` gives the titles, and `MuteFollow` decides whether one is Meet's; a flag says that the button is behind. `make test` green (993 tests).
