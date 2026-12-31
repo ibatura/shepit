@@ -5,9 +5,10 @@ test:
 	bash tests/try_test.sh
 	bash tests/models_test.sh
 	bash tests/icon_test.sh
+	bash tests/guard_test.sh
 	bash scripts/build-whisper-lib.sh
 	@# One checkout at a time: two at once fail on the Neural Engine. The second waits.
-	lockf -k /tmp/shepit-swift-test.lock swift test --package-path app
+	lockf -k /tmp/shepit-swift-test.lock bash scripts/guarded-tests.sh
 	bash tests/strings_test.sh
 	bash tests/signing_test.sh
 

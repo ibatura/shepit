@@ -137,7 +137,8 @@ Each agent's brief is a file in `.claude/agents/`, with its model, effort and to
 
 - `make test` runs everything locally: the Swift tests, the installer and signing tests and the accuracy tools. It is green after every task.
 - `make test` in two checkouts at once: the Swift tests of the second wait for the first (a lock in the `Makefile`), as both need the Neural Engine.
-- A test reads nothing of the author's own but the downloaded models: not their settings, not their data. The WhisperKit tests look whether Shepit is making a transcript: they are skipped then, as both need the Neural Engine. Before a pull request `make test` runs once with no transcript running, so nothing is skipped.
+- A test reads nothing of the author's own but the downloaded models: not their settings, not their data. `scripts/guarded-tests.sh` guards that data in every `make test`: the Swift tests get a home folder of their own, and the run fails when one writes into it or tries to write into the author's. To run only some of them: `scripts/guarded-tests.sh --filter <name>`, as a plain `swift test` has no guard.
+- The WhisperKit tests look whether Shepit is making a transcript: they are skipped then, as both need the Neural Engine. Before a pull request `make test` runs once with no transcript running, so nothing is skipped.
 - Tests run only on this Mac. GitHub runs none (the author, 2026-11-24; looked at again on 2026-12-18: free for a public repository, but the speech models aren't there, and the rest takes about a minute here); its one workflow makes the release.
 - **Two checklists** (the author, 2026-12-26), and a check is on one of them only:
   - `docs/auto-test-checklist.md` is Claude's: what it can see for itself on a running build, with no call and no voice. ✅ only for what was seen, with what showed it (a screenshot, a file, a log line); never from reading the code.
