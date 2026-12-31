@@ -33,8 +33,8 @@ struct BrowsersTests {
         func hint(_ on: Set<String>, _ language: String) -> String {
             BrowserTile.hint(Browser.supported.prefix(4).map { BrowserTile(browser: $0, on: on.contains($0.name), added: false) }, locale: Locale(identifier: language))
         }
-        #expect(hint(["Google Chrome", "Safari", "Firefox"], "en_US_POSIX") == " · in Google Chrome, Safari, and Firefox")
-        #expect(hint(["Google Chrome", "Safari", "Firefox"], "uk") == " · in Google Chrome, Safari і Firefox")
+        #expect(hint(["Google Chrome", "Safari", "Firefox"], "en_US_POSIX") == " · in Google\u{A0}Chrome, Safari, and Firefox")
+        #expect(hint(["Google Chrome", "Safari", "Firefox"], "uk") == " · in Google\u{A0}Chrome, Safari і Firefox")
         #expect(hint(["Safari"], "uk") == " · in Safari")
         #expect(hint([], "uk") == " · in no browser")
     }

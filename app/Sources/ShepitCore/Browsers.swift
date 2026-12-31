@@ -54,7 +54,7 @@ public struct BrowserTile: Hashable, Sendable {
 
     /// The end of the closed row's hint.
     public static func hint(_ tiles: [BrowserTile], locale: Locale = InterfaceLanguage.shownLocale) -> String {
-        let on = tiles.filter(\.on).map(\.browser.name)
+        let on = tiles.filter(\.on).map { $0.browser.name.replacingOccurrences(of: " ", with: "\u{A0}") } // a name stays on one line
         return on.isEmpty ? String(localized: " · in no browser") : String(localized: " · in \(on.formatted(.list(type: .and).locale(locale)))")
     }
 }

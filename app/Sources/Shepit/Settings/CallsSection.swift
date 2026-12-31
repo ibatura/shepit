@@ -105,7 +105,7 @@ private struct AppRow: View {
         let mode = settings.callMode(for: app)
         let browsers = installed.map(settings.browserTiles(installed:))
         VStack(alignment: .leading, spacing: 8) {
-            row(settings, mode, browsers: open ? "" : browsers.map { BrowserTile.hint($0.tiles) } ?? "")
+            row(settings, mode, browsers: open || mode == .off ? "" : browsers.map { BrowserTile.hint($0.tiles) } ?? "")
             if open, let browsers { BrowserTiles(tiles: browsers.tiles, others: browsers.others, model: model) }
         }
         .onAppear { if app == .meet { installed = InstalledBrowsers.read() } }
@@ -194,9 +194,10 @@ private struct BrowserTiles: View {
     private func browser(_ tile: BrowserTile) -> some View {
         let id = tile.browser.bundleID, name = tile.browser.name
         return Toggle(isOn: Binding(get: { tile.on }, set: { model.setBrowser(id, $0) })) {
-            Text(name).padding(.horizontal, tile.added ? 14 : 0) // × is over it
+            Text(name).padding(.horizontal, tile.added ? 8 : 0) // × is over it
         }
         .toggleStyle(TileStyle())
+        .help(name) // a long one is cut off in the narrowest window
         .overlay(alignment: .trailing) {
             if tile.added {
                 Button { model.removeBrowser(id) } label: { Image(systemName: "xmark").font(.caption).padding(6).contentShape(.rect) }
@@ -211,7 +212,7 @@ private struct BrowserTiles: View {
             ForEach(others, id: \.self) { app in Button(app.name) { model.setBrowser(app.bundleID, true) } }
         } label: {
             Label("Add browser…", systemImage: "plus").tile()
-                .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(.separator, style: StrokeStyle(lineWidth: 1, dash: [3])))
+                .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(.primary.opacity(0.4), style: StrokeStyle(lineWidth: 1, dash: [3])))
         }
         .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
     }
@@ -221,9 +222,10 @@ private struct TileStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         Button { configuration.isOn.toggle() } label: {
             configuration.label.tile()
-                .foregroundStyle(configuration.isOn ? .primary : .secondary)
+                // The card hides a separator's edge and pales secondary text: a tile that is off would look disabled.
+                .foregroundStyle(.primary.opacity(configuration.isOn ? 1 : 0.65))
                 .background(.quaternary.opacity(configuration.isOn ? 1 : 0), in: .rect(cornerRadius: 7))
-                .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(.separator))
+                .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(.primary.opacity(0.22)))
         }
         .buttonStyle(.plain) // macOS tells VoiceOver the toggle by itself; with a representation of ours its press did nothing
     }
