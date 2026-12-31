@@ -184,25 +184,29 @@ enum MeetingApps {
 
     /// The titles of a browser window's tabs, and its pages, which the walk doesn't go into. A tab is a tab button wherever
     /// it is (Safari's at depth 2, Opera's at 15, or 17 in a tab island: 2026-12-31), or a tab group's child. `all`: the
-    /// whole window was read.
+    /// whole window was read, and the browser wasn't too busy to answer.
     static func tabs(_ window: AXUIElement, until deadline: Date) -> (titles: [String], pages: [AXUIElement], all: Bool) {
-        var queue = [(element: window, group: false)], titles: [String] = [], pages: [AXUIElement] = [], visited = 0
+        var queue = [(element: window, group: false)], titles: [String] = [], pages: [AXUIElement] = [], visited = 0, answered = true
+        func read(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
+            var value: CFTypeRef?
+            if AXUIElementCopyAttributeValue(element, name as CFString, &value) == .cannotComplete { answered = false }
+            return value
+        }
         while !queue.isEmpty, visited < 600, Date() < deadline {
             let (element, group) = queue.removeFirst()
             visited += 1
-            for child in children(element) {
+            for child in read(element, kAXChildrenAttribute) as? [AXUIElement] ?? [] {
                 guard Date() < deadline else { return (titles, pages, false) }
-                let tab = string(child, kAXSubroleAttribute) == "AXTabButton"
+                let tab = read(child, kAXSubroleAttribute) as? String == "AXTabButton"
                 if tab || group {
-                    let title = string(child, kAXTitleAttribute)
-                    if !title.isEmpty { titles.append(title) }
+                    if let title = read(child, kAXTitleAttribute) as? String, !title.isEmpty { titles.append(title) }
                 }
                 guard !tab else { continue }
-                let role = string(child, kAXRoleAttribute)
+                let role = read(child, kAXRoleAttribute) as? String
                 if role == "AXWebArea" { pages.append(child) } else { queue.append((child, role == kAXTabGroupRole)) }
             }
         }
-        return (titles, pages, queue.isEmpty)
+        return (titles, pages, answered && queue.isEmpty)
     }
 
     static func children(_ element: AXUIElement) -> [AXUIElement] {

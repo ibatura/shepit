@@ -35,6 +35,8 @@ public struct MuteFollow<Control: MuteControl> {
     private var beforeJoining = false
     /// Its page is behind another tab, or was and it hasn't been found again.
     private var behind = false
+    /// The page's button, while the one of Meet's small window is followed.
+    private var page: Control?
     private var steps = 0, looks = 0, misses = 0
 
     /// `control`: one found already. `app`: the call's; nil when it isn't known.
@@ -51,7 +53,7 @@ public struct MuteFollow<Control: MuteControl> {
             return []
         }
         if let now = control.muted {
-            (misses, behind) = (0, false)
+            found()
             // No title says nothing: an app closing the window may be too busy to give it.
             let title = control.windowTitle
             if !title.isEmpty { beforeJoining = MeetingTitle.isBeforeJoining(title) }
@@ -63,19 +65,24 @@ public struct MuteFollow<Control: MuteControl> {
                 if !behind { (behind, steps, looks) = (true, 0, 0) }
                 misses = 0
                 if timeToLook {
-                    if let found = look(app).control { return follow(found) }
+                    if let small = look(app).control { return follow(small, page: control) }
                     if let tabs = control.tabs, !tabs.isEmpty, tabs.allSatisfy({ MeetingTitle.meet($0) == nil }) { return callEnded() }
                 }
                 return []
             }
             // Meet's tab is back, or its small window closed: its button is there or soon will be.
-            if behind || control.windowClosed, let found = look(app).control { return follow(found) }
+            if behind || control.windowClosed, let button = look(app).control { return follow(button) }
         }
         misses += 1
         guard misses >= 6 else { return tell(muted ?? false) }
+        if let page { // the small window is gone, and the tab may still be behind
+            _ = follow(page)
+            behind = true
+            return []
+        }
         let closed = beforeJoining && control.windowClosed
         self.control = nil
-        (misses, behind) = (0, false)
+        found()
         beforeJoining = false
         guard closed else { return tell(false) }
         // Cancelled, or joined in another window.
@@ -87,9 +94,10 @@ public struct MuteFollow<Control: MuteControl> {
 
     /// The call is over: a button behind another tab is waited for no more, or what is said after the call would be left out.
     public mutating func callEnded() -> [MuteEvent] {
+        page = nil
         guard behind else { return [] }
         control = nil
-        (misses, behind) = (0, false)
+        found()
         return tell(false)
     }
 
@@ -102,10 +110,17 @@ public struct MuteFollow<Control: MuteControl> {
         }
     }
 
-    private mutating func follow(_ found: Control) -> [MuteEvent] {
-        control = found
+    private mutating func follow(_ button: Control, page: Control? = nil) -> [MuteEvent] {
+        control = button
+        self.page = page
+        found()
+        return tell(button.muted ?? muted ?? false)
+    }
+
+    /// No button is waited for: the next wait looks often again.
+    private mutating func found() {
+        if behind { (steps, looks) = (0, 0) }
         (misses, behind) = (0, false)
-        return tell(found.muted ?? muted ?? false)
     }
 
     private mutating func tell(_ now: Bool) -> [MuteEvent] {

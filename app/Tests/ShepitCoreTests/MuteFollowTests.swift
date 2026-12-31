@@ -194,6 +194,38 @@ struct MuteBehindATabTests {
         _ = follow.step()
         button.putBehind("Inbox - Google Chrome - Work")
         #expect(follow.steps(100) == [])
+        // A call with no name, left: its title is Meet's only without the browser's name.
+        let code = Control(true, in: "abc-defg-hij - Google Chrome - Work", browser: chrome)
+        var left = screen.follow(code, app: .meet)
+        _ = left.step()
+        code.muted = nil
+        #expect(left.steps(6) == [.muted(false)])
+    }
+
+    @Test func itsWindowClosedBehindAnotherTabIsNotMuted() {
+        var (button, follow) = behind()
+        #expect(follow.steps(20) == [])
+        button.close()
+        #expect(follow.steps(6) == [.muted(false)])
+        // The next call's button is looked for soon again.
+        screen.looks = []
+        #expect(follow.steps(60) == [] && screen.looks.count == 10)
+    }
+
+    /// Meet's small window is closed, and the call goes on in its tab.
+    @Test func theSmallWindowClosedAndTheTabStillBehind() {
+        var (button, follow) = behind()
+        let small = Control(true, in: "Meet - Weekly sync", browser: safari)
+        screen.control = small
+        _ = follow.steps(6)
+        small.close()
+        screen.control = nil
+        #expect(follow.steps(100) == [])
+        // The tab closed, or the call over: not muted.
+        var over = follow
+        button.tabs = ["Inbox"]
+        #expect(follow.steps(60) == [.muted(false)])
+        #expect(over.callEnded() == [.muted(false)])
     }
 
     @Test func backWithoutAButtonIsNotMuted() {
