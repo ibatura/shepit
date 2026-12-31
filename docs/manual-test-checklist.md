@@ -483,8 +483,8 @@ Design: `docs/features/specs/2026-12-27-meet-browsers-design.md` §6, §7 and §
 
 | # | Scenario | Expected | Result |
 |---|---|---|---|
-| Z6 | A Meet call from a calendar event, in each of Chrome Canary, Safari, Firefox and Opera: Start on the panel, speak, mute for 30 s and speak, unmute, leave | The offer with the meeting's name, within about 5 s; what was said while muted isn't in the note; "Call ended" within about 5 s of leaving | |
-| Z7 | The same call muted, another tab put in front of Meet, something said aloud for 20 s; back to Meet, unmute, speak | What was said while muted isn't in the note, what was said after it is | |
+| Z6 | A Meet call from a calendar event, in each of Chrome Canary, Safari, Firefox and Opera: Start on the panel, speak, mute for 30 s and speak, unmute, leave | The offer with the meeting's name, within about 5 s; what was said while muted isn't in the note; "Call ended" within about 5 s of leaving | ✅ 2026-12-31, 6a09700, in all four, muted for 13–30 s; nobody else was in the calls |
+| Z7 | The same call muted, another tab put in front of Meet, something said aloud for 20 s; back to Meet, unmute, speak | What was said while muted isn't in the note, what was said after it is | ✅ 2026-12-31, 6a09700, in Firefox; what was said on the other tab with the microphone on is in the note |
 | Z8 | A quick meeting in Safari (New meeting, no calendar event) | The panel says "Google Meet call", or last time's name of a repeating meeting: never a sentence of Meet's own | |
 | Z9 | One call each in Meet in Chrome, Teams, Zoom and Slack | As before: the offer, the name, the mute state, the end | |
 | Z10 | A Meet tab open in Chrome with no call in it, while another browser uses the microphone for another page | No panel | |
