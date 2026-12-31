@@ -10,8 +10,8 @@ extension AppHost {
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     switch change {
-                    case .took(let bundleID, let pid):
-                        if let source = CallSource(bundleID: bundleID) { self?.callEvent(.took(source, pid: pid)) }
+                    case .took(let bundleID, let app, let pid):
+                        if let source = CallSource(bundleID: bundleID, app: app, safariRuns: MeetingApps.safariRuns) { self?.callEvent(.took(source, pid: pid)) }
                     case .released(let pid):
                         self?.callEvent(.released(pid: pid))
                     }
@@ -40,7 +40,9 @@ extension AppHost {
             callPanel.hide()
         }
         // A name found after its call is gone, or after another took its place, must not land on that one.
-        if callOffer.current?.app != callNameApp { callNameLookup?.cancel() }
+        let current = callOffer.current
+        if current?.app != callNameApp || current?.browser != callNameBrowser { callNameLookup?.cancel() }
+        if let current { meetingMute?.look(in: current.browser) } // joined again in another browser, the transcript goes on
         // The timer runs only while time alone can change something.
         if callOffer.needsTick {
             // Also under a dialog or an open menu: the next call's offer and the stop countdown don't wait for it.
@@ -56,25 +58,27 @@ extension AppHost {
 
     private func run(_ effect: CallOffer.Effect) {
         switch effect {
-        case .lookFor(let app):
+        case .lookFor(let app, let browser):
             Task.detached {
-                let found = MeetingApps.sees(app)
-                await MainActor.run { _ = self.callEvent(.found(app, found)) }
+                let found = MeetingApps.sees(app, browser: browser)
+                await MainActor.run { _ = self.callEvent(.found(app, found, browser: browser)) }
             }
         case .lookForName:
             guard let app = callOffer.current?.app else { return }
+            let browser = callOffer.current?.browser
             // A repeating meeting (same time last week, or daily) is named like last time, at once.
             let names = MeetingNames.load(Paths.dataDir.appending(path: MeetingNames.fileName))
             if let remembered = MeetingNames.repeating(names, at: Date(), app: app.rawValue) { callEvent(.remembered(remembered)) }
             callNameLookup?.cancel()
             callNameApp = app
+            callNameBrowser = browser
             callNameLookup = Task {
                 // The name the app shows wins. The call window's tree can still be building: look up to 5 times, as Start does.
                 for attempt in 0..<5 {
                     if attempt > 0 { try? await Task.sleep(for: .seconds(1)) }
                     if Task.isCancelled { return }
                     // Only the call's own app: a Teams window must not hide the Meet call's name.
-                    let found = await Task.detached { MeetingApps.scan(limit: 2, only: app).detected }.value
+                    let found = await Task.detached { MeetingApps.scan(limit: 2, only: app, browser: browser).detected }.value
                     if Task.isCancelled { return }
                     if found.app == app, let name = found.title {
                         self.callEvent(.named(name))

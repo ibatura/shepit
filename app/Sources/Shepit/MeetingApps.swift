@@ -57,6 +57,8 @@ enum MeetingApps {
         }
     }
 
+    static var safariRuns: Bool { !NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.Safari").isEmpty }
+
     /// Asks Chromium and Electron apps to build their accessibility tree.
     static func keepAccessibilityBuilt() {
         for (app, _, _) in apps() {
@@ -240,23 +242,31 @@ final class MuteButton: MuteControl, @unchecked Sendable {
 /// Runs `MuteFollow` twice a second, off the main queue, as a look walks the windows for up to 2 s. Its events come on the
 /// main queue.
 final class MuteWatch: @unchecked Sendable {
+    private let queue = DispatchQueue(label: "dev.shepit.mutewatch")
     private let timer: DispatchSourceTimer
+    /// Both on the queue only.
+    private var follow: MuteFollow<MuteButton>!
+    private var browser: String?
 
-    /// `app`: the call's app, whose windows alone are looked at; nil walks every meeting app.
-    init(_ found: MuteButton?, app: CallApp?, onEvent: @escaping @MainActor (MuteEvent) -> Void) {
-        timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "dev.shepit.mutewatch"))
-        var follow = MuteFollow(found, app: app) { app in
-            let scan = MeetingApps.scan(limit: 2, depth: .mute, only: app)
+    /// `app`: the call's app, whose windows alone are looked at; nil walks every meeting app. `browser`: of the browsers, the
+    /// call's alone.
+    init(_ found: MuteButton?, app: CallApp?, browser: String?, onEvent: @escaping @MainActor (MuteEvent) -> Void) {
+        timer = DispatchSource.makeTimerSource(queue: queue)
+        self.browser = browser
+        follow = MuteFollow(found, app: app) { [unowned self] app in // called only in a step, below
+            let scan = MeetingApps.scan(limit: 2, depth: .mute, only: app, browser: self.browser)
             return (scan.mute, scan.windows)
         }
         timer.schedule(deadline: .now(), repeating: 0.5)
-        timer.setEventHandler {
-            let events = follow.step()
-            guard !events.isEmpty else { return }
+        timer.setEventHandler { [weak self] in
+            guard let events = self?.follow.step(), !events.isEmpty else { return }
             DispatchQueue.main.async { MainActor.assumeIsolated { events.forEach(onEvent) } }
         }
         timer.resume()
     }
+
+    /// The browser of the call as it is now.
+    func look(in browser: String?) { queue.async { self.browser = browser } }
 
     func cancel() { timer.cancel() }
 }

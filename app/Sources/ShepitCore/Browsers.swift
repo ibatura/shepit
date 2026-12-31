@@ -15,6 +15,7 @@ public struct Browser: Hashable, Sendable {
         self.inTitles = inTitles
     }
 
+    /// Shepit was tried with these, or with the ones they are built on.
     public static let supported = [
         Browser(bundleID: "com.google.Chrome", name: "Google Chrome"),
         Browser(bundleID: "com.google.Chrome.canary", name: "Google Chrome Canary"),
@@ -36,4 +37,18 @@ public struct Browser: Hashable, Sendable {
             .max { $0.lowerBound < $1.lowerBound }
         return added.map { String(windowTitle[..<$0.lowerBound]) } ?? windowTitle
     }
+
+    /// The app a program is in, by its path: the outermost, as a browser's helpers are apps inside it.
+    public static func app(ofProgram path: String) -> String? {
+        let folders = path.components(separatedBy: "/")
+        return folders.firstIndex { $0.hasSuffix(".app") }.map { folders[...$0].joined(separator: "/") }
+    }
+}
+
+extension Settings {
+    /// The bundle IDs of the browsers whose Google Meet calls count.
+    public var browsersOn: Set<String> { Set(Browser.supported.map(\.bundleID)) }
+
+    /// Whether a holder of the microphone can be a call at all: any app can hold it, and only some are browsers.
+    public func canBeCall(_ source: CallSource) -> Bool { source.browser.map(browsersOn.contains) ?? true }
 }

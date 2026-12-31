@@ -43,8 +43,9 @@ final class AppHost: ControllerHost {
     let callPanel = CallPanel()
     var callTicker: TimerBox?
     var callNameLookup: Task<Void, Never>?
-    /// The app whose call `callNameLookup` looks for.
+    /// The app whose call `callNameLookup` looks for, and its browser.
     var callNameApp: CallApp?
+    var callNameBrowser: String?
     /// The app whose call starts once macOS's microphone prompt is answered; nil while none is up for a call.
     var waitsForMicrophone: CallApp?
     /// Start from the menu is under way (its scan, its name dialog): an automatic start stays out.

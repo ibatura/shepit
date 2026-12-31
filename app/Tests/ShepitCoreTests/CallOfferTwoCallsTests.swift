@@ -297,6 +297,56 @@ struct CallOfferTwoCallsTests {
         #expect(m.panel == .offer(title: "Zoom call", app: .zoom, hidesIn: 15))
     }
 
+    private let chrome = "com.google.Chrome", firefox = "org.mozilla.firefox"
+
+    /// Chrome holds the microphone for another page, and a Meet call starts in Firefox: each is looked at by itself.
+    @Test func aBrowserWithoutMeetAndOneWithIt() {
+        var m = Machine()
+        m.send(.took(.checked(.meet, browser: chrome), pid: 1), at: 0)
+        #expect(m.send(.tick, at: 3) == [.lookFor(.meet, browser: chrome)])
+        m.send(.took(.checked(.meet, browser: firefox), pid: 2), at: 3.5)
+        m.send(.released(pid: 1), at: 3.6)
+        #expect(m.send(.tick, at: 7) == [.lookFor(.meet, browser: firefox)]) // Chrome has let go with its look unanswered
+        m.send(.found(.meet, true, browser: chrome), at: 7.2)
+        #expect(m.panel == nil)
+        #expect(m.send(.found(.meet, false, browser: firefox), at: 7.4) == [])
+        #expect(m.send(.tick, at: 11) == [.lookFor(.meet, browser: firefox)])
+        #expect(m.send(.found(.meet, true, browser: firefox), at: 11.2) == [.lookForName])
+        #expect(m.offer.current == .init(name: nil, app: .meet, browser: firefox))
+    }
+
+    @Test func aMeetCallInEachOfTwoBrowsers() {
+        var m = Machine()
+        m.send(.took(.checked(.meet, browser: chrome), pid: 1), at: 0)
+        m.send(.tick, at: 3)
+        m.send(.found(.meet, true, browser: chrome), at: 3.2)
+        m.send(.named("Weekly sync"), at: 4)
+        m.send(.took(.checked(.meet, browser: chrome), pid: 3), at: 5) // another process of the same browser: the same call
+        #expect(m.looksThatSeeNothing(6...10) == [:])
+        m.send(.took(.checked(.meet, browser: firefox), pid: 2), at: 10.5)
+        #expect(m.send(.tick, at: 14) == [.lookFor(.meet, browser: firefox)])
+        #expect(m.send(.found(.meet, true, browser: firefox), at: 14.2) == [.record(.hidden, app: .meet), .lookForName])
+        #expect(m.panel == .offer(title: "Google Meet call", app: .meet, hidesIn: 15) && m.offer.current?.browser == firefox)
+        m.send(.released(pid: 2), at: 16)
+        m.send(.tick, at: 19)
+        #expect(m.offer.current == .init(name: "Weekly sync", app: .meet, browser: chrome))
+    }
+
+    /// An app that is no browser, Shepit's own dictation among them: nothing is looked at, no timer runs, and it is no call of
+    /// a transcript's either.
+    @Test(arguments: [false, true]) func anAppThatIsNoBrowserIsNeverLookedAt(records: Bool) {
+        var m = Machine()
+        if records { m.send(.sessionStarted(byPanel: false), at: 0) }
+        for (pid, app) in ["com.google.Chrome.beta", "com.anthropic.claudefordesktop", "dev.shepit.Shepit"].enumerated() {
+            m.send(.took(.checked(.meet, browser: app), pid: Int32(pid)), at: 1)
+        }
+        #expect(m.looksThatSeeNothing(2...100) == [:])
+        #expect(!m.offer.needsTick && m.offer.current == nil)
+        for pid in 0..<3 { m.send(.released(pid: Int32(pid)), at: 101) }
+        m.send(.tick, at: 105)
+        #expect(m.log.isEmpty && m.panel == nil)
+    }
+
     private struct Seeded: RandomNumberGenerator {
         var state: UInt64
         mutating func next() -> UInt64 { // splitmix64
@@ -308,18 +358,21 @@ struct CallOfferTwoCallsTests {
         }
     }
 
-    /// What holds whatever three holders, the buttons and a transcript do.
+    /// What holds whatever five holders, the buttons and a transcript do.
     @Test(arguments: 0..<40) func whatAlwaysHolds(seed: Int) {
         var random = Seeded(state: UInt64(seed)), m = Machine()
         m.settings.callModes = [.teams: seed % 3 == 0 ? .auto : .offer, .meet: .offer, .slack: seed % 4 == 0 ? .off : .offer, .zoom: .offer]
-        let sources: [Int32: CallSource] = [1: .app(.teams), 2: .checked(.meet), 3: .checked(.slack)]
-        var held: Set<Int32> = [], looks: [CallApp] = [], starting = false, records = false, stopping = false
+        let sources: [Int32: CallSource] = [1: .app(.teams), 2: .checked(.meet, browser: chrome), 3: .checked(.slack), 4: .checked(.meet, browser: firefox),
+                                            5: .checked(.meet, browser: "com.example.notes")]
+        var held: Set<Int32> = [], looks: [(app: CallApp, browser: String?)] = [], starting = false, records = false, stopping = false
         for step in 1...400 {
-            let t = Double(step), pid = Int32.random(in: 1...3, using: &random)
+            let t = Double(step), pid = Int32.random(in: 1...5, using: &random)
             let event: CallOffer.Event
             switch Int.random(in: 0..<12, using: &random) {
             case 0, 1: event = held.contains(pid) ? .released(pid: pid) : .took(sources[pid]!, pid: pid)
-            case 2 where !looks.isEmpty: event = .found(looks.removeFirst(), Bool.random(using: &random))
+            case 2 where !looks.isEmpty:
+                let look = looks.removeFirst()
+                event = .found(look.app, Bool.random(using: &random), browser: look.browser)
             case 3: event = .pressedMain
             case 4: event = .pressedOther
             case 5 where starting: event = .sessionStarted(byPanel: true)
@@ -342,7 +395,9 @@ struct CallOfferTwoCallsTests {
             }
             for effect in m.send(event, at: t) {
                 switch effect {
-                case .lookFor(let app): looks.append(app)
+                case .lookFor(let app, let browser):
+                    #expect(browser != "com.example.notes")
+                    looks.append((app, browser))
                 case .start:
                     #expect(!records, "a start at \(t) beside a transcript")
                     starting = true
@@ -353,7 +408,7 @@ struct CallOfferTwoCallsTests {
                 }
             }
             if let current = m.offer.current {
-                #expect(sources.contains { $0.value.kind == current.app && held.contains($0.key) }, "\(current) isn't held at \(t)")
+                #expect(sources.contains { $0.value.kind == current.app && $0.value.browser == current.browser && held.contains($0.key) }, "\(current) isn't held at \(t)")
             }
             if case .offer(_, let app, _) = m.panel { #expect(!records && m.settings.callMode(for: app) != .off) }
         }

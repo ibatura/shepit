@@ -4,10 +4,24 @@ import Testing
 
 struct CallOfferTests {
     @Test func bundleIDsOfTheProbedProcesses() {
+        func CallSource(bundleID: String, in app: String? = nil, safariRuns: Bool = true) -> ShepitCore.CallSource? {
+            .init(bundleID: bundleID, app: app, safariRuns: safariRuns)
+        }
         #expect(CallSource(bundleID: "com.microsoft.teams2.modulehost") == .app(.teams))
         #expect(CallSource(bundleID: "us.zoom.xos") == .app(.zoom))
-        #expect(CallSource(bundleID: "com.google.Chrome.helper") == .checked(.meet))
-        #expect(CallSource(bundleID: "com.microsoft.edgemac") == .checked(.meet))
+        #expect(CallSource(bundleID: "com.microsoft.teams2.modulehost", in: "com.microsoft.teams2") == .app(.teams))
+        // Canary's helper has Chrome's ID, and Safari's holder is macOS's own process (calls of 2026-12-31).
+        for browser in ["com.google.Chrome", "com.google.Chrome.canary", "com.google.Chrome.beta"] {
+            #expect(CallSource(bundleID: "com.google.Chrome.helper", in: browser) == .checked(.meet, browser: browser))
+        }
+        #expect(CallSource(bundleID: "com.operasoftware.Opera.helper", in: "com.operasoftware.Opera") == .checked(.meet, browser: "com.operasoftware.Opera"))
+        #expect(CallSource(bundleID: "org.mozilla.firefox", in: "org.mozilla.firefox") == .checked(.meet, browser: "org.mozilla.firefox"))
+        #expect(CallSource(bundleID: "com.apple.WebKit.GPU") == .checked(.meet, browser: "com.apple.Safari"))
+        #expect(CallSource(bundleID: "com.apple.WebKit.GPU", safariRuns: false) == nil)
+        // Its path can't be read.
+        #expect(CallSource(bundleID: "com.google.Chrome.helper") == .checked(.meet, browser: "com.google.Chrome"))
+        #expect(CallSource(bundleID: "com.google.Chrome.canary.helper") == .checked(.meet, browser: "com.google.Chrome.canary"))
+        #expect(CallSource(bundleID: "com.microsoft.edgemac") == .checked(.meet, browser: "com.microsoft.edgemac"))
         // Slack's helper holds the microphone in a huddle (Slack calls design §4, probe of 2026-12-11).
         #expect(CallSource(bundleID: "com.tinyspeck.slackmacgap.helper") == .checked(.slack))
         #expect(CallSource(bundleID: "com.tinyspeck.slackmacgap") == .checked(.slack))
@@ -145,12 +159,14 @@ struct CallOfferTests {
         #expect(m.panel == .offer(title: "\(app.title) call", app: app, hidesIn: 15))
     }
 
-    /// A call may still be joining at the first look: a few come soon after it. A page that isn't Meet is then looked at
-    /// every 10 s.
-    @Test func anUnseenHolderIsLookedAtAFewTimesSoonThenEveryTenSeconds() {
+    /// A call may still be joining at the first look: a few come soon after it. A page that isn't Meet is then looked at less
+    /// and less often, down to once a minute, however long it goes on.
+    @Test(arguments: [CallApp.meet, .slack]) func anUnseenHolderIsLookedAtAFewTimesSoonThenLessAndLessOften(app: CallApp) throws {
         var m = Machine()
-        m.send(.took(.checked(.meet), pid: 7), at: 0)
-        #expect(m.looksThatSeeNothing(1...45) == [.meet: [3, 6, 9, 12, 22, 32, 42]])
+        m.send(.took(.checked(app), pid: 7), at: 0)
+        let looks = try #require(m.looksThatSeeNothing(1...6000)[app])
+        #expect(looks.prefix(9) == [3, 6, 9, 12, 22, 42, 82, 142, 202])
+        #expect(zip(looks.dropFirst(7), looks.dropFirst(6)).allSatisfy { $0 - $1 == 60 })
     }
 
     /// A Meet call of 12 s whose tab showed no call at the first look was over before the second (2026-12-22).
@@ -256,9 +272,9 @@ struct CallOfferTests {
         m.send(.took(.checked(.meet), pid: 7), at: 0)
         #expect(m.looksThatSeeNothing(1...5) == [.meet: [3]])
         m.send(.took(.checked(.slack), pid: 8), at: 5)
-        #expect(m.looksThatSeeNothing(6...36) == [.meet: [6, 9, 12, 22, 32], .slack: [8, 11, 14, 17, 27]])
-        #expect(m.send(.tick, at: 37) == [.lookFor(.slack)])
-        #expect(m.send(.found(.slack, true), at: 37.5) == [.lookForName])
+        #expect(m.looksThatSeeNothing(6...46) == [.meet: [6, 9, 12, 22, 42], .slack: [8, 11, 14, 17, 27]])
+        #expect(m.send(.tick, at: 47) == [.lookFor(.slack)])
+        #expect(m.send(.found(.slack, true), at: 47.5) == [.lookForName])
         #expect(m.panel == .offer(title: "Slack call", app: .slack, hidesIn: 15))
     }
 
@@ -506,6 +522,12 @@ struct CallOfferTests {
         m.send(.released(pid: 1), at: 61)
         m.send(.tick, at: 65)
         #expect(m.panel == nil && !m.offer.needsTick && m.log.filter { $0 == .stop }.count == 1)
+    }
+
+    /// The next call may come soon, while Teams still holds the microphone.
+    @Test func teamsIsLookedAtEveryTenSecondsAfterThat() {
+        var m = leftBeforeJoining()
+        #expect(m.looksThatSeeNothing(21...80) == [.teams: [23, 26, 29, 39, 49, 59, 69, 79]])
     }
 
     @Test func theMicrophoneReleasedDuringThatCountdownDoesntStartItOver() {
