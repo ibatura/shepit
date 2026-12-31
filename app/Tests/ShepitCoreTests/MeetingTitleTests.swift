@@ -75,6 +75,7 @@ struct MeetingTitleTests {
                 #expect(MeetingTitle.detect([w(browser.name, "Meet - \(name)\(added)")]) == (name, .meet), "\(browser.name)")
             }
         }
+        #expect(MeetingTitle.detect([w("Arc", "Meet - Design - Architecture review")]) == ("Design - Architecture review", .meet)) // only a whole word
         // A name with the browser's own in it.
         #expect(MeetingTitle.detect([w("Google Chrome", "Meet - Google Chrome - rollout - Google Chrome – Ivan")]) == ("Google Chrome - rollout", .meet))
         #expect(MeetingTitle.detect([w("Safari", "Meet - Safari - rollout")]) == ("Safari - rollout", .meet))

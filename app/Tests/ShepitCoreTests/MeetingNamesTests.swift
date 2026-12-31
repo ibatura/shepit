@@ -85,6 +85,7 @@ struct MeetPageNameTests {
         #expect(MeetingTitle.meetPageName(["16:29", "•", "Your microphone is off.", "Weekly sync", "3"]) == "Weekly sync")
         #expect(MeetingTitle.meetPageName(["16:29", "•", "Your microphone is off.", "qbu-gkgc-bjh"]) == nil)
         #expect(MeetingTitle.meetPageName(["16:29", "•", "Your microphone is off."]) == nil)
+        #expect(MeetingTitle.meetPageName(["16:29", "|", "Sync with Acme Inc.", "3"]) == nil) // no name rather than a wrong one
         #expect(MeetingTitle.meetPageName(["16:29"]) == nil)
     }
 

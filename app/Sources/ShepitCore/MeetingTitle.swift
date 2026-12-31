@@ -149,7 +149,7 @@ public enum MeetingTitle {
         let after = parts[(clock + 1)...]
         guard !after.contains(where: isCode),
               let name = after.first(where: { !["|", "•", "·", "-", "–"].contains($0) && !$0.hasSuffix(".") }),
-              !isClock(name), name.count <= 120 else { return nil }
+              !isClock(name), name.count <= 120, !name.allSatisfy(\.isNumber) else { return nil } // a number is how many are there
         return name
     }
 }
