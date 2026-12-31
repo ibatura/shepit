@@ -182,7 +182,7 @@ private struct BrowserTiles: View {
         return VStack(spacing: 6) {
             ForEach(Array(stride(from: 0, to: all.count, by: count)), id: \.self) { start in
                 HStack(spacing: 6) {
-                    ForEach(all[start..<min(start + count, all.count)], id: \.self) { tile in
+                    ForEach(all[start..<min(start + count, all.count)], id: \.?.browser.bundleID) { tile in // a press keeps the focus
                         Group { if let tile { browser(tile) } else { add } }
                             .frame(minWidth: 150, maxWidth: .infinity) // "Google Chrome Canary" fits
                     }
@@ -201,7 +201,7 @@ private struct BrowserTiles: View {
             if tile.added {
                 Button { model.removeBrowser(id) } label: { Image(systemName: "xmark").font(.caption).padding(6).contentShape(.rect) }
                     .buttonStyle(.plain).foregroundStyle(.secondary)
-                    .help("Remove \(name)").accessibilityLabel("Remove \(name)")
+                    .help("Remove \(name)").accessibilityLabel("Remove \(name)").accessibilitySortPriority(-1) // after its tile
             }
         }
     }
