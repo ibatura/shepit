@@ -1,12 +1,22 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    " · in Chrome, Edge, Brave or Arc" : {
+    " · in %@" : {
       "localizations" : {
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " · у Chrome, Edge, Brave або Arc"
+            "value" : " · у %@"
+          }
+        }
+      }
+    },
+    " · in no browser" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · у жодному браузері"
           }
         }
       }
@@ -1395,6 +1405,16 @@
         }
       }
     },
+    "Add browser…" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Додати браузер…"
+          }
+        }
+      }
+    },
     "Add notes…" : {
       "localizations" : {
         "uk" : {
@@ -1847,6 +1867,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Унизу"
+          }
+        }
+      }
+    },
+    "Browsers" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Браузери"
           }
         }
       }
@@ -2325,6 +2355,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Закрити"
+          }
+        }
+      }
+    },
+    "Closed" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закрито"
           }
         }
       }
@@ -5593,6 +5633,16 @@
         }
       }
     },
+    "Open" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкрито"
+          }
+        }
+      }
+    },
     "Open History and privacy" : {
       "localizations" : {
         "uk" : {
@@ -5913,22 +5963,22 @@
         }
       }
     },
-    "Press keys… (click to stop)" : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Натисніть клавіші… (клацніть, щоб зупинити)"
-          }
-        }
-      }
-    },
     "Press keys… (Esc to cancel)" : {
       "localizations" : {
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Натисніть клавіші… (Esc — скасувати)"
+          }
+        }
+      }
+    },
+    "Press keys… (click to stop)" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Натисніть клавіші… (клацніть, щоб зупинити)"
           }
         }
       }
@@ -6845,6 +6895,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shepit друкує те, що ви кажете, у будь-якій програмі й записує ваші дзвінки текстом. Усе лишається на цьому Mac."
+          }
+        }
+      }
+    },
+    "Shepit wasn't tried with %@." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shepit не перевіряли з %@."
           }
         }
       }
@@ -9293,6 +9353,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "має бути обʼєктом"
+          }
+        }
+      }
+    },
+    "must be an object from a browser's bundle ID to true or false" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "має бути обʼєктом, де bundle ID браузера відповідає true чи false"
           }
         }
       }

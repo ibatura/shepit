@@ -92,16 +92,31 @@ struct CallsAccessibilityNote: View {
     }
 }
 
-/// An app: Auto, Offer or Off, and its language when `languageForEachMeeting` is on.
+/// An app: Auto, Offer or Off, and its language when `languageForEachMeeting` is on. Google Meet's opens to its browsers.
 private struct AppRow: View {
     let app: CallApp
     let model: SettingsModel
+    @State private var open = false
+    /// nil until read, and for an app that is no Meet.
+    @State private var installed: [Browser]?
 
     var body: some View {
         let settings = model.settings
         let mode = settings.callMode(for: app)
-        Hinted(verbatim: mode.about(autoStartSeconds: settings.callAutoStartSeconds) + (app == .meet ? String(localized: " · in Chrome, Edge, Brave or Arc") : "")) {
-            LabeledContent(app.title) { // on the right, as every other control
+        let browsers = installed.map(settings.browserTiles(installed:))
+        VStack(alignment: .leading, spacing: 8) {
+            row(settings, mode, browsers: open || mode == .off ? "" : browsers.map { BrowserTile.hint($0.tiles) } ?? "")
+            if open, let browsers { BrowserTiles(tiles: browsers.tiles, others: browsers.others, model: model) }
+        }
+        .task(id: open) {
+            guard app == .meet, open || installed == nil else { return }
+            installed = await InstalledBrowsers.read(added: Array(settings.callBrowsers.keys), others: open)
+        }
+    }
+
+    private func row(_ settings: ShepitCore.Settings, _ mode: CallMode, browsers: String) -> some View {
+        Hinted(verbatim: mode.about(autoStartSeconds: settings.callAutoStartSeconds) + browsers) {
+            LabeledContent { // on the right, as every other control
                 if settings.languageForEachMeeting {
                     // Below the choice where one line has no room: in Ukrainian, Auto was cut off in a narrow window.
                     ViewThatFits(in: .horizontal) {
@@ -111,8 +126,24 @@ private struct AppRow: View {
                 } else {
                     modes(mode)
                 }
+            } label: {
+                if app == .meet { opener } else { Text(app.title) }
             }
         }
+    }
+
+    private var opener: some View {
+        Button { open.toggle() } label: {
+            HStack(spacing: 4) {
+                Text(app.title)
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary).rotationEffect(.degrees(open ? 90 : 0))
+                    .accessibilityHidden(true)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .help("Browsers")
+        .accessibilityValue(open ? Text("Open") : Text("Closed"))
     }
 
     private func modes(_ mode: CallMode) -> some View {

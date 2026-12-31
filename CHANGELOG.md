@@ -2,6 +2,7 @@
 
 What each version added, in a few words, newest first. The full notes are in `docs/releases/<version>.md` and the GitHub releases.
 
+- **0.16.0:** Google Meet calls in Safari, Firefox, Opera and Chrome Canary, and in browsers you add yourself (Chrome Beta, Chrome Dev, Vivaldi); Google Meet's row in Settings opens to its browsers; muted stays muted while Meet's tab is behind another one; a meeting's name is no longer cut at " - Arc".
 - **0.15.1:** the main buttons no longer disappear in light: the call panel's has the accent colour, and the window's keep theirs while another app is in front.
 - **0.15.0:** the first start sets Shepit up with you, in three pages: the speech model, the permissions, a first dictation, calls and privacy; a model's download shows its bytes and goes on after a break; a missing model is said in plain words; Esc leaves a hotkey as it was.
 - **0.14.1:** a rule's meeting name has a line of its own in Settings and isn't lost when rules are moved; the call panel shows its buttons' whole names beside the language menu.

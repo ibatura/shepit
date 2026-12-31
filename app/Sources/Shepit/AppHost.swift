@@ -43,8 +43,9 @@ final class AppHost: ControllerHost {
     let callPanel = CallPanel()
     var callTicker: TimerBox?
     var callNameLookup: Task<Void, Never>?
-    /// The app whose call `callNameLookup` looks for.
+    /// The app whose call `callNameLookup` looks for, and its browser.
     var callNameApp: CallApp?
+    var callNameBrowser: String?
     /// The app whose call starts once macOS's microphone prompt is answered; nil while none is up for a call.
     var waitsForMicrophone: CallApp?
     /// Start from the menu is under way (its scan, its name dialog): an automatic start stays out.
@@ -93,8 +94,9 @@ final class AppHost: ControllerHost {
     func start() {
         try? FileManager.default.createDirectory(at: Paths.configDir, withIntermediateDirectories: true)
         try? OwnerOnly.folder(Paths.dataDir, tighten: true) // Shepit's own: the owner's only (meeting page design §7)
-        // Teams and Chrome build their accessibility tree only when asked, and slowly: ask early (MeetingApps).
-        DispatchQueue.global(qos: .utility).async { MeetingApps.keepAccessibilityBuilt() }
+        // For every element Shepit reads in another app: a frozen one had 1.5 s for each (2026-12-31), and a limit set on an
+        // element isn't its children's.
+        AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 0.3)
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: nil) { _ in
             DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 5) { MeetingApps.keepAccessibilityBuilt() }
         }
@@ -150,6 +152,12 @@ final class AppHost: ControllerHost {
         if initial || before?.hotkey != after.hotkey || before?.addWordHotkey != after.addWordHotkey || before?.cancelKey != after.cancelKey
             || before?.meetingHotkey != after.meetingHotkey {
             hotkeys.apply(after)
+        }
+        if initial || before?.browsersOn != after.browsersOn {
+            MeetingApps.browsersOn.withLock { $0 = after.browsersOn }
+            // Teams and Chrome build their accessibility tree only when asked, and slowly: ask early (MeetingApps).
+            DispatchQueue.global(qos: .utility).async { MeetingApps.keepAccessibilityBuilt() }
+            if !initial { callEvent(.tick) } // one that holds the microphone already is looked at, or its panel goes
         }
         if initial || before?.engines != after.engines || before?.idleUnloadMinutes != after.idleUnloadMinutes {
             let engines = after.engines

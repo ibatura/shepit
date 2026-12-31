@@ -21,6 +21,7 @@ A row for each, newest last. "Change" is what the reviewer is given: the commit 
 | 11 | fd7cea7 against its parent (ibatura/shepit#16) | The strip of a meeting's languages hides one used for less than the note's minute: its share is zero | F12 | task |
 | 12 | 2100084 against its parent (ibatura/shepit#14) | After Recognise voices again the page doesn't keep its place: a notice on screen is read as a change that failed, and this change shows one after it ran | the code reviewer, at the end of 0.10.0's branch | task, code |
 | 13 | 3d9ec7d → dd79195 (ibatura/shepit#18) | A transcript whose call ended goes on with an open huddle of an app set to Off, for as long as it lasts | the old and the new call logic run beside each other, 2026-12-20 | code, task |
+| 14 | b7e878b against its parent | A browser's tile in Settings does nothing when VoiceOver presses it: an `accessibilityRepresentation` of its own swallows a press from outside the process, though a test inside it passes; and the × over the tile answers as the tile (`accessibilitySortPriority`) | check Z4 in Shepit Check, 2026-12-31 | swift; no brief asks for it. Only the task review had seen it |
 
 A commit that isn't in `main` is in its pull request: `git fetch origin refs/pull/<number>/head`.
 

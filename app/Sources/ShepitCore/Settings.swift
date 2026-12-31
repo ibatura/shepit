@@ -152,6 +152,9 @@ public struct Settings: Equatable, Sendable {
     public var callModes: [CallApp: CallMode]
     /// Each app's language; an app missing from it has the main language. Used only with `languageForEachMeeting`.
     public var callLanguages: [CallApp: String]
+    /// The browsers of Google Meet's calls by bundle ID: a supported one only while it is off, an added one on or off
+    /// (`browsersOn`).
+    public var callBrowsers: [String: Bool]
     /// Rules by meeting name, in order (`callChoice(app:name:)`).
     public var callRules: [CallRule]
     /// Light or dark for the window, the call panels and the dialogs: "system", "light", "dark".
@@ -219,6 +222,7 @@ public struct Settings: Equatable, Sendable {
         callAutoStopSeconds: Int = 10,
         callModes: [CallApp: CallMode] = Dictionary(uniqueKeysWithValues: CallApp.allCases.map { ($0, .offer) }),
         callLanguages: [CallApp: String] = [:],
+        callBrowsers: [String: Bool] = [:],
         callRules: [CallRule] = [],
         theme: String = "system",
         interfaceLanguage: String = "system",
@@ -264,6 +268,7 @@ public struct Settings: Equatable, Sendable {
         self.callAutoStopSeconds = callAutoStopSeconds
         self.callModes = callModes
         self.callLanguages = callLanguages
+        self.callBrowsers = callBrowsers
         self.callRules = callRules
         self.theme = theme
         self.interfaceLanguage = interfaceLanguage
