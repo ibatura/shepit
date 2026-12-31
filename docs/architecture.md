@@ -59,7 +59,7 @@ A SwiftPM package in `app/`:
 | Slack calls | 2026-12-18 | v0.13.0 | `2026-12-11-slack-calls` |
 | Known bugs, fixed together | | v0.14.0 | `2026-12-18-known-bugs` |
 | First-run wizard | 2026-12-27 | v0.15.0 | `2026-12-26-first-run-wizard` |
-| Meet in other browsers | | the next version | `specs/2026-12-27-meet-browsers-design.md`, `plans/2026-12-31-meet-browsers.md` |
+| Meet in other browsers | | v0.16.0 | `specs/2026-12-27-meet-browsers-design.md`, `plans/2026-12-31-meet-browsers.md` |
 
 ### Meeting transcripts and names
 
