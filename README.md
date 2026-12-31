@@ -199,11 +199,13 @@ To see how well the saved voices would have recognised your people in earlier me
 
 ### The call panel
 
-You don't have to open the menu. When Teams, Zoom, a Google Meet tab (Chrome, Edge, Brave, Arc) or a Slack huddle has held the microphone for 3 seconds, what happens depends on that app's choice in Settings → Meetings → **Calls**:
+You don't have to open the menu. When Teams, Zoom, a Google Meet tab in a browser or a Slack huddle has held the microphone for 3 seconds, what happens depends on that app's choice in Settings → Meetings → **Calls**:
 
 - **Offer** (the default): a small panel appears in the top right corner with the call's name and **Start transcript**. It never takes the keyboard.
 - **Auto**: the same panel counts down 5 seconds (`callAutoStartSeconds`) and the transcript starts by itself unless you press **Don't record**.
 - **Off**: nothing. A transcript you start yourself still stops when such a call ends.
+
+**Google Meet's browsers:** Google Chrome, Google Chrome Canary, Safari, Firefox, Opera, Microsoft Edge, Brave, Arc and Chromium. Press **Google Meet** in Calls to see those you have, and press one to switch it on or off (`callBrowsers`). One that is off is never looked at: its calls give no panel, and a transcript you start yourself there gets no name and doesn't know when you are muted. **Add browser…** adds another one, for example Chrome Beta or Vivaldi; Shepit wasn't tried with it, but one built on Chromium, as most are, should work.
 
 **Rules by meeting name** decide for some meetings instead of the app's choice, for example *Teams, contains "Daily scrum", then Auto*, or *then Off* for a meeting you never record. The first rule that matches the call's name decides (↑ and ↓ move a rule); a call that matches none gets its app's choice. While an app has a rule, Shepit waits for the call's name before it decides, up to 5 seconds.
 
@@ -221,10 +223,12 @@ The settings are in Settings → Meetings → **Calls**. Known limits, because a
 
 - The panel can appear on the pre-join screen (Teams turns the microphone on there).
 - A microphone test or a voice message in Teams or Zoom longer than 3 seconds gives a panel.
-- Another web page using the microphone in the browser while a Meet tab is open gives a panel.
+- Another web page using the microphone in the browser while a Meet tab is open in it gives a panel. Without one, Shepit looks for a Meet tab less and less often, down to once a minute, so a call joined after that can get its panel up to a minute late.
+- While you are muted in Meet and look at another tab, Shepit goes by the last state it saw: a change made then (a headset's button, Opera's small window) counts once Meet's tab is in front again.
+- An added browser built on Safari's WebKit (Orion) gives no panel.
 - Google Meet and Slack need Accessibility (to read tab titles, and to see the huddle window); Teams and Zoom panels work without it, but without names.
 - Slack holds the microphone for a voice clip and while its Audio & video settings are open too; those give no panel, since a Slack call counts only once its huddle window is seen.
-- Meet in Safari or Firefox, Slack or Teams in a browser, and FaceTime give no panel yet.
+- Slack or Teams in a browser, and FaceTime give no panel yet.
 
 Shepit only asks macOS which app uses the microphone; it listens to nothing until a transcript starts. With **Collect statistics** on, each panel leaves one row in `stats.sqlite`: the time, the app and how it ended, never the call's name.
 
@@ -335,6 +339,7 @@ Benchmark details: `docs/features/specs/2026-10-18-native-app/02-engines.md` §7
 | `meetingLineTime` | `"clock"` | `"clock"`, `"start"`, `"both"` | The time in each line's header of new notes: the clock (`2026-10-26 14:05:12`), the time from Start (`00:00:12`), or both (`2026-10-26 14:05:12 · 00:00:12`). Read at Start; ⚠ lines keep the clock |
 | `callModes` | `{"Teams": "offer", "Zoom": "offer", "Meet": "offer", "Slack": "offer"}` | `"Teams"`, `"Zoom"`, `"Meet"`, `"Slack"` to `"auto"`, `"offer"` or `"off"` | What a call in each app does (see [The call panel](#the-call-panel)); an app left out is Offer |
 | `callLanguages` | `{}` | `"Teams"`, `"Zoom"`, `"Meet"`, `"Slack"` to `"uk"`, `"en"` or `"auto"` | Each app's meeting language, used with `languageForEachMeeting` on; an app left out gets the main language |
+| `callBrowsers` | `{}` | a browser's bundle ID to `true` or `false` | Google Meet's browsers: `false` switches off one that Shepit supports, `true` adds another; those Shepit supports are on when left out |
 | `callRules` | `[]` | a list of `{"app": "Teams", "match": "contains", "text": "Daily scrum", "then": "auto"}`; `match`: `"contains"`, `"is"`; `then`: `"auto"`, `"offer"`, `"off"`; optional `"language"`: `"uk"`, `"en"`, `"auto"` | Rules by meeting name, in order; the first that matches the call's name decides. Case doesn't matter; an empty text matches nothing. A rule's `language`, used with `languageForEachMeeting` on, wins over its app's |
 | `callOfferSeconds` | `15` | `0`, or 5–120 | Seconds until the offer panel hides; `0` keeps it until you press a button |
 | `callAutoStartSeconds` | `5` | 3–60 | Length of the Auto countdown |
@@ -457,7 +462,7 @@ cmake and the Shepit Local Signing certificate (Keychain Access → login) are l
 
 A transcript file opened with **Import names…** is only read: its path and text are not kept anywhere, and only the names you apply are written.
 
-**Shepit's permissions:** Accessibility lets it send ⌘V, read a selected word (⌘C, for ⌃⌥D) and read window and tab titles and the call's mute button, to suggest a meeting name and leave out what you say while muted (it also asks Teams, Zoom, Slack and browsers to keep their accessibility information built, which they otherwise do only for assistive apps); Microphone lets it record while you dictate or during a meeting transcript; System Audio Recording lets it record the call, only between Start and Stop (and for two seconds when you press **Allow…** for it in the setup, so that macOS asks; nothing of that is kept). It uses them for nothing else.
+**Shepit's permissions:** Accessibility lets it send ⌘V, read a selected word (⌘C, for ⌃⌥D) and read window and tab titles and the call's mute button, to suggest a meeting name and leave out what you say while muted (it also asks Teams, Zoom, Slack and the browsers that are on for Google Meet to keep their accessibility information built, which they otherwise do only for assistive apps); Microphone lets it record while you dictate or during a meeting transcript; System Audio Recording lets it record the call, only between Start and Stop (and for two seconds when you press **Allow…** for it in the setup, so that macOS asks; nothing of that is kept). It uses them for nothing else.
 
 ## Where things are
 
