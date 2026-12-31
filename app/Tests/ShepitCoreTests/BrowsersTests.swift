@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import ShepitCore
 
@@ -9,6 +10,33 @@ struct BrowsersTests {
         #expect(on([:]) == supported && on(["callBrowsers": [String: Bool]()]) == supported)
         #expect(on(["callBrowsers": ["com.apple.Safari": false, "com.google.Chrome.beta": true, "com.example.browser": false]])
             == supported.subtracting(["com.apple.Safari"]).union(["com.google.Chrome.beta"]))
+    }
+
+    /// Google Meet's row in Settings (design §8).
+    @Test func theTilesAndWhatCanBeAdded() {
+        func app(_ id: String, _ name: String) -> Browser { Browser(bundleID: id, name: name) }
+        let installed = [app("com.example.notes", "notes"), app("com.apple.Safari", "Safari"), app("com.example.web", "Web"), app("com.example.browser", "Browser"),
+                         app("com.google.Chrome", "Chrome (copy)"), app("com.example.web", "Web"), app("com.google.Chrome", "Google Chrome")]
+        func shown(_ callBrowsers: [String: Bool]) -> (tiles: [String], others: [String]) {
+            var settings = Settings.defaults
+            settings.callBrowsers = callBrowsers
+            let (tiles, others) = settings.browserTiles(installed: installed)
+            return (tiles.map { "\($0.browser.name)\($0.on ? "" : " off")\($0.added ? " added" : "")" }, others.map(\.name))
+        }
+        // The supported ones in their own order and by their own names; one that isn't installed isn't there.
+        #expect(shown([:]) == (["Google Chrome", "Safari"], ["Browser", "notes", "Web"]))
+        #expect(shown(["com.google.Chrome": false, "com.example.web": false, "com.example.browser": true, "com.example.gone": true])
+            == (["Google Chrome off", "Safari", "Browser added", "Web off added"], ["notes"]))
+    }
+
+    @Test func theClosedRowNamesTheBrowsersThatAreOn() {
+        func hint(_ on: Set<String>, _ language: String) -> String {
+            BrowserTile.hint(Browser.supported.prefix(4).map { BrowserTile(browser: $0, on: on.contains($0.name), added: false) }, locale: Locale(identifier: language))
+        }
+        #expect(hint(["Google Chrome", "Safari", "Firefox"], "en_US_POSIX") == " · in Google Chrome, Safari, and Firefox")
+        #expect(hint(["Google Chrome", "Safari", "Firefox"], "uk") == " · in Google Chrome, Safari і Firefox")
+        #expect(hint(["Safari"], "uk") == " · in Safari")
+        #expect(hint([], "uk") == " · in no browser")
     }
 
     /// The holders' paths as on the calls of 2026-12-31.

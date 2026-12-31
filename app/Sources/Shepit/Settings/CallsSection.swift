@@ -92,16 +92,28 @@ struct CallsAccessibilityNote: View {
     }
 }
 
-/// An app: Auto, Offer or Off, and its language when `languageForEachMeeting` is on.
+/// An app: Auto, Offer or Off, and its language when `languageForEachMeeting` is on. Google Meet's opens to its browsers.
 private struct AppRow: View {
     let app: CallApp
     let model: SettingsModel
+    @State private var open = false
+    /// nil until read, and for an app that is no Meet.
+    @State private var installed: [Browser]?
 
     var body: some View {
         let settings = model.settings
         let mode = settings.callMode(for: app)
-        Hinted(verbatim: mode.about(autoStartSeconds: settings.callAutoStartSeconds) + (app == .meet ? String(localized: " · in Chrome, Edge, Brave or Arc") : "")) {
-            LabeledContent(app.title) { // on the right, as every other control
+        let browsers = installed.map(settings.browserTiles(installed:))
+        VStack(alignment: .leading, spacing: 8) {
+            row(settings, mode, browsers: open ? "" : browsers.map { BrowserTile.hint($0.tiles) } ?? "")
+            if open, let browsers { BrowserTiles(tiles: browsers.tiles, others: browsers.others, model: model) }
+        }
+        .onAppear { if app == .meet { installed = InstalledBrowsers.read() } }
+    }
+
+    private func row(_ settings: ShepitCore.Settings, _ mode: CallMode, browsers: String) -> some View {
+        Hinted(verbatim: mode.about(autoStartSeconds: settings.callAutoStartSeconds) + browsers) {
+            LabeledContent { // on the right, as every other control
                 if settings.languageForEachMeeting {
                     // Below the choice where one line has no room: in Ukrainian, Auto was cut off in a narrow window.
                     ViewThatFits(in: .horizontal) {
@@ -111,8 +123,24 @@ private struct AppRow: View {
                 } else {
                     modes(mode)
                 }
+            } label: {
+                if app == .meet { opener } else { Text(app.title) }
             }
         }
+    }
+
+    private var opener: some View {
+        Button { open.toggle() } label: {
+            HStack(spacing: 4) {
+                Text(app.title)
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary).rotationEffect(.degrees(open ? 90 : 0))
+                    .accessibilityHidden(true)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .help("Browsers")
+        .accessibilityValue(open ? Text("Open") : Text("Closed"))
     }
 
     private func modes(_ mode: CallMode) -> some View {
@@ -126,6 +154,96 @@ private struct AppRow: View {
 
     private var language: some View {
         LanguageMenu(none: "Main language", language: Binding(get: { model.settings.callLanguages[app] }, set: { model.setCallLanguage(app, $0) }))
+    }
+}
+
+/// Google Meet's browsers: a tile is pressed while its browser counts, grey as the choices beside the app's name.
+private struct BrowserTiles: View {
+    let tiles: [BrowserTile]
+    /// What Add browser… lists.
+    let others: [Browser]
+    let model: SettingsModel
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            lines(of: 3)
+            lines(of: 2)
+        }
+        let added = tiles.filter(\.added).map(\.browser.name)
+        if !added.isEmpty {
+            Text("Shepit wasn't tried with \(added.formatted(.list(type: .and).locale(InterfaceLanguage.shownLocale))).")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    /// Each line is filled to the edge. nil: Add browser…
+    private func lines(of count: Int) -> some View {
+        let all = tiles.map(Optional.some) + (others.isEmpty ? [] : [nil])
+        return VStack(spacing: 6) {
+            ForEach(Array(stride(from: 0, to: all.count, by: count)), id: \.self) { start in
+                HStack(spacing: 6) {
+                    ForEach(all[start..<min(start + count, all.count)], id: \.self) { tile in
+                        Group { if let tile { browser(tile) } else { add } }
+                            .frame(minWidth: 150, maxWidth: .infinity) // "Google Chrome Canary" fits
+                    }
+                }
+            }
+        }
+    }
+
+    private func browser(_ tile: BrowserTile) -> some View {
+        let id = tile.browser.bundleID, name = tile.browser.name
+        return Toggle(isOn: Binding(get: { tile.on }, set: { model.setBrowser(id, $0) })) {
+            Text(name).padding(.horizontal, tile.added ? 14 : 0) // × is over it
+        }
+        .toggleStyle(TileStyle())
+        .overlay(alignment: .trailing) {
+            if tile.added {
+                Button { model.removeBrowser(id) } label: { Image(systemName: "xmark").font(.caption).padding(6).contentShape(.rect) }
+                    .buttonStyle(.plain).foregroundStyle(.secondary)
+                    .help("Remove \(name)").accessibilityLabel("Remove \(name)")
+            }
+        }
+    }
+
+    private var add: some View {
+        Menu {
+            ForEach(others, id: \.self) { app in Button(app.name) { model.setBrowser(app.bundleID, true) } }
+        } label: {
+            Label("Add browser…", systemImage: "plus").tile()
+                .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(.separator, style: StrokeStyle(lineWidth: 1, dash: [3])))
+        }
+        .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+    }
+}
+
+private struct TileStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button { configuration.isOn.toggle() } label: {
+            configuration.label.tile()
+                .foregroundStyle(configuration.isOn ? .primary : .secondary)
+                .background(.quaternary.opacity(configuration.isOn ? 1 : 0), in: .rect(cornerRadius: 7))
+                .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(.separator))
+        }
+        .buttonStyle(.plain)
+        .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
+    }
+}
+
+private extension View {
+    func tile() -> some View { lineLimit(1).padding(.horizontal, 10).padding(.vertical, 5).frame(maxWidth: .infinity).contentShape(.rect) }
+}
+
+/// The installed apps that open web pages, by macOS's own list, and the supported browsers.
+private enum InstalledBrowsers {
+    @MainActor static func read() -> [Browser] {
+        let workspace = NSWorkspace.shared
+        let supported = Browser.supported.compactMap { workspace.urlForApplication(withBundleIdentifier: $0.bundleID) }
+        return (supported + workspace.urlsForApplications(toOpen: URL(string: "https://")!)).compactMap { url in
+            guard let app = Bundle(url: url), let id = app.bundleIdentifier else { return nil }
+            let name = ["CFBundleDisplayName", "CFBundleName"].lazy.compactMap { app.object(forInfoDictionaryKey: $0) as? String }.first { !$0.isEmpty }
+            return Browser(bundleID: id, name: name ?? url.deletingPathExtension().lastPathComponent)
+        }
     }
 }
 

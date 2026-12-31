@@ -45,7 +45,34 @@ public struct Browser: Hashable, Sendable {
     }
 }
 
+/// A browser in Google Meet's row in Settings (Meet in other browsers design §8).
+public struct BrowserTile: Hashable, Sendable {
+    public let browser: Browser
+    public let on: Bool
+    /// By the user: Shepit wasn't tried with it.
+    public let added: Bool
+
+    /// The end of the closed row's hint.
+    public static func hint(_ tiles: [BrowserTile], locale: Locale = InterfaceLanguage.shownLocale) -> String {
+        let on = tiles.filter(\.on).map(\.browser.name)
+        return on.isEmpty ? String(localized: " · in no browser") : String(localized: " · in \(on.formatted(.list(type: .and).locale(locale)))")
+    }
+}
+
 extension Settings {
+    /// `installed`: the apps that open web pages; one can be there twice. The supported ones among them and the added ones
+    /// are tiles, the others can be added.
+    public func browserTiles(installed: [Browser]) -> (tiles: [BrowserTile], others: [Browser]) {
+        let on = browsersOn, installed = Dictionary(installed.map { ($0.bundleID, $0) }) { first, _ in first }
+        let supported = Browser.supported.filter { installed[$0.bundleID] != nil }
+        let rest = installed.filter { id, _ in !supported.contains { $0.bundleID == id } }.values
+            .sorted { ($0.name.lowercased(), $0.bundleID) < ($1.name.lowercased(), $1.bundleID) }
+        let added = rest.filter { callBrowsers[$0.bundleID] != nil }
+        return (supported.map { BrowserTile(browser: $0, on: on.contains($0.bundleID), added: false) }
+                    + added.map { BrowserTile(browser: $0, on: on.contains($0.bundleID), added: true) },
+                rest.filter { callBrowsers[$0.bundleID] == nil })
+    }
+
     /// The bundle IDs of the browsers whose Google Meet calls count; no other's windows are read.
     public var browsersOn: Set<String> {
         Set(Browser.supported.map(\.bundleID)).union(callBrowsers.keys).filter { callBrowsers[$0] != false }
