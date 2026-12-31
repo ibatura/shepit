@@ -20,8 +20,9 @@ public enum MuteEvent: Equatable, Sendable {
 }
 
 /// Follows a call's mute control, a step twice a second (`MuteWatch`). Without one it looks for it every 3 s for a minute,
-/// then every 30 s; for as long as Meet's tab is behind another one, every 3 s. One that hasn't read for 3 s is gone (call ended): it says "not muted" and looks again. One on Meet's
-/// page behind another tab isn't gone: the last state stays (Meet in other browsers design §7).
+/// then every 30 s; for as long as Meet's tab is behind another one, every 3 s. One that hasn't read for 3 s is gone (call
+/// ended): it says "not muted" and looks again. One on Meet's page behind another tab isn't gone: the last state stays
+/// (Meet in other browsers design §7).
 public struct MuteFollow<Control: MuteControl> {
     /// A look at the windows of the call's app; nil: of every meeting app.
     public typealias Look = (CallApp?) -> (control: Control?, windows: [MeetingTitle.Window])

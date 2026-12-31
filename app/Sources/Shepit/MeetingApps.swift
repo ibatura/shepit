@@ -66,9 +66,7 @@ enum MeetingApps {
     /// Asks Chromium and Electron apps to build their accessibility tree.
     static func keepAccessibilityBuilt() {
         for (app, _, _) in apps() {
-            let element = AXUIElementCreateApplication(app.processIdentifier)
-            AXUIElementSetMessagingTimeout(element, 0.3)
-            AXUIElementSetAttributeValue(element, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+            AXUIElementSetAttributeValue(AXUIElementCreateApplication(app.processIdentifier), "AXManualAccessibility" as CFString, kCFBooleanTrue)
         }
     }
 
@@ -90,22 +88,19 @@ enum MeetingApps {
     static func scan(limit: TimeInterval, depth: Depth = .name, only: CallApp? = nil, browser: String? = nil) -> Scan {
         let deadline = Date().addingTimeInterval(limit)
         var scan = Scan()
-        /// Where a call's controls are looked for, and the window each is in.
-        var callRoots: [(element: AXUIElement, window: Int)] = [], windows: [Int: (element: AXUIElement, browser: Browser?)] = [:]
+        /// Where a call's controls are looked for, and the window each is in: `index` in `scan.windows`.
+        var queue: [(element: AXUIElement, window: (index: Int, element: AXUIElement, browser: Browser?))] = []
         for (app, name, browser) in apps(only: only, browser: browser) {
             let element = AXUIElementCreateApplication(app.processIdentifier)
-            AXUIElementSetMessagingTimeout(element, 0.3)
             var value: CFTypeRef?
             guard AXUIElementCopyAttributeValue(element, kAXWindowsAttribute as CFString, &value) == .success,
                   let list = value as? [AXUIElement] else {
                 continue
             }
             for window in list {
-                AXUIElementSetMessagingTimeout(window, 0.3)
                 let title = string(window, kAXTitleAttribute)
                 guard !title.isEmpty else { continue }
-                let index = scan.windows.count
-                windows[index] = (window, browser)
+                let place = (scan.windows.count, window, browser)
                 if let browser {
                     let shown = MeetingTitle.Window(page: browser.page(title), of: browser), showsMeet = MeetingTitle.detect([shown]).app == .meet
                     scan.windows.append(shown)
@@ -114,43 +109,41 @@ enum MeetingApps {
                     scan.windows += found.titles.filter { $0 != shown.title }.map { MeetingTitle.Window(page: $0, of: browser) }
                     // Only a window showing Meet has the call controls in its tree (background tabs don't), and only its page
                     // has Meet's: Safari's toolbar has a "Mute microphone" of its own (2026-12-31).
-                    if showsMeet { callRoots += found.pages.map { ($0, index) } }
+                    if showsMeet { queue += found.pages.map { ($0, place) } }
                 } else {
                     scan.windows.append(MeetingTitle.Window(app: name, title: title))
-                    callRoots.append((window, index))
+                    queue.append((window, place))
                 }
             }
             // Zoom hides its toolbar while the pointer is away, but its Meeting menu always has
             // "Mute Audio" / "Unmute Audio" (2026-11-06: no mute button among 1421 elements).
-            if name == MeetingTitle.zoom, let index = scan.windows.lastIndex(where: { $0.app == name }) {
+            if name == MeetingTitle.zoom, let window = queue.last?.window, scan.windows[window.index].app == name {
                 var bar: CFTypeRef?
                 if AXUIElementCopyAttributeValue(element, kAXMenuBarAttribute as CFString, &bar) == .success, let bar {
-                    AXUIElementSetMessagingTimeout(bar as! AXUIElement, 0.3)
-                    callRoots.append((bar as! AXUIElement, index))
+                    queue.append((bar as! AXUIElement, window))
                 }
             }
         }
         if depth == .titles { return scan }
         // One breadth-first walk over all call windows together: a chat window walked first must not use up the time.
         // A Meet page is walked on past its mute button, for the meeting name in its bottom bar.
-        var queue = callRoots
         let controlsDeadline = max(deadline, Date().addingTimeInterval(1))
-        let meetWindows = depth == .name ? Set(callRoots.map(\.window).filter { scan.windows[$0].browser }) : []
+        let namesMeet = depth == .name && queue.contains { $0.window.browser != nil }
         while !queue.isEmpty, scan.visited < 20_000, Date() < controlsDeadline {
             let (element, window) = queue.removeFirst()
             scan.visited += 1
             let role = string(element, kAXRoleAttribute)
-            if meetWindows.contains(window), scan.meetName == nil, role == kAXStaticTextRole {
+            if namesMeet, window.browser != nil, scan.meetName == nil, role == kAXStaticTextRole {
                 let text = [string(element, kAXValueAttribute), string(element, kAXTitleAttribute)].first { !$0.isEmpty } ?? ""
                 if MeetingTitle.isClock(text) {
                     scan.meetName = barTexts(around: element).flatMap(MeetingTitle.meetPageName)
                 }
             }
-            if scan.mute == nil, MeetingTitle.isMuteControl(role: role, app: scan.windows[window].app), MuteButton.label(element) != nil {
-                scan.mute = MuteButton(element: element, window: windows[window]?.element ?? element, browser: windows[window]?.browser)
-                scan.windows[window].inCall = true
+            if scan.mute == nil, MeetingTitle.isMuteControl(role: role, app: scan.windows[window.index].app), MuteButton.label(element) != nil {
+                scan.mute = MuteButton(element: element, window: window.element, browser: window.browser)
+                scan.windows[window.index].inCall = true
             }
-            if scan.mute != nil, meetWindows.isEmpty || scan.meetName != nil { break }
+            if scan.mute != nil, !namesMeet || scan.meetName != nil { break }
             queue += children(element).map { ($0, window) }
         }
         return scan
@@ -183,7 +176,6 @@ enum MeetingApps {
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, kAXParentAttribute as CFString, &value) == .success, let value,
               CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
-        AXUIElementSetMessagingTimeout(value as! AXUIElement, 0.3)
         return (value as! AXUIElement)
     }
 
@@ -203,7 +195,6 @@ enum MeetingApps {
             visited += 1
             for child in read(element, kAXChildrenAttribute) as? [AXUIElement] ?? [] {
                 guard Date() < deadline else { return (titles, pages, false) }
-                AXUIElementSetMessagingTimeout(child, 0.3)
                 let tab = read(child, kAXSubroleAttribute) as? String == "AXTabButton"
                 if tab || group {
                     if let title = read(child, kAXTitleAttribute) as? String, !title.isEmpty { titles.append(title) }
@@ -216,13 +207,10 @@ enum MeetingApps {
         return (titles, pages, answered && queue.isEmpty)
     }
 
-    /// Each is given 0.3 s to answer: that holds for one element alone, and macOS's own is 6 s.
     static func children(_ element: AXUIElement) -> [AXUIElement] {
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, kAXChildrenAttribute as CFString, &value) == .success else { return [] }
-        let children = value as? [AXUIElement] ?? []
-        for child in children { AXUIElementSetMessagingTimeout(child, 0.3) }
-        return children
+        return value as? [AXUIElement] ?? []
     }
 
     static func string(_ element: AXUIElement, _ name: String) -> String {

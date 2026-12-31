@@ -94,6 +94,9 @@ final class AppHost: ControllerHost {
     func start() {
         try? FileManager.default.createDirectory(at: Paths.configDir, withIntermediateDirectories: true)
         try? OwnerOnly.folder(Paths.dataDir, tighten: true) // Shepit's own: the owner's only (meeting page design §7)
+        // For every element Shepit reads in another app: a frozen one had 1.5 s for each (2026-12-31), and a limit set on an
+        // element isn't its children's.
+        AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 0.3)
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: nil) { _ in
             DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 5) { MeetingApps.keepAccessibilityBuilt() }
         }

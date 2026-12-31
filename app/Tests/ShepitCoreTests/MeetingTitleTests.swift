@@ -71,7 +71,7 @@ struct MeetingTitleTests {
         #expect(MeetingTitle.detect([w("Google Chrome", "Meet - Weekly sync - Google Chrome (Incognito)")]) == ("Weekly sync", .meet))
         for browser in Browser.supported {
             for name in ["Weekly sync", "Design - Architecture review", "Weekly - Operations"] {
-                let added = browser.inTitles ? " - \(browser.name)" : ""
+                let added = browser.mark.map { " - \($0)" } ?? ""
                 #expect(MeetingTitle.detect([w(browser.name, "Meet - \(name)\(added)")]) == (name, .meet), "\(browser.name)")
             }
         }
