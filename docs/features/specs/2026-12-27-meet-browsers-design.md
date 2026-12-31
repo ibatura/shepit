@@ -1,7 +1,7 @@
 # Google Meet in Canary, Safari, Firefox and Opera: design
 
 - **Date:** 2026-12-27
-- **Status:** first draft. The author's questions are answered (§2). Open: what only a real Meet call shows (§11.2), marked "unknown" where it matters.
+- **Status:** complete, for the author's approval (2026-12-31).
 - **Place in the build order:** "Google Meet in Canary, Safari, Firefox and Opera" in `docs/future-ideas.md`, "Next"; the author took it out of the order on 2026-12-27.
 - **Builds on:**
   - the call offer design, `2026-11-12-call-offer-design.md` §4–§5: who holds the microphone, and the look for a Meet tab;
@@ -44,7 +44,7 @@ Asked one at a time:
   - telling which page of a browser holds the microphone: macOS says only which process does;
   - what §4 leaves for later.
 - **Anti-goals:**
-  - Teams, Zoom, Slack and Meet in Chrome don't change: they were checked on real calls;
+  - Teams, Zoom, Slack and Meet in Chrome work as before: they were checked on real calls. Meet in Chrome changes in three places only, each a fault of today (§7): a name cut short by another browser's name, the home page taken for a call, and "not muted" while Meet's tab is behind;
   - no offer for another page's microphone in a browser with no Meet tab;
   - nothing is read from a browser that is switched off;
   - no network, no browser extension.
@@ -63,7 +63,7 @@ The backlog's section had five pieces. The author's choice (2026-12-28):
 
 ## 5. One list of browsers
 
-- `CallSource.browsers` (bundle IDs of microphone holders) and `MeetingTitle.browsers` (app names) become one list. Each browser has the bundle ID of its app, its name on screen, and what holds its microphone.
+- `CallSource.browsers` (bundle IDs of microphone holders) and `MeetingTitle.browsers` (app names) become one list. Each browser has the bundle ID of its app and its name on screen.
 - **On by default:** Google Chrome, Google Chrome Canary, Safari, Firefox, Opera, Microsoft Edge, Brave, Arc, Chromium.
 - **A browser's windows** are those of the running app with that bundle ID, no longer of an app whose name starts with the browser's. By name, "Arc" also takes in macOS's own Archive Utility.
 - **Bundle IDs,** read from the apps on this Mac: `com.google.Chrome`, `com.google.Chrome.canary`, `com.apple.Safari`, `org.mozilla.firefox`, `com.operasoftware.Opera`. Edge, Brave, Arc and Chromium keep the ones they have.
@@ -73,21 +73,24 @@ The backlog's section had five pieces. The author's choice (2026-12-28):
 - **By the app its program is in,** not by the holder's own bundle ID. Canary's helper has Chrome's ID, `com.google.Chrome.helper` (seen on a call, 2026-12-31), so the ID can't tell the two apart. Its program lies inside `Google Chrome Canary.app`, though, and that app's bundle ID is the browser's. The outermost app in the program's path counts.
   - Seen on calls in Canary and Opera (`com.operasoftware.Opera.helper`, in `Opera.app`); the helpers of Chrome and Comet lie in their apps the same way. Edge, Brave and Arc aren't installed here; Chromium keeps its helpers inside the app.
   - An added browser needs nothing more: its app is known.
-- **Firefox:** unknown (§11.2); expected to be a program inside `Firefox.app`.
-- **Safari:** unknown (§11.2). It may be Safari itself or WebKit's process, `com.apple.WebKit.GPU`. macOS starts one of those for every app that shows web pages (five ran on this Mac on 2026-12-27) and is the parent of each, so neither the ID nor the parent says whose it is. If it is that one, it is taken for Safari's while Safari runs, and Safari's Meet tab decides, as for every browser. Another WebKit app that uses the microphone while Safari has a Meet tab open would then bring an offer: the limit another page in Chrome has today.
+- **Firefox** holds it itself (`org.mozilla.firefox`), so the same rule finds it.
+- **Safari's** is held by WebKit's process, `com.apple.WebKit.GPU`, which lies in macOS and not in Safari. macOS starts one for every app that shows web pages (four ran on 2026-12-31). Such a holder is taken for Safari's while Safari runs, and Safari's Meet tab decides, as for every browser. Another WebKit app that uses the microphone while Safari has a call's tab open would then bring an offer: the limit another page in Chrome has today.
+  - Safari's own process ran from another folder than the other three (`…/StagedFrameworks/Safari/WebKit.framework/…`). Nothing says that a later macOS keeps it so, and then Safari's calls would be lost without a word. So Shepit doesn't rely on it.
 - **The look goes to that browser alone.** Today a Meet tab in any browser counts for the microphone of any. The browser is kept with the call, so the name and the mute control are read there too, also by a start by hand during a call Shepit follows.
 - **Two browsers at once** are two holders, each looked at by itself. The rest is as for any two calls (known bugs design §4.1).
 
 ## 7. What is read in a browser
 
 - **The tabs.** Chrome's and Canary's are radio buttons in a tab group, at depth 8. Opera's are at depth 15, and those in a tab island at 17, in a plain group: today's look stops before both. Safari's are radio buttons too (`AXTabButton`), but at depth 2 and in no tab group: its only tab group holds the page. So today's look finds none of Safari's tabs. The look is changed to take tab buttons wherever the window has them, and still not to go into the page.
-  - In Safari only some tabs have a title (40 of 176 in one window). Unknown: whether a Meet tab behind another one has it (§11.2).
-  - A Meet tab behind another one keeps its title in Canary and Opera.
-  - Firefox's tabs: unknown (§11.2).
+  - Firefox's are in a tab group at depth 4, and today's look would find them.
+  - A Meet tab behind another one keeps its title in all four. The tabs without one in Safari (up to 136 of 176 in one window) are pages it hasn't loaded, so no call is in them.
 - **The title.** `MeetingTitle.meet` cuts the browser's name off a window title, any browser's name and wherever it stands. A meeting called "Design - Architecture review" loses its end already in Chrome: " - Arc" is found in it, and the call is named "Design" (tried on the code, 2026-12-27; "Operations" goes the same way with Opera). Only the name of the window's own browser is cut, and only as a whole word after the page's title.
-  - Safari and Opera add nothing to the page's title. Canary adds " – Google Chrome Canary", after Chrome's own marks ("– Microphone recording"). What Firefox adds: unknown (§11.2).
-- **"Google Meet" alone** counts as a Meet tab with no name, but Meet's home page has that title too: two such tabs were open in the author's Chrome on 2026-12-27, so any page using the microphone there would bring an offer. In Canary and Opera the call's page never had that title: it was "Meet" while loading, then "Meet - <name>", before the microphone was taken. If Safari and Firefox are the same (§11.2), it stops counting.
-- **The name on the page and the mute control** are read in the page, as in Chrome. In Canary and Opera both are there, with Chrome's words ("Turn off microphone"). Unknown for Safari and Firefox (§11.2).
+  - Safari, Firefox and Opera add nothing to the page's title. Canary adds " – Google Chrome Canary", after Chrome's own marks ("– Microphone recording").
+- **"Google Meet" alone** counts as a Meet tab with no name today, but it is the title of Meet's home page: two such tabs were open in the author's Chrome on 2026-12-27, so any page using the microphone there would bring an offer. In none of the four did the call's page have that title: it was "Meet" while loading, then "Meet - <name>", by the first look after the microphone was taken. So it stops counting, in Chrome too.
+- **The mute control** is taken only from inside the page. Safari has a "Mute microphone" button of its own in its toolbar, above the page: today's look would take that one, and it kept saying "Mute microphone" while Meet was muted. Meet's own button is in the page in all four, with Chrome's words ("Turn off microphone").
+- **Muted, and Meet's tab behind another one.** Safari and Firefox then have no mute button anywhere. (Canary showed a small window of Meet's with the button in it; Opera did too, but its title isn't Meet's.) Today, a button that hasn't read for 3 s means "not muted", so the author's words beside a muted call would go into the transcript. Instead, while the button's window is there and shows another tab, the last state stays. The window's title says when Meet is back, and the button is looked for at once.
+  - A limit: a mute changed in Opera's small window is seen only when Meet's tab is in front again.
+- **The name on the page** is read when the title has none (a quick meeting). In Safari a message for screen readers ("Your microphone is off.") stands between the clock and the name, and would become the meeting's name. A page that shows the meeting's code has no name, and such a message isn't one.
 - **No Meet tab.** After the three quick looks 3 s apart, the pause grows: 10, 20, 40, then 60 s, for as long as the browser holds the microphone. A look reads titles only. Not zero, as a Meet call can start in a browser whose other page already holds the microphone, and macOS then reports no change: that offer comes up to a minute late instead of never. The same rule goes for Slack, which holds the microphone without a huddle for 12 s at most.
 
 ## 8. Settings → Meetings → Calls
@@ -97,20 +100,20 @@ The backlog's section had five pieces. The author's choice (2026-12-28):
 - **The browsers shown** are the supported ones (§5) that are installed, and those the author added. One that isn't installed isn't shown.
 - **Add browser…** is a menu of the other installed apps that open web pages, by macOS's own list. On this Mac that is Comet, but also Hammerspoon, iTerm and two test copies of Chrome, which is why the list isn't shown as rows.
 - **An added browser** is a tile as the others, and × in it takes it off the list. A line under the tiles says that Shepit wasn't tried with it.
-- **A browser the author adds** is matched by its app's bundle ID and name, which its `Info.plist` has, by the same rule as the others (§6). Another browser built on WebKit can't be told from Safari and isn't offered.
+- **A browser the author adds** is matched by its app's bundle ID and name, which its `Info.plist` has, by the same rule as the others (§6). One built on WebKit (Orion) wouldn't be recognised, as its microphone is held by macOS's process, as Safari's is.
 - **In the file:** `callBrowsers`, an object from bundle ID to `true` or `false`, with a supported browser only when it is off, and every added one: `{ "com.apple.Safari": false, "com.google.Chrome.beta": true }`. A browser supported later is then on without a change to the file, and builds before this one ignore the key. It is no path and no data of a call.
 - **Off** means off everywhere: its windows aren't read by a start by hand either, and it isn't asked to keep its accessibility tree built. A transcript started by hand still records the call, without its name.
 - **With Google Meet set to Off** the row still opens: a start by hand looks for the call's name whatever the choice is, and only in the browsers that are on.
 
 ## 9. Structure
 
-- **ShepitCore** (tests first): the list of browsers with the rule for holders; `CallSource` with the browser of a checked Meet holder; `CallOffer` passing it to its looks, and the growing pause; `MeetingTitle.meet` with the window's browser; `callBrowsers` in `Settings`.
-- **The app:** `MeetingApps` takes browsers by bundle ID, reads tab buttons wherever they are, and looks only in the browser asked for; `CallsSection` gets the browsers.
+- **ShepitCore** (tests first): the list of browsers with the rule for holders; `CallSource` with the browser of a checked Meet holder; `CallOffer` passing it to its looks, and the growing pause; `MeetingTitle.meet` with the window's browser, and the name on the page; `MuteFollow` keeping the state while Meet's tab is behind; `callBrowsers` in `Settings`.
+- **The app:** `CallWatch` tells which app a holder's program is in; `MeetingApps` takes browsers by bundle ID, reads tab buttons wherever they are, takes the mute control only from the page, and looks only in the browser asked for; `CallsSection` gets the browsers.
 - Notes, databases and statistics don't change: the app stays `Meet`, and the browser isn't stored.
 
 ## 10. Tests and checks
 
-**Tests:** the program paths seen (§11), Canary's helper with Chrome's ID among them, and those that must not match (Chrome Beta, a helper of an app that is no browser); titles of each browser, with invented names, "Architecture" and "Operations" among them; two browsers at once, one with Meet and one without; the growing pause; `callBrowsers` read, wrong and missing; a browser switched off.
+**Tests:** the program paths seen (§11), Canary's helper with Chrome's ID among them, and those that must not match (Chrome Beta, a helper of an app that is no browser); WebKit's process with and without Safari running; titles of each browser, with invented names, "Architecture" and "Operations" among them; two browsers at once, one with Meet and one without; the growing pause; Meet's home page alone; muted with the tab behind, back, and the window closed; Safari's texts around the clock, with a name and with a code; `callBrowsers` read, wrong and missing; a browser switched off.
 
 **Auto checks** (Claude's, letter Z, in Shepit Check):
 
@@ -123,7 +126,8 @@ The backlog's section had five pieces. The author's choice (2026-12-28):
 **Manual checks** (the author's, the same letter):
 
 - a Meet call in each of Canary, Safari, Firefox and Opera: the offer with the name, muted for 30 s, the end;
-- the same call with the Meet tab behind another tab;
+- the same call muted, with the Meet tab behind another tab and something said aloud: it isn't in the transcript;
+- a quick meeting in Safari: it gets no made-up name;
 - Meet in Chrome, Teams, Zoom and Slack: one call each, as before;
 - a Meet tab open in Chrome while another browser uses the microphone for another page: no panel;
 - a browser switched off: no panel, and a start by hand records.
@@ -140,26 +144,29 @@ Only counts, roles and depths were printed, no title.
 
 ### 11.2 On real calls: with the author
 
-**Canary and Opera, 2026-12-31** (Canary 162, Opera 142; one call each, nobody else in it; words masked):
+**2026-12-31,** one call in each, nobody else in it, every word that isn't the interface's masked (Canary 162, Opera 142, Safari 27, Firefox 162):
 
-| | Canary | Opera |
-|---|---|---|
-| Holds the microphone | `com.google.Chrome.helper`, in `Google Chrome Canary.app` | `com.operasoftware.Opera.helper`, in `Opera.app` |
-| Shepit 0.15.0 takes it for | Meet's (Chrome's) | no call |
-| Before joining | holds it, some 16 s before the call | holds it, up to 16 s before the call |
-| Muted | keeps it (46 s) | keeps it (some 25 s) |
-| After leaving | lets go within 2 s | lets go within 3 s |
-| Window title in the call | "Meet - <name> – Microphone recording – Google Chrome Canary" | "Meet - <name>" |
-| Tab behind another one | keeps its title | keeps its title |
-| Mute button, clock with the name | both in the page | both in the page, each twice |
-| A look at the whole window | 0.1 s | 0.1–0.2 s |
+| | Canary | Opera | Safari | Firefox |
+|---|---|---|---|---|
+| Holds the microphone | `com.google.Chrome.helper`, in `Google Chrome Canary.app` | `com.operasoftware.Opera.helper`, in `Opera.app` | `com.apple.WebKit.GPU`, in macOS | `org.mozilla.firefox`, the app itself |
+| Shepit 0.15.0 takes it for | Meet's (Chrome's) | no call | no call | no call |
+| Before joining | holds it | holds it | holds it | holds it |
+| Muted | keeps it | keeps it | keeps it (2 min) | keeps it |
+| After leaving | lets go within 3 s | the same | the same | the same |
+| Window title in the call | "Meet - <name> – Microphone recording – Google Chrome Canary" | "Meet - <name>" | "Meet - <name>" | "Meet - <name>" |
+| Its tab | tab group, depth 8 | depth 15–17 | depth 2, no tab group | tab group, depth 4 |
+| Tab behind another one | keeps its title | keeps its title | keeps its title | keeps its title |
+| Mute button in the page | yes | yes, twice | yes, and Safari's own above the page | yes |
+| Mute button with the tab behind | in Meet's small window | in a small window with another title | none | none |
+| Clock with the name | yes | yes, twice | yes, with a message between them | yes |
+| A look at every window | 0.1 s | 0.1–0.2 s | 0.2–0.3 s, up to 1.3 s in the call (314 tabs) | 0.1 s |
 
-- With Meet's tab behind, both show a small window of Meet's with the mute button in it. Canary's has the call's title; Opera's has another one.
-- The event's name had no " - " in it, so that case is known from the code only.
+- The page keeps the title "Meet - <name>" after the call is left, until the tab goes elsewhere.
+- **Not seen:** a name with " - " in it (known from the code only), a quick meeting without a name, a call in Comet, Safari's private windows.
 
-**Safari and Firefox:** not done yet.
+How it was done:
 
-**Unknown until then,** for each browser:
+**Looked for,** in each browser:
 
 1. the process that holds the microphone, and whether it holds it on the screen before joining;
 2. whether it keeps it while muted, and lets go of it at the end;
@@ -185,14 +192,16 @@ The same in Comet, if the author has time: it shows whether an added browser wor
 
 - The growing pause up to 60 s for a browser without Meet (§7), rather than no more looks at all.
 - A holder belongs to the app its program is in (§6), rather than to the one its bundle ID names.
-- WebKit's process counts as Safari's (§6), rather than asking macOS whose it is: the only call for that is private, and the App Store build ("Next") couldn't use it.
+- The last mute state stays while Meet's tab is behind another one (§7). This changes Chrome too, where Meet's small window isn't shown.
+- "Google Meet" alone, the home page, is no call any more (§7), in Chrome too.
+- WebKit's process counts as Safari's (§6), rather than asking macOS whose it is (the only call for that is private, and the App Store build in "Next" couldn't use it) or trusting the folder it runs from.
 - `callBrowsers` keeps the supported browsers that are off and the added ones (§8).
 - Vivaldi, named in today's list of window names but not among the microphone's, isn't supported by default: it never brought an offer.
 - The checks get the letter Z.
 
 ## 13. The state today
 
-Read in the code of 0.15.0; not seen on a call in the four browsers.
+Read in the code of 0.15.0; whom it takes the microphone's holders for was also seen on the calls of 2026-12-31 (§11.2).
 
 - **The microphone:** `CallSource(bundleID:)` takes a browser's by a case-sensitive prefix: Chrome (so Canary, Beta and Dev too), Edge, Brave, Arc, Chromium. Safari's, Firefox's and Opera's are no call.
 - **The windows:** `MeetingApps.apps()` takes a running app whose name starts with one of nine names; `scan` then reads tabs only when the name is exactly one of them. "Google Chrome Canary" passes the first and not the second: its tabs aren't read, and its windows are walked whole, as a Teams window is.
