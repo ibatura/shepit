@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# The Swift tests, kept off the author's own data (docs/process.md §8). `make test` runs them through this; arguments go
-# to `swift test`. Shepit finds its data through `Paths`, which here is a home of the tests' own: what they leave in it
-# fails the run. A write that goes round `Paths` is stopped by macOS's sandbox, which kills the tests.
+# The Swift tests, kept off the author's own data (docs/process.md §8). `make test` runs them through this; `--filter`
+# and `--skip` go to `swift test`. Shepit finds its data through `Paths`, which here is a home of the tests' own: what
+# they leave in it fails the run. A write into the author's folders is stopped by macOS's sandbox, which kills the
+# process that writes. If that isn't the tests' own but one they started, the write is stopped and the run goes on.
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 T="$(mktemp -d)"
@@ -11,6 +12,7 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 real() { python3 -I -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$1"; }
 data="$(real "$HOME/.local/share/dictation")"
 config="$(real "$HOME/.config/dictation")"
+models="$(real "$data/models")" # may be a link to another disk
 
 # Of the author's, the tests see the downloaded models and whether a transcript is running.
 mkdir -p "$T/home/.local/share/dictation" "$T/home/.config/dictation"
@@ -20,14 +22,17 @@ ln -s "$data/models" "$data/active-meeting" "$T/home/.local/share/dictation/"
 # inside does without.
 swift build --build-tests --package-path "$REPO/app"
 status=0
-DICTATION_HOME="$T/home" sandbox-exec -D DATA="$data" -D CONFIG="$config" -p '(version 1) (allow default)
-  (deny file-write* (subpath (param "DATA")) (subpath (param "CONFIG")) (with send-signal SIGKILL))' \
+DICTATION_HOME="$T/home" sandbox-exec -D DATA="$data" -D CONFIG="$config" -D MODELS="$models" -p '(version 1) (allow default)
+  (deny file-write* (subpath (param "DATA")) (subpath (param "CONFIG")) (subpath (param "MODELS"))
+    (with send-signal SIGKILL))' \
   swift test --skip-build --disable-sandbox --package-path "$REPO/app" "$@" 2>&1 | tee "$T/out" || status=$?
 
 left="$(cd "$T/home" && find .local/share/dictation .config/dictation -mindepth 1 ! -type l)"
 [[ -z "$left" ]] || fail "a test wrote where Shepit keeps the author's own data. This run had a home of its own, so nothing of theirs changed.
 Give the test a temporary folder (docs/process.md §8). What it wrote, in the home folder:
 $left"
-[[ "$status" == 0 ]] || grep -q "Test run with" "$T/out" || fail "the tests broke off. If nothing above says why, the guard on the author's own data killed them:
-a test tried to write into ~/.local/share/dictation or ~/.config/dictation without Paths (docs/process.md §8). Nothing there changed."
+# Killed, the tests stop without a word; a crash says its signal.
+[[ "$status" == 0 ]] || ! grep -q "Test run started" "$T/out" || grep -qE "Test run with|unexpected signal" "$T/out" ||
+  fail "the tests broke off without a word, as they do when the guard on the author's own data kills them: a test tried to
+write into the author's ~/.local/share/dictation or ~/.config/dictation, or among the downloaded models (docs/process.md §8). Nothing there changed."
 exit "$status"

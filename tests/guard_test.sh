@@ -20,16 +20,20 @@ run <<< 'cd "$DICTATION_HOME/.local/share/dictation" && [ -e models/a.bin ] && [
   fail "good tests didn't pass"
 rm "$data/active-meeting"
 run <<< '[ ! -e "$DICTATION_HOME/.local/share/dictation/active-meeting" ]' || fail "a transcript is running, by the tests"
-run <<< 'echo "Test run with 2 tests failed"; exit 3' && fail "failed tests passed"
-grep -q "FAIL" "$T/out" && fail "failed tests were taken for a write into the author's data"
+for end in "Test run with 2 tests failed" "error: Exited with unexpected signal code 5"; do
+  run <<< "echo 'Test run started.'; echo '$end'; exit 3" && fail "failed tests passed"
+  grep -q "FAIL" "$T/out" && fail "taken for a write into the author's data: $end"
+done
 
 # The tests go on after a write, as code that ignores its error does.
 run <<< 'echo x > "$DICTATION_HOME/.config/dictation/new file.json"; exit 0' && fail "a write through Paths passed"
 says ".config/dictation/new file.json"
-for file in .local/share/dictation/meeting-names.json .local/share/dictation/models/b.bin .config/dictation/new.json; do
-  run <<< "echo x > \"\$HOME/$file\"; exit 0" && fail "a write to $file passed"
-  says "the guard on the author's own data killed them"
+# The models are on another disk.
+mv "$data/models" "$T/disk"; ln -s "$T/disk" "$data/models"
+for file in '$HOME/.local/share/dictation/meeting-names.json' '$HOME/.config/dictation/new.json' '$DICTATION_HOME/.local/share/dictation/models/b.bin'; do
+  run <<< "echo 'Test run started.'; echo x > \"$file\"; exit 0" && fail "a write to $file passed"
+  says "the guard on the author's own data kills them"
 done
-[[ "$(cd "$HOME" && find . -type f | sort | tr '\n' ' ')" == "./.local/share/dictation/meeting-names.json ./.local/share/dictation/models/a.bin " &&
+[[ "$(cd "$HOME" && find . -type f | sort | tr '\n' ' ')" == "./.local/share/dictation/meeting-names.json " && "$(ls "$T/disk")" == a.bin &&
   "$(cat "$data/meeting-names.json")" == mine ]] || fail "the author's data changed"
 echo "guard tests passed"
