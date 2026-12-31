@@ -201,7 +201,7 @@ private struct BrowserTiles: View {
             if tile.added {
                 Button { model.removeBrowser(id) } label: { Image(systemName: "xmark").font(.caption).padding(6).contentShape(.rect) }
                     .buttonStyle(.plain).foregroundStyle(.secondary)
-                    .help("Remove \(name)").accessibilityLabel("Remove \(name)").accessibilitySortPriority(-1) // after its tile
+                    .help("Remove \(name)").accessibilityLabel("Remove \(name)")
             }
         }
     }
@@ -225,8 +225,7 @@ private struct TileStyle: ToggleStyle {
                 .background(.quaternary.opacity(configuration.isOn ? 1 : 0), in: .rect(cornerRadius: 7))
                 .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(.separator))
         }
-        .buttonStyle(.plain)
-        .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
+        .buttonStyle(.plain) // macOS tells VoiceOver the toggle by itself; with a representation of ours its press did nothing
     }
 }
 
