@@ -41,3 +41,15 @@ The models come from this Mac in X7 and X8, through a local server.
 | X18 | Download with `tests/model-server.py --slow 20`, go to another app until it ends, come back by the Dock | The field for trying has the cursor without a click | ✅ 2026-12-27, e70ba3e, with `--slow 30`; back by `open`, which does what a click in the Dock does |
 | X19 | The server stopped with the window closed; open Shepit → Finish setting up | The reason and Continue on the row; one line in the log with what went wrong | In part, 2026-12-27, 9de6e22: the reason and Continue are on the row (the window was on Home, not closed). The line is in the log, but macOS shows it as `<private>`: `docs/future-ideas.md`, "Left open" |
 | X22 | Change beside the hotkey, on the setup's page 1 and in Settings → Hotkeys: Esc; a key alone, then Esc. The cancel key's own field: another key, then Esc | The hotkey stays as it was, and the note about the wrong key goes away; the cancel key becomes Esc again | ✅ 2026-12-27, 3a7965b: in English and Ukrainian, on the setup's page and on the meeting transcript's hotkey; the cancel key in English |
+
+## Google Meet in other browsers
+
+Design: `docs/features/specs/2026-12-27-meet-browsers-design.md` §8 and §10. The author's checks are in the manual list, with the same letter.
+
+| # | Scenario | Expected | Result |
+|---|---|---|---|
+| Z1 | Settings → Meetings, Google Meet's row closed and open: in English and in Ukrainian, light and dark, the window at its narrowest and at its default size, Language for each meeting on and off | Nothing is cut off; three tiles beside each other, two in the narrowest window, the last line filled to the edge; the supported browsers installed on this Mac are there and no other | |
+| Z2 | Press a supported browser's tile, then press it again; look in the copy's `settings.json` after each | Only that browser, as `false`; then `callBrowsers` is gone again. Nothing else in the file changed | |
+| Z3 | Add browser…; pick one; press its tile; × in it | The menu has the other installed apps that open web pages; the added one is a tile, with the line that Shepit wasn't tried with it; pressed off it stays, as `false`; × takes it out of the row and the file, and it is in the menu again | |
+| Z4 | The row closed, with all, one and no browser on; then the row and the tiles by the keyboard alone, and as VoiceOver reads them | The hint names what is on, each time; the row opens and closes, and a tile switches, with Space; each is read with its name and whether it is open or on | |
+| Z5 | Google Meet set to Off, in a copy without Accessibility; then set to Offer | Off: the row still opens and the tiles can be pressed. Offer: the line about Accessibility is there | |

@@ -477,6 +477,19 @@ X13 and X14 need a macOS that never asked: Shepit Check (`scripts/try.sh --check
 
 X12, X15, X20 and X21 are put off: see "First-run wizard" in "Need to test later".
 
+## Google Meet in other browsers
+
+Design: `docs/features/specs/2026-12-27-meet-browsers-design.md` §6, §7 and §10. The calls are the author's own, in the tried build (`scripts/try.sh --calls`), with an invented meeting name. Z1–Z5 are Claude's, in the auto list.
+
+| # | Scenario | Expected | Result |
+|---|---|---|---|
+| Z6 | A Meet call from a calendar event, in each of Chrome Canary, Safari, Firefox and Opera: Start on the panel, speak, mute for 30 s and speak, unmute, leave | The offer with the meeting's name, within about 5 s; what was said while muted isn't in the note; "Call ended" within about 5 s of leaving | |
+| Z7 | The same call muted, another tab put in front of Meet, something said aloud for 20 s; back to Meet, unmute, speak | What was said while muted isn't in the note, what was said after it is | |
+| Z8 | A quick meeting in Safari (New meeting, no calendar event) | The panel says "Google Meet call", or last time's name of a repeating meeting: never a sentence of Meet's own | |
+| Z9 | One call each in Meet in Chrome, Teams, Zoom and Slack | As before: the offer, the name, the mute state, the end | |
+| Z10 | A Meet tab open in Chrome with no call in it, while another browser uses the microphone for another page | No panel | |
+| Z11 | A browser switched off in Settings, then a Meet call in it; then Start meeting transcript by hand | No panel; the transcript by hand records both sides, and its name isn't filled in | |
+
 ## Need to test later
 
 Checks the author put off, each with its reason. Each keeps its number from its section above.
