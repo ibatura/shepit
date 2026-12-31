@@ -3,7 +3,11 @@ import Testing
 
 // Spec §5.4 "Meeting name". Sample titles, to be replaced with real ones from Task 11.
 struct MeetingTitleTests {
-    private func w(_ app: String, _ title: String, inCall: Bool = false) -> MeetingTitle.Window { .init(app: app, title: title, inCall: inCall) }
+    /// A window by its whole title, as Accessibility gives it.
+    private func w(_ app: String, _ title: String, inCall: Bool = false) -> MeetingTitle.Window {
+        guard let browser = Browser.supported.first(where: { $0.name == app }) else { return .init(app: app, title: title, inCall: inCall) }
+        return .init(page: browser.page(title), of: browser)
+    }
 
     @Test func newTeamsCallWindowIsTheOneWithTheMuteButton() {
         // Window titles as Teams showed them on the call of 2026-11-04.
@@ -59,6 +63,28 @@ struct MeetingTitleTests {
         #expect(MeetingTitle.detect([w("Google Chrome", "Meet: \"qbu-gkgc-bjh\" – Camera and microphone recording - Google Chrome – Ivan (Ivan (private))")]) == (nil, .meet))
         #expect(MeetingTitle.detect([w("Google Chrome", "Meet: \"Weekly sync\" – Microphone recording – Part of group Work - Google Chrome – Ivan")]) == ("Weekly sync", .meet))
         #expect(MeetingTitle.detect([w("Google Chrome", "Meet - Weekly sync - Audio playing - Google Chrome")]) == ("Weekly sync", .meet))
+    }
+
+    /// The windows' titles as on the calls of 2026-12-31, with invented names.
+    @Test func eachBrowsersOwnNameIsCutOffAndNoOther() {
+        #expect(MeetingTitle.detect([w("Google Chrome Canary", "Meet - Weekly sync – Microphone recording – Google Chrome Canary")]) == ("Weekly sync", .meet))
+        #expect(MeetingTitle.detect([w("Google Chrome", "Meet - Weekly sync - Google Chrome (Incognito)")]) == ("Weekly sync", .meet))
+        for browser in Browser.supported {
+            for name in ["Weekly sync", "Design - Architecture review", "Weekly - Operations"] {
+                let added = browser.inTitles ? " - \(browser.name)" : ""
+                #expect(MeetingTitle.detect([w(browser.name, "Meet - \(name)\(added)")]) == (name, .meet), "\(browser.name)")
+            }
+        }
+        // A name with the browser's own in it.
+        #expect(MeetingTitle.detect([w("Google Chrome", "Meet - Google Chrome - rollout - Google Chrome – Ivan")]) == ("Google Chrome - rollout", .meet))
+        #expect(MeetingTitle.detect([w("Safari", "Meet - Safari - rollout")]) == ("Safari - rollout", .meet))
+    }
+
+    @Test func meetsHomePageAndOneStillLoadingAreNoCall() {
+        for title in ["Google Meet", "Google Meet - Google Chrome", "Google Meet - Google Chrome - Ivan (Work)", "Meet - Google Chrome - Ivan", "Meet"] {
+            #expect(MeetingTitle.detect([w("Google Chrome", title)]) == (nil, nil), "\(title)")
+        }
+        #expect(MeetingTitle.detect([w("Safari", "Meet - Google Meet training")]) == ("Google Meet training", .meet))
     }
 
     @Test func otherWindowsGiveNothing() {

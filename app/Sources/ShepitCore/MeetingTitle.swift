@@ -8,10 +8,17 @@ public enum MeetingTitle {
         public var title: String
         /// The window has the call's mute button: it is the meeting window, whatever its title.
         public var inCall: Bool
+        /// A browser's window or tab: only there can a title be Meet's.
+        public private(set) var browser = false
         public init(app: String, title: String, inCall: Bool = false) {
             self.app = app
             self.title = title
             self.inCall = inCall
+        }
+        /// A browser's window or tab, by its page's title.
+        public init(page: String, of browser: Browser) {
+            self.init(app: browser.name, title: page)
+            self.browser = true
         }
     }
 
@@ -25,7 +32,6 @@ public enum MeetingTitle {
     public static let slack = "Slack"
     /// Zoom window titles that are not a meeting topic.
     static let zoomGeneric: Set<String> = ["Zoom", "Zoom Meeting", "Zoom Workplace", "Zoom Webinar", "Meeting", "zoom.us"]
-    public static let browsers = ["Google Chrome", "Safari", "Arc", "Microsoft Edge", "Firefox", "Brave Browser", "Opera", "Vivaldi", "Chromium"]
 
     /// `windows` front-most first. A Teams call window wins over a Slack huddle, and a huddle over every other window.
     public static func detect(_ windows: [Window]) -> (title: String?, app: CallApp?) {
@@ -46,7 +52,7 @@ public enum MeetingTitle {
             let title = window.title.trimmingCharacters(in: .whitespaces)
             return (zoomGeneric.contains(title) ? nil : title, .zoom)
         }
-        for window in windows where browsers.contains(window.app) {
+        for window in windows where window.browser {
             if let found = meet(window.title) { return (found.isEmpty ? nil : found, .meet) }
         }
         return (nil, nil)
@@ -107,20 +113,14 @@ public enum MeetingTitle {
             .filter { !$0.isEmpty && !$0.hasPrefix("Microsoft Teams") }
     }
 
-    /// "Meet - Weekly sync - Google Chrome - Work" → "Weekly sync"; a bare code like abc-defg-hij → "" (Meet, no name).
     /// What Chrome adds after a page title: recording, sound and tab-group marks.
     nonisolated(unsafe) static let chromeMarks = /\s[-–—]\s(Camera and microphone recording|Camera recording|Microphone recording|Audio playing|Audio muted|Sharing [a-z ]+|Part of group .*|High memory usage.*|Network connection lost|Pinned)$/
 
-    /// "Meet - Weekly sync - Google Chrome" → "Weekly sync"; a meeting code ("abc-defg-hij") → "" (Meet,
-    /// no name); not Meet → nil. Chrome during a call (2026-11-06):
-    /// `Meet: "qbu-gkgc-bjh" – Camera and microphone recording - Google Chrome – Ivan (Ivan (private))`.
+    /// A page's title: "Meet - Weekly sync" → "Weekly sync"; a meeting code ("abc-defg-hij") → "" (Meet, no name); not a
+    /// call's → nil, and "Google Meet" is the home page's. Chrome during a call (2026-11-06):
+    /// `Meet: "qbu-gkgc-bjh" – Camera and microphone recording`.
     static func meet(_ title: String) -> String? {
         var text = title
-        for browser in browsers {
-            for separator in [" - ", " — ", " – "] {
-                if let range = text.range(of: separator + browser) { text = String(text[..<range.lowerBound]) }
-            }
-        }
         while let mark = text.firstMatch(of: chromeMarks) { text = String(text[..<mark.range.lowerBound]) }
         text = text.trimmingCharacters(in: .whitespaces)
         for prefix in ["Meet - ", "Meet – ", "Meet — ", "Meet: "] where text.hasPrefix(prefix) {
@@ -128,11 +128,12 @@ public enum MeetingTitle {
             if rest.count >= 2, rest.first == "\"" || rest.first == "“", rest.last == "\"" || rest.last == "”" {
                 rest = String(rest.dropFirst().dropLast())
             }
-            return rest.wholeMatch(of: /[a-z]{3}-[a-z]{4}-[a-z]{3}/) != nil ? "" : rest
+            return isCode(rest) ? "" : rest
         }
-        if text.wholeMatch(of: /[a-z]{3}-[a-z]{4}-[a-z]{3}/) != nil || text == "Google Meet" { return "" }
-        return nil
+        return isCode(text) ? "" : nil
     }
+
+    private static func isCode(_ text: String) -> Bool { text.wholeMatch(of: /[a-z]{3}-[a-z]{4}-[a-z]{3}/) != nil }
 
     /// A clock as Meet shows it next to the meeting name: "16:29", "4:29 PM".
     public static func isClock(_ text: String) -> Bool {
@@ -140,12 +141,15 @@ public enum MeetingTitle {
     }
 
     /// The meeting name on a Meet call page: its bottom bar reads "16:29 | Weekly sync" (a meeting from a
-    /// calendar) or "16:29 | abc-defg-hij" (a quick meeting: no name). `texts` are the bar's texts in order.
+    /// calendar) or "16:29 | abc-defg-hij" (a quick meeting: no name). `texts` are the bar's texts in order; in Safari
+    /// Meet's messages to a screen reader are among them ("Your microphone is off.", 2026-12-31).
     public static func meetPageName(_ texts: [String]) -> String? {
         let parts = texts.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
         guard let clock = parts.firstIndex(where: isClock) else { return nil }
-        guard let name = parts[(clock + 1)...].first(where: { !["|", "•", "·", "-", "–"].contains($0) }) else { return nil }
-        if name.wholeMatch(of: /[a-z]{3}-[a-z]{4}-[a-z]{3}/) != nil || isClock(name) || name.count > 120 { return nil }
+        let after = parts[(clock + 1)...]
+        guard !after.contains(where: isCode),
+              let name = after.first(where: { !["|", "•", "·", "-", "–"].contains($0) && !$0.hasSuffix(".") }),
+              !isClock(name), name.count <= 120 else { return nil }
         return name
     }
 }

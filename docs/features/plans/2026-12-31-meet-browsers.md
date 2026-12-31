@@ -183,3 +183,5 @@ Left as it is:
 
 - 2026-12-31: the spec approved by the author; this plan written; Z1–Z11 written in the two checklists.
 - 2026-12-31: the plan reviewed by the critic and the improver ("What the plan review found"); Z12 and Z13 added.
+- 2026-12-31: the plan approved by the author.
+- 2026-12-31: Task 1 done. Tried without a call in the five open browsers, counts only: every tab with a title is seen in each, against a count of its own; a look takes 0.01–0.2 s, the first in Safari 0.6 s (315 tabs). Different from the plan: a browser says whether its windows' titles name it (Safari's, Firefox's and Opera's don't), and only then is the name cut. It is needed for "Meet - Google Chrome - Ivan", Chrome's page while loading, which reads just as a meeting called "Google Chrome - Ivan" would in Safari. Arc is taken to name itself, as until now, so "Arc - planning" in Arc is still no call. The mute button and the clock are looked for from the page itself, not from the window. Whether all tabs were read comes with Task 3, which needs it. `make test` green (979 tests).

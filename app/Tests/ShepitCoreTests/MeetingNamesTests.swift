@@ -81,6 +81,10 @@ struct MeetPageNameTests {
     @Test func aQuickMeetingCodeOrNoClockIsNoName() {
         #expect(MeetingTitle.meetPageName(["16:29", "|", "qbu-gkgc-bjh"]) == nil)
         #expect(MeetingTitle.meetPageName(["Weekly sync"]) == nil)
+        // Safari has Meet's messages to a screen reader among the texts (2026-12-31).
+        #expect(MeetingTitle.meetPageName(["16:29", "•", "Your microphone is off.", "Weekly sync", "3"]) == "Weekly sync")
+        #expect(MeetingTitle.meetPageName(["16:29", "•", "Your microphone is off.", "qbu-gkgc-bjh"]) == nil)
+        #expect(MeetingTitle.meetPageName(["16:29", "•", "Your microphone is off."]) == nil)
         #expect(MeetingTitle.meetPageName(["16:29"]) == nil)
     }
 

@@ -30,33 +30,36 @@ enum MeetingApps {
     /// read (end-of-branch security review, 2026-12-18).
     static let bundles = [MeetingTitle.slack: CallSource.slackBundle]
 
-    /// The names a call app's windows go by: a Meet call is in a browser.
-    private static func names(of app: CallApp) -> [String] {
+    /// The name a call app's windows go by; nil for Meet, whose calls are in browsers.
+    private static func name(of app: CallApp) -> String? {
         switch app {
-        case .teams: ["Microsoft Teams"]
-        case .zoom: [MeetingTitle.zoom]
-        case .meet: MeetingTitle.browsers
-        case .slack: [MeetingTitle.slack]
+        case .teams: "Microsoft Teams"
+        case .zoom: MeetingTitle.zoom
+        case .meet: nil
+        case .slack: MeetingTitle.slack
         }
     }
 
-    /// The running meeting apps, or only those of `only`.
-    private static func apps(only: CallApp? = nil) -> [(NSRunningApplication, String)] {
-        let names = only.map(names(of:)) ?? CallApp.allCases.flatMap(names(of:))
+    /// The running meeting apps and browsers, or only those of `only`; `browser`: only the one with that bundle ID.
+    private static func apps(only: CallApp? = nil, browser wanted: String? = nil) -> [(app: NSRunningApplication, name: String, browser: Browser?)] {
+        let names = CallApp.allCases.filter { only == nil || $0 == only }.compactMap(name(of:))
         return NSWorkspace.shared.runningApplications.compactMap { app in
             // Regular apps only: helper processes ("Google Chrome Helper (Renderer)", dozens of them) have no
             // windows and each one could hold the lookup for the whole AX timeout — that made Start take 6–8 s.
-            guard app.activationPolicy == .regular,
-                  let name = app.bundleIdentifier.flatMap({ byBundle[$0] }) ?? app.localizedName,
+            guard app.activationPolicy == .regular else { return nil }
+            if let browser = Browser.supported.first(where: { $0.bundleID == app.bundleIdentifier }) {
+                return (only ?? .meet) == .meet && (wanted ?? browser.bundleID) == browser.bundleID ? (app, browser.name, browser) : nil
+            }
+            guard let name = app.bundleIdentifier.flatMap({ byBundle[$0] }) ?? app.localizedName,
                   let match = names.first(where: { name.hasPrefix($0) }),
                   bundles[match].map({ app.bundleIdentifier?.hasPrefix($0) == true }) ?? true else { return nil }
-            return (app, name)
+            return (app, name, nil)
         }
     }
 
     /// Asks Chromium and Electron apps to build their accessibility tree.
     static func keepAccessibilityBuilt() {
-        for (app, _) in apps() {
+        for (app, _, _) in apps() {
             let element = AXUIElementCreateApplication(app.processIdentifier)
             AXUIElementSetMessagingTimeout(element, 0.3)
             AXUIElementSetAttributeValue(element, "AXManualAccessibility" as CFString, kCFBooleanTrue)
@@ -66,8 +69,8 @@ enum MeetingApps {
     /// Whether a checked holder's call is in its app's windows: a Meet tab by the titles of browser windows and tabs,
     /// Slack's huddle by its window's mute button (Slack calls design §4.2), a Teams call after one left before joining by
     /// either.
-    static func sees(_ app: CallApp) -> Bool {
-        MeetingTitle.detect(scan(limit: 2, depth: app == .meet ? .titles : .mute, only: app).windows).app == app
+    static func sees(_ app: CallApp, browser: String? = nil) -> Bool {
+        MeetingTitle.detect(scan(limit: 2, depth: app == .meet ? .titles : .mute, only: app, browser: browser).windows).app == app
     }
 
     /// How far a look goes: window and tab titles only; also the call's mute button; also the name on a Meet page.
@@ -75,12 +78,14 @@ enum MeetingApps {
 
     /// Titles of windows and browser tabs, and the mute button of a call (Teams, Zoom, Slack, or a Meet tab), within
     /// `limit`. `only`: the windows of that call app alone, so another app's windows don't use up the time (Slack calls
-    /// design §4.2); nil when the app isn't known, as at Start by hand.
-    static func scan(limit: TimeInterval, depth: Depth = .name, only: CallApp? = nil) -> Scan {
+    /// design §4.2); nil when the app isn't known, as at Start by hand. `browser`: of the browsers only that one, by its
+    /// bundle ID.
+    static func scan(limit: TimeInterval, depth: Depth = .name, only: CallApp? = nil, browser: String? = nil) -> Scan {
         let deadline = Date().addingTimeInterval(limit)
         var scan = Scan()
-        var callRoots: [(element: AXUIElement, window: Int)] = []
-        for (app, name) in apps(only: only) {
+        /// Where a call's controls are looked for, and the window each is in.
+        var callRoots: [(element: AXUIElement, window: Int)] = [], windows: [Int: AXUIElement] = [:]
+        for (app, name, browser) in apps(only: only, browser: browser) {
             let element = AXUIElementCreateApplication(app.processIdentifier)
             AXUIElementSetMessagingTimeout(element, 0.3)
             var value: CFTypeRef?
@@ -88,18 +93,19 @@ enum MeetingApps {
                   let list = value as? [AXUIElement] else {
                 continue
             }
-            let browser = MeetingTitle.browsers.contains(name)
             for window in list {
                 let title = string(window, kAXTitleAttribute)
                 guard !title.isEmpty else { continue }
-                scan.windows.append(MeetingTitle.Window(app: name, title: title))
-                let index = scan.windows.count - 1
-                if browser {
-                    let tabs = tabTitles(window, until: deadline)
-                    scan.windows += tabs.filter { $0 != title }.map { MeetingTitle.Window(app: name, title: $0) }
-                    // Only a window showing Meet has the call controls in its tree (background tabs don't).
-                    if MeetingTitle.detect([MeetingTitle.Window(app: name, title: title)]).app == .meet { callRoots.append((window, index)) }
+                let index = scan.windows.count
+                windows[index] = window
+                if let browser {
+                    let shown = MeetingTitle.Window(page: browser.page(title), of: browser), found = tabs(window, until: deadline)
+                    scan.windows += [shown] + found.titles.filter { $0 != shown.title }.map { MeetingTitle.Window(page: $0, of: browser) }
+                    // Only a window showing Meet has the call controls in its tree (background tabs don't), and only its page
+                    // has Meet's: Safari's toolbar has a "Mute microphone" of its own (2026-12-31).
+                    if MeetingTitle.detect([shown]).app == .meet { callRoots += found.pages.map { ($0, index) } }
                 } else {
+                    scan.windows.append(MeetingTitle.Window(app: name, title: title))
                     callRoots.append((window, index))
                 }
             }
@@ -116,7 +122,7 @@ enum MeetingApps {
         // One breadth-first walk over all call windows together: a chat window walked first must not use up the time.
         // A Meet page is walked on past its mute button, for the meeting name in its bottom bar.
         var queue = callRoots
-        let meetWindows = depth == .name ? Set(callRoots.map(\.window).filter { MeetingTitle.browsers.contains(scan.windows[$0].app) }) : []
+        let meetWindows = depth == .name ? Set(callRoots.map(\.window).filter { scan.windows[$0].browser }) : []
         while !queue.isEmpty, scan.visited < 20_000, Date() < deadline {
             let (element, window) = queue.removeFirst()
             AXUIElementSetMessagingTimeout(element, 0.3)
@@ -129,7 +135,7 @@ enum MeetingApps {
                 }
             }
             if scan.mute == nil, MeetingTitle.isMuteControl(role: role, app: scan.windows[window].app), MuteButton.label(element) != nil {
-                scan.mute = MuteButton(element: element, window: callRoots.first { $0.window == window }?.element ?? element)
+                scan.mute = MuteButton(element: element, window: windows[window] ?? element)
                 scan.windows[window].inCall = true
             }
             if scan.mute != nil, meetWindows.isEmpty || scan.meetName != nil { break }
@@ -168,22 +174,26 @@ enum MeetingApps {
         return (value as! AXUIElement)
     }
 
-    /// Tab titles of a browser window: the radio buttons of its tab strip, near the top of the tree.
-    private static func tabTitles(_ window: AXUIElement, until deadline: Date) -> [String] {
-        var queue: [(AXUIElement, Int)] = [(window, 0)]
-        var titles: [String] = []
-        var visited = 0
-        while !queue.isEmpty, visited < 600, Date() < deadline {
-            let (element, depth) = queue.removeFirst()
+    /// The titles of a browser window's tabs, and its pages, which the walk doesn't go into. A tab is a tab button wherever
+    /// it is (Safari's at depth 2, Opera's at 15, or 17 in a tab island: 2026-12-31), or a tab group's child.
+    private static func tabs(_ window: AXUIElement, until deadline: Date) -> (titles: [String], pages: [AXUIElement]) {
+        var queue = [(element: window, group: false)], titles: [String] = [], pages: [AXUIElement] = [], visited = 0
+        while !queue.isEmpty, visited < 600 {
+            let (element, group) = queue.removeFirst()
             visited += 1
-            if string(element, kAXRoleAttribute) == kAXTabGroupRole {
-                titles += children(element).map { string($0, kAXTitleAttribute) }.filter { !$0.isEmpty }
-                continue
+            for child in children(element) {
+                guard Date() < deadline else { return (titles, pages) }
+                let tab = string(child, kAXSubroleAttribute) == "AXTabButton"
+                if tab || group {
+                    let title = string(child, kAXTitleAttribute)
+                    if !title.isEmpty { titles.append(title) }
+                }
+                guard !tab else { continue }
+                let role = string(child, kAXRoleAttribute)
+                if role == "AXWebArea" { pages.append(child) } else { queue.append((child, role == kAXTabGroupRole)) }
             }
-            // Chrome's tab strip is at depth 7 (2026-11-23; above 6 before), so a Meet tab behind another was not seen.
-            if depth < 8 { queue += children(element).map { ($0, depth + 1) } }
         }
-        return titles
+        return (titles, pages)
     }
 
     static func children(_ element: AXUIElement) -> [AXUIElement] {
