@@ -110,7 +110,7 @@ enum MeetingApps {
                     let shown = MeetingTitle.Window(page: browser.page(title), of: browser), showsMeet = MeetingTitle.detect([shown]).app == .meet
                     scan.windows.append(shown)
                     guard showsMeet || depth != .mute else { continue } // the tabs don't matter to the mute button
-                    let found = tabs(window, until: showsMeet ? Date().addingTimeInterval(1) : deadline)
+                    let found = tabs(window, until: showsMeet ? Date().addingTimeInterval(1) : deadline, findsPage: showsMeet)
                     scan.windows += found.titles.filter { $0 != shown.title }.map { MeetingTitle.Window(page: $0, of: browser) }
                     // Only a window showing Meet has the call controls in its tree (background tabs don't), and only its page
                     // has Meet's: Safari's toolbar has a "Mute microphone" of its own (2026-12-31).
@@ -125,6 +125,7 @@ enum MeetingApps {
             if name == MeetingTitle.zoom, let index = scan.windows.lastIndex(where: { $0.app == name }) {
                 var bar: CFTypeRef?
                 if AXUIElementCopyAttributeValue(element, kAXMenuBarAttribute as CFString, &bar) == .success, let bar {
+                    AXUIElementSetMessagingTimeout(bar as! AXUIElement, 0.3)
                     callRoots.append((bar as! AXUIElement, index))
                 }
             }
@@ -137,7 +138,6 @@ enum MeetingApps {
         let meetWindows = depth == .name ? Set(callRoots.map(\.window).filter { scan.windows[$0].browser }) : []
         while !queue.isEmpty, scan.visited < 20_000, Date() < controlsDeadline {
             let (element, window) = queue.removeFirst()
-            AXUIElementSetMessagingTimeout(element, 0.3)
             scan.visited += 1
             let role = string(element, kAXRoleAttribute)
             if meetWindows.contains(window), scan.meetName == nil, role == kAXStaticTextRole {
@@ -183,25 +183,27 @@ enum MeetingApps {
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, kAXParentAttribute as CFString, &value) == .success, let value,
               CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
+        AXUIElementSetMessagingTimeout(value as! AXUIElement, 0.3)
         return (value as! AXUIElement)
     }
 
     /// The titles of a browser window's tabs, and its pages, which the walk doesn't go into. A tab is a tab button wherever
     /// it is (Safari's at depth 2, Opera's at 15, or 17 in a tab island: 2026-12-31), or a tab group's child. `all`: the
-    /// whole window was read, and the browser wasn't too busy to answer.
-    static func tabs(_ window: AXUIElement, until deadline: Date) -> (titles: [String], pages: [AXUIElement], all: Bool) {
+    /// whole window was read, and the browser wasn't too busy to answer. `findsPage`: goes on until a page is found, as a
+    /// sidebar's rows can come before it.
+    static func tabs(_ window: AXUIElement, until deadline: Date, findsPage: Bool = false) -> (titles: [String], pages: [AXUIElement], all: Bool) {
         var queue = [(element: window, group: false)], titles: [String] = [], pages: [AXUIElement] = [], visited = 0, answered = true
         func read(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
             var value: CFTypeRef?
             if AXUIElementCopyAttributeValue(element, name as CFString, &value) == .cannotComplete { answered = false }
             return value
         }
-        while !queue.isEmpty, visited < (pages.isEmpty ? 5000 : 600), Date() < deadline { // a sidebar's rows can come before the page
+        while !queue.isEmpty, visited < 600 || (findsPage && pages.isEmpty), Date() < deadline {
             let (element, group) = queue.removeFirst()
             visited += 1
             for child in read(element, kAXChildrenAttribute) as? [AXUIElement] ?? [] {
                 guard Date() < deadline else { return (titles, pages, false) }
-                AXUIElementSetMessagingTimeout(child, 0.3) // it holds for this element alone; macOS's own is 6 s
+                AXUIElementSetMessagingTimeout(child, 0.3)
                 let tab = read(child, kAXSubroleAttribute) as? String == "AXTabButton"
                 if tab || group {
                     if let title = read(child, kAXTitleAttribute) as? String, !title.isEmpty { titles.append(title) }
@@ -214,10 +216,13 @@ enum MeetingApps {
         return (titles, pages, answered && queue.isEmpty)
     }
 
+    /// Each is given 0.3 s to answer: that holds for one element alone, and macOS's own is 6 s.
     static func children(_ element: AXUIElement) -> [AXUIElement] {
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, kAXChildrenAttribute as CFString, &value) == .success else { return [] }
-        return value as? [AXUIElement] ?? []
+        let children = value as? [AXUIElement] ?? []
+        for child in children { AXUIElementSetMessagingTimeout(child, 0.3) }
+        return children
     }
 
     static func string(_ element: AXUIElement, _ name: String) -> String {
