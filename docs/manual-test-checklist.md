@@ -489,6 +489,8 @@ Design: `docs/features/specs/2026-12-27-meet-browsers-design.md` §6, §7 and §
 | Z9 | One call each in Meet in Chrome, Teams, Zoom and Slack | As before: the offer, the name, the mute state, the end | |
 | Z10 | A Meet tab open in Chrome with no call in it, while another browser uses the microphone for another page | No panel | |
 | Z11 | A browser switched off in Settings, then a Meet call in it; then Start meeting transcript by hand | No panel; the transcript by hand records both sides, and its name isn't filled in | |
+| Z12 | A Meet call in Comet; during it, add Comet in Settings → Meetings, Google Meet | No panel before; within about 5 s of adding it the panel comes, with the name; the end is noticed | |
+| Z13 | A Meet call in Safari with a transcript; leave it, and join it again in Chrome while the panel counts down; mute there and speak | The transcript goes on, and what was said while muted in Chrome isn't in the note | |
 
 ## Need to test later
 

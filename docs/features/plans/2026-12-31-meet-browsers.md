@@ -5,8 +5,8 @@
 **Architecture:**
 - **`ShepitCore`:**
   - `Browser` (new, `Browsers.swift`): a bundle ID and a name; the supported ones in one list, in place of `CallSource.browsers` and `MeetingTitle.browsers`; which app a program's path lies in; the tiles Settings shows.
-  - `CallSource`: made from the holder's own bundle ID and the app its program is in. `.checked` carries the browser, for a Meet holder.
-  - `CallOffer`: the browser goes with each look, its answer and the current call; two browsers are two calls; the pause between looks grows.
+  - `CallSource`: made from the holder's own bundle ID and the app its program is in. `.checked` carries that app for a Meet holder, whatever app it is.
+  - `CallOffer`: follows a Meet holder only while its app is a browser that is on; that is the one place that decides it. The browser goes with each look, its answer and the current call; two browsers are two calls; the pause between looks grows.
   - `MeetingTitle`: a window knows whether it is a browser's; its title loses that browser's name only; the home page is no call; the name on Meet's page.
   - `MuteFollow`: keeps the last state while Meet's tab is behind another one.
   - `Settings.callBrowsers`.
@@ -20,13 +20,33 @@
 
 - **Tasks 1 to 4 are risky:** every call goes through them.
   - Task 1 changes what a look reads. Its reviewer checks each app's way through `MeetingApps.scan`: Teams, Zoom and Slack must read what they read today.
-  - Task 2 changes the state machine. Its reviewer checks that every existing `CallOfferTests` and `CallOfferTwoCallsTests` test passes unchanged, but for the tests of the 10 s pause.
+  - Task 2 changes the state machine. Its reviewer checks that every existing `CallOfferTests` and `CallOfferTwoCallsTests` test passes with the same expectations, but for those the task names.
   - Task 3 changes when "not muted" is told. Its reviewer looks for a way to stay "muted" after the call: words lost without a word are worse than words too many.
   - Task 4 decides what is never read. Its reviewer looks for a way to a browser that is off.
-- **The look itself has no tests** (it reads Accessibility). It is tried in the author's five browsers before Task 1's commit, with no call, by a throwaway command that isn't committed: it runs `MeetingApps.scan` for one browser and prints counts only (windows, tabs, whether one is Meet's, the time). Run with `DICTATION_HOME` set to an empty folder, as `call-watch` was.
+- **The look itself has no tests** (it reads Accessibility). It is tried in the author's browsers before Task 1's commit, with no call, by a throwaway command that isn't committed: it runs `MeetingApps.scan` for one browser and prints counts only (windows, tabs, whether Meet and a mute button were found, the time). Its patch is kept in the notes folder: at the gate it shows, through the app's own code, which step fails in a browser. Run with `DICTATION_HOME` set to an empty folder, as `call-watch` was.
 - **One gate,** Task 6, with real calls: `scripts/try.sh --calls`. The author quits their Shepit themselves, and opens it again afterwards. Claude runs `Shepit call-watch` beside it, and reads of the test note only its `app:` and `title:` lines and counts.
 - **Strings:** Task 5 adds its Ukrainian (`make strings`, `scripts/strings.py todo` and `fill`).
 - **Test data:** invented names only, in tests, logs and commits.
+
+**What the plan review found** (2026-12-31; the critic, 10 points, and the improver, 9), and was taken into the tasks:
+- **An added browser never became a call** (the critic): no task gave the added ones to `CallSource`. Now every app's microphone may be a browser's, and `CallOffer.follows` alone asks the settings whether it is one (the improver). Switched on, off or added in the middle of a call works by the same rule, and three helpers aren't needed.
+- **The mute watch goes with the call** (the critic): bound to the browser a transcript began in, it would never have found the button of a call joined again in another one.
+- **"No Meet tab" is asked of the button's own window** (both found the fault): a look sees no window on another Space, and would have said "not muted" to someone who is muted. What can't be read leaves the state as it is.
+- **A browser that is off, at launch** (both): the request to build the trees ran before the settings were read.
+- **A name that begins with the browser's** (the critic): "Meet - Arc - planning" in Arc would have become no call at all.
+- **Tabs don't count against the 600 elements** (the critic): today's look reads Chrome's tabs without counting them.
+- **Numbers in `callBrowsers`** (the improver, tried): Swift reads 1 and 0 as true and false.
+- **`browser:` comes in Task 1** (the improver): the look is tried there, one browser at a time.
+- **The tests that change are named** (both), and what a wrong `callBrowsers` gives is said right.
+- **The hint is built in `ShepitCore`** (the improver), so all, one and none are tests.
+- **Two more checks** (the critic): Z12, a browser added during a call; Z13, a call joined again in another browser.
+- **Chrome Beta and Dev** (the critic): today they pass for Chrome; after this they have to be added. The release notes and the README say so.
+
+Left as it is:
+- One gate, after the settings (the improver would try the calls before them): the author sits down once, and the four browsers were already seen on calls.
+- An added browser that is later uninstalled isn't shown, as §8 says (the critic would show its ID); its line in the file does nothing, and it is back when the app is.
+- A broken `settings.json` at launch reads as the defaults, so a browser that is off counts as on until the file is mended (the critic): so does every other setting, Google Meet's own Off too, and Shepit says that the file is broken.
+- Leaving a muted call and going to another tab within 3 s, while another page of that browser keeps the microphone (the critic): the state stays muted until Meet's tab is in front or closed. Nothing tells this from a call that goes on.
 
 ## Global constraints
 
@@ -39,7 +59,7 @@
 
 1. Whose microphone it is (Task 2): Canary's helper has Chrome's bundle ID; Safari's holder is in no app; a path that can't be read; a holder of an app that is no browser.
 2. Two browsers at once (Task 2): one with Meet and one without, both with Meet, an answer for the wrong one, a name found for the wrong one.
-3. The mute state while Meet's tab is behind (Task 3): back again, the tab closed, the call ended, Meet's small window opened and closed.
+3. The mute state while Meet's tab is behind (Task 3): back again, the tab closed, the call ended or joined again in another browser, its window on another Space, Meet's small window opened and closed.
 4. A browser switched off, or added, while it holds the microphone or a transcript records (Task 4).
 
 ## File structure
@@ -49,9 +69,9 @@
 | `ShepitCore/Browsers.swift` (new), `MeetingTitle.swift`, `Shepit/MeetingApps.swift` | Task 1 |
 | `ShepitCore/Browsers.swift`, `CallOffer.swift`, `Shepit/CallWatch.swift`, `AppHost+Calls.swift`, `AppHost+Meetings.swift`, `AppHost.swift`, `MeetingApps.swift` | Task 2 |
 | `ShepitCore/MuteFollow.swift`, `Shepit/MeetingApps.swift`, `AppHost+Calls.swift` | Task 3 |
-| `ShepitCore/Settings.swift`, `SettingsValidation.swift`, `Browsers.swift`, `CallOffer.swift`, `Shepit/AppHost.swift`, `CallWatch.swift`, `MeetingApps.swift`, `Settings/SettingsModel.swift`, `examples/settings.json` | Task 4 |
+| `ShepitCore/Settings.swift`, `SettingsValidation.swift`, `Browsers.swift`, `CallOffer.swift`, `Shepit/AppHost.swift`, `MeetingApps.swift`, `Settings/SettingsModel.swift`, `examples/settings.json` | Task 4 |
 | `ShepitCore/Browsers.swift`, `Shepit/Settings/CallsSection.swift`, `Settings/SettingsModel.swift`, `Settings/InstalledBrowsers.swift` (new), `Localizable.xcstrings` | Task 5 |
-| Tests: `BrowsersTests` (new), `MeetingTitleTests`, `CallOfferTests`, `CallOfferTwoCallsTests`, `MuteFollowTests`, `SettingsTests`, `SettingsModelTests` | Tasks 1–5 |
+| Tests: `BrowsersTests` (new), `MeetingTitleTests`, `CallOfferTests`, `CallOfferTwoCallsTests`, `CallOfferMachine`, `MuteFollowTests`, `SettingsTests`, `SettingsModelTests` | Tasks 1–5 |
 
 ## Tasks
 
@@ -59,18 +79,20 @@
 
 - **Tests first** (`MeetingTitleTests`, `BrowsersTests`):
   - each browser's window title as seen on the calls, with invented names: Canary's "Meet - Weekly sync – Microphone recording – Google Chrome Canary"; Chrome's with a profile after its name; Safari's, Firefox's and Opera's with nothing added;
-  - "Design - Architecture review" and "Weekly - Operations" keep their whole name in every browser, also in Arc and Opera; a name with the browser's own in it ("Google Chrome - rollout") loses only the last one;
+  - "Design - Architecture review" and "Weekly - Operations" keep their whole name in every browser, also in Arc and Opera; a name with the browser's own in it ("Google Chrome - rollout") loses only the last one, and in a title that adds nothing ("Meet - Arc - planning" in Arc) none;
   - "Google Meet" alone, with and without the browser's name, is no call; "Meet - Google Meet training" is one; a code alone still is one, with no name;
   - the name on the page: a name; a code (none); Safari's "Your microphone is off." between the clock and the name (the name), and between the clock and a code (none); a separator before the name;
-  - a window that is no browser's never gives Meet, whatever its title.
+  - a window that is no browser's never gives Meet, whatever its title;
+  - the tests' helper `w` marks browsers' windows as such; the tests of today keep their expectations.
 - **The change, `ShepitCore`:**
   - `Browser(bundleID:name:)` and `Browser.supported`: the nine of §5, in its order.
   - `MeetingTitle.Window` gets `browser: Bool` (false by default): `detect` looks for Meet in those windows only, and `MeetingTitle.browsers` goes. `app` is then the browser's name.
-  - `meet(_:browser:)` cuts the last " - ", " – " or " — " with that name, when the title ends there or goes on with another separator (the profile). "Google Meet" is no longer a call.
+  - `meet(_:browser:)` cuts the last " - ", " – " or " — " with that name, when the title ends there or goes on with another separator (the profile), and only where something of the page's title is left before it: after "Meet - " the cut is made in the name alone. "Google Meet" is no longer a call.
   - `meetPageName`: a code anywhere after the clock means no name; a text that ends with a full stop is Meet's message to a screen reader, and is passed over.
 - **The change, `MeetingApps`:**
   - A browser is a running regular app whose bundle ID is in the list, by the whole ID. Teams, Zoom and Slack are found as now. The name of a supported browser is the list's.
-  - `tabTitles`: a tab is an element with the subrole `AXTabButton`, wherever it is, or a child of an `AXTabGroup` as now (Edge, Brave and Arc can't be looked at here). The walk goes on through tab groups, for Opera's islands, and stops at tabs and at `AXWebArea`. The limit of depth goes; 600 elements and the time stay.
+  - `scan` and `sees` get `browser:`, a bundle ID; nil: every browser.
+  - `tabTitles`: a tab is an element with the subrole `AXTabButton`, wherever it is, or a child of an `AXTabGroup` as now (Edge, Brave and Arc can't be looked at here). The walk goes on through tab groups, for Opera's islands, and stops at tabs and at `AXWebArea`. The limit of depth goes; 600 elements and the time stay, and a tab isn't counted among the 600. It also says whether it read them all.
   - In a browser's window the mute control and the clock count only below an `AXWebArea`: Safari's toolbar has a "Mute microphone" of its own.
 - Tried with the throwaway command in Chrome, Canary, Safari, Firefox and Opera: the number of tabs against the browser's own, and the time.
 - `make test` green. Commit `Meet: tabs, titles and the mute button read in every browser, each by its own rules`.
@@ -79,76 +101,85 @@
 
 - **Tests first:**
   - **`BrowsersTests`:** the app of a program's path, the outermost: Canary's and Chrome's helper, Opera's, Firefox's own, a path moved by macOS (App Translocation), WebKit's (none);
-  - **`CallOfferTests`,** `CallSource`: `com.google.Chrome.helper` in Canary is Canary's, in Chrome Chrome's; the same helper in Chrome Beta is no call; Opera's helper; Firefox; `com.apple.WebKit.GPU` with Safari running and without; the path unknown: the browser whose ID the holder's own begins with, the longest; Teams, Zoom and Slack by their own ID as now, whatever the app;
-  - the pause: looks at 3, 6, 9, 12, 22, 42, 82, 142, 202 for Meet and Slack; for Teams after a screen left before joining, every 10 s as now;
-  - two browsers: Chrome without Meet and Firefox with it, each look and answer with its browser; an answer for a browser that has let go meanwhile changes nothing for the other; a Meet call in each: the newer is offered, the older comes back; a second process of the same browser is the same call.
+  - **`CallOfferTests`,** `CallSource`: `com.google.Chrome.helper` in Canary is Canary's, in Chrome Chrome's, in Chrome Beta Beta's; Opera's helper; Firefox; `com.apple.WebKit.GPU` with Safari running and without (nothing); the path unknown: the supported browser whose ID the holder's own begins with, the longest, else nothing; Teams, Zoom and Slack by their own ID as now, whatever the app;
+  - a holder in an app that is no browser (Chrome Beta, Claude, Shepit itself) gets no look and no tick, also while a transcript records;
+  - the pause: looks at 3, 6, 9, 12, 22, 42, 82, 142, 202 for Meet and Slack, and still 60 s apart after an hour; for Teams after a screen left before joining, every 10 s as now;
+  - two browsers: Chrome without Meet and Firefox with it, each look and answer with its browser; an answer for a browser that has let go meanwhile changes nothing for the other; a Meet call in each: the newer is offered, the older comes back; a second process of the same browser is the same call;
+  - what changes in the tests of today: `bundleIDsOfTheProbedProcesses` (the browser in the source), the two with the 10 s pause, and the three places that take `.lookFor` apart (`CallOfferMachine`, `CallOfferTwoCallsTests`), which answer with the browser.
 - **The change, `ShepitCore`:**
-  - `CallSource.checked(CallApp, browser: String? = nil)`, the browser's bundle ID. `init?(bundleID:app:browsers:safariRuns:)`: Teams, Zoom and Slack by `bundleID` as now; WebKit's process is Safari's while Safari runs; else `app`, when it is one of `browsers`; with no `app`, the prefix rule.
+  - `CallSource.checked(CallApp, browser: String? = nil)`, the bundle ID of the holder's app. `init?(bundleID:app:safariRuns:)`: Teams, Zoom and Slack by `bundleID` as now; WebKit's process is Safari's while Safari runs; else `app`, whatever it is; with no `app`, the prefix rule.
+  - `follows` also asks whether the holder's browser is one that counts: here the supported ones, from Task 4 on those that are on.
   - `Effect.lookFor(CallApp, browser: String? = nil)`, `Event.found(CallApp, Bool, browser: String? = nil)`, `Current.browser`. `.found` answers only the holder it was asked for. "The same call" is the same app and the same browser.
-  - `lookRetry(after:of:)`: 3 s for the first three; then 10, 20, 40 and 60 s; Teams keeps 10 s.
+  - `lookRetry(after:of:)`: 3 s for the first three; then 10, 20, 40 and 60 s (`min(60, 10 << min(looks - 4, 3))`: the shift itself is limited, as a browser can be looked at for hours); Teams keeps 10 s.
 - **The change, the app:**
-  - `CallWatch.Change.took` gets the bundle ID of the app the program is in: `proc_pidpath`, then the outermost `.app`'s `Bundle`. `call-watch` prints it.
-  - `AppHost+Calls` makes the source, asking `NSWorkspace` whether Safari runs; the look, the name lookup, a start by hand during a followed call, and the mute watch pass the browser on. The name lookup is dropped when the call's app or browser changes.
-  - `MeetingApps.scan` and `sees` get `browser:`; nil: every browser, as at a start by hand with no call.
+  - `CallWatch.Change.took` gets the bundle ID of the app the program is in: `proc_pidpath` (a buffer of `4 * MAXPATHLEN`, as Swift doesn't see its own constant), then the outermost `.app`'s `Bundle`. `call-watch` prints it, and still says "ignored" where nothing would be looked at.
+  - `AppHost+Calls` makes the source, asking `NSWorkspace` whether Safari runs; the look, the name lookup and a start by hand during a followed call pass the browser on. The name lookup is dropped when the call's app or browser changes.
+  - `MuteWatch` looks in the browser of the call as it is now: `callEvent` tells it the current call's, so a call joined again in another browser during the same transcript is followed there (Z13).
 - `make test` green. Commit `Meet: the browser that holds the microphone is the one looked at; one without Meet less and less often`.
 
 ### Task 3: Muted, with Meet's tab behind another one (§7) (risky)
 
-- **Tests first** (`MuteFollowTests`; the test's control gets a browser):
+- **Tests first** (`MuteFollowTests`; the test's control gets a browser, and whether its window has a Meet tab):
   - muted, the window then shows another tab: nothing is told for 10 minutes; back: a look at the next step, and its button is followed, with no "not muted" between;
   - back, but the button isn't there for 3 s: "not muted";
-  - while behind, a look sees no Meet tab any more: "not muted";
+  - while behind, its window has no Meet tab any more: "not muted"; whether it has one can't be read (too many tabs, the browser too busy), or a look sees no window at all (another Space): nothing is told;
+  - behind a second time: looks come every 3 s again;
   - while behind, a look finds Meet's small window: its button is followed; that window closes: a look at the next step;
   - left the call: the title is still Meet's, the button is gone: "not muted" after 3 s, as now;
   - the call ends while behind: "not muted";
+  - the browser is switched off while behind: "not muted";
   - Teams, Zoom and Slack: every test as it is.
 - **The change:**
-  - `MuteControl.browser: String?`, the name the window's title may end with; nil for an app.
-  - `MuteFollow.step`: a browser's control that doesn't read, in a window whose title is another page's, is behind. The last state stays, and looks go on every 3 s for a minute, then every 30 s, as when there is no control: one that finds a control follows it, one that sees no Meet tab ends the wait with "not muted". A title of Meet's again, or a window that closed, gets a look at each step until the 3 s are over.
-  - `MuteFollow.callEnded()`: ends such a wait with "not muted". `AppHost` calls it, through `MuteWatch`, while the panel says "Call ended": after Keep recording the author's words must not be left out by a call that is over.
+  - `MuteControl` gets `browser: String?`, the name the window's title may end with (nil for an app), and `meetTab: Bool?`, whether its own window still has a Meet tab (nil: not known). `scan` gives the `MuteButton` its browser where it makes it.
+  - `MuteFollow.step`, in the branch of a control that doesn't read; no state beside the control itself:
+    - a browser's, in a window whose title is another page's: it is behind. Nothing is told and no miss counted. Every 3 s for a minute, then every 30 s, counted anew each time: a look, whose control is followed if it finds one; if not, and `meetTab` is false, the control is dropped with "not muted";
+    - a browser's that was behind, or whose window closed: a look at each step, until one finds a control or the 3 s are over;
+    - any other: as now.
+  - `MuteFollow.callEnded()`: drops a control that is behind, with "not muted". `AppHost.callEvent` calls it while the panel says "Call ended": after Keep recording the author's words must not be left out by a call that is over. `MuteWatch` keeps its `MuteFollow` as a property, touched on its own queue only.
 - `make test` green. Commit `Meet: muted stays muted while its tab is behind another one`.
 
 ### Task 4: Browsers on and off (§8, "In the file" and "Off") (risky)
 
 - **Tests first:**
-  - **`SettingsTests`:** `callBrowsers` missing, `{}`, `{"com.apple.Safari": false, "com.google.Chrome.beta": true}`; wrong (a list, a number for a value): the error, and every supported browser on;
-  - `Settings.browsersOn` and `knownBrowsers` (the supported and the added, on or off) for each;
-  - **`CallOfferTests`:** a browser that is off gives no look, no offer and no end, also while a transcript records; switched off during its call: the panel goes, and a transcript goes on with no countdown; switched on again while it holds the microphone: looked at;
+  - **`SettingsTests`:** `callBrowsers` missing, `{}`, `{"com.apple.Safari": false, "com.google.Chrome.beta": true}`; wrong (a list, a number for a value): the error, as for any wrong key;
+  - `Settings.browsersOn` for each: the supported ones but those that are off, and the added ones that are on;
+  - **`CallOfferTests`:** a browser that is off gives no look, no offer and no end, also while a transcript records; switched off during its call: the panel goes, and a transcript goes on with no countdown; switched on again, or a new one added, while it holds the microphone: looked at and offered;
   - **`SettingsModelTests`:** off writes only `false` for that browser; on again takes it out, and the last one takes `callBrowsers` out; an added one is written on, off, and taken out; `callBrowsers` is among the Meetings section's keys.
 - **The change:**
-  - `Settings.callBrowsers: [String: Bool]`, empty by default; its line in `examples/settings.json`.
-  - `CallOffer.follows` also asks whether the holder's browser is on.
-  - `MeetingApps.browsers`, behind a lock: the browsers that are on, set by `AppHost.reloadConfig` at the start and on each change; every look and `keepAccessibilityBuilt` take them from there. An added browser's name is the running app's. A `MuteButton` of a browser that is off reads as gone.
-  - On a change the browsers on are asked to build their tree, and `CallWatch.tellAgain()` tells every holder again: a browser added while it holds the microphone gets its look without another call.
+  - `Settings.callBrowsers: [String: Bool]`, empty by default; its line in `examples/settings.json`. Each value is checked with `isBoolean`.
+  - `CallOffer.follows` asks `browsersOn`.
+  - `MeetingApps.browsers`, behind a lock: the browsers that are on, none until the settings are read; every look and `keepAccessibilityBuilt` take them from there. An added browser's name is the running app's. A `MuteButton` of a browser that is off reads nothing: no label, no title, its window closed.
+  - `AppHost.reloadConfig` sets it at the start and on each change, then asks for the trees (the request at launch moves there), and on a change sends a `.tick`, so a browser that holds the microphone already is looked at, or its panel goes.
   - `SettingsModel.setBrowser(_:on:)` and `removeBrowser(_:)`.
 - `make test` green. Commit `Settings: which browsers count for Google Meet; one that is off is never read`.
 
 ### Task 5: Google Meet's row opens (§8)
 
-- **Tests first** (`BrowsersTests`): `Settings.browserTiles(installed:)`: the supported ones that are installed, in the list's order, then the added ones by name; each on or off; one that isn't installed isn't there; the others that open web pages, by name, without those shown; two copies of one app once.
+- **Tests first** (`BrowsersTests`): `Settings.browserTiles(installed:)`: the supported ones that are installed, in the list's order, then the added ones by name; each on or off; one that isn't installed isn't there; the others that open web pages, by name, without those shown; two copies of one app once. The closed row's hint: all on, one, none; English and Ukrainian joined by their own "and".
 - **The change:**
   - `InstalledBrowsers`: the apps macOS lists for `https`, and the supported ones by bundle ID, each with the name in its `Info.plist`. Read when the row appears.
-  - The row: the name with an arrow after it is a button that opens and closes it; closed, the hint ends with " · in Google Chrome, Safari and Firefox", and with " · in no browser" when none is on. The tiles are `Toggle`s with a style of their own, grey when on, as drawn (round 2, "Tiles 2"); three in a line, two where three have no room; the last line filled. Add browser… is a `Menu` in the last tile. An added one's × is a button with its name for VoiceOver. "Shepit wasn't tried with Comet." under the tiles.
+  - The row: the name with an arrow after it is a button that opens and closes it; closed, the hint ends with " · in Google Chrome, Safari and Firefox", and with " · in no browser" when none is on. The tiles are `Toggle`s with a style of their own, grey when on, as drawn (round 2, "Tiles 2"); lines of three, or of two where three have no room (`ViewThatFits`, as in the rows beside it), each filled to the edge. Add browser… is a `Menu` in the last tile. An added one's × is a button with its name for VoiceOver. "Shepit wasn't tried with Comet." under the tiles.
 - `make test` green. Commit `Settings: Google Meet's row opens, its browsers are tiles`.
 
 ### Task 6: GATE: the settings, and real calls in the browsers (§10)
 
 - Z1–Z5 in Shepit Check, and its pictures to the design reviewer; what Claude advises to fix is fixed first. Shepit Check is quit after it.
-- With the author: `scripts/try.sh --calls`, Z6–Z11. If a browser misbehaves, Claude looks with `meetprobe` (masked), kept outside the repository.
+- With the author: `scripts/try.sh --calls`, Z6–Z13. If a browser misbehaves, Claude looks with Task 1's command and `meetprobe` (masked), both kept outside the repository.
 - Remarks are fixed in this task.
 - Afterwards: the tried build quit, `rm -rf build/home`.
 
 ### Task 7: Docs (end of the branch)
 
-- `README.md`: the browsers in the intro of the call panel, its known limits (a mute changed in Opera's small window; an offer up to a minute late in a browser that already holds the microphone; an added browser built on WebKit), `callBrowsers`, the permissions paragraph.
+- `README.md`: the browsers in the intro of the call panel, its known limits (a mute changed in Opera's small window; an offer up to a minute late in a browser that already holds the microphone; an added browser built on WebKit), Chrome Beta and Dev to be added by hand from now on, `callBrowsers`, the permissions paragraph.
 - `docs/architecture.md`: Call offer and Meeting transcripts and names. `docs/future-ideas.md`: the task's section and its line in Next go; what is left open is written down.
-- Version, release notes and `CHANGELOG.md` at the pull request step (`docs/process.md` §6).
+- Version, release notes (Chrome Beta and Dev among them) and `CHANGELOG.md` at the pull request step (`docs/process.md` §6).
 
 ## Open questions
 
-- Task 1: whether 600 elements are enough for a Safari window with several hundred tabs; seen when the look is tried.
+- Task 1: how long a look takes in a Safari window with several hundred tabs, and whether Opera's tabs, the deepest, come within the 600 elements; seen when the look is tried.
 - Task 6: a meeting's name with " - " in it, on a real call; and whether Opera's title is ever Meet's in its small window.
 
 ## Progress
 
 - 2026-12-31: the spec approved by the author; this plan written; Z1–Z11 written in the two checklists.
+- 2026-12-31: the plan reviewed by the critic and the improver ("What the plan review found"); Z12 and Z13 added.
