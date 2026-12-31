@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The Swift tests, kept off the author's own data (docs/process.md §8). `make test` runs them through this; `--filter`
-# and `--skip` go to `swift test`. Shepit finds its data through `Paths`, which here is a home of the tests' own: what
+# and `--skip` go to `swift test`. `--offline`, given first, shuts the network for the build and the tests (§7): packages
+# come from this Mac's cache. Shepit finds its data through `Paths`, which here is a home of the tests' own: what
 # they leave in it fails the run. A write into the author's folders is stopped by macOS's sandbox, which kills the
 # process that writes. If that isn't the tests' own but one they started, the write is stopped and the run goes on.
 set -euo pipefail
@@ -19,10 +20,16 @@ mkdir -p "$T/home/.local/share/dictation" "$T/home/.config/dictation"
 ln -s "$data/models" "$data/active-meeting" "$T/home/.local/share/dictation/"
 
 # SwiftPM has a sandbox of its own, and one can't start inside another: it builds outside this one, in its own, and
-# inside does without.
-swift build --build-tests --package-path "$REPO/app"
+# inside does without. With the network shut, the build is in a sandbox too, and does without its own.
+network="" build=(swift build)
+if [[ "${1:-}" == --offline ]]; then
+  shift
+  network="(deny network*)"
+  build=(sandbox-exec -p "(version 1) (allow default) $network" swift build --disable-sandbox)
+fi
+"${build[@]}" --build-tests --package-path "$REPO/app"
 status=0
-DICTATION_HOME="$T/home" sandbox-exec -D DATA="$data" -D CONFIG="$config" -D MODELS="$models" -p '(version 1) (allow default)
+DICTATION_HOME="$T/home" sandbox-exec -D DATA="$data" -D CONFIG="$config" -D MODELS="$models" -p "(version 1) (allow default) $network"'
   (deny file-write* (subpath (param "DATA")) (subpath (param "CONFIG")) (subpath (param "MODELS"))
     (with send-signal SIGKILL))' \
   swift test --skip-build --disable-sandbox --package-path "$REPO/app" "$@" 2>&1 | tee "$T/out" || status=$?
