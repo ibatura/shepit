@@ -85,11 +85,14 @@ enum CallWatchTest {
     static func run() {
         let clock = DateFormatter()
         clock.dateFormat = "HH:mm:ss.SSS"
+        let store = SettingsStore(file: Paths.settingsFile)
+        store.load()
+        let settings = store.settings
         let watch = CallWatch { change in
             let text = switch change {
             case .took(let bundleID, let app, let pid):
                 "took      pid \(pid) \(bundleID) in \(app ?? "no app")  → "
-                    + (CallSource(bundleID: bundleID, app: app, safariRuns: MeetingApps.safariRuns).flatMap { Settings.defaults.canBeCall($0) ? "\($0)" : nil } ?? "ignored")
+                    + (CallSource(bundleID: bundleID, app: app, safariRuns: MeetingApps.safariRuns).flatMap { settings.canBeCall($0) ? "\($0)" : nil } ?? "ignored")
             case .released(let pid): "released  pid \(pid)"
             }
             print("\(clock.string(from: Date())) \(text)")
