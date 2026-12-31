@@ -1,7 +1,7 @@
 # Google Meet in Canary, Safari, Firefox and Opera: design
 
 - **Date:** 2026-12-27
-- **Status:** complete, for the author's approval (2026-12-31).
+- **Status:** Approved by the author on 2026-12-31.
 - **Place in the build order:** "Google Meet in Canary, Safari, Firefox and Opera" in `docs/future-ideas.md`, "Next"; the author took it out of the order on 2026-12-27.
 - **Builds on:**
   - the call offer design, `2026-11-12-call-offer-design.md` §4–§5: who holds the microphone, and the look for a Meet tab;
