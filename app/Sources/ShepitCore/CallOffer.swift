@@ -24,25 +24,29 @@ public enum CallApp: String, Sendable, CaseIterable {
 /// What a process holding the microphone is (call offer design §5.1). An app's microphone is its call; a checked holder's
 /// counts only once its call is seen: a browser with a Meet tab, Slack with a huddle window (Slack calls design §4).
 public enum CallSource: Equatable, Sendable {
-    case app(CallApp), checked(CallApp)
+    /// `browser`: the bundle ID of the app that holds the microphone, for Meet. Whether it is a browser at all, and on, the
+    /// settings say (`Settings.canBeCall`).
+    case app(CallApp), checked(CallApp, browser: String? = nil)
 
     /// Slack's app and its helpers (Slack 4.52): the helper holds the microphone, the app has the windows.
     public static let slackBundle = "com.tinyspeck.slackmacgap"
 
-    static let browsers = ["com.google.Chrome", "com.microsoft.edgemac", "com.brave.Browser",
-                           "company.thebrowser.Browser", "org.chromium.Chromium"]
-
-    /// nil = not a call app. Prefixes, because the microphone is held by helpers
-    /// ("com.microsoft.teams2.modulehost", "com.google.Chrome.helper", probe of 2026-11-11).
-    public init?(bundleID: String) {
+    /// nil = can't be a call. `bundleID`: the holder's own, by its beginning, because the microphone is held by helpers
+    /// ("com.microsoft.teams2.modulehost", probe of 2026-11-11). `app`: that of the app its program is in, which tells a
+    /// browser: Chrome Canary's helper has Chrome's ID (2026-12-31). Without it (its path can't be read) the ID does.
+    public init?(bundleID: String, app: String?, safariRuns: @autoclosure () -> Bool) {
         if bundleID.hasPrefix("com.microsoft.teams2") {
             self = .app(.teams)
         } else if bundleID.hasPrefix("us.zoom.xos") {
             self = .app(.zoom)
-        } else if Self.browsers.contains(where: bundleID.hasPrefix) {
-            self = .checked(.meet)
         } else if bundleID.hasPrefix(Self.slackBundle) { // its helper holds the microphone (2026-12-11)
             self = .checked(.slack)
+        } else if bundleID == "com.apple.WebKit.GPU" {
+            // macOS's own process, one for every app that shows web pages; nothing public says whose it is (design §6).
+            guard safariRuns() else { return nil }
+            self = .checked(.meet, browser: "com.apple.Safari")
+        } else if let browser = app ?? Browser.supported.map(\.bundleID).filter(bundleID.hasPrefix).max(by: { $0.count < $1.count }) {
+            self = .checked(.meet, browser: browser)
         } else {
             return nil
         }
@@ -53,9 +57,13 @@ public enum CallSource: Equatable, Sendable {
     /// The app either way: the call it would be.
     var kind: CallApp {
         switch self {
-        case .app(let app), .checked(let app): app
+        case .app(let app), .checked(let app, _): app
         }
     }
+    /// The bundle ID of a Meet holder's app.
+    public var browser: String? { if case .checked(_, let browser) = self { browser } else { nil } }
+    /// Another process of the same call: two browsers are two calls (Meet in other browsers design §6).
+    func isSameCall(as other: CallSource) -> Bool { kind == other.kind && browser == other.browser }
 }
 
 /// Decides when to offer a meeting transcript, start it and stop it (call offer design §5.3). Pure: fed with
@@ -66,8 +74,8 @@ public struct CallOffer: Sendable {
         case took(CallSource, pid: Int32), released(pid: Int32)
         /// The screen before joining was closed, and no call of that app is seen (`MuteFollow`).
         case leftBeforeJoining(CallApp)
-        /// Answers to `.lookFor` (for that app) and `.lookForName`.
-        case found(CallApp, Bool), named(String)
+        /// Answers to `.lookFor` (for that app and browser) and `.lookForName`.
+        case found(CallApp, Bool, browser: String? = nil), named(String)
         /// Last time's name of a repeating meeting, shown until the app shows one. With rules it decides only if the app
         /// shows none within the wait: the app's own name goes first (settings review design §7.1).
         case remembered(String)
@@ -102,8 +110,8 @@ public struct CallOffer: Sendable {
     public enum Outcome: String, Sendable, CaseIterable { case started, startedAutomatically, dismissed, hidden }
 
     public enum Effect: Equatable, Sendable {
-        /// Whether a checked holder's call is seen: a Meet tab, Slack's huddle window.
-        case lookFor(CallApp)
+        /// Whether a checked holder's call is seen: a Meet tab in the browser with that bundle ID, Slack's huddle window.
+        case lookFor(CallApp, browser: String? = nil)
         case lookForName
         /// `language`: the call's (`language(_:)`); nil with Language for each meeting off, for the main one.
         case start(title: String?, app: CallApp, language: String? = nil)
@@ -114,9 +122,11 @@ public struct CallOffer: Sendable {
     /// Seconds an app must hold the microphone to count as a call, and must have released it to count as the end.
     static let hold: TimeInterval = 3
     /// How long a checked holder whose call wasn't seen waits for the next look: a moment after the first few, as the call may
-    /// still be joining (a Meet call of 12 s was over before its second look, 2026-12-22), then long, for a page that isn't
-    /// Meet.
-    static func lookRetry(after looks: Int) -> TimeInterval { looks <= 3 ? 3 : 10 }
+    /// still be joining (a Meet call of 12 s was over before its second look, 2026-12-22), then longer each time, up to a
+    /// minute, for a page that isn't Meet. Teams, looked at after a call left before joining, may have the next one soon.
+    static func lookRetry(after looks: Int, of app: CallApp) -> TimeInterval {
+        looks <= 3 ? 3 : app == .teams ? 10 : TimeInterval(min(60, 10 << min(looks - 4, 3)))
+    }
     /// How long the choice waits for the call's name when the app has rules (settings review design §7.1).
     static let namingWait: TimeInterval = 5
     static let readySeconds: TimeInterval = 8
@@ -215,12 +225,15 @@ public struct CallOffer: Sendable {
     public struct Current: Equatable, Sendable {
         public var name: String?
         public var app: CallApp
+        /// The bundle ID of a Meet call's browser.
+        public var browser: String?
         /// The host fills it in from `language(_:)`; nil with Language for each meeting off.
         public var language: String?
 
-        public init(name: String?, app: CallApp, language: String? = nil) {
+        public init(name: String?, app: CallApp, browser: String? = nil, language: String? = nil) {
             self.name = name
             self.app = app
+            self.browser = browser
             self.language = language
         }
     }
@@ -228,7 +241,7 @@ public struct CallOffer: Sendable {
     /// The call running now, once it counts as one (also after a dismiss): the window offers Start for it.
     public var current: Current? {
         guard let call, let app = call.app, call.releasedAt == nil, call.phase != .held else { return nil }
-        return Current(name: call.title, app: app)
+        return Current(name: call.title, app: app, browser: call.source.browser)
     }
 
     /// The language a meeting of `app` named `name` starts in (meeting languages spec §5, §6): nil with Language for each
@@ -285,18 +298,18 @@ public struct CallOffer: Sendable {
             guard session?.end == .open, call?.app == app, settings.callMode(for: app) != .off else { break }
             for i in calls.indices where calls[i].source.kind == app {
                 calls[i] = Call(pid: calls[i].pid, source: .checked(app), since: now, releasedAt: calls[i].releasedAt, looks: 1,
-                                phase: .checking(next: now + Self.lookRetry(after: 1)))
+                                phase: .checking(next: now + Self.lookRetry(after: 1, of: app)))
             }
             front = nil
             let time = panelTime(now)
             session?.end = .counting(since: time)
-        case .found(let app, let found):
-            guard let i = calls.firstIndex(where: { $0.phase == .checking(next: nil) && $0.source.kind == app }) else { break }
+        case .found(let app, let found, let browser):
+            guard let i = calls.firstIndex(where: { $0.phase == .checking(next: nil) && $0.source.kind == app && $0.source.browser == browser }) else { break }
             // Seen after a look that saw none (a Meet lobby before): it began since then, whenever the microphone was taken.
             if found, calls[i].unseen { calls[i].since = now - Self.hold }
             calls[i].seen = found
             calls[i].looks = found ? 0 : calls[i].looks + 1
-            calls[i].phase = found ? .pending : .checking(next: now + Self.lookRetry(after: calls[i].looks)) // seen, it counts at once
+            calls[i].phase = found ? .pending : .checking(next: now + Self.lookRetry(after: calls[i].looks, of: app)) // seen, it counts at once
         case .named(let name):
             call?.name = name
             if case .naming = call?.phase { decide(now, settings) }
@@ -393,9 +406,11 @@ public struct CallOffer: Sendable {
     }
 
     /// Whether a holder can become the call. An app set to Off gets no offer, but a transcript that runs ends with its call,
-    /// so it is followed, and looked at, only while one does (known bugs design §4.1).
+    /// so it is followed, and looked at, only while one does (known bugs design §4.1). An app that is no browser never is.
+    /// A browser switched off during its call is followed to its end while a transcript runs: that reads nothing in it.
     private func follows(_ holder: Call, _ settings: Settings) -> Bool {
-        session != nil || settings.callMode(for: holder.source.kind) != .off
+        guard settings.canBeCall(holder.source) else { return session != nil && holder.confirmed }
+        return session != nil || settings.callMode(for: holder.source.kind) != .off
     }
 
     /// The holders that can become the call now: the apps, the newest first, then the checked ones, the one waiting longest
@@ -408,7 +423,7 @@ public struct CallOffer: Sendable {
             !holder.confirmed && (holder.releasedAt == nil || holder.seen) && follows(holder, settings)
                 && (holder.app == nil || call.map { holder.since >= $0.since } ?? true) // an older call waits for the newer one's end
                 && !(ending && settings.callMode(for: holder.source.kind) == .off)
-                && !calls.contains { $0.confirmed && $0.source.kind == holder.source.kind }
+                && !calls.contains { $0.confirmed && $0.source.isSameCall(as: holder.source) }
         }.sorted { a, b in
             if (a.app == nil) != (b.app == nil) { return a.app != nil }
             return a.app == nil ? a.since < b.since : a.since > b.since
@@ -429,7 +444,7 @@ public struct CallOffer: Sendable {
             if holder.app == nil {
                 guard !calls.contains(where: { $0.phase == .checking(next: nil) }) else { continue }
                 calls[i].phase = .checking(next: nil)
-                effects.append(.lookFor(holder.source.kind))
+                effects.append(.lookFor(holder.source.kind, browser: holder.source.browser))
             } else {
                 effects += hide()
                 calls.append(calls.remove(at: i))

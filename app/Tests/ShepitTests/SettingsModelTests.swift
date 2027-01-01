@@ -196,7 +196,7 @@ struct SettingsModelTests {
 
     @Test func callAndMeetingKeysAreInTheMeetingsSection() {
         #expect(SettingsModel.Section.meetings.keys == ["callOffer", "callOfferSeconds", "callAutoStart", "callAutoStartSeconds", "callAutoStopSeconds", "callApps", "callModes",
-                                                        "callLanguages", "callRules", "meetingsFolder", "meetingFileName", "meetingAskTitle", "meetingMyName", "meetingLanguage",
+                                                        "callLanguages", "callBrowsers", "callRules", "meetingsFolder", "meetingFileName", "meetingAskTitle", "meetingMyName", "meetingLanguage",
                                                         "languageForEachMeeting", "meetingDictionary", "meetingLineTime", "meetingBlocksDictation"])
     }
 
@@ -234,6 +234,25 @@ struct SettingsModelTests {
         #expect(model.lastError == nil && model.settings.callLanguages == [.meet: "uk", .teams: "en"])
         model.setCallLanguage(.meet, nil)
         #expect(try json(file)["callLanguages"] as? [String: String] == ["Teams": "en"])
+    }
+
+    // Meet in other browsers design §8: a supported browser is in the file only while it is off, an added one always.
+    @Test func aBrowserIsWrittenOnlyWhenTheFileHasToSayIt() throws {
+        let file = try makeFile(#"{"sounds":false}"#)
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        let store = SettingsStore(file: file)
+        store.load()
+        let model = SettingsModel(store: store, dictionaryStore: DictionaryStore(file: file.deletingLastPathComponent().appending(path: "dictionary.json")))
+        func written() throws -> [String: Bool]? { try json(file)["callBrowsers"] as? [String: Bool] }
+        model.setBrowser("com.apple.Safari", false)
+        #expect(try written() == ["com.apple.Safari": false])
+        model.setBrowser("com.example.browser", true) // added
+        model.setBrowser("com.apple.Safari", true)
+        #expect(try written() == ["com.example.browser": true])
+        model.setBrowser("com.example.browser", false)
+        #expect(try written() == ["com.example.browser": false])
+        model.removeBrowser("com.example.browser")
+        #expect(try json(file)["callBrowsers"] == nil && json(file)["sounds"] as? Bool == false && model.lastError == nil)
     }
 
     // First-run wizard design §4.2: one choice for every app, and a name typed on a page that was left.

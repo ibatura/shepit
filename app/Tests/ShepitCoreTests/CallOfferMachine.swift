@@ -24,9 +24,9 @@ struct Machine {
     mutating func looksThatSeeNothing(_ seconds: ClosedRange<Int>) -> [CallApp: [Int]] {
         var looks: [CallApp: [Int]] = [:]
         for second in seconds {
-            for case .lookFor(let app) in send(.tick, at: Double(second)) {
+            for case .lookFor(let app, let browser) in send(.tick, at: Double(second)) {
                 looks[app, default: []].append(second)
-                send(.found(app, false), at: Double(second))
+                send(.found(app, false, browser: browser), at: Double(second))
             }
         }
         return looks

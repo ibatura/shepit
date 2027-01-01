@@ -15,7 +15,8 @@ The author's order. Each is one branch, by `docs/process.md`. A task in work say
 - **Built-in manual, also for LLMs**
 - **Cleaner meeting transcripts**
 - **Quiet start from the menu bar**
-- **Google Meet in Canary, Safari, Firefox and Opera**
+- **One rules file per call app**
+- **Slack in a browser** (after the rules files)
 - **Engines and models: who uses what, what's missing**
 - **Dictations: lighter search**
 - **Better speaker recognition: by app, then other models**
@@ -119,27 +120,22 @@ Start meeting transcript in the 🎙 menu brings Shepit to the front and asks th
 - **One name lookup** for the menu's Start and the call panel: each has its own today.
 - **Start brings Shepit's open window along with the name dialog** (the author, 2026-12-25). The dialog needs the keyboard, so Shepit becomes the active app, and macOS brings its other window forward too; with the window closed only the dialog comes. Better: the dialog alone. To try: a dialog that takes the keyboard without making Shepit active; then J19 and J20 again.
 
-### Google Meet in Canary, Safari, Firefox and Opera
+### One rules file per call app
 
-The author, 2026-12-08; Slack in a browser, browsers in Settings and one rules file per app, 2026-12-11.
+The author, 2026-12-11; a task of its own since 2026-12-28, after Meet in other browsers.
 
-A Meet call in a Chromium browser other than Google Chrome, with Chrome running too, brings no offer; Safari and Firefox likely bring none either. A transcript started by hand records the call today.
+What Shepit knows about each call app is spread over several places today: `CallApp`, the bundle IDs in `CallSource`, the browsers in `Browser`, a loop per app in `MeetingTitle.detect`, the window list and Zoom's menu in `MeetingApps`, and the mute labels shared by all. Adding Slack touched each of them. Instead: one protocol with one struct per app, holding its bundle IDs, its window or app names, whether its microphone needs a check (as Meet's and Slack's do), how its name is read from a window title, and which control is its mute. A new app is then one new file.
 
-- **Which browsers** (the author, 2026-12-08): Chrome Canary, Safari, Firefox and Opera; not Chrome Beta. Edge, Brave, Arc and Chromium, already in both lists, stay as they are. Canary's helper already matches `com.google.Chrome`, so for Canary only its name is missing from the second list.
-- **Why, from the code** (not yet seen on a call): a browser's call is found in two steps, each with its own fixed list.
-  - The process that holds the microphone must start with one of `CallSource.browsers`' bundle IDs: Chrome (its Beta and Canary too), Edge, Brave, Arc, Chromium. Any other browser's microphone (Safari, Firefox, Opera, Vivaldi, newer Chromium browsers) is not a call at all.
-  - The Meet tab is looked for only in apps whose name is exactly one of `MeetingTitle.browsers`: `MeetingApps.scan` reads tab titles only for them, and `.lookFor(.meet)` and the name lookup walk only their windows (`MeetingApps.scan(only:)`). "Google Chrome Beta" or "Google Chrome Canary" pass the prefix match in `MeetingApps.apps()` but not this one, so their tabs are never read.
-  - With two browsers open, a Meet tab in either counts for the microphone of any: the look for Meet doesn't ask which browser holds it.
-- **To find out** (`Shepit call-watch` during a Meet call in Canary, Safari, Firefox and Opera): the bundle ID of the process that holds the microphone (in Safari it may be a WebKit process rather than Safari itself) and whether it keeps it while muted; whether the tab titles and the Meet page's name are in the browser's accessibility tree (Safari's and Firefox's trees differ from Chromium's, and `AXManualAccessibility` is Chromium's and Electron's).
-- **Then:** one list of browsers, each with its bundle ID and name, in place of the two; the browser that holds the microphone is the one searched for a Meet tab.
-- **Browsers in Settings** (the author, 2026-12-11). The browsers Shepit supports are on by default; other browsers can be switched on or off in Settings → Meetings → Calls, beside the call apps.
-  - To think through: whether the list shows only the browsers Shepit knows, or every browser installed on this Mac; whether a browser on by default can be switched off too; how a browser Shepit has no bundle ID or name for is matched, given the one list of bundle ID and name above; Chrome Beta, not supported by default, as one of the browsers to switch on.
-- **One rules file per call app** (the author, 2026-12-11). What Shepit knows about each call app is spread over several places today: `CallApp`, the bundle IDs in `CallSource`, a loop per app in `MeetingTitle.detect`, the window list and Zoom's menu in `MeetingApps`, and the mute labels shared by all. Adding Slack touched each of them. Instead: one protocol with one struct per app, holding its bundle IDs, its window or app names, whether its microphone needs a check (as Meet's and Slack's do), how its name is read from a window title, and which control is its mute. A new app is then one new file.
-  - To think through: the order between apps (Teams' call window wins over a Meet tab, a Slack huddle over a Teams chat) is a rule over all the apps, not one app's; a browser is app × browser, since Meet, and later Slack and Teams in a browser, live in one browser process; the one accessibility walk stays shared.
-  - Why in this task: it rewrites the browser lists anyway, and the Teams, Zoom and Meet code, checked on real calls, stays as it is until then.
-- **Arc, Edge and Brave:** their helper bundle IDs were never probed; the match is a case-sensitive prefix.
-- **A browser with no Meet tab** that holds the microphone is looked at every 10 s for as long as it holds it, after four looks in its first 12 s. It shouldn't be.
-- **Slack in a browser:** the microphone belongs to the browser's helper, and a browser counts only with a Meet tab (`CallSource.checked(.meet)`, `.lookFor(.meet)`). It needs a second kind of tab to look for, as Teams in a browser does. To find out: the tab title of a huddle.
+- Nothing changes for the user: Teams, Zoom, Slack and Meet, checked on real calls, work as before, and that is what its review and its calls check.
+- To think through: the order between apps (Teams' call window wins over a Meet tab, a Slack huddle over a Teams chat) is a rule over all the apps, not one app's; a browser is app × browser, since Meet, and later Slack and Teams in a browser, live in one browser process; the one accessibility walk stays shared. The app and its browser go side by side through `CallOffer`, `MeetingApps` and `AppHost` today (`only:browser:`, `callNameApp` and `callNameBrowser`): one type for the two.
+
+### Slack in a browser
+
+The author, 2026-12-11; a task of its own, after "One rules file per call app", 2026-12-28.
+
+A huddle in the Slack app gets the call panel; the same huddle in a browser brings nothing. The microphone belongs to the browser's helper, and a browser counts only with a Meet tab (`CallSource.checked(.meet)`, `.lookFor(.meet)`). It needs a second kind of tab to look for, as Teams in a browser does.
+
+- To find out: the tab title of a huddle.
 
 ### Engines and models: who uses what, what's missing
 
@@ -471,6 +467,7 @@ What the reviews and the author's checks found in each part and was left as it i
 ### Known bugs (2026-12-19)
 
 - **A call joined while the name dialog of another is open** takes its place, so the transcript started from that dialog ends with the newer call.
+- **The mute button is looked for only in the app the transcript began in** (the plan review of "Google Meet in other browsers", 2026-12-31; read in the code, not yet seen on a call). A Teams call ends, a Zoom call is joined while the panel counts down, and the same transcript goes on: `MuteWatch` still looks in Teams, so what is said while muted in Zoom goes into the note. That part follows a change of browser only. The same for a transcript started by hand with Meet set to Off, or in a call's first 3 s: the watch isn't told the app, so with Meet's tab behind for over a minute the mute state comes up to 30 s after the tab is back. Better: the watch takes the app and the browser of the call as it is now.
 - **A call that ends while its name dialog is open** leaves the transcript running (two reviewers on an old change, 2026-12-26; read in 0.14.0's code, not yet seen on a call). Start by hand opens the dialog; the call's end is noticed, but there is no transcript yet to end. OK then starts one with no call, and only the next call's end, or Stop, ends it. `AppHost.startMeeting()` doesn't look again whether the call is still there after the dialog.
 - **The note's ⚠ line deleted by hand** takes the red box with it, and Detect again too, though the audio stays until its time is up: the box is drawn from that line.
 - **An empty transcript goes without a reason.** "Empty meeting transcript removed" doesn't say that the microphone was off in the call's app all along, so it looks like lost speech (J12, 2026-12-25).
@@ -489,7 +486,19 @@ What the reviews and the author's checks found in each part and was left as it i
 - **Launch at login changed in a setup opened again** is followed only when it ends, and shows no problem with the login item; Settings → General does both.
 - **Shepit's lines in the Mac's log can't be read** (seen in Shepit Check, 2026-12-27, macOS 26): macOS shows everything `NSLog` writes as `<private>`, in all of Shepit, so the log doesn't say why something failed. Better: `Logger` with the message marked public, in one helper, after checking that no line has dictated or call text.
 - **Two hotkeys recorded at once** (the task reviewer, 2026-12-27; older than the setup): in Settings → Hotkeys a click on a second field doesn't end the first one's recording, and the end of either turns the global hotkeys on again. Better: one recording at a time.
-- **Shepit Check run from a shell opens the author's own data** (2026-12-27): its folder is in `LSEnvironment`, which holds only for `open`. It happened once with `help`, and added a model's load to the author's statistics. Better: `main.swift` takes the folder from there itself, and an unknown command is an error.
+- **Shepit Check run from a shell opens the author's own data** (2026-12-27): its folder is in `LSEnvironment`, which holds only for `open`. It happened once with `help`, and added a model's load to the author's statistics. Better: `main.swift` takes the folder from there itself, and an unknown command is an error. It happened again on 2026-12-31 with a debug build and a command that build didn't have: an unknown command starts the whole app (`default:` in `main.swift`), on the user's own data and as a login item of its own.
+
+### Meet in other browsers (2026-12-31)
+
+- **Not tried on a call:** a transcript that goes on with a call joined again in another browser (that its mute state is then looked for there has no test either); a Meet tab with no call in it while another browser uses the microphone; Safari's profiles, whose name may come before a window's title ("Work — …"), so that it wouldn't read as Meet's; Safari's tab groups, Opera's workspaces and a collapsed tab group in Chrome or Firefox, which may take Meet's tab out of its window's tabs (muted, Shepit would then say "not muted"; the next point has it seen); Slack, for what this part changed in the code they share; speaking while muted in Zoom, for the same reason.
+- **Chrome tells nothing of the tabs that don't fit in its row:** 69 of 81 in a window of Canary (a test page, 2026-12-31). Muted, with Meet's tab behind and out of the row, its window reads as one without Meet, and Shepit says "not muted", as before this part. On the author's call Meet's small window had the button then, so it takes a Chrome without that window. Better: "gone" only for a tab that was seen behind before; closed from the front, the call's end tells it.
+- **Edge, Brave, Arc and Chromium** are taken as before, without a call seen in them: none is on the author's Mac. The code reviewer believes that Brave's titles end with "Brave" and Edge's have an invisible character in "Microsoft Edge": the name would then stay in the meeting's.
+- **Muted, with Meet's tab behind another one, and another meeting's lobby in a second window:** the lobby's button is followed, as Meet's small window's would be. Before this part it was too, 3 s later.
+- **A call joined in a full-screen browser, with another Space in front within 3 s:** the looks see no window there and get rarer, so back at the call its offer can take a minute (before: 10 s).
+- **Muted, and another tab in front whose title reads as Meet's** (a call left earlier): "not muted" after 3 s, as before this part. Telling the two apart by their names could lose words when a call's title changes.
+- **A second small window of Meet's** that takes the first one's place tells "not muted" when it goes. Nobody has seen Meet do that.
+- **The app of each program that takes the microphone is read** (its `Info.plist`). For an app run from Downloads or a removable disk macOS might ask about that folder; not seen.
+- **`call-watch` reads the settings once,** at its start: a browser added later reads as ignored in it.
 
 ## Set aside
 

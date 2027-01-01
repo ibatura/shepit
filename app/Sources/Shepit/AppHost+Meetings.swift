@@ -132,10 +132,10 @@ extension AppHost {
         let front = NSWorkspace.shared.frontmostApplication
         // The call that runs now, if Shepit follows one: with another app's call open too (a huddle), only its windows name
         // this meeting (known bugs design §4.1).
-        let known = callOffer.current?.app
+        let known = callOffer.current?.app, browser = callOffer.current?.browser
         let first = await Task.detached {
             MeetingApps.keepAccessibilityBuilt()
-            return MeetingApps.scan(limit: 2, only: known)
+            return MeetingApps.scan(limit: 2, only: known, browser: browser)
         }.value
         var detected = first.detected
         if detected.app == nil { detected.app = known }
@@ -157,7 +157,7 @@ extension AppHost {
                     var best: MeetingApps.Scan?
                     for _ in 0..<5 {
                         try? await Task.sleep(for: .seconds(1))
-                        let scan = MeetingApps.scan(limit: 2, only: known)
+                        let scan = MeetingApps.scan(limit: 2, only: known, browser: browser)
                         let named = scan.detected.title != nil, muted = scan.mute != nil
                         if (needName && named) || (needMute && muted) { best = scan }
                         if (!needName || named) && (!needMute || muted) { return scan }
@@ -283,7 +283,7 @@ extension AppHost {
         meetingMuted = nil
         // The call panel knows the app, and so does a Start by hand during a call Shepit follows; otherwise it was only
         // guessed from window titles, and the later looks walk every app.
-        meetingMute = MuteWatch(muteButton, app: fromCall || callOffer.current?.app == app ? app : nil) { [weak self, weak session] event in
+        meetingMute = MuteWatch(muteButton, app: fromCall || callOffer.current?.app == app ? app : nil, browser: callOffer.current?.browser) { [weak self, weak session] event in
             switch event {
             case .muted(let muted):
                 session?.micMuted(muted, at: recorder.streamPosition)
